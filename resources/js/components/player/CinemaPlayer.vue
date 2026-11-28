@@ -134,9 +134,17 @@ const playback = useCinemaPlayback({
 });
 
 // Audio Pipeline Composable (Web Audio API single-source delay & boosts)
+// Negative audio delay reloads the server stream, so wait until nudging settles.
+let negativeDelayTimer: ReturnType<typeof setTimeout> | undefined;
 const audioPipeline = useCinemaAudioPipeline({
     itemKey: playback.itemKey,
     onToast: (msg) => toast.info(msg),
+    onNegativeDelayChange: (negativeMs) => {
+        clearTimeout(negativeDelayTimer);
+        negativeDelayTimer = setTimeout(() => {
+            void playback.setServerAudioDelay(negativeMs);
+        }, 700);
+    },
 });
 
 // Subtitles Composable
@@ -241,6 +249,7 @@ const changeActiveMedia = (newItem: any) => {
     playback.savePlaybackProgress();
     playback.destroyWebEngine();
     playback.activeItem.value = newItem;
+    playback.resetPlaybackRecovery();
     playback.currentTime.value = 0;
     playback.remuxStartOffset.value = 0;
     const exactDur = Number(newItem?.duration_seconds) || 0;
@@ -381,6 +390,7 @@ onBeforeUnmount(() => {
     playback.destroyWebEngine();
     clearInterval(progressInterval);
     clearTimeout(controlsTimeout);
+    clearTimeout(negativeDelayTimer);
     clearTimeout(touchFeedbackTimer);
     clearTimeout(centerPlayTimer);
     playback.savePlaybackProgress();
@@ -431,7 +441,7 @@ onBeforeUnmount(() => {
             @pause="handlePause"
             @timeupdate="playback.onTimeUpdate"
             @ended="handleVideoEnded"
-            @error="playback.handleDirectVideoError"
+            @error="playback.handleVideoError"
             @waiting="playback.isBuffering.value = true"
             @playing="
                 playback.isBuffering.value = false;
@@ -544,6 +554,28 @@ onBeforeUnmount(() => {
                 />
             </div>
         </Transition>
+
+        <!-- Playback error (every mode failed) -->
+        <div
+            v-if="playback.playbackError.value"
+            role="alert"
+            class="absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-6"
+        >
+            <div
+                class="cf-glass-elevated border-border/80 max-w-sm space-y-4 rounded-2xl border p-6 text-center"
+            >
+                <p class="text-foreground text-sm font-semibold">
+                    {{ playback.playbackError.value }}
+                </p>
+                <button
+                    type="button"
+                    class="bg-primary text-primary-foreground min-h-11 rounded-xl px-5 py-2.5 text-xs font-black"
+                    @click="playback.retryPlayback()"
+                >
+                    {{ t('player.retry') }}
+                </button>
+            </div>
+        </div>
 
         <!-- Subtitle Overlay -->
         <CinemaSubtitleOverlay

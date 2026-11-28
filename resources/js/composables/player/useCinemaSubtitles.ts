@@ -2,6 +2,7 @@ import { ref, computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { api, isHttpError } from '@/lib/http';
 import { forMedia, translateArabic } from '@/routes/api/subtitles';
+import { sanitizeCueLine } from '@/lib/player/subtitleText';
 
 export interface SubtitleItem {
     id: number | string;
@@ -140,7 +141,7 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
                 currentStart = parseTimestampToSeconds(timeMatch[1]);
                 currentEnd = parseTimestampToSeconds(timeMatch[2]);
             } else if (currentStart >= 0 && !line.match(/^\d+$/)) {
-                currentTextLines.push(line);
+                currentTextLines.push(sanitizeCueLine(line));
             }
         }
 

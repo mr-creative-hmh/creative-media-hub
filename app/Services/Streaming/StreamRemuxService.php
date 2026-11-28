@@ -72,6 +72,9 @@ class StreamRemuxService
         }
 
         return new StreamedResponse(function () use ($file, $length) {
+            // max_execution_time is wall-clock on Windows: without this, long direct
+            // streams were cut after ~30 s and the browser had to reconnect.
+            @set_time_limit(0);
             $remaining = $length;
             $chunkSize = 1024 * 256;
 
@@ -204,6 +207,7 @@ class StreamRemuxService
         }
 
         $isNativeAac = (str_contains($ac, 'aac') || str_contains($ac, 'mp4a')) && $audioDelayMs == 0;
+        $isCopyVideo = in_array('copy', $videoArgs, true);
 
         if ($isNativeAac) {
             $audioArgs = [
@@ -218,7 +222,7 @@ class StreamRemuxService
                 $trimSec = abs($audioDelayMs) / 1000.0;
                 $audioFilters[] = "atrim=start={$trimSec},asetpts=PTS-STARTPTS";
             }
-            $audioFilters[] = 'aresample=async=1:first_pts=0';
+            $audioFilters[] = $isCopyVideo && $startSeconds > 0 ? 'aresample=async=1' : 'aresample=async=1:first_pts=0';
             $audioFilterStr = implode(',', $audioFilters);
 
             $audioArgs = [
@@ -233,21 +237,7 @@ class StreamRemuxService
             ];
         }
 
-        if ($startSeconds > 0 && in_array('copy', $videoArgs)) {
-            $cacheKey = "seek_kf_{$modelType}_{$modelId}_".round($startSeconds, 1);
-            $keyframe = Cache::remember($cacheKey, 3600, function () use ($filePath, $startSeconds) {
-                return $this->findPrecedingKeyframe($filePath, $startSeconds);
-            });
-            if (abs($keyframe - $startSeconds) > 0.15) {
-                $startSeconds = $keyframe;
-            }
-        }
-
-        // Accurate seek without arbitrary -noaccurate_seek demuxer desync
-        $seekArgs = [];
-        if ($startSeconds > 0) {
-            $seekArgs = ['-ss', (string) $startSeconds];
-        }
+        ['seek_args' => $seekArgs, 'start' => $startSeconds] = $this->resolveSeek($filePath, $startSeconds, $isCopyVideo, $modelType, $modelId);
 
         $cmd = array_merge(
             [
@@ -292,7 +282,7 @@ class StreamRemuxService
             'Content-Type' => 'video/mp4',
             'Cache-Control' => 'no-cache, no-store, must-revalidate',
             'X-Accel-Buffering' => 'no',
-            'Accept-Ranges' => 'bytes',
+            'Accept-Ranges' => 'none',
             'Access-Control-Allow-Origin' => '*',
             'Access-Control-Allow-Methods' => 'GET, HEAD, OPTIONS',
             'Access-Control-Allow-Headers' => 'Range, Content-Type, Accept',
@@ -342,6 +332,46 @@ class StreamRemuxService
             proc_terminate($process);
             proc_close($process);
         }
+    }
+
+    /**
+     * Seconds added past the keyframe in the -ss value. With B-frames (MKV on Windows) seeking to a
+     * keyframe's exact time lands one whole GOP earlier; nudging past it lands exactly on it.
+     */
+    public const KEYFRAME_SEEK_NUDGE = 0.2;
+
+    /**
+     * Resolve the ffmpeg input-seek arguments and the stream's real start time.
+     *
+     * Stream-copied video can only start on a keyframe, so the stream begins at the keyframe K at or
+     * before the requested time. `-noaccurate_seek` keeps audio from being trimmed to the -ss point
+     * (which would put it ahead of the untrimmed video), so both tracks start together at K; the
+     * returned start is K, which is what the player must add to the stream's currentTime.
+     * Re-encoded video is cut frame-accurately, so it starts exactly at the requested time.
+     *
+     * @return array{seek_args: list<string>, start: float}
+     */
+    public function resolveSeek(string $filePath, float $requestedStart, bool $isCopyVideo, string $modelType, int $modelId): array
+    {
+        if ($requestedStart <= 0) {
+            return ['seek_args' => [], 'start' => 0.0];
+        }
+
+        if (! $isCopyVideo) {
+            return ['seek_args' => ['-ss', (string) $requestedStart], 'start' => $requestedStart];
+        }
+
+        $cacheKey = "seek_kf_{$modelType}_{$modelId}_".round($requestedStart, 3);
+        $keyframe = (float) Cache::remember($cacheKey, 3600, fn (): float => $this->findPrecedingKeyframe($filePath, $requestedStart));
+
+        if ($keyframe <= 0) {
+            return ['seek_args' => [], 'start' => 0.0];
+        }
+
+        return [
+            'seek_args' => ['-noaccurate_seek', '-ss', (string) round($keyframe + self::KEYFRAME_SEEK_NUDGE, 3)],
+            'start' => $keyframe,
+        ];
     }
 
     /**

@@ -7,6 +7,7 @@ namespace App\Services\Streaming;
 use App\Models\AppSetting;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Process;
 
 /**
  * Caps how many full video re-encodes (the CPU-heavy ffmpeg streams) run at once, so several devices
@@ -43,10 +44,16 @@ class TranscodeSlots
      */
     public function acquire(): ?Lock
     {
+        return $this->claimFreeSlot() ?? ($this->reclaimAbandonedSlots() > 0 ? $this->claimFreeSlot() : null);
+    }
+
+    protected function claimFreeSlot(): ?Lock
+    {
         for ($slot = 0; $slot < $this->limit(); $slot++) {
             $lock = Cache::lock("ffmpeg_transcode_slot:{$slot}", self::SLOT_TTL_SECONDS);
 
             if ($lock->get()) {
+                Cache::put("ffmpeg_transcode_slot:{$slot}:pid", getmypid(), self::SLOT_TTL_SECONDS);
                 register_shutdown_function(fn () => $lock->release());
 
                 return $lock;
@@ -54,6 +61,36 @@ class TranscodeSlots
         }
 
         return null;
+    }
+
+    /**
+     * Release slots whose PHP worker no longer exists (hard-killed or restarted mid-stream), which
+     * would otherwise refuse every transcode for up to SLOT_TTL_SECONDS.
+     */
+    protected function reclaimAbandonedSlots(): int
+    {
+        $reclaimed = 0;
+        for ($slot = 0; $slot < $this->limit(); $slot++) {
+            $pid = Cache::get("ffmpeg_transcode_slot:{$slot}:pid");
+            if (is_int($pid) && $pid > 0 && $pid !== getmypid() && ! $this->processIsAlive($pid)) {
+                Cache::lock("ffmpeg_transcode_slot:{$slot}")->forceRelease();
+                Cache::forget("ffmpeg_transcode_slot:{$slot}:pid");
+                $reclaimed++;
+            }
+        }
+
+        return $reclaimed;
+    }
+
+    protected function processIsAlive(int $pid): bool
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $result = Process::timeout(5)->run(['tasklist', '/FI', "PID eq {$pid}", '/NH', '/FO', 'CSV']);
+
+            return ! $result->successful() || str_contains($result->output(), "\"{$pid}\"");
+        }
+
+        return function_exists('posix_kill') ? posix_kill($pid, 0) : true;
     }
 
     /**

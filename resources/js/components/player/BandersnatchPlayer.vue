@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import { sanitizeCueLine } from '@/lib/player/subtitleText';
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { api } from '@/lib/http';
@@ -1023,7 +1024,7 @@ const parseWebVTTContent = (content: string): CueItem[] => {
             currentStart = parseTimestampToSeconds(timeMatch[1]);
             currentEnd = parseTimestampToSeconds(timeMatch[2]);
         } else if (currentStart >= 0 && !line.match(/^\d+$/)) {
-            currentTextLines.push(line);
+            currentTextLines.push(sanitizeCueLine(line));
         }
     }
 

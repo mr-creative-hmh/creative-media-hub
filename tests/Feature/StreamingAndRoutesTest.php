@@ -591,7 +591,8 @@ class StreamingAndRoutesTest extends TestCase
         $this->assertContains('-analyzeduration', $cmd);
         $this->assertContains('-noaccurate_seek', $cmd);
         $this->assertContains('-ss', $cmd);
-        $this->assertContains('320', $cmd);
+        // No probe-able file: the keyframe falls back to the requested time, then the +0.2 s nudge.
+        $this->assertContains('320.2', $cmd);
         $this->assertContains('-frag_duration', $cmd);
         $this->assertContains('500000', $cmd);
         $this->assertContains('-min_frag_duration', $cmd);

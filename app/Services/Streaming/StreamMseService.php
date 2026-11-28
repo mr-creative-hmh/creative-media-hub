@@ -217,14 +217,10 @@ class StreamMseService
             ];
         }
 
-        $seekArgs = [];
-        if ($startSeconds > 0) {
-            if ($isCopyVideo) {
-                $seekArgs = ['-noaccurate_seek', '-ss', (string) $startSeconds];
-            } else {
-                $seekArgs = ['-ss', (string) $startSeconds];
-            }
-        }
+        // Same keyframe-exact seek as the remux path; start_seconds becomes the real stream start
+        // (the client reads it from X-Stream-Start-Offset to place the scrubber and subtitles).
+        ['seek_args' => $seekArgs, 'start' => $startSeconds] = ($this->remuxService ?? app(StreamRemuxService::class))
+            ->resolveSeek($filePath, $startSeconds, $isCopyVideo, $modelType, $modelId);
 
         $cmd = array_merge(
             [

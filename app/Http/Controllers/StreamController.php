@@ -6,6 +6,7 @@ use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Subtitle;
 use App\Services\Media\FfmpegLocatorService;
+use App\Services\Scanner\MediaProbeService;
 use App\Services\Streaming\StreamMseService;
 use App\Services\Streaming\StreamRemuxService;
 use App\Services\Streaming\SubtitleStreamService;
@@ -89,6 +90,8 @@ class StreamController extends Controller
 
         abort_unless($mediaItem->file_path && File::exists($mediaItem->file_path), 404, 'Media file not found on disk.');
 
+        $this->ensureCodecInfo($mediaItem);
+
         return $this->remuxService->streamRemuxFile(
             $mediaItem->file_path,
             $request,
@@ -109,6 +112,8 @@ class StreamController extends Controller
         }
 
         abort_unless($episode->file_path && File::exists($episode->file_path), 404, 'Media file not found on disk.');
+
+        $this->ensureCodecInfo($episode);
 
         return $this->remuxService->streamRemuxFile(
             $episode->file_path,
@@ -131,6 +136,8 @@ class StreamController extends Controller
 
         abort_unless($mediaItem->file_path && File::exists($mediaItem->file_path), 404, 'Media file not found on disk.');
 
+        $this->ensureCodecInfo($mediaItem);
+
         return $this->mseService->streamMseFile(
             $mediaItem->file_path,
             $request,
@@ -151,6 +158,8 @@ class StreamController extends Controller
         }
 
         abort_unless($episode->file_path && File::exists($episode->file_path), 404, 'Media file not found on disk.');
+
+        $this->ensureCodecInfo($episode);
 
         return $this->mseService->streamMseFile(
             $episode->file_path,
@@ -259,7 +268,15 @@ class StreamController extends Controller
             return response()->json(['keyframe' => $time, 'requested' => $time]);
         }
 
-        $keyframe = $this->remuxService->findPrecedingKeyframe($model->file_path, $time);
+        // Same (cached) resolution the remux/MSE streams use, so a stream requested with
+        // `start=keyframe` begins exactly where the player expects it to.
+        $keyframe = $this->remuxService->resolveSeek(
+            $model->file_path,
+            $time,
+            true,
+            $type === 'episode' ? 'episode' : 'media',
+            $id,
+        )['start'];
 
         return response()->json([
             'keyframe' => $keyframe,
@@ -394,5 +411,28 @@ class StreamController extends Controller
     public function streamRemuxFile(string $filePath, Request $request, ?string $videoCodec = null, ?string $audioCodec = null, string $modelType = 'media', int $modelId = 0)
     {
         return $this->remuxService->streamRemuxFile($filePath, $request, $videoCodec, $audioCodec, $modelType, $modelId);
+    }
+
+    /**
+     * Probe and store codec details for items indexed without them (e.g. older scans), so the
+     * stream can copy the video instead of falling back to a full re-encode.
+     */
+    protected function ensureCodecInfo(MediaItem|Episode $model): void
+    {
+        $known = fn (?string $value): bool => $value !== null && $value !== '' && $value !== 'Unknown';
+        if ($known($model->video_codec) && $known($model->audio_codec)) {
+            return;
+        }
+
+        $probe = app(MediaProbeService::class)->probe($model->file_path);
+        $updates = array_filter([
+            'video_codec' => $known($model->video_codec) ? null : $probe['video_codec'] ?? null,
+            'audio_codec' => $known($model->audio_codec) ? null : $probe['audio_codec'] ?? null,
+            'video_profile' => $known($model->video_profile) ? null : $probe['video_profile'] ?? null,
+        ], $known);
+
+        if ($updates !== []) {
+            $model->forceFill($updates)->saveQuietly();
+        }
     }
 }

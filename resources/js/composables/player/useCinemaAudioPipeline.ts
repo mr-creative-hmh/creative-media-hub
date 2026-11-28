@@ -3,6 +3,8 @@ import { ref, onBeforeUnmount, type Ref } from 'vue';
 export interface UseCinemaAudioPipelineOptions {
     itemKey?: Ref<string>;
     onToast?: (message: string) => void;
+    /** Receives the negative part of the delay (audio earlier), which only the server can apply. */
+    onNegativeDelayChange?: (negativeMs: number) => void;
 }
 
 export function useCinemaAudioPipeline(
@@ -143,6 +145,7 @@ export function useCinemaAudioPipeline(
 
     const setAudioDelay = (delayVal: number) => {
         audioDelayMs.value = delayVal;
+        options?.onNegativeDelayChange?.(Math.min(0, delayVal));
         if (options?.itemKey?.value) {
             try {
                 localStorage.setItem(

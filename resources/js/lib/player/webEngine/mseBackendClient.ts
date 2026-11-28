@@ -11,6 +11,8 @@ import { getBrowserCodecCapabilities } from '../codecCapabilities';
 export interface MseBackendClientOptions {
     videoElement: HTMLVideoElement;
     streamUrl: string;
+    /** Whether this item's HEVC variant (8-bit vs 10-bit) can be decoded via MSE; defaults to 8-bit support. */
+    allowHevcCopy?: boolean;
     onBuffering?: (isBuffering: boolean) => void;
     onOffsetResolved?: (actualStartSeconds: number) => void;
     onError?: (err: unknown) => void;
@@ -19,6 +21,7 @@ export interface MseBackendClientOptions {
 export class MseBackendClient {
     private videoElement: HTMLVideoElement;
     private baseStreamUrl: string;
+    private allowHevcCopy: boolean | undefined;
     private mediaSource: MediaSource | null = null;
     private sourceBuffer: SourceBuffer | null = null;
     private objectUrl: string | null = null;
@@ -52,6 +55,7 @@ export class MseBackendClient {
     constructor(options: MseBackendClientOptions) {
         this.videoElement = options.videoElement;
         this.baseStreamUrl = options.streamUrl;
+        this.allowHevcCopy = options.allowHevcCopy;
         this.onBuffering = options.onBuffering;
         this.onOffsetResolved = options.onOffsetResolved;
         this.onError = options.onError;
@@ -142,7 +146,9 @@ export class MseBackendClient {
         }
 
         const caps = getBrowserCodecCapabilities();
-        if (caps.mseHevc) urlObj.searchParams.set('cap_hevc', '1');
+        if (this.allowHevcCopy ?? caps.mseHevc) {
+            urlObj.searchParams.set('cap_hevc', '1');
+        }
         if (caps.mseAv1) urlObj.searchParams.set('cap_av1', '1');
         if (caps.mseVp9) urlObj.searchParams.set('cap_vp9', '1');
 

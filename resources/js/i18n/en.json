@@ -1017,7 +1017,10 @@
         "default_track": "Default",
         "subtitles_audio_shortcut": "Subtitles & Audio (C)",
         "shader_preset_cycle": "Cycle K-Lite Visual Shader Preset (Standard / Clarity / HDR Vivid / Night Vision)",
-        "buffering": "Buffering"
+        "buffering": "Buffering",
+        "fallback_transcoding": "This video needs converting for your browser — switching to server conversion…",
+        "stream_failed": "This video couldn't be played right now. The server may be busy converting other videos — try again in a moment.",
+        "retry": "Retry"
     },
     "filters": {
         "search_placeholder_detailed": "Search by title, cast, director, or release year...",

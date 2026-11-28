@@ -84,7 +84,7 @@ Only the items that matter for a home setup.
 
 ---
 
-## Phase 5 — Reported bugs: scanner & organizer (new, v3)
+## Phase 5 — Reported bugs: scanner & organizer (new, v3) — ✅ done
 
 Root causes below were verified against the code and the real library (read-only).
 
@@ -96,7 +96,7 @@ Root causes below were verified against the code and the real library (read-only
 
 ---
 
-## Phase 6 — Player reliability (new, v3)
+## Phase 6 — Player reliability (new, v3) — ✅ done (except the Herd worker count, see follow-ups)
 
 Verified on a real file (Furiosa, MKV H.264 + AC3 5.1, drive H:) by running the exact ffmpeg commands the server uses.
 
@@ -193,6 +193,8 @@ Any playback error steps down one row.
 - Arabic bottom-bar label "Collections" is cut off on phones.
 - Rollback (`down()`) of the parental-controls migration fails on SQLite (drops a column that still has an index).
 - Larastan baseline not generated yet (Phase 9).
+- Herd on Windows runs a fixed pool of 5 `php-cgi` workers and exposes no setting for it in its config files; each playing stream holds one. If several devices stream at once, consider serving streams outside PHP (e.g. let nginx serve direct files via `X-Accel-Redirect`, or a small dedicated stream process).
+- Subtitle styling from ASS files (colours, fonts, positions) is now stripped rather than rendered; rendering ASS styles properly would need a dedicated ASS renderer.
 
 ## Already good (keep)
 

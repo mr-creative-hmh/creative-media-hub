@@ -7,9 +7,12 @@
 export interface BrowserCodecCapabilities {
     mseSupported: boolean;
     mseHevc: boolean;
+    /** HEVC Main 10 (10-bit) — most HEVC files in the library; many browsers only decode 8-bit. */
+    mseHevc10: boolean;
     mseAv1: boolean;
     mseVp9: boolean;
     nativeHevcMp4: boolean;
+    nativeHevc10Mp4: boolean;
     nativeAv1Mp4: boolean;
     nativeVp9Webm: boolean;
 }
@@ -62,6 +65,11 @@ export function getBrowserCodecCapabilities(): BrowserCodecCapabilities {
             'video/mp4; codecs="hev1.1.6.L93.B0, mp4a.40.2"',
             'video/mp4; codecs="hvc1.1.6.L93.B0"',
         ]),
+        mseHevc10: testMseSupport([
+            'video/mp4; codecs="hvc1.2.4.L153.B0, mp4a.40.2"',
+            'video/mp4; codecs="hev1.2.4.L153.B0, mp4a.40.2"',
+            'video/mp4; codecs="hvc1.2.4.L153.B0"',
+        ]),
         mseAv1: testMseSupport([
             'video/mp4; codecs="av01.0.04M.08, mp4a.40.2"',
             'video/mp4; codecs="av01.0.04M.08"',
@@ -73,6 +81,10 @@ export function getBrowserCodecCapabilities(): BrowserCodecCapabilities {
         nativeHevcMp4: canNative([
             'video/mp4; codecs="hvc1.1.6.L93.B0, mp4a.40.2"',
             'video/mp4; codecs="hev1.1.6.L93.B0, mp4a.40.2"',
+        ]),
+        nativeHevc10Mp4: canNative([
+            'video/mp4; codecs="hvc1.2.4.L153.B0, mp4a.40.2"',
+            'video/mp4; codecs="hev1.2.4.L153.B0, mp4a.40.2"',
         ]),
         nativeAv1Mp4: canNative([
             'video/mp4; codecs="av01.0.04M.08, mp4a.40.2"',
@@ -96,6 +108,40 @@ export interface CodecProbeItem {
     video_codec?: string | null;
     audio_codec?: string | null;
     codec?: string | null;
+    video_profile?: string | null;
+}
+
+const isHevc = (video: string): boolean =>
+    video.includes('hevc') || video.includes('h.265') || video.includes('h265');
+
+/** HEVC Main 10 / 10-bit sources need a 10-bit-capable decoder. */
+export function isTenBitVideo(
+    mediaItem: CodecProbeItem | null | undefined,
+): boolean {
+    return /\b10\b|10[- ]?bit/i.test(String(mediaItem?.video_profile ?? ''));
+}
+
+/**
+ * Whether the browser can decode this item's HEVC variant: natively in a <video> element
+ * (`native`) or through MediaSource (`mse`). Non-HEVC items report false for both.
+ */
+export function hevcSupportFor(mediaItem: CodecProbeItem | null | undefined): {
+    native: boolean;
+    mse: boolean;
+} {
+    const video = String(
+        mediaItem?.video_codec || mediaItem?.codec || '',
+    ).toLowerCase();
+    if (!isHevc(video)) {
+        return { native: false, mse: false };
+    }
+    const caps = getBrowserCodecCapabilities();
+    const tenBit = isTenBitVideo(mediaItem);
+
+    return {
+        native: tenBit ? caps.nativeHevc10Mp4 : caps.nativeHevcMp4,
+        mse: tenBit ? caps.mseHevc10 : caps.mseHevc,
+    };
 }
 
 export function canDirectPlayMedia(
@@ -154,12 +200,8 @@ export function canDirectPlayMedia(
         return true;
     }
 
-    if (
-        video.includes('hevc') ||
-        video.includes('h.265') ||
-        video.includes('h265')
-    ) {
-        return caps.nativeHevcMp4;
+    if (isHevc(video)) {
+        return hevcSupportFor(mediaItem).native;
     }
 
     if (video.includes('av1')) {
@@ -195,13 +237,10 @@ export function selectOptimalEngineMode(
         mediaItem.video_codec || mediaItem.codec || '',
     ).toLowerCase();
 
+    const hevc = hevcSupportFor(mediaItem);
     if (
         caps.mseSupported &&
-        (((video.includes('hevc') ||
-            video.includes('h.265') ||
-            video.includes('h265')) &&
-            caps.mseHevc &&
-            !caps.nativeHevcMp4) ||
+        ((isHevc(video) && hevc.mse && !hevc.native) ||
             (video.includes('av1') && caps.mseAv1 && !caps.nativeAv1Mp4) ||
             (video.includes('vp9') && caps.mseVp9 && !caps.nativeVp9Webm))
     ) {
