@@ -18,6 +18,7 @@ import type { OrganizerLogItem } from '@/components/organizer/OrganizerLogViewer
 import { useOrganizerPlan } from '@/composables/useOrganizerPlan';
 import type { PlanJobStatus } from '@/composables/useOrganizerPlan';
 import { useToast } from '@/composables/useToast';
+import { useScanner } from '@/composables/useScanner';
 import { api, isHttpError } from '@/lib/http';
 import {
     executeBatch,
@@ -65,6 +66,68 @@ interface ExecutionResponse {
 
 const { t, isRTL } = useI18n();
 const toast = useToast();
+const { scanOrganizedFiles, openScanModal } = useScanner();
+
+// "Add organized files to library" — state for the current run, and the remembered auto-scan choice.
+const AUTO_SCAN_STORAGE_KEY = 'cmh_organizer_auto_scan';
+const libraryScan = ref<'idle' | 'starting' | 'started' | 'failed'>('idle');
+const autoScanLibrary = ref(true);
+try {
+    autoScanLibrary.value =
+        window.localStorage.getItem(AUTO_SCAN_STORAGE_KEY) !== 'false';
+} catch {}
+
+const setAutoScanLibrary = (enabled: boolean) => {
+    autoScanLibrary.value = enabled;
+    try {
+        window.localStorage.setItem(AUTO_SCAN_STORAGE_KEY, String(enabled));
+    } catch {}
+};
+
+const scanOrganizedIntoLibrary = async () => {
+    if (libraryScan.value === 'starting' || libraryScan.value === 'started') {
+        return;
+    }
+
+    libraryScan.value = 'starting';
+    try {
+        const result = await scanOrganizedFiles();
+        const newFiles = result.init?.total_files ?? 0;
+        libraryScan.value = 'started';
+
+        if (newFiles > 0) {
+            toast.success(
+                t('organizer.library_scan_started_toast', {
+                    count: newFiles,
+                    folders: result.folders?.length ?? 0,
+                }),
+            );
+            openScanModal();
+        } else {
+            toast.info(t('organizer.library_scan_nothing_new'));
+        }
+
+        if (result.skipped_outside_library) {
+            toast.warning(
+                t('organizer.library_scan_outside_library', {
+                    count: result.skipped_outside_library,
+                }),
+            );
+        }
+        if (result.copy_duplicates) {
+            toast.warning(
+                t('organizer.library_scan_copy_duplicates', {
+                    count: result.copy_duplicates,
+                }),
+            );
+        }
+    } catch (e) {
+        libraryScan.value = 'failed';
+        toast.error(
+            isHttpError(e) ? e.message : t('organizer.library_scan_failed'),
+        );
+    }
+};
 
 const step = ref<1 | 2 | 3>(1);
 const sourceMode = ref<'virtual' | 'folder'>('virtual');
@@ -165,6 +228,20 @@ const cleanupEmptyFolders = ref(true);
 const executionStatus = ref<
     'idle' | 'running' | 'paused' | 'completed' | 'cancelled' | 'error'
 >('idle');
+
+// A new run resets the library-scan state; a finished run scans automatically when enabled.
+watch(executionStatus, (status, previous) => {
+    if (status === 'running' && previous !== 'paused') {
+        libraryScan.value = 'idle';
+    }
+    if (
+        status === 'completed' &&
+        previous !== 'completed' &&
+        autoScanLibrary.value
+    ) {
+        void scanOrganizedIntoLibrary();
+    }
+});
 const processedCount = ref(0);
 const currentExecutionFile = ref<string | null>(null);
 const currentExecutionAction = ref<string | null>(null);
@@ -534,6 +611,10 @@ const resetWorkflow = () => {
             <!-- Step 3: Execution Progress & Real-Time Logs -->
             <OrganizerExecutionStep
                 v-else-if="step === 3"
+                :library-scan="libraryScan"
+                :auto-scan="autoScanLibrary"
+                @update:auto-scan="setAutoScanLibrary"
+                @scan-library="scanOrganizedIntoLibrary"
                 :status="executionStatus"
                 :progress-percent="executionProgressPercent"
                 :total-files="localPlanItems.length"

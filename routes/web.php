@@ -182,6 +182,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
     Route::post('/api/organizer/execute/pause', [DiskOrganizerController::class, 'pauseExecution'])->name('api.organizer.execute-pause');
     Route::post('/api/organizer/execute/resume', [DiskOrganizerController::class, 'resumeExecution'])->name('api.organizer.execute-resume');
     Route::post('/api/organizer/execute/cancel', [DiskOrganizerController::class, 'cancelExecution'])->name('api.organizer.execute-cancel');
+    Route::post('/api/organizer/execute/scan-organized', [DiskOrganizerController::class, 'scanOrganized'])->name('api.organizer.execute-scan-organized');
     Route::get('/api/organizer/watcher', [DiskOrganizerController::class, 'getWatcherStatus'])->name('api.organizer.watcher.status');
     Route::post('/api/organizer/watcher/toggle', [DiskOrganizerController::class, 'toggleWatcher'])->name('api.organizer.watcher.toggle');
     Route::post('/api/organizer/watcher/folder', [DiskOrganizerController::class, 'updateWatchedFolders'])->name('api.organizer.watcher.folder');

@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
-import { Play, Pause, StopCircle, RefreshCw } from '@lucide/vue';
+import {
+    Play,
+    Pause,
+    StopCircle,
+    RefreshCw,
+    LibraryBig,
+    LoaderCircle,
+} from '@lucide/vue';
 import OrganizerLogViewer, {
     type OrganizerLogItem,
 } from '@/components/organizer/OrganizerLogViewer.vue';
@@ -14,13 +21,19 @@ const props = defineProps<{
     currentFile: string | null;
     currentAction: string | null;
     logs: OrganizerLogItem[];
+    /** State of the "add organized files to the library" scan for this run. */
+    libraryScan: 'idle' | 'starting' | 'started' | 'failed';
 }>();
+
+/** Scan the organized files automatically when the run completes (remembered per browser). */
+const autoScan = defineModel<boolean>('autoScan', { default: true });
 
 const emit = defineEmits<{
     (e: 'pause'): void;
     (e: 'resume'): void;
     (e: 'cancel'): void;
     (e: 'reset'): void;
+    (e: 'scan-library'): void;
 }>();
 
 const { t } = useI18n();
@@ -123,6 +136,43 @@ const isRunning = computed(() => props.status === 'running');
                 >
                     {{ currentFile }}
                 </div>
+            </div>
+
+            <!-- Add organized files to the library -->
+            <div
+                class="border-border/70 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5"
+            >
+                <label
+                    class="text-muted-foreground flex cursor-pointer items-center gap-2 text-xs font-semibold"
+                >
+                    <input
+                        v-model="autoScan"
+                        type="checkbox"
+                        class="accent-primary size-4"
+                    />
+                    {{ t('organizer.auto_scan_when_done') }}
+                </label>
+
+                <button
+                    v-if="isCompleted"
+                    type="button"
+                    :disabled="
+                        libraryScan === 'starting' || libraryScan === 'started'
+                    "
+                    @click="emit('scan-library')"
+                    class="border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all active:scale-95 disabled:cursor-default disabled:opacity-60"
+                >
+                    <LoaderCircle
+                        v-if="libraryScan === 'starting'"
+                        class="h-4 w-4 animate-spin"
+                    />
+                    <LibraryBig v-else class="h-4 w-4" />
+                    {{
+                        libraryScan === 'started'
+                            ? t('organizer.library_scan_started')
+                            : t('organizer.add_organized_files_to_library')
+                    }}
+                </button>
             </div>
 
             <!-- Control Buttons -->

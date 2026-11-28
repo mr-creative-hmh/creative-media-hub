@@ -491,7 +491,15 @@
         "execution_logs_count": "سجل التنفيذ ({count})",
         "waiting_for_operation_logs": "في انتظار سجلات العمليات...",
         "edit_this_item": "تعديل هذا العنصر",
-        "reset_to_original": "استعادة الأصل"
+        "reset_to_original": "استعادة الأصل",
+        "auto_scan_when_done": "إضافة الملفات المنظمة إلى المكتبة تلقائياً عند الانتهاء",
+        "add_organized_files_to_library": "إضافة الملفات المنظمة إلى المكتبة",
+        "library_scan_started": "بدأ فحص المكتبة",
+        "library_scan_started_toast": "جارٍ فحص {count} ملف جديد من {folders} مجلد وإضافتها إلى المكتبة.",
+        "library_scan_nothing_new": "جميع الملفات المنظمة موجودة في المكتبة بالفعل.",
+        "library_scan_outside_library": "{count} مجلد خارج مجلدات المكتبة ولم يتم فحصه.",
+        "library_scan_copy_duplicates": "{count} عنصر منسوخ موجود في المكتبة بالفعل؛ ستظهر النسخ كعناصر منفصلة.",
+        "library_scan_failed": "تعذّر بدء فحص المكتبة."
     },
     "cancel": "إلغاء",
     "close": "إغلاق",

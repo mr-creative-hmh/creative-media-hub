@@ -3,6 +3,7 @@
 namespace App\Services\Organizer;
 
 use App\Models\AppSetting;
+use App\Services\Scanner\OrganizedFilesScanService;
 use Illuminate\Support\Facades\File;
 
 class OrganizerWatcherService
@@ -143,11 +144,15 @@ class OrganizerWatcherService
 
         $executed = false;
         $executionResult = null;
+        $libraryScan = null;
         if (! $dryRunOnly && ! empty($readyItems) && (bool) AppSetting::get('organizer_watcher_auto_execute', false)) {
             $executionResult = $this->organizer->execute($readyItems, 'move');
             $prevTotal = (int) AppSetting::get('organizer_watcher_total_organized', 0);
             AppSetting::set('organizer_watcher_total_organized', (string) ($prevTotal + count($readyItems)));
             $executed = true;
+
+            // Unattended runs have no browser to drive a scan, so add the moved files to the library here.
+            $libraryScan = app(OrganizedFilesScanService::class)->scanSynchronously();
         }
 
         return [
@@ -157,6 +162,7 @@ class OrganizerWatcherService
             'executed' => $executed,
             'plan' => $plan,
             'execution_result' => $executionResult,
+            'library_scan' => $libraryScan,
         ];
     }
 }

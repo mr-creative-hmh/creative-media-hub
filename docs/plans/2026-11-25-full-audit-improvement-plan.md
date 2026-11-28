@@ -1,6 +1,6 @@
 # Creative Media Hub — Full Audit & Improvement Plan
 
-**Date:** 2026-11-25 · **Status:** Draft v2 for review — nothing implemented yet
+**Date:** 2026-11-25 · **Status:** Draft v3 for review — Phases 1–4 done and committed on `fix/audit-phases-1-3` (`2f6f527`, `4159c6e`); Phases 5–7 added from your new reports; old Phases 5–7 renumbered to 8–10
 
 **Context (v2):** The app is for **local use only** — on this laptop and other devices on the home LAN (phones, TVs, other PCs). It is not exposed to the internet. This version re-prioritizes accordingly:
 - Internet-attacker hardening (SSRF, CSRF edge cases, debug pages, admin-only abuse) is **deprioritized**.
@@ -14,7 +14,7 @@ Each phase is one commit (or PR) with its own tests. Phases are ordered by how m
 
 ---
 
-## Phase 1 — Data-integrity & correctness bugs (highest priority)
+## Phase 1 — Data-integrity & correctness bugs (highest priority) — ✅ done
 
 These silently damage your library or DB regardless of who uses the app.
 
@@ -33,7 +33,7 @@ These silently damage your library or DB regardless of who uses the app.
 
 ---
 
-## Phase 2 — Local & LAN essentials (small, cheap, still worth it)
+## Phase 2 — Local & LAN essentials (small, cheap, still worth it) — ✅ done
 
 Only the items that matter for a home setup.
 
@@ -56,7 +56,7 @@ Only the items that matter for a home setup.
 
 ---
 
-## Phase 3 — Quick UX / accessibility wins
+## Phase 3 — Quick UX / accessibility wins — ✅ done
 
 1. ✅ **Player shortcuts hijack browser shortcuts** (Ctrl+C/F/D…) — no modifier check; Space also fires on a focused button (double action). `composables/player/useCinemaKeyboardShortcuts.ts:33-95` (+ duplicate in `BandersnatchPlayer.vue:903-935`).
 2. **Download delete**: no confirm, no error check, no rollback (`useDownloader.ts:525-535`) → reuse the undo-toast pattern from `WatchHistoryBar.vue:105-121`.
@@ -71,7 +71,7 @@ Only the items that matter for a home setup.
 
 ---
 
-## Phase 4 — Frontend architecture
+## Phase 4 — Frontend architecture — ✅ done
 
 1. ✅ **Scout loads its data twice on every visit** — `onMounted` fallbacks fire because the props are `Inertia::defer` (always undefined at mount). Remove fallbacks, use `<Deferred>` + skeletons. `pages/Scout/Index.vue:780-793`. Also drop the `$isTest` branches in `MediaScoutController.php:43-51`.
 2. ✅ **Persistent layout** — 17 pages wrap `<AppLayout>` themselves, so every navigation remounts it (re-fetches watch-history bar and scanner status, rebuilds player shells). Set a default layout in `createInertiaApp`.
@@ -84,7 +84,75 @@ Only the items that matter for a home setup.
 
 ---
 
-## Phase 5 — Backend architecture & performance
+## Phase 5 — Reported bugs: scanner & organizer (new, v3)
+
+Root causes below were verified against the code and the real library (read-only).
+
+| # | Problem | Root cause | Fix |
+|---|---|---|---|
+| 5.1 ✅ | **Incremental series scan always reports ~4–5 "new" items** even when nothing changed. | `The Rings of Power/Season 03` holds byte-identical duplicates for S03E01–E04 (`… Marnukh.mkv` **and** `… Marnukh [1080p].mkv`). One episode row can point to only one file, so incremental mode (`VirtualLibraryScannerService.php:964-1001`, exact-path match) always sees the other copy as unindexed; `indexSeriesEpisode` (`:872-884`) then overwrites the episode's path with it, so the next scan sees the first copy as new again — they swap forever (re-probing with ffprobe and re-attaching subtitles each time). Movies are not affected (0 of 744 re-queued). | Only re-point an episode when its stored file no longer exists (a real rename/move). When both files exist, keep the current path, log it and report the extra file as a **duplicate** (shown in the scan log, not counted as new). Skip such duplicates when building the incremental queue. Tests: duplicate pair stays stable across 2 incremental scans; a genuine rename still updates the path. *Your call separately:* delete the four `[1080p]` copies. |
+| 5.2 ✅ | **Clicking a button in the job modal after an organizer dry run reloads the page**, although the plan is already shown in the background. | `UnifiedJobCenterModal.vue:166-174` (`navigateToEnginePage`) always does `router.visit(path)`. The Organizer page has already switched itself to step 2 (`Organizer/Index.vue:182-199`); the visit re-creates the page, re-fetches the plan and **discards manual corrections** made in the review step. | If the target page is already open, just close the modal and switch the step (the existing `cmh:navigate-step` event); only visit when coming from another page. Same guard fixes the Scanner/Subtitles buttons. |
+| 5.3 | **No way to add freshly organized files to the library** after an organizer run. | Execution records `completed_items` (source → destination) but nothing scans them. Moves/hardlinks of already-indexed items update DB paths; copies and raw downloads stay untracked. | New `VirtualLibraryScannerService::initScanForPaths()` (several folders, one de-duplicated incremental queue) + `POST /api/organizer/execute/scan-organized` that scans the distinct destination folders of the last run (409 if a scan is already running). UI: **"Add organized files to library"** button when execution completes, plus an optional **"Scan automatically when done"** checkbox; the background watcher uses the same method. Guards: normalise paths on both sides; warn in copy mode when the source is already indexed (would create a duplicate); only scan inside configured library roots. |
+
+---
+
+## Phase 6 — Player reliability (new, v3)
+
+Verified on a real file (Furiosa, MKV H.264 + AC3 5.1, drive H:) by running the exact ffmpeg commands the server uses.
+
+### 6A. Resume / seek desync (audio, video, subtitles out of sync) ✅ root cause verified
+- The server snaps the start time to an exact keyframe (`findPrecedingKeyframe`) and then seeks there with `-ss`. On MKV files with B-frames, ffmpeg on Windows lands **one keyframe group earlier** than asked: measured **1.4 s** early at 20:00 and **3.3 s** early at 1:15:00.
+- The player assumes the stream starts exactly where it asked, so the **scrubber and subtitles run 1–3 s ahead**, there is 1–3 s of leading silence (the "audio off" you see), and saved progress drifts forward on every resume.
+- Contributing bugs: the first resume, the engine fallback and the engine toggle don't snap to a keyframe at all (`useCinemaPlayback.ts:107-111, 162, 388`); the MSE path uses `-noaccurate_seek` and also reports the requested start instead of the real one (`StreamMseService.php:196, 233`); negative audio-delay values are silently clamped to 0 (`useCinemaAudioPipeline.ts:78, 160`).
+- **Fix:** seek to `keyframe + 0.2 s` so ffmpeg lands on the intended keyframe, and report the real start (the keyframe) back; always resolve the keyframe on the server before building any remux/MSE URL (resume, fallback, toggle, seek) and offset the scrubber/subtitles by it; support negative audio delay.
+
+### 6B. Remux gets stuck for ~a minute
+- ffmpeg itself is fast (first byte ~0.1 s, ~30× realtime) — it is **not** the cause.
+- **Likely causes, in order:** (1) the remux response says `Accept-Ranges: bytes` but can't seek (`StreamRemuxService.php:295`), so when Chrome reconnects with a `Range` request it gets the stream from the start again → stall/retry (MSE correctly says `none`); (2) Herd runs only **5 PHP workers** and each stream holds one for its whole length, so overlapping streams, seeks, progress saves and subtitle requests queue behind each other; (3) direct byte-range streams don't lift PHP's 30 s time limit, so they're cut and must reconnect; (4) a transcode slot left held by a killed worker returns a silent 503.
+- **Fix:** send `Accept-Ranges: none` on remux (and 416 for a Range request); `set_time_limit(0)` on direct streams; raise Herd's PHP worker count (Herd setting, I'll show you where) or move streaming off PHP-FPM workers later; release transcode slots that outlive their worker.
+
+### 6C. Choosing the right playback mode
+- **10-bit HEVC** (5 of 6 HEVC files sampled are Main 10) is treated as browser-playable because the check only probes 8-bit HEVC → black screen or decode error. Probe the Main 10 profile and store bit depth from ffprobe.
+- **Remux/MSE errors are swallowed** (`CinemaPlayer.vue:434`, `useCinemaPlayback.ts:146`): a failure or a 503 leaves an endless spinner. Add a step-down chain (direct → MSE → remux → transcode) with a clear message and retry on 503.
+- **58 files have no codec info** in the DB; MKVs among them get a full GPU transcode (using up the 2 transcode slots) instead of a cheap copy. Probe them on demand (and in the scan) instead.
+- The remembered engine choice is saved but never read back.
+- **Deterministic decision table** (from stored ffprobe data):
+
+| Container | Video | Audio | Mode |
+|---|---|---|---|
+| mp4 / m4v / webm | H.264 8-bit, or HEVC/AV1/VP9 the browser supports *at that profile* | AAC / MP3 / Opus / FLAC | Direct (seekable, zero CPU) |
+| any | as above | anything else (AC3, DTS, TrueHD…) | MSE: video copied, audio → AAC |
+| any | not playable (HEVC Main 10 without support, MPEG-4, VC-1…) | any | Transcode (slot-limited; 503 → retry with message) |
+| unknown codecs | — | — | Probe now, then use the table |
+
+Any playback error steps down one row.
+
+---
+
+## Phase 7 — Player as its own page (new, v3 — recommended)
+
+**Recommendation: yes.** Today the player is an overlay rendered by the layout over whatever page you're on.
+
+**What a page gives you**
+- A real URL per title (`/watch/movie/{id}`, `/watch/episode/{id}`, optional `?t=1234`): refresh resumes playback instead of closing it, you can bookmark it or open it on a TV or phone on the LAN, and the browser/phone **Back button closes the player** (today Back leaves the page underneath).
+- The player and its heavy code only load on that page, and everything is torn down cleanly when you leave (no hidden video element, audio context or ffmpeg stream kept alive behind the catalog).
+- The server prepares everything the player needs in one place (stream mode from the table above, keyframe-safe resume position, subtitles, next episode / collection playlist) instead of each catalog page assembling it.
+
+**How returning to where you clicked Play works**
+- Every Play button becomes a link to the watch page that carries where you came from (`?from=/series/12?season=2`), validated server-side to be an in-app path.
+- Close / Esc / Back: if the previous history entry is that page, use `history.back()` — Inertia restores that page **from history without re-fetching**, including its scroll position and filters, so you land exactly on the card you clicked. If you arrived directly (bookmark, refresh, another device), go to `from`, or the title's details page as a fallback.
+- "Next episode" / playlist moves use `router.replace`, so Back still returns to the page you started from rather than stepping through every episode.
+- Progress is saved on leave (keepalive request), so the Continue Watching row is up to date when you're back.
+
+**Cost / risk**
+- Medium: the watch page uses no layout (full-screen), all play entry points switch from `usePlayer().play()` to a link (about 18 call sites), and the interactive (Bandersnatch) player moves to its own page too.
+- The video can't keep playing while you browse the catalog (no mini-player). If you want that later, it can be added as a separate feature.
+
+**Order:** do Phase 6 first (fix playback inside the current player), then move it to a page, so the two changes don't hide each other's bugs.
+
+---
+
+## Phase 8 — Backend architecture & performance
 
 1. **SQL pagination** for `MetadataManagementController::index` (currently loads every movie+series, sorts and slices in PHP, plus 7 uncached counts).
 2. **Queued jobs** (queue is already `database`, zero jobs exist): episode enrichment (`SeriesController.php:278` runs `Artisan::call` inside the request), artwork caching, organizer/scanner batches. Today these only progress while a browser tab stays open. Needs a queue worker in `Start-CreativeMediaHub.ps1`.
@@ -99,7 +167,7 @@ Only the items that matter for a home setup.
 
 ---
 
-## Phase 6 — Tests & tooling
+## Phase 9 — Tests & tooling
 
 - `Http::preventStrayRequests()` globally in `TestCase::setUp` (tests currently hit real TVMaze and run real ffprobe).
 - Cover untested areas that touch your files: organizer (plan/execute/watcher), scanner (start/batch/wipe), rename/relocate, backup/restore, `/stream/*` range handling, `WatchHistoryService`, `DownloadManagerService`; smoke tests for the 13 console commands.
@@ -108,7 +176,7 @@ Only the items that matter for a home setup.
 
 ---
 
-## Phase 7 — Bigger UX enhancements (optional, design-heavy)
+## Phase 10 — Bigger UX enhancements (optional, design-heavy)
 
 1. **Player for every screen on the LAN**: real slider scrubber (keyboard, touch drag, thumbnail preview), `?` shortcut overlay, resume / start-over prompt, subtitle delay & size controls, N = next episode, Esc leaves fullscreen first. Rebuild `BandersnatchPlayer.vue` (1,933 lines, duplicated subtitle + audio logic) on the shared `composables/player/*`.
 2. **Unified activity center**: one live surface for scan/download/organize progress with a sidebar/bottom-nav badge, polling paused when the tab is hidden; replaces the three duplicate scan buttons on the dashboard.
@@ -116,6 +184,15 @@ Only the items that matter for a home setup.
 4. **Split giant pages** per tab: Scout (3,918 lines), Downloader (2,466), Settings (2,024), FixMatchModal (1,928).
 
 ---
+
+
+## Small follow-ups found during browser testing (fold into Phase 8/10)
+- Remove five unused Scout section components (`components/scout/Scout*Section.vue`) — nothing imports them.
+- When a movie file is missing, the direct stream redirects to a Google sample video ("Big Buck Bunny"), which fails with 403 — show "file not available" instead.
+- The "Loading Page…" pill stays up 8–10 s on Scout while its deferred data loads — don't show the page loader for deferred-prop requests.
+- Arabic bottom-bar label "Collections" is cut off on phones.
+- Rollback (`down()`) of the parental-controls migration fails on SQLite (drops a column that still has an index).
+- Larastan baseline not generated yet (Phase 9).
 
 ## Already good (keep)
 
@@ -127,3 +204,10 @@ Admin route grouping & `EnsureAdmin`; no secrets in shared props; backup downloa
 2. ~~Control aria2 from other LAN devices?~~ **Decided: yes** — keep listening on all interfaces, protected by the `--rpc-secret` token.
 3. ~~Dead stream-cache endpoints (5.9)~~ **Decided: remove** them.
 4. ~~Scope~~ **Decided: Phases 1–3 first**, one commit per phase; Phases 4–7 reviewed again afterwards.
+
+### New decisions for v3
+5. **Order of the new work:** Phase 5 (scanner/organizer bugs) → Phase 6 (player reliability) → Phase 7 (player page) → Phases 8–10? (recommended)
+6. **Duplicate episode files:** should a fresh/incremental scan just report duplicates (recommended), or also offer a one-click "remove duplicate copies" action?
+7. **After an organizer run:** button only, or button **plus** an "auto-scan when done" option (recommended)?
+8. **Player as its own page:** go ahead (recommended), or keep the overlay and only add a URL + Back-button support?
+9. **Herd PHP workers:** OK for me to guide you through raising the worker count in Herd (it's a Herd app setting, not a project file)?

@@ -8,6 +8,8 @@ use App\Models\MediaItem;
 use App\Services\Organizer\FilesystemScannerService;
 use App\Services\Organizer\OrganizerWatcherService;
 use App\Services\Organizer\PhysicalOrganizerService;
+use App\Services\Scanner\OrganizedFilesScanService;
+use App\Services\Scanner\VirtualLibraryScannerService;
 use App\Support\ByteFormatter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,6 +32,39 @@ class DiskOrganizerController extends Controller
         $this->scanner = $scanner;
         $this->organizer = $organizer;
         $this->watcher = $watcher;
+    }
+
+    /**
+     * Index the files written by the last organizer run (incremental scan of their folders).
+     * The response matches the scanner's scan-folder response so the scanner UI can drive it.
+     */
+    public function scanOrganized(OrganizedFilesScanService $organizedScan, VirtualLibraryScannerService $libraryScanner): JsonResponse
+    {
+        if ($organizedScan->scannerIsBusy()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'A library scan is already running. Try again when it finishes.',
+            ], 409);
+        }
+
+        $targets = $organizedScan->resolveTargets();
+
+        if ($targets['folders'] === []) {
+            return response()->json([
+                'success' => false,
+                'message' => 'There are no organized files inside your library folders to scan.',
+                'skipped_outside_library' => $targets['skipped_outside_library'],
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'init' => $organizedScan->start($targets['folders']),
+            'status' => $libraryScanner->getScanStatus(),
+            'folders' => array_column($targets['folders'], 'path'),
+            'skipped_outside_library' => $targets['skipped_outside_library'],
+            'copy_duplicates' => $targets['copy_duplicates'],
+        ]);
     }
 
     public function index(): Response

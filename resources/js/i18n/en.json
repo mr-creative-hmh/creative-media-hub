@@ -491,7 +491,15 @@
         "execution_logs_count": "Execution Logs ({count})",
         "waiting_for_operation_logs": "Waiting for operation logs...",
         "edit_this_item": "Edit this item",
-        "reset_to_original": "Reset to original"
+        "reset_to_original": "Reset to original",
+        "auto_scan_when_done": "Add the organized files to the library automatically when done",
+        "add_organized_files_to_library": "Add organized files to library",
+        "library_scan_started": "Library scan started",
+        "library_scan_started_toast": "Scanning {count} new file(s) from {folders} folder(s) into the library.",
+        "library_scan_nothing_new": "All organized files are already in the library.",
+        "library_scan_outside_library": "{count} folder(s) are outside your library folders and were not scanned.",
+        "library_scan_copy_duplicates": "{count} copied item(s) are already in the library; their copies will appear as separate entries.",
+        "library_scan_failed": "Could not start the library scan."
     },
     "cancel": "Cancel",
     "close": "Close",

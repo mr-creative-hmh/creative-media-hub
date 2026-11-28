@@ -130,22 +130,41 @@ class VirtualLibraryScannerService
 
     public function initScanForFolder(string $folderPath, string $typeHint = 'mixed', string $scanMode = 'incremental'): array
     {
-        $allFiles = [];
-        $cleanPath = rtrim(str_replace('\\', '/', $folderPath), '/');
+        return $this->initScanForPaths([['path' => $folderPath, 'type' => $typeHint]], $scanMode);
+    }
 
-        if (is_dir($cleanPath)) {
-            $scanned = $this->fsScanner->scanDirectory($cleanPath, true);
-            foreach ($scanned as $f) {
-                $f['type_hint'] = $typeHint;
-                $allFiles[] = $f;
+    /**
+     * Start a scan job covering several folders at once (one de-duplicated queue).
+     *
+     * @param  list<array{path: string, type?: string}>  $folders
+     * @return array{total_files: int, status: string, scan_mode: string}
+     */
+    public function initScanForPaths(array $folders, string $scanMode = 'incremental'): array
+    {
+        $allFiles = [];
+        $cleanPaths = [];
+
+        foreach ($folders as $folder) {
+            $cleanPath = rtrim(str_replace('\\', '/', (string) ($folder['path'] ?? '')), '/');
+            if ($cleanPath === '' || ! is_dir($cleanPath)) {
+                continue;
+            }
+
+            $cleanPaths[] = $cleanPath;
+            foreach ($this->fsScanner->scanDirectory($cleanPath, true) as $f) {
+                $f['type_hint'] = $folder['type'] ?? 'mixed';
+                $allFiles[str_replace('\\', '/', (string) $f['path'])] = $f;
             }
         }
 
+        $allFiles = array_values($allFiles);
+
         // In incremental mode, filter out already-indexed files
         if ($scanMode === 'incremental') {
-            $allFiles = $this->filterAlreadyIndexedFiles($allFiles);
+            $allFiles = array_values($this->filterAlreadyIndexedFiles($allFiles));
         }
 
+        $cleanPath = count($cleanPaths) === 1 ? $cleanPaths[0] : count($cleanPaths).' folders';
         $totalFiles = count($allFiles);
 
         $jobData = [
@@ -286,6 +305,16 @@ class VirtualLibraryScannerService
 
                 $mediaType = $file['parsed']['type'] ?? 'movie';
                 $title = $indexed->title ?? ($indexed->name ?? $file['filename']);
+
+                if ($this->lastDuplicateOf !== null) {
+                    $logs[] = [
+                        'time' => now()->format('H:i:s'),
+                        'level' => 'warning',
+                        'message' => "Duplicate file skipped: {$file['filename']} (already indexed as ".basename($this->lastDuplicateOf).')',
+                    ];
+
+                    continue;
+                }
 
                 $scannedItems[] = [
                     'id' => $indexed->id,
@@ -466,6 +495,7 @@ class VirtualLibraryScannerService
 
     public function processFileItem(array $file): mixed
     {
+        $this->lastDuplicateOf = null;
         $parsed = $file['parsed'] ?? $this->nameParser->parse($file['path']);
         $typeHint = $file['type_hint'] ?? 'mixed';
 
@@ -712,6 +742,31 @@ class VirtualLibraryScannerService
         return $movie;
     }
 
+    /**
+     * Path of the already-indexed file that the last processed file duplicates, if any.
+     */
+    protected ?string $lastDuplicateOf = null;
+
+    /**
+     * Whether the episode is already owned by a different, still-existing file that is at least as
+     * large as the incoming one.
+     *
+     * Two copies of the same episode (e.g. "S01E01.mkv" and "S01E01 [1080p].mkv") must not take
+     * turns overwriting the episode's path on every incremental scan. The episode only moves to the
+     * incoming file when the indexed file is gone (a rename/move) or the incoming file is larger
+     * (a quality upgrade) — so the outcome is stable and never flips back.
+     */
+    protected function isDuplicateOfIndexedFile(Episode $episode, string $fileNormPath, int $fileSizeBytes): bool
+    {
+        $indexedPath = (string) $episode->file_path;
+
+        if ($indexedPath === '' || $indexedPath === $fileNormPath || ! file_exists($indexedPath)) {
+            return false;
+        }
+
+        return $fileSizeBytes <= (int) @filesize($indexedPath);
+    }
+
     protected function indexSeriesEpisode(array $file, array $parsed): Episode
     {
         $rawShowTitle = $parsed['series_title'] ?? ($parsed['clean_title'] ?? 'Unknown Series');
@@ -844,6 +899,23 @@ class VirtualLibraryScannerService
             ['title' => "Season {$seasonNum}"]
         );
 
+        $fileNormPath = str_replace('\\', '/', $file['path']);
+        $epNumbers = ($epEnd && $epEnd > $epNum) ? range($epNum, $epEnd) : [$epNum];
+        $fileSizeBytes = (int) ($file['size_bytes'] ?? (file_exists($file['path']) ? filesize($file['path']) : 0));
+
+        $existingEpisodes = Episode::where('series_id', $series->id)
+            ->where('season_id', $season->id)
+            ->whereIn('episode_number', $epNumbers)
+            ->get();
+
+        if ($existingEpisodes->count() === count($epNumbers)
+            && $existingEpisodes->every(fn (Episode $episode): bool => $this->isDuplicateOfIndexedFile($episode, $fileNormPath, $fileSizeBytes))) {
+            $this->lastDuplicateOf = $existingEpisodes->first()->file_path;
+            Log::info("Duplicate episode file skipped: {$fileNormPath} (already indexed as {$this->lastDuplicateOf})");
+
+            return $existingEpisodes->sortBy('episode_number')->first();
+        }
+
         // Probe actual file for accurate technical metadata
         $probeData = $this->mediaProbe->probe($file['path']);
         $resolution = $this->mediaProbe->resolveBestResolution(
@@ -858,10 +930,6 @@ class VirtualLibraryScannerService
             : ($parsed['audio'] ?? 'Unknown');
         $runtimeMinutes = ($probeData['duration'] ?? 0) > 0 ? (int) round($probeData['duration'] / 60) : 45;
 
-        $fileNormPath = str_replace('\\', '/', $file['path']);
-        $fileSizeBytes = $file['size_bytes'] ?? (file_exists($file['path']) ? filesize($file['path']) : 0);
-        $epNumbers = ($epEnd && $epEnd > $epNum) ? range($epNum, $epEnd) : [$epNum];
-
         $processedEpisodes = [];
 
         foreach ($epNumbers as $currentEpNum) {
@@ -871,6 +939,12 @@ class VirtualLibraryScannerService
                 ->first();
 
             if ($existingEp) {
+                if ($this->isDuplicateOfIndexedFile($existingEp, $fileNormPath, $fileSizeBytes)) {
+                    $processedEpisodes[] = $existingEp;
+
+                    continue;
+                }
+
                 if ($existingEp->file_path !== $fileNormPath) {
                     $existingEp->file_path = $fileNormPath;
                     $existingEp->file_size_bytes = $fileSizeBytes;
@@ -997,7 +1071,69 @@ class VirtualLibraryScannerService
         $allIndexed = array_merge($indexedPaths, $indexedEpisodes);
 
         // Filter out files that are already indexed
-        return array_filter($files, fn ($f) => ! in_array($f['path'] ?? '', $allIndexed, true));
+        $unindexed = array_filter($files, fn ($f) => ! in_array($f['path'] ?? '', $allIndexed, true));
+
+        return $this->withoutDuplicateEpisodeFiles($unindexed);
+    }
+
+    /**
+     * Drop series files whose episode (same folder, season and episode number) is already indexed
+     * from another file that still exists, so duplicate copies are not re-queued on every scan.
+     *
+     * @param  array<int|string, array<string, mixed>>  $files
+     * @return array<int|string, array<string, mixed>>
+     */
+    protected function withoutDuplicateEpisodeFiles(array $files): array
+    {
+        $candidateDirs = [];
+        foreach ($files as $file) {
+            $parsed = $file['parsed'] ?? [];
+            if (($parsed['type'] ?? null) === 'series' && isset($parsed['episode'])) {
+                $candidateDirs[dirname(str_replace('\\', '/', (string) $file['path']))] = true;
+            }
+        }
+
+        if ($candidateDirs === []) {
+            return $files;
+        }
+
+        $owners = [];
+        foreach (array_chunk(array_keys($candidateDirs), 50) as $dirs) {
+            $episodes = Episode::query()
+                ->join('seasons', 'seasons.id', '=', 'episodes.season_id')
+                ->where(function ($query) use ($dirs): void {
+                    foreach ($dirs as $dir) {
+                        $pattern = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $dir).'/%';
+                        $query->orWhereRaw("episodes.file_path LIKE ? ESCAPE '\\'", [$pattern]);
+                    }
+                })
+                ->toBase()
+                ->get(['episodes.file_path', 'episodes.episode_number', 'seasons.season_number']);
+
+            foreach ($episodes as $episode) {
+                $owners[dirname($episode->file_path).'|'.$episode->season_number.'|'.$episode->episode_number] = $episode->file_path;
+            }
+        }
+
+        return array_filter($files, function (array $file) use ($owners): bool {
+            $parsed = $file['parsed'] ?? [];
+            if (($parsed['type'] ?? null) !== 'series' || ! isset($parsed['episode'])) {
+                return true;
+            }
+
+            $path = str_replace('\\', '/', (string) $file['path']);
+            $key = dirname($path).'|'.(int) ($parsed['season'] ?? 1).'|'.(int) $parsed['episode'];
+            $owner = $owners[$key] ?? null;
+
+            if ($owner === null || $owner === $path || ! file_exists($owner)) {
+                return true;
+            }
+
+            // Larger file = quality upgrade: let indexSeriesEpisode() take it over once.
+            $size = (int) ($file['size_bytes'] ?? @filesize($path));
+
+            return $size > (int) @filesize($owner);
+        });
     }
 
     protected function attachAllSubtitles(mixed $model, array $file): void

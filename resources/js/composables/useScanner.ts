@@ -16,6 +16,7 @@ import {
     start as startRoute,
     status as statusRoute,
 } from '@/routes/api/scanner';
+import { executeScanOrganized } from '@/routes/api/organizer';
 import { ref, computed } from 'vue';
 
 export interface ScanLog {
@@ -49,6 +50,13 @@ type ScanStatusResponse = ScanJobStatus & { stats?: LibraryStats };
 
 interface ScanActionResponse {
     status?: ScanStatusResponse;
+}
+
+export interface OrganizedScanResponse extends ScanActionResponse {
+    init?: { total_files: number; status: string; scan_mode: string };
+    folders?: string[];
+    skipped_outside_library?: number;
+    copy_duplicates?: number;
 }
 
 interface ScanBatchResponse {
@@ -143,6 +151,23 @@ const startWith = async (
         }
         void scanJob.run();
     } catch {}
+};
+
+/**
+ * Index the files written by the last organizer run. Unlike the other starters this rethrows
+ * HTTP errors (409 scan already running, 422 nothing to scan) so the caller can show them.
+ */
+const scanOrganizedFiles = async (): Promise<OrganizedScanResponse> => {
+    scanJob.reset();
+    const data = await api.post<OrganizedScanResponse>(executeScanOrganized());
+    if (data.status) {
+        scanStatus.value = data.status;
+    }
+    if ((data.init?.total_files ?? 0) > 0) {
+        void scanJob.run();
+    }
+
+    return data;
 };
 
 export function useScanner() {
@@ -259,6 +284,7 @@ export function useScanner() {
         startFullScan,
         rescanFresh,
         scanFolder,
+        scanOrganizedFiles,
         clearCatalog,
         pauseScan,
         resumeScan,

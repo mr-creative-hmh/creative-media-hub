@@ -163,13 +163,27 @@ const triggerConfirmAction = async () => {
     }
 };
 
+/**
+ * Open an engine page from the Activity Center. When that page is already open (e.g. the
+ * Organizer, which switches itself to the review step when a dry run completes), only close the
+ * modal and switch the step: a full visit would re-create the page, re-fetch the plan and throw
+ * away manual corrections made in the review step.
+ */
 const navigateToEnginePage = (path: string) => {
     closeActivityCenter();
-    if (typeof window !== 'undefined' && path.includes('step=2')) {
+
+    const target = new URL(path, window.location.origin);
+    const step = Number(target.searchParams.get('step'));
+    if (step) {
         window.dispatchEvent(
-            new CustomEvent('cmh:navigate-step', { detail: { step: 2 } }),
+            new CustomEvent('cmh:navigate-step', { detail: { step } }),
         );
     }
+
+    if (window.location.pathname === target.pathname) {
+        return;
+    }
+
     router.visit(path);
 };
 </script>
