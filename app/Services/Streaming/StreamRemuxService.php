@@ -5,6 +5,7 @@ namespace App\Services\Streaming;
 use App\Services\Media\FfmpegLocatorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Process;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StreamRemuxService
@@ -43,13 +44,19 @@ class StreamRemuxService
             'Cache-Control' => 'public, max-age=3600',
         ];
 
-        if ($request->header('Range')) {
-            $range = $request->header('Range');
-            if (preg_match('/bytes=(\d+)-(\d+)?/', $range, $matches)) {
-                $start = (int) $matches[1];
-                if (! empty($matches[2])) {
-                    $end = (int) $matches[2];
-                }
+        $rangeHeader = $request->header('Range');
+        if ($rangeHeader) {
+            $range = $this->parseByteRange($rangeHeader, $size);
+            if ($range === false) {
+                fclose($file);
+                $headers['Content-Range'] = "bytes */{$size}";
+                $headers['Content-Length'] = '0';
+
+                return new StreamedResponse(fn () => null, 416, $headers);
+            }
+
+            if ($range !== null) {
+                [$start, $end] = $range;
                 $status = 206;
                 $headers['Content-Range'] = "bytes {$start}-{$end}/{$size}";
             }
@@ -82,6 +89,42 @@ class StreamRemuxService
 
             fclose($file);
         }, $status, $headers);
+    }
+
+    /**
+     * Parse a single "bytes=" range (RFC 9110 §14.1.2), including open-ended and suffix forms.
+     *
+     * @return array{0: int, 1: int}|null|false Inclusive [start, end]; null when the header should be ignored (serve 200); false when unsatisfiable (416).
+     */
+    public function parseByteRange(string $header, int $size): array|null|false
+    {
+        if (preg_match('/^\s*bytes\s*=\s*(\d*)\s*-\s*(\d*)\s*$/i', $header, $matches) !== 1) {
+            return null;
+        }
+
+        [, $first, $last] = $matches;
+
+        if ($first === '' && $last === '') {
+            return null;
+        }
+
+        if ($first === '') {
+            $suffixLength = (int) $last;
+            if ($suffixLength === 0 || $size === 0) {
+                return false;
+            }
+
+            return [max(0, $size - $suffixLength), $size - 1];
+        }
+
+        $start = (int) $first;
+        $end = $last === '' ? $size - 1 : min((int) $last, $size - 1);
+
+        if ($start >= $size || $start > $end) {
+            return false;
+        }
+
+        return [$start, $end];
     }
 
     /**
@@ -233,43 +276,17 @@ class StreamRemuxService
             ]
         );
 
+        $transcodeSlot = app(TranscodeSlots::class)->acquireFor($cmd);
+
         if (session_status() === PHP_SESSION_ACTIVE) {
             @session_write_close();
         }
 
-        return response()->stream(function () use ($cmd, $nullDevice) {
-            $descriptors = [
-                0 => ['pipe', 'r'],
-                1 => ['pipe', 'w'],
-                2 => ['file', $nullDevice, 'w'],
-            ];
-
-            @set_time_limit(0);
-            if (function_exists('apache_setenv')) {
-                @apache_setenv('no-gzip', '1');
-            }
-            @ini_set('zlib.output_compression', 'Off');
-
-            $process = proc_open($cmd, $descriptors, $pipes);
-            if (is_resource($process)) {
-                fclose($pipes[0]);
-
-                while (! feof($pipes[1])) {
-                    $chunk = fread($pipes[1], 65536);
-                    if ($chunk !== false && strlen($chunk) > 0) {
-                        echo $chunk;
-                        flush();
-                    } else {
-                        break;
-                    }
-                    if (connection_aborted()) {
-                        break;
-                    }
-                }
-
-                fclose($pipes[1]);
-                proc_terminate($process);
-                proc_close($process);
+        return response()->stream(function () use ($cmd, $nullDevice, $transcodeSlot) {
+            try {
+                $this->pipeFfmpegOutput($cmd, $nullDevice);
+            } finally {
+                $transcodeSlot?->release();
             }
         }, 200, [
             'Content-Type' => 'video/mp4',
@@ -283,6 +300,48 @@ class StreamRemuxService
             'X-Stream-Start-Seconds' => (string) $startSeconds,
             'Access-Control-Expose-Headers' => 'Content-Length, Content-Range, Accept-Ranges, X-Stream-Start-Offset, X-Stream-Start-Seconds',
         ]);
+    }
+
+    /**
+     * Run ffmpeg and relay its stdout to the client until it finishes or the client disconnects.
+     *
+     * @param  array<int, string>  $cmd
+     */
+    protected function pipeFfmpegOutput(array $cmd, string $nullDevice): void
+    {
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['file', $nullDevice, 'w'],
+        ];
+
+        @set_time_limit(0);
+        if (function_exists('apache_setenv')) {
+            @apache_setenv('no-gzip', '1');
+        }
+        @ini_set('zlib.output_compression', 'Off');
+
+        $process = proc_open($cmd, $descriptors, $pipes);
+        if (is_resource($process)) {
+            fclose($pipes[0]);
+
+            while (! feof($pipes[1])) {
+                $chunk = fread($pipes[1], 65536);
+                if ($chunk !== false && strlen($chunk) > 0) {
+                    echo $chunk;
+                    flush();
+                } else {
+                    break;
+                }
+                if (connection_aborted()) {
+                    break;
+                }
+            }
+
+            fclose($pipes[1]);
+            proc_terminate($process);
+            proc_close($process);
+        }
     }
 
     /**
@@ -302,12 +361,11 @@ class StreamRemuxService
         $tMin = max(0, (float) $time - 15.0);
         $tMax = (float) $time + 0.25;
         $interval = $tMin.'%'.$tMax;
-        $escapedFile = escapeshellarg($filePath);
-        $escapedFfprobe = escapeshellarg($ffprobe);
-
-        $cmd = "{$escapedFfprobe} -v error -select_streams v:0 -show_packets -show_entries packet=pts_time,flags -read_intervals \"{$interval}\" -of csv=p=0 {$escapedFile}";
-
-        $out = @shell_exec($cmd);
+        $probe = Process::timeout(30)->run([
+            $ffprobe, '-v', 'error', '-select_streams', 'v:0', '-show_packets',
+            '-show_entries', 'packet=pts_time,flags', '-read_intervals', $interval, '-of', 'csv=p=0', $filePath,
+        ]);
+        $out = $probe->successful() ? $probe->output() : null;
         if ($out) {
             $lines = explode("\n", trim($out));
             for ($i = count($lines) - 1; $i >= 0; $i--) {

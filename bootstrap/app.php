@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Middleware\AuthorizeStreamAccess;
 use App\Http\Middleware\EnableCrossOriginIsolation;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\IssueStreamAccessCookie;
+use App\Support\StreamAccessToken;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,9 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin' => EnsureAdmin::class,
+            'stream.access' => AuthorizeStreamAccess::class,
         ]);
 
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'app_locale', StreamAccessToken::COOKIE]);
 
         $middleware->validateCsrfTokens(except: ['api/*']);
 
@@ -32,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            IssueStreamAccessCookie::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

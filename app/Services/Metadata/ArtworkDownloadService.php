@@ -111,7 +111,10 @@ class ArtworkDownloadService
         try {
             $hash = md5($fetchUrl);
             $parsedPath = parse_url($fetchUrl, PHP_URL_PATH);
-            $ext = $parsedPath ? (pathinfo($parsedPath, PATHINFO_EXTENSION) ?: 'jpg') : 'jpg';
+            $ext = strtolower($parsedPath ? pathinfo($parsedPath, PATHINFO_EXTENSION) : '');
+            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                $ext = 'jpg';
+            }
             $filename = "{$hash}.{$ext}";
             $localFilePath = "{$targetDir}/{$filename}";
             $publicUrl = "{$publicPrefix}/{$filename}";
@@ -124,7 +127,7 @@ class ArtworkDownloadService
                 ->withHeaders(['User-Agent' => 'CreativeMediaHub/1.0'])
                 ->get($fetchUrl);
 
-            if ($response->successful() && strlen($response->body()) > 500) {
+            if ($response->successful() && strlen($response->body()) > 500 && @getimagesizefromstring($response->body()) !== false) {
                 File::put($localFilePath, $response->body());
 
                 return $publicUrl;

@@ -72,7 +72,7 @@ const isCurrentUrl = (pattern: string) => {
                 :key="item.href"
                 :href="item.href"
                 prefetch
-                class="flex min-h-[48px] cursor-pointer flex-col items-center justify-center rounded-2xl px-1 py-1 transition-all duration-200 active:scale-90"
+                class="flex min-h-[48px] min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl px-1 py-1 transition-all duration-200 active:scale-90"
                 :class="
                     isCurrentUrl(item.pattern)
                         ? 'bg-primary/15 text-primary font-bold shadow-xs'
@@ -89,7 +89,7 @@ const isCurrentUrl = (pattern: string) => {
                     "
                 />
                 <span
-                    class="mt-0.5 max-w-[60px] truncate text-center text-[10px]"
+                    class="mt-0.5 max-w-full truncate text-center text-[11px] leading-tight"
                     :class="
                         isCurrentUrl(item.pattern)
                             ? 'font-black'
@@ -103,7 +103,7 @@ const isCurrentUrl = (pattern: string) => {
             <!-- 5. More Menu Trigger -->
             <button
                 type="button"
-                class="flex min-h-[48px] cursor-pointer flex-col items-center justify-center rounded-2xl px-1 py-1 transition-all duration-200 active:scale-90"
+                class="flex min-h-[48px] min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl px-1 py-1 transition-all duration-200 active:scale-90"
                 :class="
                     isMenuOpen
                         ? 'bg-primary/15 text-primary font-bold shadow-xs'
@@ -119,7 +119,7 @@ const isCurrentUrl = (pattern: string) => {
                     "
                 />
                 <span
-                    class="mt-0.5 text-center text-[10px]"
+                    class="mt-0.5 text-center text-[11px] leading-tight"
                     :class="isMenuOpen ? 'font-black' : 'font-semibold'"
                 >
                     {{ t('nav.more') || (isRtl ? 'المزيد' : 'More') }}

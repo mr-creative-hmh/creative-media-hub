@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware;
+
+use App\Models\Episode;
+use App\Models\MediaItem;
+use App\Models\Subtitle;
+use App\Services\ParentalControlService;
+use App\Support\StreamAccessToken;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Authenticates stateless stream / instant-search requests from the stream access cookie and
+ * enforces the profile's parental controls on the requested movie, episode or subtitle.
+ */
+class AuthorizeStreamAccess
+{
+    public function __construct(private ParentalControlService $parentalControl) {}
+
+    /**
+     * @param  Closure(Request): (Response)  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = StreamAccessToken::resolve($request->cookie(StreamAccessToken::COOKIE));
+
+        abort_unless($user !== null, 401, 'Sign in to stream media.');
+
+        Auth::setUser($user);
+
+        foreach (['mediaItem', 'episode', 'subtitle'] as $parameter) {
+            $model = $request->route($parameter);
+
+            if (($model instanceof MediaItem || $model instanceof Episode || $model instanceof Subtitle)
+                && ! $this->parentalControl->canAccess($user, $model)) {
+                abort(403, 'This title is not available for this profile.');
+            }
+        }
+
+        return $next($request);
+    }
+}

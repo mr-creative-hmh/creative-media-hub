@@ -7,6 +7,7 @@ use App\Services\Metadata\MediaCollectionResolverService;
 use App\Services\Subtitles\EmbeddedSubtitleDetectorService;
 use App\Services\Subtitles\SubtitleLanguageDetectorService;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Number;
 use Symfony\Component\Finder\Finder;
 
@@ -265,8 +266,8 @@ class FilesystemScannerService
         }
 
         try {
-            $cmd = escapeshellarg($ffprobe).' -nostdin -loglevel error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 '.escapeshellarg($filePath).' 2>nul';
-            $output = @shell_exec($cmd);
+            $probe = Process::timeout(30)->run([$ffprobe, '-nostdin', '-loglevel', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=s=x:p=0', $filePath]);
+            $output = $probe->successful() ? $probe->output() : null;
             if (! empty($output) && preg_match('/^(\d{3,4})x(\d{3,4})/', trim($output), $m)) {
                 $w = (int) $m[1];
                 $h = (int) $m[2];

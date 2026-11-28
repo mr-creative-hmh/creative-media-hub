@@ -1,0 +1,129 @@
+# Creative Media Hub — Full Audit & Improvement Plan
+
+**Date:** 2026-11-25 · **Status:** Draft v2 for review — nothing implemented yet
+
+**Context (v2):** The app is for **local use only** — on this laptop and other devices on the home LAN (phones, TVs, other PCs). It is not exposed to the internet. This version re-prioritizes accordingly:
+- Internet-attacker hardening (SSRF, CSRF edge cases, debug pages, admin-only abuse) is **deprioritized**.
+- What still matters: things that **break your data**, things that **work against you in your own browser** (any website you visit can reach `localhost`), **household boundaries** (kids profile, other LAN devices), and **laptop resources** (CPU, battery, disk).
+
+Four parallel read-only audits (backend security, backend architecture/perf/tests, frontend code, UI/UX/motion/a11y). Items marked ✅ were re-verified by reading the code.
+
+**Baseline health:** PHPUnit 206 tests / 1,565 assertions all pass · `vue-tsc` 0 errors · Larastan level 7: 681 errors (no baseline) · `storage/logs/laravel.log` is 202 MB.
+
+Each phase is one commit (or PR) with its own tests. Phases are ordered by how much they hurt you day-to-day.
+
+---
+
+## Phase 1 — Data-integrity & correctness bugs (highest priority)
+
+These silently damage your library or DB regardless of who uses the app.
+
+| # | Problem | Where | Fix |
+|---|---|---|---|
+| 1.1 | Organizer collision rename (`dest (1).ext`) isn't propagated → DB points at the *other* file, the moved file is orphaned. | `PhysicalOrganizerService.php:1445-1454` (callers `:1327`, `:1350`) | Return the final path; use it for DB + subtitle updates. |
+| 1.2 | Rename rewrites subtitle paths with `str_replace` (also hits the folder name) → subtitles 404 after rename. | `MetadataManagementController.php:560-566` | Rebuild as `dirname(old)/newBase.suffix`. |
+| 1.3 | `wipeFolderMedia` prefix `like "H:/Movies%"` also wipes `H:/Movies2`; leaves orphan seasons/series/subtitles/history. | `ScannerController.php:309-332` | Match `"$clean/%"`; move to a service that cleans related rows in a transaction. |
+| 1.4 | SQLite backup copies the live DB file; restore overwrites it while streams/scheduler hold connections (corruption risk, worse on Windows file locks); the safety backup name is constant, so a second restore destroys the rollback point. | `DatabaseBackupService.php:117-125, 307, 633-642` | `VACUUM INTO` for backup; maintenance mode during restore; timestamped safety backups. |
+| 1.5 | Organizer/scanner batch state is read-modify-write in cache with no lock → duplicate copies and counter drift (two tabs, or the scheduled watcher running alongside). | `PhysicalOrganizerService.php` ~`:1016`, `VirtualLibraryScannerService.php:185-313` | `Cache::lock(key)->block()` per batch. |
+| 1.6 | Subtitle `language` param goes straight into a path and a delete glob → a bad value (e.g. `*`) deletes all `.srt` files for a title. | `SubtitleController.php:442`, `SubtitleManagerService.php:340-358` | Validate `regex:/^[a-z]{2,3}(-[a-z]{2})?$/i`; `preg_quote` before glob. |
+| 1.7 | HTTP Range: `end` not clamped, `start>end` gives 206 instead of 416, suffix ranges (`bytes=-500`) ignored → broken seeking on some TV/phone players on the LAN. | `StreamRemuxService.php:46-59` | Proper RFC 7233 parsing + 416 responses. |
+| 1.8 ✅ | `missing_arabic` filter uses top-level `orWhereNull` → breaks search precedence on the Metadata page; stat counts only `overview_ar`. | `MetadataManagementController.php:91-92` | Wrap in `where(fn …)`; align stat. |
+| 1.9 | Remux with null `file_path` → 500; ffprobe on Windows breaks on filenames with `%` `!` `"` (e.g. "100% Wolf"). | `StreamController.php:89-146, 294` | Guard → 404; use `Process` with array args / reuse `MediaProbeService`. |
+| 1.10 | Larastan real bugs: `WindowsResilientSQLiteBuilder.php:17,25` calls undefined grammar methods; `false` passed into `foreach`/`File::put` in two commands. | see larastan output | Fix those, then generate a baseline for the rest. |
+
+---
+
+## Phase 2 — Local & LAN essentials (small, cheap, still worth it)
+
+Only the items that matter for a home setup.
+
+| # | Problem | Why it matters locally | Fix |
+|---|---|---|---|
+| 2.1 ✅ | aria2 RPC listens on all interfaces with **no secret**. | Not about internet attackers: **any website you open in your browser** can send requests to `localhost:6800` and tell aria2 to download/write files anywhere on your disk (incl. into the app's `public/` folder → code runs). Loopback-only does *not* fix this; the secret does. | Generate a random `--rpc-secret` (stored in AppSetting), send `token:<secret>` on every call. Also `--rpc-listen-all=false` unless you want to control aria2 from other devices. ~20 lines. |
+| 2.2 ✅ | **Parental controls only apply to two index pages** — `canAccess()` is never called. | A kids profile can open/play restricted titles from detail pages, dashboard, hero carousel, collections, cast explorer, search, "up next" playlist and stream links. The feature effectively doesn't work. | `canAccess()` check → 403 on show & stream; `applyScope()` on every listing; hero/collection caches keyed per rating tier. |
+| 2.3 ✅ | No limit on PIN attempts. | Only matters for household boundaries (a kid guessing the admin PIN). | Simple `RateLimiter` (5 tries/min per profile) — a few lines. |
+| 2.4 | No cap on concurrent ffmpeg processes. | Reframed as **laptop resources**: several devices streaming + transcode = CPU pegged, fan/battery, UI stalls. | `Cache::lock` slot semaphore (e.g. max 2 transcodes); clear message when busy. |
+| 2.5 | Stream routes are public (no session). | Low on a home LAN, but it is what makes 2.2 bypassable: a stream link works for any profile. | Fold into 2.2: short-lived signed stream URLs carrying the profile id, so the parental check can run on stream requests. Skip if you don't use the kids profile. |
+| 2.6 | Deactivating a profile / changing its PIN doesn't log out that profile's devices. | Household boundary only. | Rotate `remember_token` + delete sessions on deactivate/PIN change. |
+| 2.7 | Detail pages eager-load **every profile's** watch history; legacy rows without an owner can be deleted by any profile. | Profiles see/alter each other's history. | Constrain to `auth()->id()`. |
+
+### Deprioritized for local use (kept here for the record, not planned)
+- SSRF via subtitle `download_url` / download inspection / artwork URLs (only you supply these).
+- Artwork downloader extension/MIME check — **one exception worth keeping as a 3-line fix**: force `jpg/png/webp` so a bad metadata URL can't drop an `.html`/`.php` into `public/storage`.
+- `api/*` CSRF exemption — the browser's SameSite=lax cookies already block cross-site posts; revisit only if the app ever leaves the LAN.
+- Admin `relocateFile` accepting any path (you are the only admin).
+- `APP_DEBUG=true` — fine for local; turn it off only if you expose the app.
+
+---
+
+## Phase 3 — Quick UX / accessibility wins
+
+1. ✅ **Player shortcuts hijack browser shortcuts** (Ctrl+C/F/D…) — no modifier check; Space also fires on a focused button (double action). `composables/player/useCinemaKeyboardShortcuts.ts:33-95` (+ duplicate in `BandersnatchPlayer.vue:903-935`).
+2. **Download delete**: no confirm, no error check, no rollback (`useDownloader.ts:525-535`) → reuse the undo-toast pattern from `WatchHistoryBar.vue:105-121`.
+3. ✅ **Light-mode glass never applies** — `.dark .cf-glass, .cf-glass` selector overrides it (`app.css:634`).
+4. **Laptop performance**: remove `backdrop-filter` blur from `MediaCard` grids and form fields (≈267 `cf-glass` + 123 `backdrop-blur` uses); keep glass for navbar/sidebar/modals. Noticeable on battery and integrated GPUs.
+5. **Server-render `dir`/`lang` on `<html>`** in `app.blade.php` (fixes the RTL flash "?Who's Watching" and dialogs/toasts teleported outside the layout).
+6. **Touch-friendly on phones/tablets on the LAN**: media-card play overlay is hover-only, scrubber thumb is hover-only, favourite button is 28px, bottom-nav labels are 10px and truncate in Arabic.
+7. Global `:focus-visible` ring + keyboard-reachable media cards (`MediaCard.vue:18` is a `div @click`) — useful for keyboard / TV-remote navigation.
+8. Replace native `confirm()` in `CollectionManagementModal.vue:153` with `ConfirmModal`.
+9. Hero carousel: pause button, pause when tab hidden, respect `prefers-reduced-motion` (`HeroBanner.vue:71,131`).
+10. Translate hard-coded English labels in the player (Mute, Fullscreen) and Downloader (Delete) via `t()`.
+
+---
+
+## Phase 4 — Frontend architecture
+
+1. ✅ **Scout loads its data twice on every visit** — `onMounted` fallbacks fire because the props are `Inertia::defer` (always undefined at mount). Remove fallbacks, use `<Deferred>` + skeletons. `pages/Scout/Index.vue:780-793`. Also drop the `$isTest` branches in `MediaScoutController.php:43-51`.
+2. ✅ **Persistent layout** — 17 pages wrap `<AppLayout>` themselves, so every navigation remounts it (re-fetches watch-history bar and scanner status, rebuilds player shells). Set a default layout in `createInertiaApp`.
+3. **One HTTP layer** — 120 raw `fetch()` calls, 70 manual CSRF reads, 4 copies of `getCsrfToken`, only 19 send `Accept: application/json` (so validation/auth errors get swallowed as JSON parse errors). Adopt Inertia v3 `useHttp` (or a single `lib/http.ts`) built on Wayfinder route helpers (only 4 files use Wayfinder today).
+4. `router.reload()` without `only` (Metadata ×4, Collections/Show, Scanner ×2 inside uncleared `setTimeout`s).
+5. **i18n**: 405 inline `isRTL ? 'ar' : 'en'` ternaries although `en.json`/`ar.json` already have full 645-key parity → move to `t()`.
+6. Extract one `useBatchJob()` from the three copy-pasted job loops (`useScanner`, `useSubtitleJob`, `useOrganizerPlan`); stop the 500 ms poll while paused.
+7. **Domain types** (`types/media.ts`: MediaItem, Series, Episode, Download, Subtitle) — 391 `any`.
+8. Remaining physical spacing classes → logical (`ms/me/start/end`) for RTL.
+
+---
+
+## Phase 5 — Backend architecture & performance
+
+1. **SQL pagination** for `MetadataManagementController::index` (currently loads every movie+series, sorts and slices in PHP, plus 7 uncached counts).
+2. **Queued jobs** (queue is already `database`, zero jobs exist): episode enrichment (`SeriesController.php:278` runs `Artisan::call` inside the request), artwork caching, organizer/scanner batches. Today these only progress while a browser tab stays open. Needs a queue worker in `Start-CreativeMediaHub.ps1`.
+3. **Lean Inertia props**: Dashboard sends full models (+10 uncached queries for vibes) → `select()`/Resources + cache; `DiskOrganizerController` calls `file_exists()` on every item in-request; defer heavy props.
+4. Unbounded loads → `lazy()`/`chunk()`/column selects (`LibraryGapService:53,269`, `LibraryMasterIndexService:762,817`, `QualityUpgradeAuditService:244`); N+1 at `LibraryMasterIndexService:589`.
+5. **FormRequests + services** extracted from the fat controllers: `MetadataManagementController::renameFile` (321 lines), `MediaScoutController::discoverSeriesDetails` (399), `SubtitleController::search` (249) / `forMedia` (204).
+6. **Drive paths** (`H:/Entertainment`, `D:/Downloads`, `D:/Media`) and magic collection id `1758656` → one config/AppSetting entry, so moving a drive or adding a disk doesn't need code changes.
+7. Dedupe: 6 private `formatBytes` copies → `ByteFormatter`; 3 USERPROFILE lookups; StreamController's own ffprobe → `MediaProbeService`.
+8. Remove `runningUnitTests()` branches in `DownloadManagerService` (8 places) and `CollectionController:69`; fake `Aria2Service` in tests instead.
+9. Dead stream cache-status / stop-stream endpoints (nothing writes their pid/lock files) → remove, or implement real process tracking so you can stop a runaway transcode.
+10. **Disk usage**: `LOG_STACK=daily` with retention (log is 202 MB); null log channel in phpunit.
+
+---
+
+## Phase 6 — Tests & tooling
+
+- `Http::preventStrayRequests()` globally in `TestCase::setUp` (tests currently hit real TVMaze and run real ffprobe).
+- Cover untested areas that touch your files: organizer (plan/execute/watcher), scanner (start/batch/wipe), rename/relocate, backup/restore, `/stream/*` range handling, `WatchHistoryService`, `DownloadManagerService`; smoke tests for the 13 console commands.
+- Larastan baseline, then burn down `property.notFound` / `method.notFound` / `argument.type`.
+- `php artisan test --compact` hung after the last test class (PHPUnit directly passes) — investigate.
+
+---
+
+## Phase 7 — Bigger UX enhancements (optional, design-heavy)
+
+1. **Player for every screen on the LAN**: real slider scrubber (keyboard, touch drag, thumbnail preview), `?` shortcut overlay, resume / start-over prompt, subtitle delay & size controls, N = next episode, Esc leaves fullscreen first. Rebuild `BandersnatchPlayer.vue` (1,933 lines, duplicated subtitle + audio logic) on the shared `composables/player/*`.
+2. **Unified activity center**: one live surface for scan/download/organize progress with a sidebar/bottom-nav badge, polling paused when the tab is hidden; replaces the three duplicate scan buttons on the dashboard.
+3. **Design-token & motion pass**: 1,523 raw palette classes → semantic tokens; 485 `transition-all` → specific properties on the existing `--duration-*`/`--ease-*` tokens; one accent colour; shared `SkeletonPage` + `EmptyState` (with a next-step button) on every Index page; wider catalog container for big screens/TVs.
+4. **Split giant pages** per tab: Scout (3,918 lines), Downloader (2,466), Settings (2,024), FixMatchModal (1,928).
+
+---
+
+## Already good (keep)
+
+Admin route grouping & `EnsureAdmin`; no secrets in shared props; backup download/delete use `basename()`; ffmpeg `proc_open` uses array args; DB indexes are in good shape; player cleanup (MSE, AudioContext, listeners) is solid; reduced-motion CSS coverage; every `v-for` keyed; vue-tsc clean.
+
+## Open decisions for you
+
+1. ~~Do you use the kids/restricted profile?~~ **Decided: yes** — 2.2 + 2.5 stay (parental checks on every listing/detail/stream + signed stream links carrying the profile id).
+2. ~~Control aria2 from other LAN devices?~~ **Decided: yes** — keep listening on all interfaces, protected by the `--rpc-secret` token.
+3. ~~Dead stream-cache endpoints (5.9)~~ **Decided: remove** them.
+4. ~~Scope~~ **Decided: Phases 1–3 first**, one commit per phase; Phases 4–7 reviewed again afterwards.

@@ -1,6 +1,7 @@
 ﻿<script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
+import ConfirmModal from '@/components/common/ConfirmModal.vue';
 import {
     X,
     Layers,
@@ -147,17 +148,21 @@ const selectCollection = (col: CollectionOverview) => {
     actionFeedback.value = null;
 };
 
-// 1-Click Detach Movie
-const detachMovie = async (movie: CollectionMovie) => {
-    if (
-        !confirm(
-            isRTL.value
-                ? `هل أنت متأكد من إزالة فيلم "${movie.title}" من هذه السلسلة؟`
-                : `Remove "${movie.title}" from this collection?`,
-        )
-    ) {
+// Detach Movie (asks for confirmation via ConfirmModal first)
+const movieToDetach = ref<CollectionMovie | null>(null);
+const isDetaching = ref(false);
+
+const detachMovie = (movie: CollectionMovie) => {
+    movieToDetach.value = movie;
+};
+
+const confirmDetachMovie = async () => {
+    const movie = movieToDetach.value;
+    if (!movie) {
         return;
     }
+
+    isDetaching.value = true;
 
     try {
         const res = await fetch('/api/collections/management/detach-movie', {
@@ -195,6 +200,9 @@ const detachMovie = async (movie: CollectionMovie) => {
                 ? 'فشل فك ارتباط الفيلم.'
                 : 'Failed to detach movie.',
         };
+    } finally {
+        isDetaching.value = false;
+        movieToDetach.value = null;
     }
 };
 
@@ -1012,5 +1020,26 @@ onMounted(() => {
                 </div>
             </div>
         </div>
+
+        <ConfirmModal
+            :show="!!movieToDetach"
+            type="danger"
+            :loading="isDetaching"
+            :title="
+                isRTL
+                    ? 'إزالة الفيلم من السلسلة'
+                    : 'Remove Movie from Collection'
+            "
+            :message="
+                movieToDetach
+                    ? isRTL
+                        ? `هل أنت متأكد من إزالة فيلم &quot;${movieToDetach.title}&quot; من هذه السلسلة؟`
+                        : `Are you sure you want to remove &quot;${movieToDetach.title}&quot; from this collection?`
+                    : ''
+            "
+            :confirm-text="isRTL ? 'إزالة من السلسلة' : 'Remove'"
+            @confirm="confirmDetachMovie"
+            @close="movieToDetach = null"
+        />
     </div>
 </template>

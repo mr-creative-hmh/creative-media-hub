@@ -5,6 +5,8 @@ namespace Tests;
 use App\Models\AppSetting;
 use App\Models\User;
 use App\Services\Organizer\PhysicalOrganizerService;
+use App\Support\StreamAccessToken;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
@@ -24,6 +26,20 @@ abstract class TestCase extends BaseTestCase
         if ($this->authenticateAsAdmin && in_array(RefreshDatabase::class, class_uses_recursive(static::class), true)) {
             $this->actingAsAdmin();
         }
+    }
+
+    /**
+     * Authenticate the profile, including the stream access cookie that stateless stream routes rely on.
+     *
+     * @param  string|null  $guard
+     */
+    public function actingAs(Authenticatable $user, $guard = null): static
+    {
+        if ($user instanceof User) {
+            $this->withCredentials()->withUnencryptedCookie(StreamAccessToken::COOKIE, StreamAccessToken::for($user));
+        }
+
+        return parent::actingAs($user, $guard);
     }
 
     /**

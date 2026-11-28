@@ -51,9 +51,28 @@ class OrganizerHardlinkTest extends TestCase
 
         $result = $method->invoke($organizer, $source, $dest, 'hardlink');
 
-        $this->assertTrue($result);
+        $this->assertSame($dest, $result);
         $this->assertFileExists($dest);
         $this->assertFileExists($source, 'Source file must remain intact to preserve seeding');
         $this->assertEquals(File::get($source), File::get($dest));
+    }
+
+    public function test_move_mode_returns_renamed_path_when_destination_exists(): void
+    {
+        $organizer = new PhysicalOrganizerService(new SceneNameParserService);
+
+        $source = "{$this->testDir}/incoming.mkv";
+        $dest = "{$this->testDir}/Movie (2020).mkv";
+
+        File::put($source, 'new copy');
+        File::put($dest, 'existing copy');
+
+        $method = new \ReflectionMethod(PhysicalOrganizerService::class, 'moveOrCopyFile');
+
+        $result = $method->invoke($organizer, $source, $dest, 'move');
+
+        $this->assertSame("{$this->testDir}/Movie (2020) (1).mkv", $result);
+        $this->assertSame('new copy', File::get($result));
+        $this->assertSame('existing copy', File::get($dest));
     }
 }

@@ -120,7 +120,11 @@
         "resolution": "Resolution",
         "overview": "Story Overview",
         "tv_show": "TV Show",
-        "movie": "Movie"
+        "movie": "Movie",
+        "add_to_favorites": "Add to favorites",
+        "remove_from_favorites": "Remove from favorites",
+        "play_slideshow": "Play slideshow",
+        "pause_slideshow": "Pause slideshow"
     },
     "scanner_view": {
         "title": "Virtual Library Scanner",
@@ -505,7 +509,12 @@
         "download_subtitle": "Download Subtitle",
         "font_family": "Font Family",
         "audio_track": "Audio Track",
-        "web_engine_active": "Web Media Engine Active (In-Browser MSE)"
+        "web_engine_active": "Web Media Engine Active (In-Browser MSE)",
+        "mute": "Mute",
+        "unmute": "Unmute",
+        "fullscreen": "Fullscreen",
+        "exit_fullscreen": "Exit Fullscreen",
+        "volume": "Volume"
     },
     "filters": {
         "search_placeholder_detailed": "Search by title, cast, director, or release year...",
@@ -538,7 +547,10 @@
         "status_completed": "Completed",
         "status_paused": "Paused",
         "status_in_queue": "In Queue",
-        "status_calculating": "Calculating..."
+        "status_calculating": "Calculating...",
+        "download_removed": "Download removed",
+        "undo": "Undo",
+        "delete_failed": "Failed to delete download"
     },
     "analytics": {
         "subtitle": "Complete library metrics, storage breakdown, and playback trends.",

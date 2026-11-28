@@ -439,7 +439,7 @@ class SubtitleController extends Controller
         $validated = $request->validate([
             'media_id' => 'required|integer',
             'media_type' => 'required|in:movie,episode',
-            'language' => 'required|string|max:10',
+            'language' => ['required', 'string', 'regex:/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,4})?$/'],
             'download_url' => 'nullable|string',
             'release' => 'nullable|string',
             'file_name' => 'nullable|string',

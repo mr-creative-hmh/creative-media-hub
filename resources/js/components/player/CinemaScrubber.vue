@@ -73,7 +73,7 @@ const handleClick = (e: MouseEvent) => {
 
         <!-- Scrubber Scrubber Thumb -->
         <div
-            class="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full border-2 border-cyan-400 bg-white shadow-lg shadow-cyan-500/50 transition-transform group-hover:scale-100 sm:h-4 sm:w-4"
+            class="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full border-2 border-cyan-400 bg-white shadow-lg shadow-cyan-500/50 transition-transform group-hover:scale-100 sm:h-4 sm:w-4 [@media(hover:none)]:scale-100"
             :style="{ left: `${progressPercent}%` }"
         />
     </div>

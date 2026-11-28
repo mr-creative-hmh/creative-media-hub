@@ -26,7 +26,6 @@ class MediaController extends Controller
     public function index(Request $request)
     {
         $query = MediaItem::query()->with(['genres', 'directors', 'subtitles']);
-        $query = $this->parentalControl->applyScope($query, $request->user());
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -125,7 +124,7 @@ class MediaController extends Controller
         $genres = Genre::orderBy('name_en')->get();
 
         // Spotlight / Hero items (Latest added & top rated movies for slides carousel cached for 30m as plain array)
-        $heroItems = Cache::remember('movies.hero_items.v4', 1800, function () {
+        $heroItems = Cache::remember('movies.hero_items.v4.'.$this->parentalControl->cacheScopeKey($request->user()), 1800, function () {
             $items = MediaItem::with(['genres', 'directors', 'actors', 'subtitles'])
                 ->where(function ($q) {
                     $q->whereNotNull('backdrop_path')->orWhereNotNull('poster_path');
@@ -157,7 +156,7 @@ class MediaController extends Controller
 
     public function show(Request $request, MediaItem $mediaItem)
     {
-        $mediaItem->load(['genres', 'people', 'directors', 'actors', 'subtitles', 'watchHistories']);
+        $mediaItem->load(['genres', 'people', 'directors', 'actors', 'subtitles', 'watchHistories' => fn ($query) => $query->where('user_id', auth()->id())]);
 
         if ($request->wantsJson()) {
             return response()->json($mediaItem);

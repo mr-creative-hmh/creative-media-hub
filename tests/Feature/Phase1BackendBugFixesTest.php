@@ -67,7 +67,7 @@ class Phase1BackendBugFixesTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonPath('total', 2);
 
-        $cached = Cache::get('instant_search_v4_'.md5('matrix'));
+        $cached = Cache::get('instant_search_v4_'.md5('matrix').'.all');
         $this->assertIsArray($cached);
         $this->assertIsArray($cached['movies']);
         $this->assertIsArray($cached['collections']);

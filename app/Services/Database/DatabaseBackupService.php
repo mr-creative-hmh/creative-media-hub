@@ -5,6 +5,7 @@ namespace App\Services\Database;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Number;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -113,16 +114,15 @@ class DatabaseBackupService
         // 2. Create SQLite binary snapshot if sqlite is in use
         if (($format === 'sqlite' || $format === 'both') && config('database.default') === 'sqlite') {
             $dbPath = config('database.connections.sqlite.database');
-            if (is_string($dbPath) && $dbPath !== ':memory:' && File::exists($dbPath)) {
-                try {
-                    DB::statement('PRAGMA wal_checkpoint(TRUNCATE)');
-                } catch (\Throwable $e) {
-                    Log::warning('SQLite WAL checkpoint before backup failed: '.$e->getMessage());
-                }
-
+            if (is_string($dbPath) && ($dbPath === ':memory:' || File::exists($dbPath))) {
                 $sqliteFilename = "{$safeName}.sqlite";
                 $sqliteFilePath = "{$backupDir}/{$sqliteFilename}";
-                File::copy($dbPath, $sqliteFilePath);
+                File::delete($sqliteFilePath);
+
+                // VACUUM INTO takes a transactionally consistent snapshot, even while other
+                // processes (streams, scheduler, queue) are reading or writing the live database.
+                DB::statement('VACUUM INTO ?', [$sqliteFilePath]);
+
                 $createdFiles['sqlite'] = [
                     'filename' => $sqliteFilename,
                     'path' => $sqliteFilePath,
@@ -305,7 +305,7 @@ class DatabaseBackupService
 
         // Create an automatic safety snapshot before restoring
         try {
-            $this->createLocalBackup('auto_pre_restore_safety_backup');
+            $this->createLocalBackup('auto_pre_restore_safety_backup_'.now()->format('Y-m-d_His'));
         } catch (\Throwable $e) {
             Log::warning('Could not create pre-restore safety backup: '.$e->getMessage());
         }
@@ -629,20 +629,10 @@ class DatabaseBackupService
             throw new \InvalidArgumentException('Invalid SQLite database file header.');
         }
 
-        // Close active connections and clear stale WAL/SHM sidecars before replacing database
-        DB::disconnect();
+        // Copy rows through SQLite itself (ATTACH + INSERT ... SELECT inside one transaction) instead of
+        // overwriting the live file, so concurrent connections stay consistent and the current schema is kept.
+        $this->replaceTablesFromAttachedDatabase($sqliteFilePath);
 
-        foreach (["{$targetDb}-wal", "{$targetDb}-shm"] as $sidecar) {
-            if (File::exists($sidecar)) {
-                @unlink($sidecar);
-            }
-        }
-
-        // Copy over active database
-        File::copy($sqliteFilePath, $targetDb);
-
-        // Reconnect and verify
-        DB::reconnect();
         $mediaCount = DB::table('media_items')->count();
         $seriesCount = DB::table('series')->count();
 
@@ -657,6 +647,51 @@ class DatabaseBackupService
             ],
             'restored_at' => date('Y-m-d H:i:s'),
         ];
+    }
+
+    /**
+     * Tables that hold runtime framework state and must never be overwritten by a restore.
+     *
+     * @var list<string>
+     */
+    protected array $runtimeTables = [
+        'migrations', 'sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'password_reset_tokens',
+    ];
+
+    /**
+     * Replace every shared table's rows with those of the given SQLite file, using columns common to both schemas.
+     */
+    protected function replaceTablesFromAttachedDatabase(string $sqliteFilePath): void
+    {
+        DB::statement('ATTACH DATABASE ? AS restore_source', [$sqliteFilePath]);
+
+        try {
+            $tableNames = fn (string $schema): array => collect(DB::select("SELECT name FROM {$schema}.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"))
+                ->pluck('name')
+                ->all();
+            $columnNames = fn (string $schema, string $table): array => collect(DB::select("PRAGMA {$schema}.table_info(\"{$table}\")"))
+                ->pluck('name')
+                ->all();
+
+            $tables = array_diff(array_intersect($tableNames('main'), $tableNames('restore_source')), $this->runtimeTables);
+
+            Schema::withoutForeignKeyConstraints(function () use ($tables, $columnNames): void {
+                DB::transaction(function () use ($tables, $columnNames): void {
+                    foreach ($tables as $table) {
+                        $columns = array_intersect($columnNames('main', $table), $columnNames('restore_source', $table));
+                        if ($columns === []) {
+                            continue;
+                        }
+
+                        $columnList = implode(', ', array_map(fn (string $column): string => "\"{$column}\"", $columns));
+                        DB::statement("DELETE FROM main.\"{$table}\"");
+                        DB::statement("INSERT INTO main.\"{$table}\" ({$columnList}) SELECT {$columnList} FROM restore_source.\"{$table}\"");
+                    }
+                });
+            });
+        } finally {
+            DB::statement('DETACH DATABASE restore_source');
+        }
     }
 
     protected function formatBytes(int $bytes): string

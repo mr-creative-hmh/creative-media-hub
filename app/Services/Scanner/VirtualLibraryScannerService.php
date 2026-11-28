@@ -182,7 +182,40 @@ class VirtualLibraryScannerService
         return $this->processNextBatch($batchSize);
     }
 
+    /**
+     * Process the next scan batch. Only one batch runs at a time; concurrent callers get the current
+     * progress back instead of scanning (and inserting) the same files twice.
+     */
     public function processNextBatch(int $batchSize = 10): array
+    {
+        $lock = Cache::lock('virtual_scanner_job_status:batch_lock', 900);
+        if (! $lock->get()) {
+            $jobData = $this->getScanStatus();
+
+            return [
+                'status' => $jobData['status'] ?? 'scanning',
+                'busy' => true,
+                'has_more' => true,
+                'progress_percent' => $jobData['progress_percent'] ?? 0,
+                'processed_files' => $jobData['processed_files'] ?? 0,
+                'total_files' => $jobData['total_files'] ?? 0,
+                'current_file' => null,
+                'latest_scanned' => [],
+                'latest_logs' => [],
+            ];
+        }
+
+        try {
+            return $this->runNextScanBatch($batchSize);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function runNextScanBatch(int $batchSize): array
     {
         $jobData = $this->getScanStatus();
 

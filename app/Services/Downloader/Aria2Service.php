@@ -2,9 +2,11 @@
 
 namespace App\Services\Downloader;
 
+use App\Models\AppSetting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class Aria2Service
 {
@@ -15,6 +17,39 @@ class Aria2Service
     public function __construct(string $rpcUrl = 'http://127.0.0.1:6800/jsonrpc')
     {
         $this->rpcUrl = $rpcUrl;
+    }
+
+    /**
+     * Shared secret required by the aria2 JSON-RPC interface.
+     *
+     * Without it, any web page opened in a local browser (or any device on the LAN) could drive aria2
+     * and write files anywhere on disk. Generated once and persisted in app settings.
+     */
+    public function rpcSecret(): string
+    {
+        $secret = AppSetting::get('aria2_rpc_secret');
+        if (! is_string($secret) || $secret === '') {
+            $secret = Str::random(48);
+            AppSetting::set('aria2_rpc_secret', $secret);
+        }
+
+        return $secret;
+    }
+
+    /**
+     * Build an authenticated JSON-RPC payload.
+     *
+     * @param  array<int, mixed>  $params
+     * @return array<string, mixed>
+     */
+    protected function rpcPayload(string $method, array $params = [], ?string $id = null): array
+    {
+        return [
+            'jsonrpc' => '2.0',
+            'id' => $id ?? uniqid('a2_'),
+            'method' => $method,
+            'params' => ['token:'.$this->rpcSecret(), ...$params],
+        ];
     }
 
     /**
@@ -197,7 +232,7 @@ class Aria2Service
 
                 // Launch daemon in background
                 try {
-                    $rpcFlags = '--enable-rpc=true --rpc-listen-all=true --rpc-listen-port=6800 --enable-dht=true --enable-peer-exchange=true --bt-enable-lpd=true --seed-time=0 --follow-torrent=mem --quiet=true';
+                    $rpcFlags = '--enable-rpc=true --rpc-listen-all=true --rpc-listen-port=6800 --rpc-secret='.$this->rpcSecret().' --enable-dht=true --enable-peer-exchange=true --bt-enable-lpd=true --seed-time=0 --follow-torrent=mem --quiet=true';
                     if (PHP_OS_FAMILY === 'Windows') {
                         $escapedBin = escapeshellarg($bin);
                         pclose(popen("start /B \"\" {$escapedBin} {$rpcFlags}", 'r'));
@@ -239,11 +274,7 @@ class Aria2Service
                 // 1. Attempt graceful shutdown via JSON-RPC if responding
                 if ($this->ping()) {
                     try {
-                        Http::timeout(2)->post($this->rpcUrl, [
-                            'jsonrpc' => '2.0',
-                            'id' => 'shutdown',
-                            'method' => 'aria2.forceShutdown',
-                        ]);
+                        Http::timeout(2)->post($this->rpcUrl, $this->rpcPayload('aria2.forceShutdown', [], 'shutdown'));
                     } catch (\Throwable $e) {
                         // ignore
                     }
@@ -310,11 +341,7 @@ class Aria2Service
     public function ping(): bool
     {
         try {
-            $res = Http::timeout(1)->post($this->rpcUrl, [
-                'jsonrpc' => '2.0',
-                'id' => 'ping',
-                'method' => 'aria2.getVersion',
-            ]);
+            $res = Http::timeout(1)->post($this->rpcUrl, $this->rpcPayload('aria2.getVersion', [], 'ping'));
 
             return $res->successful() && isset($res->json()['result']);
         } catch (\Throwable $e) {
@@ -354,12 +381,7 @@ class Aria2Service
         }
 
         try {
-            $res = Http::timeout(5)->post($this->rpcUrl, [
-                'jsonrpc' => '2.0',
-                'id' => uniqid('a2_'),
-                'method' => $method,
-                'params' => $params,
-            ]);
+            $res = Http::timeout(5)->post($this->rpcUrl, $this->rpcPayload($method, array_values($params)));
 
             if ($res->successful()) {
                 $data = $res->json();

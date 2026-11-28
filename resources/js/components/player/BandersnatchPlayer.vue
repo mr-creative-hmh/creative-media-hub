@@ -3,6 +3,10 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
 import {
+    isActivatableTarget,
+    isEditableTarget,
+} from '@/composables/player/useCinemaKeyboardShortcuts';
+import {
     Play,
     Pause,
     RotateCcw,
@@ -894,13 +898,15 @@ const onMouseMove = () => {
 
 // Keyboard listener
 const onKeyDown = (e: KeyboardEvent) => {
-    if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
-    )
+    if (e.ctrlKey || e.metaKey || e.altKey || isEditableTarget(e.target)) {
         return;
+    }
 
     if (e.code === 'Space') {
+        if (isActivatableTarget(e.target)) {
+            return;
+        }
+
         e.preventDefault();
         togglePlay();
     } else if (e.code === 'KeyF') {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Genre;
 use App\Models\MediaItem;
 use App\Services\Metadata\LibraryMasterIndexService;
+use App\Services\ParentalControlService;
 use App\Services\Scout\LibraryGapService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -67,7 +68,7 @@ class CollectionController extends Controller
         }
 
         if (empty($search) && ! app()->environment('testing')) {
-            $raw = Cache::remember(self::getCacheKey(), 3600, function () use ($masterService, $gapService) {
+            $raw = Cache::remember(self::getCacheKey().'.'.app(ParentalControlService::class)->cacheScopeKey($request->user()), 3600, function () use ($masterService, $gapService) {
                 $allMovies = MediaItem::query()
                     ->whereNotNull('collection_name')
                     ->where('collection_name', '!=', '')

@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -77,12 +78,23 @@ class AuthController extends Controller
         }
 
         if ($user->hasPin()) {
+            $throttleKey = 'pin-login:'.$user->id.'|'.$request->ip();
+            if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+                return response()->json([
+                    'message' => 'Too many incorrect PINs. Try again in '.RateLimiter::availableIn($throttleKey).' seconds.',
+                ], 429);
+            }
+
             $inputPin = (string) ($validated['pin'] ?? '');
             if (empty($inputPin) || ! $user->verifyPin($inputPin)) {
+                RateLimiter::hit($throttleKey, 60);
+
                 return response()->json([
                     'message' => 'Incorrect PIN. Please try again.',
                 ], 422);
             }
+
+            RateLimiter::clear($throttleKey);
         }
 
         Auth::login($user, true);

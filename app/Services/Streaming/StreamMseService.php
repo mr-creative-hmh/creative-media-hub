@@ -41,49 +41,17 @@ class StreamMseService
         $isWin = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
         $nullDevice = $isWin ? 'NUL' : '/dev/null';
 
+        $transcodeSlot = app(TranscodeSlots::class)->acquireFor($cmd);
+
         if (session_status() === PHP_SESSION_ACTIVE) {
             @session_write_close();
         }
 
-        return new StreamedResponse(function () use ($cmd, $nullDevice) {
-            $descriptors = [
-                0 => ['pipe', 'r'],
-                1 => ['pipe', 'w'],
-                2 => ['file', $nullDevice, 'w'],
-            ];
-
-            @set_time_limit(0);
-            if (function_exists('apache_setenv')) {
-                @apache_setenv('no-gzip', '1');
-            }
-            @ini_set('zlib.output_compression', 'Off');
-
-            $process = proc_open($cmd, $descriptors, $pipes);
-            if (is_resource($process)) {
-                fclose($pipes[0]);
-
-                $chunksSent = 0;
-                while (! feof($pipes[1])) {
-                    $readSize = $chunksSent < 16 ? 65536 : 262144;
-                    $chunk = fread($pipes[1], $readSize);
-                    if ($chunk !== false && strlen($chunk) > 0) {
-                        echo $chunk;
-                        if (ob_get_level() > 0) {
-                            @ob_flush();
-                        }
-                        flush();
-                        $chunksSent++;
-                    } else {
-                        break;
-                    }
-                    if (connection_aborted()) {
-                        break;
-                    }
-                }
-
-                fclose($pipes[1]);
-                proc_terminate($process);
-                proc_close($process);
+        return new StreamedResponse(function () use ($cmd, $nullDevice, $transcodeSlot) {
+            try {
+                $this->pipeFfmpegOutput($cmd, $nullDevice);
+            } finally {
+                $transcodeSlot?->release();
             }
         }, 200, [
             'Content-Type' => 'video/mp4',
@@ -98,6 +66,54 @@ class StreamMseService
             'X-MSE-Codec' => $expectedMimeType,
             'Access-Control-Expose-Headers' => 'Content-Type, X-Stream-Start-Offset, X-Stream-Start-Seconds, X-MSE-Codec',
         ]);
+    }
+
+    /**
+     * Run ffmpeg and relay its fragmented MP4 output to the client until it ends or the client disconnects.
+     *
+     * @param  array<int, string>  $cmd
+     */
+    protected function pipeFfmpegOutput(array $cmd, string $nullDevice): void
+    {
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['file', $nullDevice, 'w'],
+        ];
+
+        @set_time_limit(0);
+        if (function_exists('apache_setenv')) {
+            @apache_setenv('no-gzip', '1');
+        }
+        @ini_set('zlib.output_compression', 'Off');
+
+        $process = proc_open($cmd, $descriptors, $pipes);
+        if (is_resource($process)) {
+            fclose($pipes[0]);
+
+            $chunksSent = 0;
+            while (! feof($pipes[1])) {
+                $readSize = $chunksSent < 16 ? 65536 : 262144;
+                $chunk = fread($pipes[1], $readSize);
+                if ($chunk !== false && strlen($chunk) > 0) {
+                    echo $chunk;
+                    if (ob_get_level() > 0) {
+                        @ob_flush();
+                    }
+                    flush();
+                    $chunksSent++;
+                } else {
+                    break;
+                }
+                if (connection_aborted()) {
+                    break;
+                }
+            }
+
+            fclose($pipes[1]);
+            proc_terminate($process);
+            proc_close($process);
+        }
     }
 
     /**

@@ -15,24 +15,61 @@ export interface UseCinemaKeyboardShortcutsActions {
     closeTopModal?: () => boolean;
 }
 
+/**
+ * Whether the key event target is a text-entry control that owns its keystrokes.
+ */
+export function isEditableTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) {
+        return false;
+    }
+
+    return (
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable
+    );
+}
+
+/**
+ * Whether the key event target natively reacts to Space/Enter (buttons, sliders),
+ * so a global play/pause shortcut would cause a double action.
+ */
+export function isActivatableTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) {
+        return false;
+    }
+
+    return (
+        isEditableTarget(target) ||
+        target.closest('button, [role="button"], [role="slider"], a[href]') !==
+            null
+    );
+}
+
 export function useCinemaKeyboardShortcuts(
     actions: UseCinemaKeyboardShortcutsActions,
 ) {
     const handleKeyDown = (e: KeyboardEvent) => {
+        // Leave browser / OS shortcuts (Ctrl+C, Cmd+F, Alt+D, ...) alone.
+        if (e.ctrlKey || e.metaKey || e.altKey) {
+            return;
+        }
+
         // Do not intercept if focused on inputs
-        const target = e.target as HTMLElement;
-        if (
-            target &&
-            (target.tagName === 'INPUT' ||
-                target.tagName === 'TEXTAREA' ||
-                target.tagName === 'SELECT')
-        ) {
+        const target = e.target as HTMLElement | null;
+        if (isEditableTarget(target)) {
             return;
         }
 
         switch (e.code) {
             case 'Space':
             case 'KeyK':
+                // A focused button/slider handles its own activation.
+                if (isActivatableTarget(target)) {
+                    return;
+                }
+
                 e.preventDefault();
                 actions.onTogglePlay();
                 break;

@@ -13,6 +13,7 @@ use App\Services\Streaming\WatchHistoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -86,6 +87,8 @@ class StreamController extends Controller
             session_write_close();
         }
 
+        abort_unless($mediaItem->file_path && File::exists($mediaItem->file_path), 404, 'Media file not found on disk.');
+
         return $this->remuxService->streamRemuxFile(
             $mediaItem->file_path,
             $request,
@@ -104,6 +107,8 @@ class StreamController extends Controller
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
+
+        abort_unless($episode->file_path && File::exists($episode->file_path), 404, 'Media file not found on disk.');
 
         return $this->remuxService->streamRemuxFile(
             $episode->file_path,
@@ -124,6 +129,8 @@ class StreamController extends Controller
             session_write_close();
         }
 
+        abort_unless($mediaItem->file_path && File::exists($mediaItem->file_path), 404, 'Media file not found on disk.');
+
         return $this->mseService->streamMseFile(
             $mediaItem->file_path,
             $request,
@@ -142,6 +149,8 @@ class StreamController extends Controller
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
+
+        abort_unless($episode->file_path && File::exists($episode->file_path), 404, 'Media file not found on disk.');
 
         return $this->mseService->streamMseFile(
             $episode->file_path,
@@ -291,9 +300,8 @@ class StreamController extends Controller
 
         $ffprobe = FfmpegLocatorService::getFfprobePath();
         if ($ffprobe) {
-            $escaped = escapeshellarg($model->file_path);
-            $cmd = escapeshellarg($ffprobe)." -v quiet -print_format json -show_format -show_streams {$escaped}";
-            $out = @shell_exec($cmd);
+            $probe = Process::timeout(60)->run([$ffprobe, '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', $model->file_path]);
+            $out = $probe->successful() ? $probe->output() : null;
             if ($out) {
                 $data = @json_decode($out, true);
                 if (! empty($data['format']['duration']) && is_numeric($data['format']['duration'])) {

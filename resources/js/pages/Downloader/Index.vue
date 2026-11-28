@@ -1231,7 +1231,8 @@ const handleSaveSettings = async () => {
                         <button
                             @click="deleteDownload(item.id)"
                             class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-400 transition-all hover:border-rose-500/40 hover:bg-rose-500/20 hover:text-rose-400"
-                            title="Delete"
+                            :title="t('common.delete')"
+                            :aria-label="t('common.delete')"
                         >
                             <Trash2 class="h-4 w-4" />
                         </button>

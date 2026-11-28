@@ -120,7 +120,11 @@
         "resolution": "الدقة والجودة",
         "overview": "قصة العمل والنبذة",
         "tv_show": "مسلسل",
-        "movie": "فيلم"
+        "movie": "فيلم",
+        "add_to_favorites": "إضافة إلى المفضلة",
+        "remove_from_favorites": "إزالة من المفضلة",
+        "play_slideshow": "تشغيل العرض التلقائي",
+        "pause_slideshow": "إيقاف العرض التلقائي مؤقتًا"
     },
     "scanner_view": {
         "title": "الفاحص الذكي للمكتبة",
@@ -505,7 +509,12 @@
         "download_subtitle": "تنزيل الترجمة",
         "font_family": "نوع الخط",
         "audio_track": "المسار الصوتي",
-        "web_engine_active": "محرك الويب المباشر نشط (MSE)"
+        "web_engine_active": "محرك الويب المباشر نشط (MSE)",
+        "mute": "كتم الصوت",
+        "unmute": "إلغاء كتم الصوت",
+        "fullscreen": "ملء الشاشة",
+        "exit_fullscreen": "الخروج من ملء الشاشة",
+        "volume": "مستوى الصوت"
     },
     "filters": {
         "search_placeholder_detailed": "ابحث بالاسم، الممثل، المخرج أو سنة الإنتاج...",
@@ -538,7 +547,10 @@
         "status_completed": "مكتمل",
         "status_paused": "متوقف",
         "status_in_queue": "في الانتظار",
-        "status_calculating": "جاري الحساب..."
+        "status_calculating": "جاري الحساب...",
+        "download_removed": "تمت إزالة التنزيل",
+        "undo": "تراجع",
+        "delete_failed": "فشل حذف التنزيل"
     },
     "analytics": {
         "subtitle": "إحصائيات المكتبة الكاملة وتفاصيل التخزين والجودة.",

@@ -192,6 +192,9 @@ class SubtitleManagerService
         if ($langCode === 'eng') {
             $langCode = 'en';
         }
+        if (preg_match('/^[a-z]{2,3}(-[a-z0-9]{2,4})?$/', $langCode) !== 1) {
+            throw new \InvalidArgumentException("Invalid subtitle language code [{$lang}].");
+        }
 
         $detector = app(EmbeddedSubtitleDetectorService::class);
         $langName = $detector->getLanguageName($langCode);
@@ -341,11 +344,12 @@ class SubtitleManagerService
         $srtPath = "{$destDir}/{$baseName}.{$langCode}.srt";
 
         // Clean up numbered duplicate files on disk (e.g. *.ar (1).srt, *.ar (2).srt)
-        $pattern = "{$destDir}/{$baseName}*{$langCode}*.srt";
-        foreach (glob($pattern) ?: [] as $existingFile) {
-            $norm = str_replace('\\', '/', $existingFile);
-            if ($norm !== str_replace('\\', '/', $srtPath)) {
-                @File::delete($existingFile);
+        // (Matched by name instead of glob(): titles like "Movie [1080p]" contain glob metacharacters.)
+        $duplicatePattern = '/^'.preg_quote($baseName, '/').'.*\.'.preg_quote($langCode, '/').'(\s*\(\d+\))?\.srt$/i';
+        foreach (File::files($destDir) as $existingFile) {
+            $name = $existingFile->getFilename();
+            if (preg_match($duplicatePattern, $name) === 1 && $name !== basename($srtPath)) {
+                @File::delete($existingFile->getPathname());
             }
         }
 

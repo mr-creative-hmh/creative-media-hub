@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\ParentalControlScope;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -67,6 +69,7 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, WatchHistory> $watchHistories
  * @property-read Collection<int, UserFavorite> $userFavorites
  */
+#[ScopedBy([ParentalControlScope::class])]
 class MediaItem extends Model
 {
     /** @use HasFactory<Factory<self>> */

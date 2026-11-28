@@ -70,6 +70,8 @@ class MetadataManagementController extends Controller
             });
         }
 
+        $missingArabic = fn ($q) => $q->whereNull('overview_ar')->orWhereNull('title_ar');
+
         match ($filter) {
             'unmatched' => [
                 $moviesQuery->where(function ($q) {
@@ -88,8 +90,8 @@ class MetadataManagementController extends Controller
                 $seriesQuery->whereNull('poster_path'),
             ],
             'missing_arabic' => [
-                $moviesQuery->whereNull('overview_ar')->orWhereNull('title_ar'),
-                $seriesQuery->whereNull('overview_ar')->orWhereNull('title_ar'),
+                $moviesQuery->where($missingArabic),
+                $seriesQuery->where($missingArabic),
             ],
             'movies' => [
                 $seriesQuery->whereRaw('1 = 0'),
@@ -167,7 +169,7 @@ class MetadataManagementController extends Controller
             'total_items' => $moviesCount + $seriesCount,
             'unmatched_count' => MediaItem::whereNull('tmdb_id')->count() + Series::whereNull('tmdb_id')->count(),
             'missing_posters_count' => MediaItem::whereNull('poster_path')->count() + Series::whereNull('poster_path')->count(),
-            'missing_arabic_count' => MediaItem::whereNull('overview_ar')->count() + Series::whereNull('overview_ar')->count(),
+            'missing_arabic_count' => MediaItem::where($missingArabic)->count() + Series::where($missingArabic)->count(),
             'movies_count' => $moviesCount,
             'series_count' => $seriesCount,
         ];
@@ -556,8 +558,21 @@ class MetadataManagementController extends Controller
 
                 // Update subtitle database records
                 foreach ($item->subtitles as $sub) {
-                    if ($sub->file_path && str_contains($sub->file_path, $oldBase)) {
-                        $updatedSubPath = str_replace($oldBase, $newBase, $sub->file_path);
+                    if (! $sub->file_path) {
+                        continue;
+                    }
+
+                    $subPath = str_replace('\\', '/', $sub->file_path);
+                    $subName = basename($subPath);
+                    if (! str_starts_with($subName, $oldBase.'.')) {
+                        continue;
+                    }
+
+                    $updatedSubPath = dirname($subPath).'/'.$newBase.substr($subName, strlen($oldBase));
+                    if (file_exists($subPath) && ! file_exists($updatedSubPath)) {
+                        @rename($subPath, $updatedSubPath);
+                    }
+                    if (file_exists($updatedSubPath)) {
                         $sub->update(['file_path' => $updatedSubPath]);
                     }
                 }

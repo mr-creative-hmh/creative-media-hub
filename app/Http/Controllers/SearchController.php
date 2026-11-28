@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\MediaItem;
 use App\Models\Series;
+use App\Services\ParentalControlService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -29,7 +30,7 @@ class SearchController extends Controller
             ]);
         }
 
-        $cacheKey = 'instant_search_v4_'.md5(mb_strtolower($query));
+        $cacheKey = 'instant_search_v4_'.md5(mb_strtolower($query)).'.'.app(ParentalControlService::class)->cacheScopeKey($request->user());
 
         $results = Cache::remember($cacheKey, 300, function () use ($query) {
             $prefixTerm = "{$query}%";

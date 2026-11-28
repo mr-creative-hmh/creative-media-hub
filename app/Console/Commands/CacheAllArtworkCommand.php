@@ -221,8 +221,9 @@ class CacheAllArtworkCommand extends Command
                 }
             }
 
-            if ($modified) {
-                File::put($extendedPath, json_encode($collections, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+            $encodedCollections = $modified ? json_encode($collections, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : false;
+            if ($encodedCollections !== false) {
+                File::put($extendedPath, $encodedCollections);
             }
         }
 

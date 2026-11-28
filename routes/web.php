@@ -23,6 +23,7 @@ use App\Http\Controllers\SubtitleController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\IssueStreamAccessCookie;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -42,6 +43,7 @@ $statelessMiddleware = [
     HandleAppearance::class,
     HandleInertiaRequests::class,
     AddLinkHeadersForPreloadedAssets::class,
+    IssueStreamAccessCookie::class,
 ];
 
 /*
@@ -60,7 +62,7 @@ Route::get('/api/auth/me', [AuthController::class, 'me'])->name('api.auth.me');
 | Stateless Cinema Video Streaming & Instant Search (Pure HTTP Range)
 |--------------------------------------------------------------------------
 */
-Route::withoutMiddleware($statelessMiddleware)->group(function (): void {
+Route::withoutMiddleware($statelessMiddleware)->middleware('stream.access')->group(function (): void {
     Route::get('/api/search/instant', [SearchController::class, 'instantSearch'])->name('api.search.instant');
     Route::get('/stream/movie/{mediaItem}', [StreamController::class, 'streamMovie'])->name('stream.movie');
     Route::get('/stream/episode/{episode}', [StreamController::class, 'streamEpisode'])->name('stream.episode');

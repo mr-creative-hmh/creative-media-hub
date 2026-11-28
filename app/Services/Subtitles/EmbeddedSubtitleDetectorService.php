@@ -4,6 +4,7 @@ namespace App\Services\Subtitles;
 
 use App\Services\Media\FfmpegLocatorService;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 
 class EmbeddedSubtitleDetectorService
 {
@@ -180,9 +181,8 @@ class EmbeddedSubtitleDetectorService
             return [];
         }
 
-        $escaped = escapeshellarg($videoPath);
-        $cmd = escapeshellarg($ffprobeBin)." -v quiet -print_format json -show_streams -select_streams s {$escaped}";
-        $output = @shell_exec($cmd);
+        $probe = Process::timeout(60)->run([$ffprobeBin, '-v', 'quiet', '-print_format', 'json', '-show_streams', '-select_streams', 's', $videoPath]);
+        $output = $probe->successful() ? $probe->output() : null;
 
         if (! $output) {
             return [];
@@ -224,9 +224,8 @@ class EmbeddedSubtitleDetectorService
             return null;
         }
 
-        $escaped = escapeshellarg($videoPath);
-        $cmd = escapeshellarg($ffmpegBin)." -nostats -loglevel error -hide_banner -i {$escaped} -map 0:s:{$streamIndex} -f webvtt -";
-        $vtt = @shell_exec($cmd);
+        $extract = Process::timeout(300)->run([$ffmpegBin, '-nostats', '-loglevel', 'error', '-hide_banner', '-i', $videoPath, '-map', "0:s:{$streamIndex}", '-f', 'webvtt', '-']);
+        $vtt = $extract->successful() ? $extract->output() : null;
 
         return $vtt ?: null;
     }

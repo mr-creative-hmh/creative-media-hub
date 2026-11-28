@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { Play, Star, Heart } from '@lucide/vue';
 
@@ -12,12 +13,27 @@ const { t, isRTL } = useI18n();
 
 const hasArSub = props.item.subtitles?.some((s: any) => s.language === 'ar');
 const hasEnSub = props.item.subtitles?.some((s: any) => s.language === 'en');
+
+const displayTitle = computed<string>(() =>
+    isRTL.value && props.item.title_ar ? props.item.title_ar : props.item.title,
+);
+
+const favoriteLabel = computed<string>(() =>
+    props.item.is_favorite
+        ? t('media.remove_from_favorites')
+        : t('media.add_to_favorites'),
+);
 </script>
 
 <template>
     <div
+        role="button"
+        tabindex="0"
+        :aria-label="displayTitle"
         @click="emit('details', item)"
-        class="cf-glass border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl"
+        @keydown.enter.self.prevent="emit('details', item)"
+        @keydown.space.self.prevent="emit('details', item)"
+        class="bg-card border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl"
     >
         <!-- Poster Container -->
         <div class="bg-muted/40 relative aspect-[2/3] w-full overflow-hidden">
@@ -42,24 +58,27 @@ const hasEnSub = props.item.subtitles?.some((s: any) => s.language === 'en');
                 >
                     {{ item.resolution || '1080p' }}
                 </span>
+                <!-- 44px hit area around a 28px visual circle -->
                 <button
                     type="button"
                     @click.stop="emit('toggleFavorite', item)"
-                    class="pointer-events-auto z-40 flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-black/75 shadow-md backdrop-blur-xs transition-all hover:scale-115 hover:bg-black/90 active:scale-90"
-                    :title="
-                        item.is_favorite
-                            ? 'Remove from favorites'
-                            : 'Add to favorites'
-                    "
+                    class="group/fav pointer-events-auto z-40 -m-2 flex size-11 cursor-pointer items-center justify-center rounded-full"
+                    :title="favoriteLabel"
+                    :aria-label="favoriteLabel"
+                    :aria-pressed="!!item.is_favorite"
                 >
-                    <Heart
-                        class="size-3.5 transition-colors"
-                        :class="
-                            item.is_favorite
-                                ? 'fill-red-500 text-red-500'
-                                : 'text-white hover:text-red-400'
-                        "
-                    />
+                    <span
+                        class="flex size-7 items-center justify-center rounded-full border border-white/10 bg-black/75 shadow-md transition-all group-hover/fav:scale-115 group-hover/fav:bg-black/90 group-active/fav:scale-90"
+                    >
+                        <Heart
+                            class="size-3.5 transition-colors"
+                            :class="
+                                item.is_favorite
+                                    ? 'fill-red-500 text-red-500'
+                                    : 'text-white group-hover/fav:text-red-400'
+                            "
+                        />
+                    </span>
                 </button>
             </div>
 
@@ -87,34 +106,34 @@ const hasEnSub = props.item.subtitles?.some((s: any) => s.language === 'en');
                 <!-- Rating -->
                 <div
                     v-if="item.rating"
-                    class="pointer-events-auto flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 tabular-nums backdrop-blur-xs"
+                    class="pointer-events-auto flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 tabular-nums"
                 >
                     <Star class="size-3 fill-current" />
                     <span>{{ item.rating }}</span>
                 </div>
             </div>
 
-            <!-- Quick Play Button Hover Overlay -->
+            <!-- Quick Play Overlay: hover / keyboard focus on desktop, always visible on touch (only the button is tappable there) -->
             <div
                 @click.stop="emit('play', item)"
-                class="absolute inset-0 z-20 flex items-center justify-center bg-black/35 opacity-0 transition-opacity group-hover:opacity-100"
+                class="absolute inset-0 z-20 flex items-center justify-center bg-black/35 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-has-[:focus-visible]:opacity-100 [@media(hover:none)]:pointer-events-none [@media(hover:none)]:bg-transparent [@media(hover:none)]:opacity-100"
             >
-                <div
-                    class="bg-primary text-primary-foreground shadow-primary/40 flex size-12 items-center justify-center rounded-full shadow-xl transition-transform group-hover:scale-110 active:scale-95"
+                <button
+                    type="button"
+                    :aria-label="`${t('common.play_now')}: ${displayTitle}`"
+                    class="bg-primary text-primary-foreground shadow-primary/40 pointer-events-auto flex size-12 cursor-pointer items-center justify-center rounded-full shadow-xl transition-transform group-hover:scale-110 active:scale-95"
                 >
                     <Play class="ms-0.5 size-6 fill-current" />
-                </div>
+                </button>
             </div>
         </div>
 
         <!-- Bottom Info -->
-        <div
-            class="bg-card/85 flex flex-1 flex-col justify-between p-3 backdrop-blur-sm"
-        >
+        <div class="bg-card flex flex-1 flex-col justify-between p-3">
             <h3
                 class="text-foreground group-hover:text-primary truncate text-sm font-bold transition-colors"
             >
-                {{ isRTL && item.title_ar ? item.title_ar : item.title }}
+                {{ displayTitle }}
             </h3>
             <div
                 class="text-muted-foreground mt-1 flex items-center justify-between text-[11px] tabular-nums"

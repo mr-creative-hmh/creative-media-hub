@@ -109,6 +109,23 @@ class SubtitleDownloadTest extends TestCase
         @unlink($sub->file_path);
     }
 
+    public function test_download_for_media_rejects_wildcard_or_path_language_codes(): void
+    {
+        Http::fake();
+        $movie = MediaItem::create(['title' => 'Dune', 'file_path' => storage_path('framework/testing/Dune.mkv')]);
+
+        foreach (['*', '../../a', 'en*'] as $language) {
+            $this->postJson('/api/subtitles/download', [
+                'media_id' => $movie->id,
+                'media_type' => 'movie',
+                'language' => $language,
+                'download_url' => 'https://subs.test/download.srt',
+            ])->assertUnprocessable()->assertJsonValidationErrors('language');
+        }
+
+        Http::assertNothingSent();
+    }
+
     public function test_download_auto_converts_windows1256_arabic_to_utf8(): void
     {
         $arabicText = 'مرحباً بكم في العالم السحري';

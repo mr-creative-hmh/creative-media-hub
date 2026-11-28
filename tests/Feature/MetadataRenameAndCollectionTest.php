@@ -6,9 +6,11 @@ use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Season;
 use App\Models\Series;
+use App\Models\Subtitle;
 use App\Services\Scout\LibraryAcquisitionService;
 use App\Services\Scout\LibraryGapService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class MetadataRenameAndCollectionTest extends TestCase
@@ -72,6 +74,41 @@ class MetadataRenameAndCollectionTest extends TestCase
         @unlink($expectedNewFile);
         @rmdir($expectedFolder);
         @rmdir($root);
+    }
+
+    public function test_physical_file_rename_movie_moves_language_tagged_subtitles(): void
+    {
+        $root = str_replace('\\', '/', sys_get_temp_dir()).'/cmh_test_'.uniqid();
+        $movieFolder = $root.'/Dune.2021.1080p';
+        mkdir($movieFolder, 0777, true);
+
+        $oldFile = $movieFolder.'/Dune.2021.1080p.mkv';
+        $oldSub = $movieFolder.'/Dune.2021.1080p.en.srt';
+        file_put_contents($oldFile, 'fake video stream data');
+        file_put_contents($oldSub, "1\n00:00:01,000 --> 00:00:02,000\nHello\n");
+
+        $movie = MediaItem::create([
+            'title' => 'Dune',
+            'release_year' => 2021,
+            'file_path' => $oldFile,
+            'folder_path' => $movieFolder,
+        ]);
+        $subtitle = Subtitle::create([
+            'subtitlable_type' => MediaItem::class,
+            'subtitlable_id' => $movie->id,
+            'language' => 'en',
+            'language_name' => 'English',
+            'file_path' => $oldSub,
+            'format' => 'srt',
+        ]);
+
+        $this->postJson("/api/metadata/movie/{$movie->id}/rename-file")->assertOk();
+
+        $expectedSub = $root.'/Dune (2021)/Dune (2021).en.srt';
+        $this->assertSame($expectedSub, $subtitle->fresh()->file_path);
+        $this->assertFileExists($expectedSub);
+
+        File::deleteDirectory($root);
     }
 
     public function test_physical_folder_rename_series_updates_disk_and_database(): void
@@ -520,5 +557,18 @@ class MetadataRenameAndCollectionTest extends TestCase
             ->where('pagination.from', 13)
             ->where('pagination.to', 15)
         );
+    }
+
+    public function test_metadata_missing_arabic_filter_respects_search_term(): void
+    {
+        MediaItem::create(['title' => 'Dune', 'title_ar' => null, 'file_path' => 'C:/test/dune.mkv']);
+        MediaItem::create(['title' => 'Arrival', 'title_ar' => null, 'file_path' => 'C:/test/arrival.mkv']);
+
+        $this->get(route('metadata.index', ['filter' => 'missing_arabic', 'search' => 'Dune']))
+            ->assertInertia(fn ($page) => $page->component('Metadata/Index')
+                ->has('items', 1)
+                ->where('items.0.title', 'Dune')
+                ->where('stats.missing_arabic_count', 2)
+            );
     }
 }

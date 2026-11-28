@@ -10,7 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -83,6 +85,36 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updated(function (self $user): void {
+            $deactivated = $user->wasChanged('is_active') && ! $user->is_active;
+
+            if ($deactivated || $user->wasChanged('pin') || $user->wasChanged('password')) {
+                $user->signOutOtherDevices();
+            }
+        });
+
+        static::deleted(fn (self $user) => $user->signOutOtherDevices());
+    }
+
+    /**
+     * End every session and remember-me login of this profile except the request's own session.
+     */
+    public function signOutOtherDevices(): void
+    {
+        $currentSessionId = app()->bound('session') && request()->hasSession() ? request()->session()->getId() : null;
+
+        DB::table('sessions')
+            ->where('user_id', $this->getKey())
+            ->when($currentSessionId, fn ($query) => $query->where('id', '!=', $currentSessionId))
+            ->delete();
+
+        if ($this->exists) {
+            $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
+        }
     }
 
     /**

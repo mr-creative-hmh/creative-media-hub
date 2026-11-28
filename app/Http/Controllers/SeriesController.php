@@ -27,7 +27,6 @@ class SeriesController extends Controller
     public function index(Request $request)
     {
         $query = Series::query()->with(['genres', 'seasons:id,series_id,season_number'])->withCount('seasons');
-        $query = $this->parentalControl->applyScope($query, $request->user());
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -108,7 +107,7 @@ class SeriesController extends Controller
         $seriesList = $query->paginate(24)->withQueryString();
         $genres = Genre::orderBy('name_en')->get();
 
-        $heroSeriesList = Cache::remember('series.hero_items.v3', 1800, function () {
+        $heroSeriesList = Cache::remember('series.hero_items.v3.'.$this->parentalControl->cacheScopeKey($request->user()), 1800, function () {
             $list = Series::with(['genres', 'actors'])
                 ->where(function ($q) {
                     $q->whereNotNull('backdrop_path')->orWhereNotNull('poster_path');
@@ -144,7 +143,7 @@ class SeriesController extends Controller
             'genres',
             'people',
             'seasons.episodes.subtitles',
-            'seasons.episodes.watchHistories',
+            'seasons.episodes.watchHistories' => fn ($query) => $query->where('user_id', auth()->id()),
         ]);
 
         return Inertia::render('Series/Show', [
@@ -335,7 +334,7 @@ class SeriesController extends Controller
             'genres',
             'people',
             'seasons.episodes.subtitles',
-            'seasons.episodes.watchHistories',
+            'seasons.episodes.watchHistories' => fn ($query) => $query->where('user_id', auth()->id()),
         ]);
 
         return Inertia::render('Series/Show', [
@@ -350,7 +349,7 @@ class SeriesController extends Controller
             'genres',
             'people',
             'seasons.episodes.subtitles',
-            'seasons.episodes.watchHistories',
+            'seasons.episodes.watchHistories' => fn ($query) => $query->where('user_id', auth()->id()),
         ]);
 
         $episode = Episode::where('series_id', $series->id)

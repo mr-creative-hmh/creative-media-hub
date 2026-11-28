@@ -433,7 +433,7 @@ class AuditAndCorrectCollectionsCommand extends Command
     protected function resolveCanonicalCollectionFolder(string $genreDir, string $rawCollectionName): string
     {
         // 1. Check existing directories in $genreDir
-        $existing = glob($genreDir.'/*', GLOB_ONLYDIR);
+        $existing = glob($genreDir.'/*', GLOB_ONLYDIR) ?: [];
         $normSearch = strtolower(trim(preg_replace('/[^a-zA-Z0-9]/', '', $rawCollectionName)));
 
         foreach ($existing as $dir) {

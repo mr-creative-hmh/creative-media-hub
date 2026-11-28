@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
+import { useToast } from '@/composables/useToast';
 import { formatBytes, formatSpeed } from '@/lib/formatters';
 
 export interface TorrentFileItem {
@@ -92,6 +93,17 @@ export interface DownloaderInspection {
 }
 
 const downloads = ref<DownloadItem[]>([]);
+
+/** How long a removed download can be restored before the DELETE is sent. */
+const DELETE_UNDO_WINDOW_MS = 5000;
+
+/** Downloads hidden optimistically whose DELETE has not been sent yet. */
+const pendingDeleteTimers = new Map<number, ReturnType<typeof setTimeout>>();
+
+const withoutPendingDeletes = (items: DownloadItem[]): DownloadItem[] =>
+    pendingDeleteTimers.size === 0
+        ? items
+        : items.filter((d) => !pendingDeleteTimers.has(d.id));
 const isWorkerRunning = ref(false);
 const daemonStatus = ref<any>(null);
 let workerInterval: ReturnType<typeof setInterval> | null = null;
@@ -99,7 +111,8 @@ let refreshHandler: (() => void) | null = null;
 let visibilityHandler: (() => void) | null = null;
 
 export function useDownloader() {
-    const { isRTL } = useI18n();
+    const { isRTL, t } = useI18n();
+    const toast = useToast();
 
     const activeDownloads = computed(() =>
         downloads.value.filter(
@@ -180,7 +193,7 @@ export function useDownloader() {
             const res = await fetch('/api/downloads/list');
             if (res.ok) {
                 const data = await res.json();
-                downloads.value = data;
+                downloads.value = withoutPendingDeletes(data);
             }
         } catch {}
     };
@@ -288,7 +301,7 @@ export function useDownloader() {
             if (res.ok) {
                 const data = await res.json();
                 if (data.downloads) {
-                    downloads.value = data.downloads;
+                    downloads.value = withoutPendingDeletes(data.downloads);
                 }
             }
         } catch {}
@@ -522,14 +535,68 @@ export function useDownloader() {
         return null;
     };
 
-    const deleteDownload = async (id: number) => {
+    /**
+     * Optimistically remove a download, offer an undo toast, and only send the
+     * DELETE once the undo window has passed. Rolls back if the request fails.
+     */
+    const deleteDownload = (id: number): void => {
+        const index = downloads.value.findIndex((d) => d.id === id);
+        if (index === -1 || pendingDeleteTimers.has(id)) {
+            return;
+        }
+
+        const removedItem = downloads.value[index];
         downloads.value = downloads.value.filter((d) => d.id !== id);
-        await fetch(`/api/downloads/${id}`, {
-            method: 'DELETE',
-            headers: {
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
+
+        const restore = () => {
+            if (downloads.value.some((d) => d.id === id)) {
+                return;
+            }
+            const next = [...downloads.value];
+            next.splice(Math.min(index, next.length), 0, removedItem);
+            downloads.value = next;
+        };
+
+        const timer = setTimeout(async () => {
+            pendingDeleteTimers.delete(id);
+            try {
+                const res = await fetch(`/api/downloads/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN':
+                            (
+                                document.querySelector(
+                                    'meta[name="csrf-token"]',
+                                ) as any
+                            )?.content || '',
+                    },
+                });
+
+                if (!res.ok) {
+                    throw new Error(
+                        `Failed to delete download: HTTP ${res.status}`,
+                    );
+                }
+            } catch (err) {
+                console.error('Failed to delete download', err);
+                restore();
+                toast.error(t('downloader.delete_failed'));
+            }
+        }, DELETE_UNDO_WINDOW_MS);
+
+        pendingDeleteTimers.set(id, timer);
+
+        const toastId = toast.show(t('downloader.download_removed'), 'info', {
+            duration: DELETE_UNDO_WINDOW_MS,
+            action: {
+                label: t('downloader.undo'),
+                onClick: () => {
+                    clearTimeout(timer);
+                    pendingDeleteTimers.delete(id);
+                    restore();
+                    toast.dismiss(toastId);
+                },
             },
         });
     };

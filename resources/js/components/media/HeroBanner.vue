@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import {
+    useDocumentVisibility,
+    useFocusWithin,
+    usePreferredReducedMotion,
+} from '@vueuse/core';
 import { useI18n } from '@/i18n/useI18n';
 import {
+    Pause,
     Play,
     Info,
     Star,
@@ -38,7 +44,36 @@ const slides = computed<any[]>(() => {
 });
 
 const currentIndex = ref(0);
-const isPaused = ref(false);
+const bannerRef = ref<HTMLElement | null>(null);
+const isHovered = ref(false);
+const isAutoplayStoppedByUser = ref(false);
+const documentVisibility = useDocumentVisibility();
+const preferredMotion = usePreferredReducedMotion();
+const { focused: hasFocusWithin } = useFocusWithin(bannerRef);
+
+// Never auto-advance for users who asked the OS for reduced motion.
+watch(
+    preferredMotion,
+    (motion) => {
+        if (motion === 'reduce') {
+            isAutoplayStoppedByUser.value = true;
+        }
+    },
+    { immediate: true },
+);
+
+const isPaused = computed(
+    () =>
+        isHovered.value ||
+        isAutoplayStoppedByUser.value ||
+        hasFocusWithin.value ||
+        documentVisibility.value !== 'visible',
+);
+
+const toggleAutoplay = () => {
+    isAutoplayStoppedByUser.value = !isAutoplayStoppedByUser.value;
+};
+
 let autoplayTimer: any = null;
 
 // Touch swipe handling
@@ -128,8 +163,9 @@ onUnmounted(() => {
 <template>
     <div
         v-if="currentSlide"
-        @mouseenter="isPaused = true"
-        @mouseleave="isPaused = false"
+        ref="bannerRef"
+        @mouseenter="isHovered = true"
+        @mouseleave="isHovered = false"
         @touchstart="handleTouchStart"
         @touchend="handleTouchEnd"
         class="border-border/80 bg-background group relative mb-8 overflow-hidden rounded-3xl border shadow-2xl select-none"
@@ -258,6 +294,27 @@ onUnmounted(() => {
             v-if="slides.length > 1"
             class="absolute end-5 top-5 z-20 flex items-center gap-2 sm:end-7 sm:top-7"
         >
+            <button
+                type="button"
+                @click.stop="toggleAutoplay"
+                class="hover:bg-primary hover:text-primary-foreground flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-slate-200 transition-colors"
+                :title="
+                    isAutoplayStoppedByUser
+                        ? t('media.play_slideshow')
+                        : t('media.pause_slideshow')
+                "
+                :aria-label="
+                    isAutoplayStoppedByUser
+                        ? t('media.play_slideshow')
+                        : t('media.pause_slideshow')
+                "
+            >
+                <Play
+                    v-if="isAutoplayStoppedByUser"
+                    class="size-3.5 fill-current"
+                />
+                <Pause v-else class="size-3.5 fill-current" />
+            </button>
             <div
                 class="rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-[11px] font-bold text-slate-300 tabular-nums backdrop-blur-md"
             >
@@ -277,7 +334,7 @@ onUnmounted(() => {
             <button
                 type="button"
                 @click.stop="prevSlide"
-                class="hover:bg-primary hover:text-primary-foreground pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-white opacity-0 shadow-lg backdrop-blur-md transition-all group-hover:opacity-100 hover:scale-110"
+                class="hover:bg-primary hover:text-primary-foreground pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-white opacity-0 shadow-lg backdrop-blur-md transition-all group-hover:opacity-100 hover:scale-110 focus-visible:opacity-100"
                 :title="t('common.previous')"
             >
                 <component
@@ -288,7 +345,7 @@ onUnmounted(() => {
             <button
                 type="button"
                 @click.stop="nextSlide"
-                class="hover:bg-primary hover:text-primary-foreground pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-white opacity-0 shadow-lg backdrop-blur-md transition-all group-hover:opacity-100 hover:scale-110"
+                class="hover:bg-primary hover:text-primary-foreground pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-white opacity-0 shadow-lg backdrop-blur-md transition-all group-hover:opacity-100 hover:scale-110 focus-visible:opacity-100"
                 :title="t('common.next')"
             >
                 <component

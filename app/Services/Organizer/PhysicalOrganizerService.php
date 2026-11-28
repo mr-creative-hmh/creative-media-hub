@@ -1229,9 +1229,33 @@ class PhysicalOrganizerService
     }
 
     /**
-     * Process next batch of items (Non-blocking SSE / Ajax loop)
+     * Process next batch of items (Non-blocking SSE / Ajax loop).
+     *
+     * Only one batch runs at a time: a second tab or the scheduled watcher asking concurrently gets the
+     * current status back instead of moving the same files twice.
      */
     public function processNextBatch(int $batchSize = 1): array
+    {
+        $lock = Cache::lock(self::CACHE_KEY.':batch_lock', 900);
+        if (! $lock->get()) {
+            return [
+                'has_more' => true,
+                'busy' => true,
+                'status' => Cache::get(self::CACHE_KEY) ?: $this->getExecutionStatus(),
+            ];
+        }
+
+        try {
+            return $this->runNextExecutionBatch($batchSize);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function runNextExecutionBatch(int $batchSize): array
     {
         @set_time_limit(0);
         @ini_set('max_execution_time', '0');
@@ -1324,7 +1348,7 @@ class PhysicalOrganizerService
                 }
 
                 // Execute safe cross-drive move or copy with timeout immunity
-                $this->moveOrCopyFile($source, $dest, $mode);
+                $dest = $this->moveOrCopyFile($source, $dest, $mode);
                 if ($mode === 'move' || $mode === 'hardlink') {
                     $this->updateDatabasePath($source, $dest, $item['collection_name'] ?? null);
                 }
@@ -1347,7 +1371,7 @@ class PhysicalOrganizerService
                                 $state['source_dirs_to_clean'][] = $subSourceDir;
                             }
 
-                            $this->moveOrCopyFile($subSource, $subDest, $mode);
+                            $subDest = $this->moveOrCopyFile($subSource, $subDest, $mode);
                             if ($mode === 'move' || $mode === 'hardlink') {
                                 try {
                                     Subtitle::where('file_path', $subSource)->update(['file_path' => $subDest]);
@@ -1425,8 +1449,10 @@ class PhysicalOrganizerService
 
     /**
      * Safe cross-drive move or copy with timeout prevention and buffer streaming
+     *
+     * Returns the final destination path, which differs from $dest when a collision forced a " (n)" rename.
      */
-    protected function moveOrCopyFile(string $source, string $dest, string $mode = 'move'): bool
+    protected function moveOrCopyFile(string $source, string $dest, string $mode = 'move'): string
     {
         @set_time_limit(0);
         @ini_set('max_execution_time', '0');
@@ -1438,7 +1464,7 @@ class PhysicalOrganizerService
 
         // If source and destination paths are identical, skip
         if (realpath($source) === realpath($dest) && realpath($source) !== false) {
-            return true;
+            return $dest;
         }
 
         // CRITICAL DATA PROTECTION: Never silently overwrite an existing destination file!
@@ -1457,7 +1483,7 @@ class PhysicalOrganizerService
             if ($this->isSameVolume($source, $dest)) {
                 try {
                     if (@link($source, $dest)) {
-                        return true;
+                        return $dest;
                     }
                 } catch (\Throwable $e) {
                 }
@@ -1468,7 +1494,7 @@ class PhysicalOrganizerService
                     $cmd = "cmd /c mklink /H {$winDest} {$winSource} 2>NUL";
                     @exec($cmd, $out, $code);
                     if ($code === 0 && file_exists($dest)) {
-                        return true;
+                        return $dest;
                     }
                 }
             }
@@ -1479,14 +1505,14 @@ class PhysicalOrganizerService
                 throw new \RuntimeException("Failed to create hardlink or copy file from [{$source}] to [{$dest}].");
             }
 
-            return true;
+            return $dest;
         }
 
         if ($mode === 'move') {
             // Attempt fast filesystem rename (instantaneous on same partition)
             try {
                 if (@rename($source, $dest)) {
-                    return true;
+                    return $dest;
                 }
             } catch (\Throwable $e) {
                 // Cross-device link or locked file
@@ -1497,7 +1523,7 @@ class PhysicalOrganizerService
             if ($copied) {
                 @unlink($source);
 
-                return true;
+                return $dest;
             }
 
             throw new \RuntimeException("Failed to move file from [{$source}] to [{$dest}].");
@@ -1507,7 +1533,7 @@ class PhysicalOrganizerService
                 throw new \RuntimeException("Failed to copy file from [{$source}] to [{$dest}].");
             }
 
-            return true;
+            return $dest;
         }
     }
 

@@ -569,15 +569,17 @@ html[data-accent='blue'] {
     [dir='rtl'] body,
     [dir='rtl'] .font-sans,
     [dir='rtl'] * {
-        font-family:
-            'Cairo',
-            system-ui,
-            -apple-system,
-            sans-serif !important;
+        font-family: 'Cairo', system-ui, -apple-system, sans-serif !important;
     }
 
     html {
         color-scheme: dark;
+    }
+
+    /* Global keyboard focus indicator (keyboard / TV-remote navigation). */
+    :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
     }
 
     body {
@@ -632,8 +634,7 @@ html[data-accent='blue'] {
             inset 0 1px 0 rgba(255, 255, 255, 0.72);
     }
 
-    .dark .cf-glass,
-    .cf-glass {
+    .dark .cf-glass {
         background-color: color-mix(in oklab, var(--card) 56%, transparent);
         border-color: rgba(255, 255, 255, 0.11);
         box-shadow:
@@ -699,9 +700,12 @@ html[data-accent='blue'] {
         font-size: 0.875rem;
         line-height: 1.25rem;
         border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
-        background-color: color-mix(in oklab, var(--card) 45%, transparent);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        /* Solid surface: backdrop blur on every form field is costly on laptops / iGPUs. */
+        background-color: color-mix(
+            in oklab,
+            var(--card) 45%,
+            var(--background)
+        );
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
         transition:
             border-color 150ms ease,
