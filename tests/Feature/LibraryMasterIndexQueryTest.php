@@ -60,6 +60,30 @@ class LibraryMasterIndexQueryTest extends TestCase
         $this->assertSame(['Alpha Saga I', 'Alpha Saga II'], array_column($alpha['parts'], 'title'));
     }
 
+    public function test_rebuilding_collections_keeps_parts_fetched_earlier_from_the_web(): void
+    {
+        $this->createMovie('Delta Saga I', 2001, 'Delta Saga', null, 101);
+        $this->createMovie('Delta Saga II', 2004, 'Delta Saga', null, 102);
+        File::put($this->indexDirectory.'/collections_extended.json', json_encode([
+            crc32('Delta Saga') => [
+                'name_ar' => 'ملحمة دلتا',
+                'parts' => [
+                    ['tmdb_id' => 101, 'title' => 'Delta Saga I'],
+                    ['tmdb_id' => 102, 'title' => 'Delta Saga II'],
+                    ['tmdb_id' => 103, 'title' => 'Delta Saga III'],
+                ],
+            ],
+        ]));
+
+        $delta = $this->service()->exposeCollections()[crc32('Delta Saga')];
+
+        $this->assertSame(['Delta Saga I', 'Delta Saga II', 'Delta Saga III'], array_column($delta['parts'], 'title'));
+        $this->assertSame([true, true, false], array_column($delta['parts'], 'is_owned'));
+        $this->assertSame(2, $delta['owned_count']);
+        $this->assertFalse($delta['is_complete']);
+        $this->assertSame('ملحمة دلتا', $delta['name_ar']);
+    }
+
     public function test_movies_and_series_indexes_keep_their_shape(): void
     {
         $movie = $this->createMovie('Index Movie', 2012, null, null, 77);

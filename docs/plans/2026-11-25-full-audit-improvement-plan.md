@@ -167,12 +167,13 @@ Any playback error steps down one row.
 
 ---
 
-## Phase 9 — Tests & tooling
+## Phase 9 — Tests & tooling — ✅ done
 
-- `Http::preventStrayRequests()` globally in `TestCase::setUp` (tests currently hit real TVMaze and run real ffprobe).
-- Cover untested areas that touch your files: organizer (plan/execute/watcher), scanner (start/batch/wipe), rename/relocate, backup/restore, `/stream/*` range handling, `WatchHistoryService`, `DownloadManagerService`; smoke tests for the 13 console commands.
-- Larastan baseline, then burn down `property.notFound` / `method.notFound` / `argument.type`.
-- `php artisan test --compact` hung after the last test class (PHPUnit directly passes) — investigate.
+- `Http::preventStrayRequests()` globally in `TestCase::setUp`; Inertia SSR is off in tests (`INERTIA_SSR_ENABLED=false`) — it was calling the SSR server on every page render.
+- Smoke tests for all 13 maintenance commands + `organizer:watch`, sandboxed so they can never touch the real index or drive. They found two bugs: `organizer:watch` (scheduled every 5 min) crashed on an undefined `organized_count`, and it ran even with the watcher switched off — it now does nothing while off.
+- New coverage: organizer dry-run → batched move with pause/resume/cancel; scanner start → batches → status with pause/cancel and viewer denial; watch history 92 % completion rule and per-profile isolation (list/delete/clear).
+- Larastan: fixed the real bugs it pointed at — filtering Series by favourites crashed (`MorphMany` not imported → 500); rebuilding the master index dropped web-fetched collection parts and marked owned parts as missing (`void` result used; string vs int `tmdb_id`). Remaining 656 findings (mostly missing array value types) are in `phpstan-baseline.neon`; `phpstan analyse` passes.
+- `php artisan test --compact` no longer hangs (cause was a real aria2c launched by a test and SSR calls): full suite 328 tests in ~23 s.
 
 ---
 
@@ -186,13 +187,12 @@ Any playback error steps down one row.
 ---
 
 
-## Small follow-ups found during browser testing (fold into Phase 8/10) — ✅ done except the Larastan baseline and Herd worker count
+## Small follow-ups found during browser testing (fold into Phase 8/10) — ✅ done except the Herd worker count
 - Remove five unused Scout section components (`components/scout/Scout*Section.vue`) — nothing imports them.
 - When a movie file is missing, the direct stream redirects to a Google sample video ("Big Buck Bunny"), which fails with 403 — show "file not available" instead.
 - The "Loading Page…" pill stays up 8–10 s on Scout while its deferred data loads — don't show the page loader for deferred-prop requests.
 - Arabic bottom-bar label "Collections" is cut off on phones.
 - Rollback (`down()`) of the parental-controls migration fails on SQLite (drops a column that still has an index).
-- Larastan baseline not generated yet (Phase 9).
 - Herd on Windows runs a fixed pool of 5 `php-cgi` workers and exposes no setting for it in its config files; each playing stream holds one. If several devices stream at once, consider serving streams outside PHP (e.g. let nginx serve direct files via `X-Accel-Redirect`, or a small dedicated stream process).
 - Subtitle styling from ASS files (colours, fonts, positions) is now stripped rather than rendered; rendering ASS styles properly would need a dedicated ASS renderer.
 

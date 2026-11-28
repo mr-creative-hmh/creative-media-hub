@@ -6,12 +6,14 @@ namespace Tests\Feature;
 
 use App\Models\Genre;
 use App\Models\MediaItem;
+use App\Models\Series;
 use App\Models\User;
 use App\Models\WatchHistory;
 use App\Services\ParentalControlService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AuthAndUsersTest extends TestCase
@@ -462,5 +464,19 @@ class AuthAndUsersTest extends TestCase
             'favoritable_type' => MediaItem::class,
             'favoritable_id' => $movie->id,
         ]);
+    }
+
+    public function test_series_list_can_be_filtered_to_the_profiles_favorites(): void
+    {
+        $user = User::factory()->create();
+        $favorite = Series::create(['title' => 'Favorite Show', 'tmdb_id' => 9001]);
+        Series::create(['title' => 'Other Show', 'tmdb_id' => 9002]);
+
+        $this->actingAs($user)->postJson(route('series.favorite', $favorite))->assertOk();
+
+        $this->actingAs($user)->get('/series?favorite_only=1')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('seriesList.data', fn ($rows) => collect($rows)->pluck('title')->all() === ['Favorite Show']));
     }
 }

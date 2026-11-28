@@ -10,6 +10,7 @@ use App\Support\StreamAccessToken;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 use Tests\Fakes\OfflineAria2Service;
 
 abstract class TestCase extends BaseTestCase
@@ -22,6 +23,9 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Tests never reach real websites (TMDB, TVMaze, subtitle providers…): each test fakes
+        // the requests it expects, and any other request fails loudly instead of hitting the network.
+        Http::preventStrayRequests();
         $this->app->instance(Aria2Service::class, new OfflineAria2Service);
         PhysicalOrganizerService::resetStaticCaches();
         AppSetting::flushMemo();

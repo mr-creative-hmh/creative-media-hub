@@ -1,0 +1,3433 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method App\\Console\\Commands\\AuditAndCorrectCollectionsCommand\:\:buildPhysicalAlignmentPlan\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/AuditAndCorrectCollectionsCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\AuditAndOrganizePhysicalMoviesCommand\:\:buildReorganizationPlan\(\) has parameter \$protectedDirs with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/AuditAndOrganizePhysicalMoviesCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\AuditAndOrganizePhysicalMoviesCommand\:\:buildReorganizationPlan\(\) has parameter \$roots with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/AuditAndOrganizePhysicalMoviesCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\AuditAndOrganizePhysicalMoviesCommand\:\:buildReorganizationPlan\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/AuditAndOrganizePhysicalMoviesCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\AuditAndOrganizePhysicalMoviesCommand\:\:displayPlanSummary\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/AuditAndOrganizePhysicalMoviesCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\AuditAndOrganizePhysicalMoviesCommand\:\:executeReorganization\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/AuditAndOrganizePhysicalMoviesCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\AuditAndOrganizePhysicalMoviesCommand\:\:executeReorganization\(\) has parameter \$roots with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/AuditAndOrganizePhysicalMoviesCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\AuditAndOrganizePhysicalMoviesCommand\:\:getActiveDownloadDirs\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/AuditAndOrganizePhysicalMoviesCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\AuditAndOrganizePhysicalMoviesCommand\:\:preResolveCollectionGenres\(\) has parameter \$movies with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Console/Commands/AuditAndOrganizePhysicalMoviesCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\AuditAndOrganizePhysicalMoviesCommand\:\:preResolveCollectionGenres\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/AuditAndOrganizePhysicalMoviesCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\AuditAndOrganizePhysicalMoviesCommand\:\:pruneEmptyFolders\(\) has parameter \$dirs with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/AuditAndOrganizePhysicalMoviesCommand.php
+
+		-
+			message: '#^Method App\\Console\\Commands\\AuditAndOrganizePhysicalMoviesCommand\:\:pruneEmptyFolders\(\) has parameter \$roots with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/AuditAndOrganizePhysicalMoviesCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$file_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/RepairEmbeddedSubtitlesCommand.php
+
+		-
+			message: '#^Property App\\Console\\Commands\\TranslateMissingEpisodeDataCommand\:\:\$titleCache type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Console/Commands/TranslateMissingEpisodeDataCommand.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Episode\|App\\Models\\MediaItem\:\:\$cnt\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/AnalyticsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Episode\|App\\Models\\MediaItem\:\:\$total_bytes\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/AnalyticsController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\AnalyticsController\:\:index\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/AnalyticsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/AnalyticsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title_ar" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/AnalyticsController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\CollectionController\:\:compileCollections\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/CollectionController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\CollectionController\:\:compileCollections\(\) has parameter \$allMoviesInCollections with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Http/Controllers/CollectionController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\CollectionController\:\:compileCollections\(\) has parameter \$masterService with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Http/Controllers/CollectionController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\CollectionController\:\:resolveCollectionStatus\(\) has parameter \$gapsByColId with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Http/Controllers/CollectionController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\CollectionController\:\:resolveCollectionStatus\(\) has parameter \$gapsBySlug with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Http/Controllers/CollectionController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\CollectionController\:\:resolveCollectionStatus\(\) has parameter \$movies with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Http/Controllers/CollectionController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\CollectionController\:\:resolveCollectionStatus\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Controllers/CollectionController.php
+
+		-
+			message: '#^Offset ''collection_poster'' on array\{id\: int, type\: string, title\: string, title_ar\: string\|null, original_title\: string\|null, slug\: string, slug_url\: string, release_year\: int\|null, \.\.\.\}\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/CollectionController.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Http/Controllers/CollectionController.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Http/Controllers/CollectionController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$collection_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/CollectionManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$collection_id_source\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/CollectionManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$collection_name\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/CollectionManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$collection_poster\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/CollectionManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/CollectionManagementController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:save\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Controllers/CollectionManagementController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\DatabaseBackupController\:\:parseSections\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Controllers/DatabaseBackupController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>season_number" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/DiskOrganizerController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/DiskOrganizerController.php
+
+		-
+			message: '#^Parameter \#1 \$rawContent of method App\\Services\\Downloader\\DownloadManagerService\:\:inspectTorrentFileContent\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/DownloadManagerController.php
+
+		-
+			message: '#^Instanceof between App\\Models\\MediaItem and App\\Models\\MediaItem will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/FixMatchCollectionController.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: app/Http/Controllers/FixMatchCollectionController.php
+
+		-
+			message: '#^Property App\\Models\\MediaItem\:\:\$collection_id \(int\|null\) does not accept int\|string\|null\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Http/Controllers/FixMatchCollectionController.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 2
+			path: app/Http/Controllers/FixMatchCollectionController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\MediaController\:\:getCastExplorer\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/MediaController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\MediaController\:\:getVibes\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/MediaController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\MediaController\:\:index\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/MediaController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\MediaController\:\:show\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/MediaController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\MediaController\:\:showBySlug\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/MediaController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$backdrop_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$imdb_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$origin_country\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$original_language\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$original_title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$overview\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$overview_ar\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$poster_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$rating\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$release_year\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$runtime_minutes\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$title_ar\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:\$tmdb_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$backdrop_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$imdb_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$network\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$original_title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$overview\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$overview_ar\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$poster_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$rating\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$release_year\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$title_ar\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$tmdb_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:genres\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:refresh\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:update\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:genres\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:refresh\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:update\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Parameter \#1 \$bytes of static method App\\Support\\ByteFormatter\:\:format\(\) expects float\|int, int\<0, max\>\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>audio_codec" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>file_path" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>resolution" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>runtime_minutes" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>timestamp" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>video_codec" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/MetadataManagementController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:delete\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/ScannerController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:genres\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/ScannerController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\>\:\:subtitles\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/ScannerController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:delete\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/ScannerController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:genres\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/ScannerController.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:seasons\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/ScannerController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\ScannerController\:\:deleteSingleMedia\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Http/Controllers/ScannerController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\ScannerController\:\:getLibraryStats\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Controllers/ScannerController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\:\:\$count\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\:\:\$poster\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MediaItem\:\:\$year\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\MediaItem\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Parameter \#3 \$callback of static method Illuminate\\Cache\\Repository\:\:remember\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\MediaItem\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:all\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Return type of call to static method Illuminate\\Cache\\Repository\:\:remember\(\) contains unresolvable type\.$#'
+			identifier: staticMethod.unresolvableReturnType
+			count: 1
+			path: app/Http/Controllers/SearchController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\SeriesController\:\:index\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/SeriesController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\SeriesController\:\:show\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/SeriesController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\SeriesController\:\:showEpisode\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/SeriesController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\SeriesController\:\:showSeason\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/SeriesController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\SettingsController\:\:calculateCacheStats\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Controllers/SettingsController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\StreamController\:\:buildPlaylistForWatchable\(\) has parameter \$item with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Http/Controllers/StreamController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\StreamController\:\:buildPlaylistForWatchable\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Http/Controllers/StreamController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\StreamController\:\:deleteWatchHistory\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Http/Controllers/StreamController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamEpisode\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/StreamController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamFileRange\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/StreamController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamMovie\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/StreamController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamMseEpisode\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/StreamController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamMseMovie\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/StreamController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamRemuxEpisode\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/StreamController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamRemuxFile\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/StreamController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamRemuxMovie\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/StreamController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamSubtitle\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/StreamController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Subtitle\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Subtitle\>\:\:\$file_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/SubtitleController.php
+
+		-
+			message: '#^Parameter \#1 \$media of method App\\Services\\Subtitles\\SubtitleManagerService\:\:downloadAndAttachRealSubtitle\(\) expects App\\Models\\Episode\|App\\Models\\MediaItem, App\\Models\\Episode\|App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Episode\>\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/SubtitleController.php
+
+		-
+			message: '#^Parameter \#1 \$media of method App\\Services\\Subtitles\\SubtitleManagerService\:\:generateArabicSubtitle\(\) expects App\\Models\\Episode\|App\\Models\\MediaItem, App\\Models\\Episode\|App\\Models\\MediaItem\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Episode\>\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MediaItem\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/SubtitleController.php
+
+		-
+			message: '#^Property App\\Http\\Controllers\\SubtitleController\:\:\$subDl in empty\(\) is not falsy nor uninitialized\.$#'
+			identifier: empty.initializedProperty
+			count: 1
+			path: app/Http/Controllers/SubtitleController.php
+
+		-
+			message: '#^Parameter \#1 \$token of static method App\\Support\\StreamAccessToken\:\:resolve\(\) expects string\|null, array\|string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Middleware/AuthorizeStreamAccess.php
+
+		-
+			message: '#^Class App\\Models\\Scopes\\ParentalControlScope implements generic interface Illuminate\\Database\\Eloquent\\Scope but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/Scopes/ParentalControlScope.php
+
+		-
+			message: '#^Parameter \#1 \$builder \(Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\) of method App\\Models\\Scopes\\ParentalControlScope\:\:apply\(\) should be compatible with parameter \$builder \(Illuminate\\Database\\Eloquent\\Builder\<covariant Illuminate\\Database\\Eloquent\\Model\>\) of method Illuminate\\Database\\Eloquent\\Scope\<Illuminate\\Database\\Eloquent\\Model\>\:\:apply\(\)$#'
+			identifier: method.childParameterType
+			count: 1
+			path: app/Models/Scopes/ParentalControlScope.php
+
+		-
+			message: '#^Method App\\Services\\Database\\DatabaseBackupService\:\:createLocalBackup\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Method App\\Services\\Database\\DatabaseBackupService\:\:exportData\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Method App\\Services\\Database\\DatabaseBackupService\:\:listLocalBackups\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Method App\\Services\\Database\\DatabaseBackupService\:\:restoreFromFile\(\) has parameter \$includeSections with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Method App\\Services\\Database\\DatabaseBackupService\:\:restoreFromFile\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Method App\\Services\\Database\\DatabaseBackupService\:\:restoreFromJson\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Method App\\Services\\Database\\DatabaseBackupService\:\:restoreFromJson\(\) has parameter \$includeSections with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Method App\\Services\\Database\\DatabaseBackupService\:\:restoreFromJson\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Method App\\Services\\Database\\DatabaseBackupService\:\:restoreFromSqliteBinary\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Method App\\Services\\Database\\DatabaseBackupService\:\:restoreFromSqliteSelective\(\) has parameter \$includeSections with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Method App\\Services\\Database\\DatabaseBackupService\:\:restoreFromSqliteSelective\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Parameter \#1 \$bytes of static method App\\Support\\ByteFormatter\:\:format\(\) expects float\|int, int\<0, max\>\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Parameter \#2 \$contents of static method Illuminate\\Support\\Facades\\File\:\:put\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Property App\\Services\\Database\\DatabaseBackupService\:\:\$libraryTables type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Database/DatabaseBackupService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\Aria2Service\:\:addTorrent\(\) has parameter \$options with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/Aria2Service.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\Aria2Service\:\:addTorrent\(\) has parameter \$selectFiles with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/Aria2Service.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\Aria2Service\:\:addUri\(\) has parameter \$options with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/Aria2Service.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\Aria2Service\:\:addUri\(\) has parameter \$selectFiles with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/Aria2Service.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\Aria2Service\:\:call\(\) has parameter \$params with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/Aria2Service.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\Aria2Service\:\:getDaemonStatus\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/Aria2Service.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\Aria2Service\:\:tellStatus\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/Aria2Service.php
+
+		-
+			message: '#^Parameter \#1 \$handle of function pclose expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Downloader/Aria2Service.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\BencodeParserService\:\:buildFolderTree\(\) has parameter \$files with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/BencodeParserService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\BencodeParserService\:\:buildFolderTree\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/BencodeParserService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\BencodeParserService\:\:parseMagnet\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/BencodeParserService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\BencodeParserService\:\:parseTorrentFile\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/BencodeParserService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\BencodeParserService\:\:parseTorrentString\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/BencodeParserService.php
+
+		-
+			message: '#^Offset ''file_count'' might not exist on array\{type\: ''file'', name\: string, path\: mixed, folder\: mixed, size\: \(array\|float\|int\), index\: mixed, is_video\: bool, is_subtitle\: bool, \.\.\.\}\|array\{type\: ''folder'', name\: string, path\: string, size\: \(array\|float\|int\), file_count\: 0, video_count\: 0, file_indexes\: array\{\}, children\: array\{\}\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Services/Downloader/BencodeParserService.php
+
+		-
+			message: '#^Offset ''video_count'' might not exist on array\{type\: ''file'', name\: string, path\: mixed, folder\: mixed, size\: \(array\|float\|int\), index\: mixed, is_video\: bool, is_subtitle\: bool, \.\.\.\}\|array\{type\: ''folder'', name\: string, path\: string, size\: \(array\|float\|int\), file_count\: 1, video_count\: 0, file_indexes\: array\{\}, children\: array\{\}\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Services/Downloader/BencodeParserService.php
+
+		-
+			message: '#^Parameter \#1 \$string of function urldecode expects string, array\<string\>\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Downloader/BencodeParserService.php
+
+		-
+			message: '#^Parameter \#2 \$subject of function preg_match expects string, array\<mixed\>\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Downloader/BencodeParserService.php
+
+		-
+			message: '#^Call to function is_array\(\) with non\-empty\-array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Comparison operation "\>" between 1 and 25 is always false\.$#'
+			identifier: greater.alwaysFalse
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\DownloadManagerService\:\:createDownload\(\) has parameter \$selectedFiles with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\DownloadManagerService\:\:createDownload\(\) has parameter \$torrentFiles with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\DownloadManagerService\:\:getDaemonStatus\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\DownloadManagerService\:\:getDefaultDestinations\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\DownloadManagerService\:\:getSettings\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\DownloadManagerService\:\:inspectTorrentFileContent\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\DownloadManagerService\:\:inspectUrl\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\DownloadManagerService\:\:organize\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\DownloadManagerService\:\:processBatch\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\DownloadManagerService\:\:saveSettings\(\) has parameter \$settings with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Downloader\\DownloadManagerService\:\:saveSettings\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Offset ''auto_organize'' on array\<int, mixed\>\|null in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Offset ''logs'' on array\<int, mixed\> on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Parameter \#1 \$path of function pathinfo expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Parameter \#1 \$string of function strtolower expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Property App\\Models\\DownloadItem\:\:\$torrent_files \(array\<int, mixed\>\|null\) does not accept array\<int\|string, mixed\>\.$#'
+			identifier: assign.propertyType
+			count: 2
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Services/Downloader/DownloadManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Media\\FfmpegLocatorService\:\:findFileRecursive\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Media/FfmpegLocatorService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\AniListProvider\:\:getMediaDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/AniListProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\AniListProvider\:\:getMovieDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/AniListProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\AniListProvider\:\:getSeasonEpisodes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/AniListProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\AniListProvider\:\:getSeriesDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/AniListProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\AniListProvider\:\:searchAnime\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/AniListProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\AniListProvider\:\:searchMedia\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/AniListProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\AniListProvider\:\:searchMovie\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/AniListProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\AniListProvider\:\:searchSeries\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/AniListProvider.php
+
+		-
+			message: '#^Variable \$publicUrl might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: app/Services/Metadata/ArtworkDownloadService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\Contracts\\MetadataProviderInterface\:\:getMovieDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/Contracts/MetadataProviderInterface.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\Contracts\\MetadataProviderInterface\:\:getSeasonEpisodes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/Contracts/MetadataProviderInterface.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\Contracts\\MetadataProviderInterface\:\:getSeriesDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/Contracts/MetadataProviderInterface.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\Contracts\\MetadataProviderInterface\:\:searchMovie\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/Contracts/MetadataProviderInterface.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\Contracts\\MetadataProviderInterface\:\:searchSeries\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/Contracts/MetadataProviderInterface.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:addOrUpdateCollection\(\) has parameter \$collectionData with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:addOrUpdateMovie\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:addOrUpdateSeries\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:buildMasterIndex\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:compileExtendedCollections\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:compileMoviesIndex\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:compilePopularCache\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:compileSeriesIndex\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:enrichMissingCollections\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:enrichMissingDatabaseMetadata\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:fetchTmdbSeasonData\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:getAllExtendedCollections\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:getExtendedCollection\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:lookupEpisode\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:lookupMovie\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:lookupSeries\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LibraryMasterIndexService\:\:saveJson\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Parameter \#1 \$seriesTmdbId of method App\\Services\\Metadata\\LibraryMasterIndexService\:\:fetchTmdbSeasonData\(\) expects int, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Parameter \#2 \$contents of static method Illuminate\\Support\\Facades\\File\:\:put\(\) expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Parameter \#2 \$tmdbId of method App\\Services\\Metadata\\LibraryMasterIndexService\:\:fetchArabicTitleFromTmdb\(\) expects int, string\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Property App\\Services\\Metadata\\LibraryMasterIndexService\:\:\$collectionsIndex type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Property App\\Services\\Metadata\\LibraryMasterIndexService\:\:\$moviesIndex type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Property App\\Services\\Metadata\\LibraryMasterIndexService\:\:\$popularCache type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Property App\\Services\\Metadata\\LibraryMasterIndexService\:\:\$seriesIndex type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 2
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 2
+			path: app/Services/Metadata/LibraryMasterIndexService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LocalNfoProvider\:\:getMovieDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LocalNfoProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LocalNfoProvider\:\:getSeasonEpisodes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LocalNfoProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LocalNfoProvider\:\:getSeriesDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LocalNfoProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LocalNfoProvider\:\:searchMovie\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LocalNfoProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\LocalNfoProvider\:\:searchSeries\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/LocalNfoProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MediaCollectionResolverService\:\:buildResult\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MediaCollectionResolverService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MediaCollectionResolverService\:\:detectBatchCoOccurrence\(\) has parameter \$siblingFiles with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MediaCollectionResolverService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MediaCollectionResolverService\:\:detectBatchCoOccurrence\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MediaCollectionResolverService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MediaCollectionResolverService\:\:resolveCollection\(\) has parameter \$parsed with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MediaCollectionResolverService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MediaCollectionResolverService\:\:resolveCollection\(\) has parameter \$siblingBatchFiles with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MediaCollectionResolverService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MediaCollectionResolverService\:\:resolveCollection\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MediaCollectionResolverService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MediaCollectionResolverService\:\:resolveOnlineMultiSource\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MediaCollectionResolverService.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MediaCollectionResolverService\:\:searchOnlineCollectionByStem\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MediaCollectionResolverService.php
+
+		-
+			message: '#^Property App\\Services\\Metadata\\MediaCollectionResolverService\:\:\$knownFranchises type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MediaCollectionResolverService.php
+
+		-
+			message: '#^Property App\\Services\\Metadata\\MediaCollectionResolverService\:\:\$runtimeCache type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MediaCollectionResolverService.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Services\\Metadata\\TmdbProvider and ''findByExternalId'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/Metadata/MetadataAggregator.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MetadataAggregator\:\:aggregateMovieMetadata\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MetadataAggregator.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MetadataAggregator\:\:aggregateSeriesMetadata\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MetadataAggregator.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MetadataAggregator\:\:ensureArabicMetadata\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MetadataAggregator.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MetadataAggregator\:\:fillMissingFieldsFromOtherProviders\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MetadataAggregator.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MetadataAggregator\:\:getMovieDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MetadataAggregator.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MetadataAggregator\:\:getProvidersList\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MetadataAggregator.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MetadataAggregator\:\:getSeasonEpisodes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MetadataAggregator.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MetadataAggregator\:\:getSeasonEpisodesBilingual\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MetadataAggregator.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MetadataAggregator\:\:getSeriesDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MetadataAggregator.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MetadataAggregator\:\:lookupByExternalId\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MetadataAggregator.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MetadataAggregator\:\:searchMovie\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MetadataAggregator.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\MetadataAggregator\:\:searchSeries\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/MetadataAggregator.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\OmdbProvider\:\:getMovieDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/OmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\OmdbProvider\:\:getSeasonEpisodes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/OmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\OmdbProvider\:\:getSeriesDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/OmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\OmdbProvider\:\:searchMovie\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/OmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\OmdbProvider\:\:searchSeries\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/OmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:extractTrailer\(\) has parameter \$videos with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:findByExternalId\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:formatMovieSummary\(\) has parameter \$item with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:formatMovieSummary\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:formatSeriesSummary\(\) has parameter \$item with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:formatSeriesSummary\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:getCollectionDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:getMovieDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:getSeasonEpisodes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:getSeasonEpisodesBilingual\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:getSeriesDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:getTrendingMedia\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:resolvePrimaryCountry\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:searchCollection\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:searchMovie\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:searchSeries\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TmdbProvider\:\:searchSeriesDirect\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TmdbProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TvMazeProvider\:\:getMovieDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TvMazeProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TvMazeProvider\:\:getSeasonEpisodes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TvMazeProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TvMazeProvider\:\:getSeriesDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TvMazeProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TvMazeProvider\:\:searchMovie\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TvMazeProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\TvMazeProvider\:\:searchSeries\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/TvMazeProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\WikipediaProvider\:\:fetchWikiSummary\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/WikipediaProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\WikipediaProvider\:\:getMovieDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/WikipediaProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\WikipediaProvider\:\:getSeasonEpisodes\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/WikipediaProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\WikipediaProvider\:\:getSeriesDetails\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/WikipediaProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\WikipediaProvider\:\:searchMovie\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/WikipediaProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\WikipediaProvider\:\:searchSeries\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/WikipediaProvider.php
+
+		-
+			message: '#^Method App\\Services\\Metadata\\WikipediaProvider\:\:searchWiki\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Metadata/WikipediaProvider.php
+
+		-
+			message: '#^Parameter \#1 \$key of method Illuminate\\Http\\Client\\Response\:\:json\(\) expects string\|null, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Metadata/WikipediaProvider.php
+
+		-
+			message: '#^Instanceof between Illuminate\\Foundation\\Application and Illuminate\\Foundation\\Application will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Services/Organizer/FilesystemScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\FilesystemScannerService\:\:browseDirectory\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/FilesystemScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\FilesystemScannerService\:\:parseSubtitleMetadata\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/FilesystemScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\FilesystemScannerService\:\:scanDirectory\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/FilesystemScannerService.php
+
+		-
+			message: '#^Offset ''language'' on array\{language\: string, name_en\: string, name_ar\: string, flag\: string, confidence\: float, method\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Organizer/FilesystemScannerService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\FilesystemScannerService\:\:\$posterExtensions type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/FilesystemScannerService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\FilesystemScannerService\:\:\$subtitleExtensions type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/FilesystemScannerService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\FilesystemScannerService\:\:\$videoExtensions type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/FilesystemScannerService.php
+
+		-
+			message: '#^Call to function is_array\(\) with null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Services/Organizer/OrganizerWatcherService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\OrganizerWatcherService\:\:addFolder\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/OrganizerWatcherService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\OrganizerWatcherService\:\:checkAndOrganize\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/OrganizerWatcherService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\OrganizerWatcherService\:\:getStatus\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/OrganizerWatcherService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\OrganizerWatcherService\:\:getWatchedFolders\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/OrganizerWatcherService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\OrganizerWatcherService\:\:removeFolder\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/OrganizerWatcherService.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:cancelExecution\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:cancelPlanGeneration\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:cancelPlanJob\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:cleanEmptyDirectories\(\) has parameter \$logs with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:cleanEmptyDirectories\(\) has parameter \$sourceDirs with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:execute\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:execute\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:generateDryRun\(\) has parameter \$scannedFiles with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:generateDryRun\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:generatePlanItem\(\) has parameter \$file with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:generatePlanItem\(\) has parameter \$siblingBatchFiles with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:generatePlanItem\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:getExecutionStatus\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:getPlanGenerationStatus\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:getPlanJobStatus\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:initExecution\(\) has parameter \$plan with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:initExecution\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:initPlanGeneration\(\) has parameter \$options with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:initPlanGeneration\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:pauseExecution\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:pausePlanJob\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:processNextBatch\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:processPlanBatch\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:processPlanJobBatch\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:resolveCollectionData\(\) has parameter \$parsed with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:resolveCollectionData\(\) has parameter \$siblingBatch with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:resolveCollectionData\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:resolveCollectionName\(\) has parameter \$parsed with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:resolveCollectionName\(\) has parameter \$siblingBatch with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:resolveOnlineSeriesSummary\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:resumeExecution\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:resumePlanJob\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:startPlanJob\(\) has parameter \$options with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\PhysicalOrganizerService\:\:startPlanJob\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Offset ''dev'' on array\{0\: int, 1\: int, 2\: int, 3\: int, 4\: int, 5\: int, 6\: int, 7\: int, \.\.\.\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 2
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Offset ''language'' on array\{language\: string, name_en\: string, name_ar\: string, flag\: string, confidence\: float, method\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, array\<string\>\|string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\PhysicalOrganizerService\:\:\$claimedDestinations type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\PhysicalOrganizerService\:\:\$episodesBySeries type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\PhysicalOrganizerService\:\:\$movieCache type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\PhysicalOrganizerService\:\:\$onlineSeasonCache type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\PhysicalOrganizerService\:\:\$onlineSeriesCache type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\PhysicalOrganizerService\:\:\$seriesCache type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\PhysicalOrganizerService\:\:\$seriesYearCache type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>season_number" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Organizer/PhysicalOrganizerService.php
+
+		-
+			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: app/Services/Organizer/SceneNameParserService.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''الثانية والعشرين'' \(''الثانية والعشرين'', ''الثانية والعشرين''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: app/Services/Organizer/SceneNameParserService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\SceneNameParserService\:\:parse\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/SceneNameParserService.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 2
+			path: app/Services/Organizer/SceneNameParserService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\SceneNameParserService\:\:\$arabicNumerals type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/SceneNameParserService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\SceneNameParserService\:\:\$canonicalFranchises type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/SceneNameParserService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\SceneNameParserService\:\:\$genericFolderNames type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/SceneNameParserService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''movie'' and ''series'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Services/Organizer/SceneNameParserService.php
+
+		-
+			message: '#^Variable \$collectionName in empty\(\) is never defined\.$#'
+			identifier: empty.variable
+			count: 1
+			path: app/Services/Organizer/SceneNameParserService.php
+
+		-
+			message: '#^Variable \$episode on left side of \?\? always exists and is always null\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Services/Organizer/SceneNameParserService.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''the wolf of wall street'' \(''the wolf of wall street'', ''the wolf of wall street''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\ZeroKeyGenreClassifierService\:\:getFranchiseGenreMap\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\ZeroKeyGenreClassifierService\:\:isAnimation\(\) has parameter \$genres with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\ZeroKeyGenreClassifierService\:\:isAnimation\(\) has parameter \$parsed with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\ZeroKeyGenreClassifierService\:\:isArabic\(\) has parameter \$genres with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\ZeroKeyGenreClassifierService\:\:isArabic\(\) has parameter \$parsed with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\ZeroKeyGenreClassifierService\:\:isIndian\(\) has parameter \$genres with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\ZeroKeyGenreClassifierService\:\:isIndian\(\) has parameter \$parsed with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\ZeroKeyGenreClassifierService\:\:resolveDominantGenre\(\) has parameter \$existingGenres with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\ZeroKeyGenreClassifierService\:\:resolveDominantGenre\(\) has parameter \$parsed with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\ZeroKeyGenreClassifierService\:\:resolveGenres\(\) has parameter \$existing with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Method App\\Services\\Organizer\\ZeroKeyGenreClassifierService\:\:resolveGenres\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\ZeroKeyGenreClassifierService\:\:\$franchiseGenreMap type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Property App\\Services\\Organizer\\ZeroKeyGenreClassifierService\:\:\$offlineTitleDb type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\MediaProbeService\:\:detectHdrFormat\(\) has parameter \$videoStream with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/MediaProbeService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\MediaProbeService\:\:emptyMetadata\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/MediaProbeService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\MediaProbeService\:\:parseProbeOutput\(\) has parameter \$output with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/MediaProbeService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\MediaProbeService\:\:parseProbeOutput\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/MediaProbeService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\MediaProbeService\:\:probe\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/MediaProbeService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\MediaProbeService\:\:selectPrimaryAudio\(\) has parameter \$audioStreams with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/MediaProbeService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\MediaProbeService\:\:selectPrimaryAudio\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/MediaProbeService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\OrganizedFilesScanService\:\:libraryRoots\(\) should return list\<array\{path\: string, type\: string\}\> but returns array\<int, array\{path\: string, type\: string\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Scanner/OrganizedFilesScanService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:attachAllSubtitles\(\) has parameter \$file with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:detectRelocatedOrUpgradedMovie\(\) has parameter \$file with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:detectRelocatedOrUpgradedMovie\(\) has parameter \$parsed with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:detectRelocatedOrUpgradedMovie\(\) has parameter \$probeData with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:enrichMissingMetadata\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:filterAlreadyIndexedFiles\(\) has parameter \$files with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:filterAlreadyIndexedFiles\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:getScanStatus\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:indexMovie\(\) has parameter \$file with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:indexMovie\(\) has parameter \$parsed with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:indexSeriesEpisode\(\) has parameter \$file with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:indexSeriesEpisode\(\) has parameter \$parsed with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:initScan\(\) has parameter \$directories with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:initScan\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:initScanForFolder\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:processBatch\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:processFileItem\(\) has parameter \$file with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Method App\\Services\\Scanner\\VirtualLibraryScannerService\:\:processNextBatch\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Offset ''language'' on array\{language\: string, name_en\: string, name_ar\: string, flag\: string, confidence\: float, method\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Offset ''name_en'' on array\{language\: string, name_en\: string, name_ar\: string, flag\: string, confidence\: float, method\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Offset ''path'' on array\{path\: string, type\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<App\\Models\\Episode\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Parameter \#1 \$rawLang of method App\\Services\\Subtitles\\EmbeddedSubtitleDetectorService\:\:resolveLanguageFromContext\(\) expects string, array\|float\|int\|string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Property App\\Services\\Scanner\\VirtualLibraryScannerService\:\:\$tmdbSeasonCache type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Variable \$languageName on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Services/Scanner/VirtualLibraryScannerService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$end_year\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$release_year\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Series\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Series\>\:\:\$tmdb_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\LibraryAcquisitionService\:\:buildMovieDestination\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\LibraryAcquisitionService\:\:buildSeriesDestination\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\LibraryAcquisitionService\:\:calculateCanonicalDestination\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\LibraryAcquisitionService\:\:handleCompletedDownload\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\LibraryAcquisitionService\:\:organizeAndScanFile\(\) has parameter \$metadata with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\LibraryAcquisitionService\:\:organizeAndScanFile\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Offset ''episode_number'' on array\<int, mixed\>\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Offset ''language'' on array\{language\: string, name_en\: string, name_ar\: string, flag\: string, confidence\: float, method\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Offset ''release_year'' on array\<int, mixed\>\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Offset ''resolution'' on array\<int, mixed\>\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Offset ''season_number'' on array\<int, mixed\>\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Offset ''series_title'' on array\<int, mixed\>\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Parameter \#1 \$haystack of function str_starts_with expects string, array\<string\>\|string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Part \$norm \(non\-empty\-array\<string\>\|string\) of encapsed string cannot be cast to string\.$#'
+			identifier: encapsedStringPart.nonString
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Variable \$mediaFiles in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: app/Services/Scout/LibraryAcquisitionService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\LibraryGapService\:\:getGroupedCollectionGaps\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\LibraryGapService\:\:getGroupedSeriesGaps\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\LibraryGapService\:\:getMetrics\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\LibraryGapService\:\:getMissingCollectionMoviesSummary\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\LibraryGapService\:\:getMissingEpisodesSummary\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\LibraryGapService\:\:getMissingSeasonsSummary\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Property App\\Services\\Scout\\LibraryGapService\:\:\$memoizedCollections type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Property App\\Services\\Scout\\LibraryGapService\:\:\$memoizedEpisodes type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Property App\\Services\\Scout\\LibraryGapService\:\:\$memoizedGroupedCollections type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Property App\\Services\\Scout\\LibraryGapService\:\:\$memoizedMetrics type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Property App\\Services\\Scout\\LibraryGapService\:\:\$memoizedSeasons type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Property App\\Services\\Scout\\LibraryGapService\:\:\$memoizedSeriesGaps type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int\<min, \-1\>\|int\<1, max\> and 0 will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Unable to resolve the template type TKey in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>backdrop_path" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>poster_path" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Variable \$relDate in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: app/Services/Scout/LibraryGapService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\QualityUpgradeAuditService\:\:getLowResolutionMedia\(\) should return array\{movies\: array\<int, array\<string, mixed\>\>, episodes\: array\<int, array\<string, mixed\>\>, series_groups\: array\<int, array\<string, mixed\>\>, total_count\: int\} but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Scout/QualityUpgradeAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\QualityUpgradeAuditService\:\:getPoorQualityMedia\(\) should return array\{items\: array\<int, array\<string, mixed\>\>, total_count\: int, by_category\: array\<string, int\>\} but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Scout/QualityUpgradeAuditService.php
+
+		-
+			message: '#^Property App\\Services\\Scout\\QualityUpgradeAuditService\:\:\$memoizedLowRes type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/QualityUpgradeAuditService.php
+
+		-
+			message: '#^Property App\\Services\\Scout\\QualityUpgradeAuditService\:\:\$memoizedPoorQuality type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/QualityUpgradeAuditService.php
+
+		-
+			message: '#^Property App\\Services\\Scout\\QualityUpgradeAuditService\:\:\$memoizedUpgradeMetrics type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/QualityUpgradeAuditService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>release_year" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Scout/QualityUpgradeAuditService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>season_number" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/Scout/QualityUpgradeAuditService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 5
+			path: app/Services/Scout/QualityUpgradeAuditService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:extractQualityTag\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:extractTechnicalSpecs\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:fetchFromApibay\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:fetchFromEztv\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:fetchFromTorrentio\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:fetchFromYts\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:formatTorrentItem\(\) has parameter \$technicalSpecs with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:formatTorrentItem\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:parseApibayResponse\(\) has parameter \$res with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:parseApibayResponse\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:parseEztvResponse\(\) has parameter \$res with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:parseEztvResponse\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:parseTorrentioResponse\(\) has parameter \$res with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:parseTorrentioResponse\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:parseYtsResponse\(\) has parameter \$res with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:parseYtsResponse\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:rankAndDeduplicate\(\) has parameter \$items with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:rankAndDeduplicate\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:searchEpisodeTorrents\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:searchMovieTorrents\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\Scout\\TorrentDiscoveryService\:\:searchSeasonTorrents\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Property App\\Services\\Scout\\TorrentDiscoveryService\:\:\$trackers type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Scout/TorrentDiscoveryService.php
+
+		-
+			message: '#^Parameter \#1 \$command of function proc_open expects list\<string\>\|string, array\<int, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Streaming/StreamMseService.php
+
+		-
+			message: '#^Method App\\Services\\Streaming\\StreamRemuxService\:\:streamRemuxFile\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Services/Streaming/StreamRemuxService.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/Streaming/StreamRemuxService.php
+
+		-
+			message: '#^Parameter \#1 \$command of function proc_open expects list\<string\>\|string, array\<int, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Streaming/StreamRemuxService.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fclose expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Streaming/StreamRemuxService.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function feof expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Streaming/StreamRemuxService.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fread expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Streaming/StreamRemuxService.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fseek expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Streaming/StreamRemuxService.php
+
+		-
+			message: '#^Parameter \#2 \$size of method App\\Services\\Streaming\\StreamRemuxService\:\:parseByteRange\(\) expects int, int\<0, max\>\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Streaming/StreamRemuxService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$file_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Streaming/SubtitleStreamService.php
+
+		-
+			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: app/Services/Streaming/SubtitleStreamService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Episode\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Episode\>\:\:\$season\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Episode\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Episode\>\:\:\$series_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\WatchHistory\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\WatchHistory\>\:\:\$watchable_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\WatchHistory\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\WatchHistory\>\:\:\$watchable_type\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\WatchHistory\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\WatchHistory\>\:\:delete\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Left side of \|\| is always false\.$#'
+			identifier: booleanOr.leftAlwaysFalse
+			count: 2
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Method App\\Services\\Streaming\\WatchHistoryService\:\:buildPlaylistForWatchable\(\) has parameter \$item with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Method App\\Services\\Streaming\\WatchHistoryService\:\:buildPlaylistForWatchable\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Method App\\Services\\Streaming\\WatchHistoryService\:\:deleteWatchHistory\(\) has parameter \$id with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Right side of \|\| is always false\.$#'
+			identifier: booleanOr.rightAlwaysFalse
+			count: 2
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 2
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>season_number" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>series_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 7
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>title_ar" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Streaming/WatchHistoryService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\EmbeddedSubtitleDetectorService\:\:detectEmbeddedSubtitles\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/EmbeddedSubtitleDetectorService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\EmbeddedSubtitleDetectorService\:\:detectViaFfprobe\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/EmbeddedSubtitleDetectorService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\EmbeddedSubtitleDetectorService\:\:parseMatroskaSubtitles\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/EmbeddedSubtitleDetectorService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\EmbeddedSubtitleDetectorService\:\:parseMp4Subtitles\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/EmbeddedSubtitleDetectorService.php
+
+		-
+			message: '#^Offset 0 on array\{list\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/Subtitles/EmbeddedSubtitleDetectorService.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_reverse expects array, list\<string\>\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Subtitles/EmbeddedSubtitleDetectorService.php
+
+		-
+			message: '#^Parameter \#2 \$subject of function preg_match_all expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Subtitles/EmbeddedSubtitleDetectorService.php
+
+		-
+			message: '#^Property App\\Services\\Subtitles\\EmbeddedSubtitleDetectorService\:\:\$langDefinitions type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/EmbeddedSubtitleDetectorService.php
+
+		-
+			message: '#^Property App\\Services\\Subtitles\\EmbeddedSubtitleDetectorService\:\:\$languageMap type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/EmbeddedSubtitleDetectorService.php
+
+		-
+			message: '#^Cannot access offset 1 on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: app/Services/Subtitles/OpenSubtitlesService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\OpenSubtitlesService\:\:searchOpenSubtitlesREST\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/OpenSubtitlesService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\OpenSubtitlesService\:\:searchOpenSubtitlesV3\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/OpenSubtitlesService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\OpenSubtitlesService\:\:searchSubtitles\(\) has parameter \$params with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/OpenSubtitlesService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\OpenSubtitlesService\:\:searchSubtitles\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/OpenSubtitlesService.php
+
+		-
+			message: '#^Parameter \#2 \$lang of method App\\Services\\Subtitles\\OpenSubtitlesService\:\:buildRestQueryParams\(\) expects string\|null, array\|float\|int\|string\|false\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Subtitles/OpenSubtitlesService.php
+
+		-
+			message: '#^Parameter \#2 \$lang of method App\\Services\\Subtitles\\OpenSubtitlesService\:\:parseV3Response\(\) expects string\|null, array\|float\|int\|string\|false\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Subtitles/OpenSubtitlesService.php
+
+		-
+			message: '#^Parameter \#2 \$lang of method App\\Services\\Subtitles\\OpenSubtitlesService\:\:searchOpenSubtitlesREST\(\) expects string\|null, array\|float\|int\|string\|false\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Subtitles/OpenSubtitlesService.php
+
+		-
+			message: '#^Parameter \#2 \$string of function unpack expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Subtitles/OpenSubtitlesService.php
+
+		-
+			message: '#^Parameter \#4 \$lang of method App\\Services\\Subtitles\\OpenSubtitlesService\:\:searchOpenSubtitlesV3\(\) expects string\|null, array\|float\|int\|string\|false\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Subtitles/OpenSubtitlesService.php
+
+		-
+			message: '#^Property App\\Services\\Subtitles\\OpenSubtitlesService\:\:\$langMap3to2 type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/OpenSubtitlesService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubDlService\:\:searchSubtitles\(\) has parameter \$languages with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubDlService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubDlService\:\:searchSubtitles\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubDlService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubSenseService\:\:searchSubtitles\(\) has parameter \$imdbId with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubSenseService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubSenseService\:\:searchSubtitles\(\) has parameter \$languages with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubSenseService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubSenseService\:\:searchSubtitles\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubSenseService.php
+
+		-
+			message: '#^Property App\\Services\\Subtitles\\SubSenseService\:\:\$langMap2to3 type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubSenseService.php
+
+		-
+			message: '#^Property App\\Services\\Subtitles\\SubSenseService\:\:\$langMap3to2 type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubSenseService.php
+
+		-
+			message: '#^Access to an undefined property object\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Subtitles/SubtitleHealthCheckService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleHealthCheckService\:\:cancelHealthJob\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleHealthCheckService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleHealthCheckService\:\:checkAndNormalize\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleHealthCheckService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleHealthCheckService\:\:getHealthJobStatus\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleHealthCheckService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleHealthCheckService\:\:pauseHealthJob\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleHealthCheckService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleHealthCheckService\:\:processHealthBatch\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleHealthCheckService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleHealthCheckService\:\:processSingleSubtitleFile\(\) has parameter \$options with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleHealthCheckService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleHealthCheckService\:\:processSingleSubtitleFile\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleHealthCheckService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleHealthCheckService\:\:resumeHealthJob\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleHealthCheckService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleHealthCheckService\:\:startHealthJob\(\) has parameter \$options with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleHealthCheckService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleHealthCheckService\:\:startHealthJob\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleHealthCheckService.php
+
+		-
+			message: '#^Property App\\Services\\Subtitles\\SubtitleHealthCheckService\:\:\$subtitleExtensions type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleHealthCheckService.php
+
+		-
+			message: '#^Property App\\Services\\Subtitles\\SubtitleHealthCheckService\:\:\$videoExtensions type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleHealthCheckService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleLanguageDetectorService\:\:buildResult\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleLanguageDetectorService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleLanguageDetectorService\:\:detectLanguage\(\) should return array\{language\: string, name_en\: string, name_ar\: string, flag\: string, confidence\: float, method\: string\} but returns array\.$#'
+			identifier: return.type
+			count: 13
+			path: app/Services/Subtitles/SubtitleLanguageDetectorService.php
+
+		-
+			message: '#^Offset 0 on array\{list\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 10
+			path: app/Services/Subtitles/SubtitleLanguageDetectorService.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_filter expects array, list\<string\>\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Subtitles/SubtitleLanguageDetectorService.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_reverse expects array, list\<string\>\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Subtitles/SubtitleLanguageDetectorService.php
+
+		-
+			message: '#^Parameter \#1 \$code of method App\\Services\\Subtitles\\SubtitleLanguageDetectorService\:\:buildResult\(\) expects string, int\|string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Subtitles/SubtitleLanguageDetectorService.php
+
+		-
+			message: '#^Property App\\Services\\Subtitles\\SubtitleLanguageDetectorService\:\:\$languageInfo type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleLanguageDetectorService.php
+
+		-
+			message: '#^Property App\\Services\\Subtitles\\SubtitleLanguageDetectorService\:\:\$stopWords type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleLanguageDetectorService.php
+
+		-
+			message: '#^Call to function is_string\(\) with non\-falsy\-string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/Subtitles/SubtitleManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleManagerService\:\:findMissingSubtitles\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleManagerService\:\:searchOnline\(\) has parameter \$lang with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleManagerService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleManagerService\:\:searchOnline\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleManagerService.php
+
+		-
+			message: '#^Parameter \#2 \$subject of function preg_match expects string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Subtitles/SubtitleManagerService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>season_number" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Subtitles/SubtitleManagerService.php
+
+		-
+			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 2
+			path: app/Services/Subtitles/SubtitleTranslatorService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\SubtitleTranslatorService\:\:translateCuesToArabic\(\) should return array\<int, array\{index\: int\|string, timeline\: string, text\: string\}\> but returns array\<int, array\{index\?\: int\|string, timeline\?\: string, text\: string\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Subtitles/SubtitleTranslatorService.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: app/Services/Subtitles/SubtitleTranslatorService.php
+
+		-
+			message: '#^Offset 0 on array\{list\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/Subtitles/SubtitleValidatorService.php
+
+		-
+			message: '#^Property App\\Services\\Subtitles\\SubtitleValidatorService\:\:\$placeholderPhrases type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/SubtitleValidatorService.php
+
+		-
+			message: '#^Access to an undefined property DOMNameSpaceNode\|DOMNode\:\:\$textContent\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Subtitles/YtsSubsService.php
+
+		-
+			message: '#^Argument of an invalid type DOMNodeList\<DOMNameSpaceNode\|DOMNode\>\|false supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: app/Services/Subtitles/YtsSubsService.php
+
+		-
+			message: '#^Call to an undefined method DOMNameSpaceNode\|DOMNode\:\:getAttribute\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Subtitles/YtsSubsService.php
+
+		-
+			message: '#^Cannot call method item\(\) on DOMNodeList\<DOMNameSpaceNode\|DOMNode\>\|false\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: app/Services/Subtitles/YtsSubsService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\YtsSubsService\:\:searchSubtitles\(\) has parameter \$imdbId with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/YtsSubsService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\YtsSubsService\:\:searchSubtitles\(\) has parameter \$languages with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/YtsSubsService.php
+
+		-
+			message: '#^Method App\\Services\\Subtitles\\YtsSubsService\:\:searchSubtitles\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/YtsSubsService.php
+
+		-
+			message: '#^Parameter \#2 \$contextNode of method DOMXPath\:\:query\(\) expects DOMNode\|null, DOMNameSpaceNode\|DOMNode given\.$#'
+			identifier: argument.type
+			count: 3
+			path: app/Services/Subtitles/YtsSubsService.php
+
+		-
+			message: '#^Property App\\Services\\Subtitles\\YtsSubsService\:\:\$nameToCode type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Subtitles/YtsSubsService.php
+
+		-
+			message: '#^Parameter \#1 \$handle of function pclose expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Support/BackgroundArtisan.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between float\|int\|string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Support/BackgroundArtisan.php

@@ -579,7 +579,8 @@ class LibraryMasterIndexService
 
         $log('  Processing '.$uniqueCollections->count().' collections...');
 
-        $existingCollections = $this->loadCollectionsIndex();
+        $this->loadCollectionsIndex();
+        $existingCollections = $this->collectionsIndex ?? [];
 
         // One query for every owned collection movie instead of one query per collection
         $ownedMoviesByCollectionName = MediaItem::query()
@@ -600,7 +601,8 @@ class LibraryMasterIndexService
             if ($ownedMovies->count() < 2 || LibraryPaths::isShortsAnthologyCollection($colId)) {
                 continue;
             } // Enforce strict >= 2 owned movies rule & skip cartoon short anthologies
-            $ownedTmdbIds = $ownedMovies->pluck('tmdb_id')->filter()->toArray();
+            // tmdb_id is stored as a string; parts carry integer ids.
+            $ownedTmdbIds = $ownedMovies->pluck('tmdb_id')->filter()->map(fn ($id): int => (int) $id)->values()->all();
 
             $colData = [
                 'collection_id' => $colId ?: crc32($colName),
