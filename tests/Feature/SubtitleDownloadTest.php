@@ -7,6 +7,7 @@ use App\Models\MediaItem;
 use App\Models\Season;
 use App\Models\Series;
 use App\Models\Subtitle;
+use App\Services\Subtitles\EmbeddedSubtitleDetectorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -212,5 +213,117 @@ class SubtitleDownloadTest extends TestCase
         $this->assertFileExists($arabicSub->file_path);
 
         File::deleteDirectory($testDir);
+    }
+
+    public function test_search_merges_provider_results_and_ranks_arabic_first(): void
+    {
+        Http::fake([
+            'https://subsense.nepiraw.com/*' => Http::response([
+                'subtitles' => [
+                    ['id' => 'sub-en', 'url' => 'https://subs.test/en.srt', 'lang' => 'eng', 'source' => 'opensubtitles', 'fileName' => 'Dune.2021.en.srt', 'releaseName' => 'Dune.2021.1080p', 'downloads' => 9000],
+                    ['id' => 'sub-ar', 'url' => 'https://subs.test/ar.srt', 'lang' => 'ara', 'source' => 'subdl', 'fileName' => 'Dune.2021.ar.srt', 'releaseName' => 'Dune.2021.1080p', 'downloads' => 10],
+                ],
+            ], 200),
+            'https://opensubtitles-v3.strem.io/*' => Http::response(['subtitles' => []], 200),
+            'https://yts-subs.com/*' => Http::response('', 404),
+        ]);
+
+        $movie = MediaItem::create(['title' => 'Dune', 'release_year' => 2021, 'imdb_id' => 'tt1160419']);
+
+        $response = $this->getJson('/api/subtitles/search?'.http_build_query([
+            'media_id' => $movie->id,
+            'media_type' => 'movie',
+            'language' => 'ar,en',
+        ]));
+
+        $response->assertOk()
+            ->assertJsonPath('meta.engine_used', 'subsense')
+            ->assertJsonPath('meta.imdb_id', 'tt1160419')
+            ->assertJsonPath('meta.query', 'Dune')
+            ->assertJsonPath('meta.count', 2)
+            ->assertJsonPath('results.0.language', 'ar')
+            ->assertJsonPath('results.0.subtitle_id', 'sub-ar')
+            ->assertJsonPath('results.0.release_name', 'Dune.2021.1080p')
+            ->assertJsonPath('results.1.language', 'en')
+            ->assertJsonPath('results.1.download_url', 'https://subs.test/en.srt');
+    }
+
+    public function test_search_filtered_to_english_ranks_english_first(): void
+    {
+        Http::fake([
+            'https://subsense.nepiraw.com/*' => Http::response([
+                'subtitles' => [
+                    ['id' => 'sub-ar', 'url' => 'https://subs.test/ar.srt', 'lang' => 'ara', 'source' => 'subdl', 'fileName' => 'Dune.ar.srt'],
+                    ['id' => 'sub-en', 'url' => 'https://subs.test/en.srt', 'lang' => 'eng', 'source' => 'opensubtitles', 'fileName' => 'Dune.en.srt'],
+                ],
+            ], 200),
+            'https://opensubtitles-v3.strem.io/*' => Http::response(['subtitles' => []], 200),
+            'https://yts-subs.com/*' => Http::response('', 404),
+        ]);
+
+        $response = $this->getJson('/api/subtitles/search?'.http_build_query([
+            'query' => 'Dune',
+            'imdb_id' => 'tt1160419',
+            'media_type' => 'movie',
+            'language' => 'en',
+        ]));
+
+        $response->assertOk()
+            ->assertJsonPath('results.0.language', 'en')
+            ->assertJsonPath('results.1.language', 'ar');
+    }
+
+    public function test_search_returns_an_empty_list_when_every_provider_fails(): void
+    {
+        Http::fake([
+            '*' => Http::response('', 500),
+        ]);
+
+        $response = $this->getJson('/api/subtitles/search?'.http_build_query([
+            'query' => 'Dune',
+            'imdb_id' => 'tt1160419',
+            'media_type' => 'movie',
+        ]));
+
+        $response->assertOk()
+            ->assertJsonPath('results', [])
+            ->assertJsonPath('meta.engine_used', 'none')
+            ->assertJsonPath('meta.count', 0);
+    }
+
+    public function test_for_media_registers_sidecar_subtitles_and_lists_arabic_first(): void
+    {
+        $this->mock(EmbeddedSubtitleDetectorService::class)
+            ->shouldReceive('detectEmbeddedSubtitles')
+            ->andReturn([]);
+
+        $dir = storage_path('framework/testing/for_media_sidecars');
+        File::ensureDirectoryExists($dir);
+        File::put("{$dir}/Arrival.2016.mkv", 'video');
+        File::put("{$dir}/Arrival.2016.en.srt", "1\n00:00:01,000 --> 00:00:02,000\nHello");
+        File::put("{$dir}/Arrival.2016.ar.srt", "1\n00:00:01,000 --> 00:00:02,000\nمرحبا");
+
+        $movie = MediaItem::create(['title' => 'Arrival', 'file_path' => "{$dir}/Arrival.2016.mkv"]);
+
+        try {
+            $response = $this->getJson("/api/subtitles/for-media?type=movie&id={$movie->id}");
+        } finally {
+            File::deleteDirectory($dir);
+        }
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'subtitles')
+            ->assertJsonPath('subtitles.0.language', 'ar')
+            ->assertJsonPath('subtitles.0.source_type', 'external')
+            ->assertJsonPath('subtitles.0.is_default', true)
+            ->assertJsonPath('subtitles.1.language', 'en');
+        $this->assertSame(2, Subtitle::where('subtitlable_id', $movie->id)->count());
+    }
+
+    public function test_for_media_returns_no_subtitles_for_an_unknown_item(): void
+    {
+        $this->getJson('/api/subtitles/for-media?type=episode&id=999999')
+            ->assertOk()
+            ->assertExactJson(['subtitles' => []]);
     }
 }

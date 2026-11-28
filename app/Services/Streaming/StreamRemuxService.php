@@ -188,23 +188,7 @@ class StreamRemuxService
 
         $videoArgs = $this->resolveVideoEncodeArgs($videoCodec, $ext, $request);
 
-        $cacheDir = storage_path('app/cache/media_streams');
-        if (! is_dir($cacheDir)) {
-            @mkdir($cacheDir, 0777, true);
-        }
-
-        $mtime = file_exists($filePath) ? filemtime($filePath) : 0;
-        $cacheKey = "stream_{$modelType}_{$modelId}_{$mtime}";
-        $cachedFile = "{$cacheDir}/{$cacheKey}.mp4";
-        $completeFile = "{$cachedFile}.complete";
-        $lockFile = "{$cacheDir}/{$cacheKey}.lock";
-        $pidFile = "{$cacheDir}/run_{$cacheKey}.pid";
-
         $audioDelayMs = (int) $request->query('audio_delay', 0);
-
-        if (file_exists($cachedFile) && file_exists($completeFile) && $audioDelayMs == 0) {
-            return $this->streamFileRange($cachedFile, $request);
-        }
 
         $isNativeAac = (str_contains($ac, 'aac') || str_contains($ac, 'mp4a')) && $audioDelayMs == 0;
         $isCopyVideo = in_array('copy', $videoArgs, true);
@@ -413,87 +397,5 @@ class StreamRemuxService
         }
 
         return $time;
-    }
-
-    /**
-     * Check cache status of media stream.
-     */
-    public function getCacheStatus(string $filePath, string $modelType, int $modelId): array
-    {
-        $cacheDir = storage_path('app/cache/media_streams');
-        $mtime = file_exists($filePath) ? filemtime($filePath) : 0;
-        $cacheKey = "stream_{$modelType}_{$modelId}_{$mtime}";
-
-        $cachedFile = "{$cacheDir}/{$cacheKey}.mp4";
-        $completeFile = "{$cachedFile}.complete";
-        $partFile = "{$cacheDir}/{$cacheKey}.part.mp4";
-
-        if (file_exists($cachedFile) && file_exists($completeFile)) {
-            $streamUrl = $modelType === 'episode'
-                ? route('stream.remux.episode', ['episode' => $modelId])
-                : route('stream.remux.movie', ['mediaItem' => $modelId]);
-
-            return [
-                'is_cached' => true,
-                'cached_percent' => 100,
-                'file_size' => filesize($cachedFile),
-                'stream_url' => $streamUrl,
-            ];
-        }
-
-        if (file_exists($partFile)) {
-            $origSize = file_exists($filePath) ? filesize($filePath) : 1;
-            $partSize = filesize($partFile);
-            $pct = min(99, round(($partSize / $origSize) * 100));
-
-            return [
-                'is_cached' => false,
-                'cached_percent' => $pct,
-                'part_size' => $partSize,
-            ];
-        }
-
-        return ['is_cached' => false, 'cached_percent' => 0];
-    }
-
-    /**
-     * Terminate active background FFmpeg process for an item.
-     */
-    public function stopStream(string $type, int $id): bool
-    {
-        $cacheDir = storage_path('app/cache/media_streams');
-        if (is_dir($cacheDir)) {
-            $isWin = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
-
-            $pidPattern = "{$cacheDir}/run_stream_{$type}_{$id}_*.pid";
-            foreach (glob($pidPattern) as $pidFile) {
-                $pid = (int) trim(@file_get_contents($pidFile));
-                if ($pid > 0) {
-                    if ($isWin) {
-                        @exec("taskkill /F /T /PID {$pid} > NUL 2>&1");
-                    } else {
-                        @posix_kill($pid, SIGTERM);
-                    }
-                }
-                @unlink($pidFile);
-            }
-
-            $lockPattern = "{$cacheDir}/stream_{$type}_{$id}_*.lock";
-            foreach (glob($lockPattern) as $lock) {
-                $base = preg_replace('/\.lock$/', '', $lock);
-                if (! file_exists("{$base}.complete")) {
-                    @unlink("{$base}.part.mp4");
-                    @unlink("{$base}.mp4.part");
-                }
-                @unlink($lock);
-            }
-
-            $batPattern = "{$cacheDir}/run_stream_{$type}_{$id}_*.bat";
-            foreach (glob($batPattern) as $bat) {
-                @unlink($bat);
-            }
-        }
-
-        return true;
     }
 }

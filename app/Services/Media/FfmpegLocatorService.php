@@ -3,6 +3,7 @@
 namespace App\Services\Media;
 
 use App\Models\AppSetting;
+use App\Support\LibraryPaths;
 use Illuminate\Support\Facades\Cache;
 
 class FfmpegLocatorService
@@ -60,8 +61,7 @@ class FfmpegLocatorService
         } catch (\Throwable $e) {
         }
 
-        $userProfile = getenv('USERPROFILE') ?: (getenv('HOMEDRIVE') && getenv('HOMEPATH') ? getenv('HOMEDRIVE').getenv('HOMEPATH') : null);
-        $localAppData = getenv('LOCALAPPDATA') ?: ($userProfile ? "{$userProfile}\\AppData\\Local" : null);
+        [$userProfile, $localAppData] = self::windowsToolRoots();
 
         // 2. Direct exact known paths
         $candidates = array_values(array_filter([
@@ -160,8 +160,7 @@ class FfmpegLocatorService
             }
         }
 
-        $userProfile = getenv('USERPROFILE') ?: (getenv('HOMEDRIVE') && getenv('HOMEPATH') ? getenv('HOMEDRIVE').getenv('HOMEPATH') : null);
-        $localAppData = getenv('LOCALAPPDATA') ?: ($userProfile ? "{$userProfile}\\AppData\\Local" : null);
+        [$userProfile, $localAppData] = self::windowsToolRoots();
 
         $candidates = array_values(array_filter([
             $localAppData ? "{$localAppData}\\Microsoft\\WinGet\\Links\\ffprobe.exe" : null,
@@ -185,6 +184,19 @@ class FfmpegLocatorService
         }
 
         return 'ffprobe';
+    }
+
+    /**
+     * The user's home and local app-data folders, where WinGet / Scoop install shims.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private static function windowsToolRoots(): array
+    {
+        $userProfile = LibraryPaths::userHome();
+        $localAppData = getenv('LOCALAPPDATA') ?: ($userProfile ? "{$userProfile}/AppData/Local" : null);
+
+        return [$userProfile, $localAppData];
     }
 
     protected static function findFileRecursive(string $dir, string $filename): array

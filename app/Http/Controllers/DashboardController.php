@@ -7,6 +7,7 @@ use App\Models\Episode;
 use App\Models\Genre;
 use App\Models\MediaItem;
 use App\Models\Series;
+use App\Services\ParentalControlService;
 use App\Support\ByteFormatter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -15,10 +16,47 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
+    /**
+     * Movie columns the dashboard cards, hero banner and detail modal read.
+     *
+     * @var list<string>
+     */
+    private const MOVIE_COLUMNS = [
+        'id', 'title', 'title_ar', 'slug', 'release_year', 'overview', 'overview_ar',
+        'poster_path', 'backdrop_path', 'rating', 'runtime_minutes', 'resolution',
+        'video_codec', 'audio_codec', 'file_path', 'folder_path', 'is_favorite',
+        'collection_id', 'collection_id_source', 'collection_name', 'created_at',
+    ];
+
+    /**
+     * Series columns the dashboard cards and hero banner read.
+     *
+     * @var list<string>
+     */
+    private const SERIES_COLUMNS = [
+        'id', 'title', 'title_ar', 'slug', 'release_year', 'overview', 'overview_ar',
+        'poster_path', 'backdrop_path', 'rating', 'is_favorite',
+    ];
+
+    /**
+     * Columns of a vibe match card (movie or series).
+     *
+     * @var list<string>
+     */
+    private const VIBE_MATCH_COLUMNS = ['id', 'title', 'title_ar', 'slug', 'poster_path', 'release_year', 'rating'];
+
+    private const GENRES_RELATION = 'genres:genres.id,genres.name_en,genres.name_ar,genres.slug';
+
+    private const SUBTITLES_RELATION = 'subtitles:id,subtitlable_type,subtitlable_id,language';
+
+    private const VIBES_CACHE_SECONDS = 300;
+
     public function index(Request $request): Response
     {
         // 1. Featured Spotlight Media for Hero Banner (Movies + Series with backdrop/poster)
-        $featuredMovies = MediaItem::with(['genres', 'subtitles'])
+        $featuredMovies = MediaItem::query()
+            ->select(self::MOVIE_COLUMNS)
+            ->with([self::GENRES_RELATION, self::SUBTITLES_RELATION])
             ->where(function ($q) {
                 $q->whereNotNull('backdrop_path')
                     ->orWhereNotNull('poster_path');
@@ -35,12 +73,17 @@ class DashboardController extends Controller
                 return $arr;
             });
 
-        $featuredSeries = Series::with([
-            'genres',
-            'seasons' => fn ($q) => $q->where('season_number', 1)->with([
-                'episodes' => fn ($eq) => $eq->where('episode_number', 1)->with('subtitles'),
-            ]),
-        ])
+        $featuredSeries = Series::query()
+            ->select(self::SERIES_COLUMNS)
+            ->with([
+                self::GENRES_RELATION,
+                'seasons' => fn ($q) => $q->select(['id', 'series_id', 'season_number'])->where('season_number', 1)->with([
+                    'episodes' => fn ($eq) => $eq
+                        ->select(['id', 'series_id', 'season_id', 'episode_number', 'title', 'title_ar', 'still_path', 'runtime_minutes'])
+                        ->where('episode_number', 1)
+                        ->with(self::SUBTITLES_RELATION),
+                ]),
+            ])
             ->where(function ($q) {
                 $q->whereNotNull('backdrop_path')
                     ->orWhereNotNull('poster_path');
@@ -63,19 +106,25 @@ class DashboardController extends Controller
             ->values();
 
         // 2. Recently Added Movies
-        $recentlyAddedMovies = MediaItem::with(['genres', 'subtitles'])
+        $recentlyAddedMovies = MediaItem::query()
+            ->select(self::MOVIE_COLUMNS)
+            ->with([self::GENRES_RELATION, self::SUBTITLES_RELATION])
             ->orderByDesc('created_at')
             ->limit(8)
             ->get();
 
-        // 3. Popular Series
-        $popularSeries = Series::with(['genres', 'seasons'])
+        // 3. Popular Series (the page only shows the season count)
+        $popularSeries = Series::query()
+            ->select(self::SERIES_COLUMNS)
+            ->with([self::GENRES_RELATION, 'seasons:id,series_id,season_number'])
             ->orderByDesc('rating')
             ->limit(8)
             ->get();
 
         // 5. Quick Stats (Cached for 60 seconds)
-        $stats = Cache::remember('dashboard.quick_stats', 60, function () {
+        // Counts respect the profile's parental scope, so cache one copy per tier.
+        $statsKey = 'dashboard.quick_stats.'.app(ParentalControlService::class)->cacheScopeKey($request->user());
+        $stats = Cache::remember($statsKey, 60, function () {
             $totalBytes = (int) MediaItem::sum('file_size_bytes') + (int) Episode::sum('file_size_bytes');
             $missingSubsCount = MediaItem::whereDoesntHave('subtitles', fn ($q) => $q->where('language', 'ar'))->count();
             $activeDownloadsCount = DownloadItem::whereIn('status', ['downloading', 'queued', 'extracting'])->count();
@@ -139,9 +188,34 @@ class DashboardController extends Controller
             ],
         ];
 
-        // Attach matching items for each vibe using a single preloaded genre lookup
+        // Vibe rows are cached briefly per parental-control tier so kids profiles never see admin results.
+        $scopeKey = app(ParentalControlService::class)->cacheScopeKey($request->user());
+        $vibes = Cache::remember(
+            "dashboard.vibes.{$scopeKey}",
+            self::VIBES_CACHE_SECONDS,
+            fn (): array => $this->attachVibeMatches($vibesList),
+        );
+
+        return Inertia::render('Dashboard/Index', [
+            'featuredMedia' => $featuredMedia,
+            'recentlyAddedMovies' => $recentlyAddedMovies,
+            'popularSeries' => $popularSeries,
+            'stats' => $stats,
+            'vibes' => $vibes,
+        ]);
+    }
+
+    /**
+     * Attach the top matching movies and series to each vibe using a single preloaded genre lookup.
+     *
+     * @param  list<array{id: string, label_en: string, label_ar: string, icon: string, genre: string, description_en: string, description_ar: string}>  $vibesList
+     * @return list<array<string, mixed>>
+     */
+    private function attachVibeMatches(array $vibesList): array
+    {
         $allGenres = Genre::all(['id', 'slug', 'name_en']);
-        $vibes = array_map(function ($vibe) use ($allGenres) {
+
+        return array_map(function (array $vibe) use ($allGenres): array {
             $genreSlug = strtolower($vibe['genre']);
             $matchedGenreIds = $allGenres
                 ->filter(fn (Genre $g) => str_contains(strtolower((string) $g->slug), $genreSlug) || stripos((string) $g->name_en, $vibe['genre']) !== false)
@@ -155,14 +229,16 @@ class DashboardController extends Controller
                 return $vibe;
             }
 
-            $movies = MediaItem::with(['genres', 'subtitles'])
+            $movies = MediaItem::query()
+                ->select(self::VIBE_MATCH_COLUMNS)
                 ->whereHas('genres', fn ($q) => $q->whereIn('genres.id', $matchedGenreIds))
                 ->orderByDesc('rating')
                 ->limit(6)
                 ->get()
                 ->map(fn ($m) => array_merge($m->toArray(), ['type' => 'movie']));
 
-            $series = Series::with(['genres'])
+            $series = Series::query()
+                ->select(self::VIBE_MATCH_COLUMNS)
                 ->whereHas('genres', fn ($q) => $q->whereIn('genres.id', $matchedGenreIds))
                 ->orderByDesc('rating')
                 ->limit(4)
@@ -174,13 +250,5 @@ class DashboardController extends Controller
 
             return $vibe;
         }, $vibesList);
-
-        return Inertia::render('Dashboard/Index', [
-            'featuredMedia' => $featuredMedia,
-            'recentlyAddedMovies' => $recentlyAddedMovies,
-            'popularSeries' => $popularSeries,
-            'stats' => $stats,
-            'vibes' => $vibes,
-        ]);
     }
 }

@@ -9,6 +9,7 @@ use App\Models\UserFavorite;
 use App\Services\Metadata\ArtworkDownloadService;
 use App\Services\Metadata\MetadataAggregator;
 use App\Services\ParentalControlService;
+use App\Support\CatalogCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -124,7 +125,7 @@ class MediaController extends Controller
         $genres = Genre::orderBy('name_en')->get();
 
         // Spotlight / Hero items (Latest added & top rated movies for slides carousel cached for 30m as plain array)
-        $heroItems = Cache::remember('movies.hero_items.v4.'.$this->parentalControl->cacheScopeKey($request->user()), 1800, function () {
+        $heroItems = Cache::remember(CatalogCache::key(CatalogCache::MOVIE_HERO, $request->user()), 1800, function () {
             $items = MediaItem::with(['genres', 'directors', 'actors', 'subtitles'])
                 ->where(function ($q) {
                     $q->whereNotNull('backdrop_path')->orWhereNotNull('poster_path');
@@ -299,9 +300,7 @@ class MediaController extends Controller
 
         $mediaItem->load(['genres', 'subtitles']);
 
-        Cache::forget('movies.hero_items.v4');
-        Cache::forget('movies.hero_items.v3');
-        Cache::forget('movies.hero_items.v2');
+        CatalogCache::flush(CatalogCache::MOVIE_HERO);
 
         return response()->json([
             'success' => true,
@@ -333,9 +332,7 @@ class MediaController extends Controller
         $mediaItem->update($validated);
         $mediaItem->load(['genres', 'subtitles']);
 
-        Cache::forget('movies.hero_items.v4');
-        Cache::forget('movies.hero_items.v3');
-        Cache::forget('movies.hero_items.v2');
+        CatalogCache::flush(CatalogCache::MOVIE_HERO);
 
         return response()->json([
             'success' => true,

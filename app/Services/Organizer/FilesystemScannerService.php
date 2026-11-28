@@ -6,9 +6,10 @@ use App\Services\Media\FfmpegLocatorService;
 use App\Services\Metadata\MediaCollectionResolverService;
 use App\Services\Subtitles\EmbeddedSubtitleDetectorService;
 use App\Services\Subtitles\SubtitleLanguageDetectorService;
+use App\Support\ByteFormatter;
+use App\Support\LibraryPaths;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Process;
-use Illuminate\Support\Number;
 use Symfony\Component\Finder\Finder;
 
 class FilesystemScannerService
@@ -122,7 +123,7 @@ class FilesystemScannerService
                     'path' => $filePath,
                     'filename' => $filename,
                     'size_bytes' => $size,
-                    'size_formatted' => $this->formatBytes($size),
+                    'size_formatted' => ByteFormatter::format($size),
                     'modified_at' => $file->getMTime(),
                     'extension' => $ext,
                     'parsed' => $parsed,
@@ -326,9 +327,20 @@ class FilesystemScannerService
         return rtrim($p, '/');
     }
 
-    protected function formatBytes(int $bytes): string
+    /**
+     * A quick-access entry labelled with the folder name and its drive, e.g. "Movies (H:)".
+     *
+     * @return array{name: string, path: string}
+     */
+    protected function quickAccessShortcut(string $folder): array
     {
-        return Number::fileSize($bytes, precision: 2);
+        $name = basename($folder) ?: $folder;
+
+        if (preg_match('/^([a-zA-Z]:)/', $folder, $drive) === 1) {
+            $name .= ' ('.strtoupper($drive[1]).')';
+        }
+
+        return ['name' => $name, 'path' => $folder];
     }
 
     /**
@@ -350,14 +362,14 @@ class FilesystemScannerService
         }
 
         // 2. Discover relevant media & download shortcuts
-        $shortcuts = [
-            ['name' => 'Entertainment (H:)', 'path' => 'H:/Entertainment'],
-            ['name' => 'Movies (H:)', 'path' => 'H:/Entertainment/Movies'],
-            ['name' => 'TV Shows (H:)', 'path' => 'H:/Entertainment/TV Shows'],
-            ['name' => 'Downloads (D:)', 'path' => 'D:/Downloads'],
-            ['name' => 'Videos (D:)', 'path' => 'D:/Downloads/Videos'],
-            ['name' => 'App Media Storage', 'path' => str_replace('\\', '/', storage_path('app/media'))],
-        ];
+        $shortcuts = array_map(fn (string $folder): array => $this->quickAccessShortcut($folder), [
+            LibraryPaths::root(),
+            LibraryPaths::movies(),
+            LibraryPaths::series(),
+            LibraryPaths::downloads(),
+            LibraryPaths::downloads().'/Videos',
+        ]);
+        $shortcuts[] = ['name' => 'App Media Storage', 'path' => str_replace('\\', '/', storage_path('app/media'))];
         $validShortcuts = array_values(array_filter($shortcuts, fn ($s) => @is_dir($s['path'])));
 
         // 3. If no path is specified or invalid, return root view with drives & shortcuts

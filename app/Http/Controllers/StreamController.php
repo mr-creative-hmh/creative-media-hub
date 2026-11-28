@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Subtitle;
-use App\Services\Media\FfmpegLocatorService;
 use App\Services\Scanner\MediaProbeService;
 use App\Services\Streaming\StreamMseService;
 use App\Services\Streaming\StreamRemuxService;
@@ -14,7 +13,6 @@ use App\Services\Streaming\WatchHistoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Process;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -42,9 +40,8 @@ class StreamController extends Controller
             return $this->remuxService->streamFileRange($filePath, $request);
         }
 
-        $sampleUrl = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
-
-        return redirect()->away($sampleUrl);
+        // Missing file (e.g. library drive disconnected): say so instead of playing a sample video.
+        abort(404, 'Media file not found on disk.');
     }
 
     /**
@@ -62,9 +59,7 @@ class StreamController extends Controller
             return $this->remuxService->streamFileRange($filePath, $request);
         }
 
-        $sampleUrl = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4';
-
-        return redirect()->away($sampleUrl);
+        abort(404, 'Media file not found on disk.');
     }
 
     /**
@@ -220,37 +215,6 @@ class StreamController extends Controller
     }
 
     /**
-     * Cache status of remuxed stream.
-     */
-    public function getCacheStatus(Request $request): JsonResponse
-    {
-        $type = $request->input('type', 'movie');
-        $id = (int) $request->input('id');
-
-        $model = $type === 'episode' ? Episode::find($id) : MediaItem::find($id);
-        if (! $model || ! $model->file_path) {
-            return response()->json(['is_cached' => false, 'cached_percent' => 0]);
-        }
-
-        $status = $this->remuxService->getCacheStatus($model->file_path, $type, $id);
-
-        return response()->json($status);
-    }
-
-    /**
-     * Stop active stream worker.
-     */
-    public function stopStream(Request $request): JsonResponse
-    {
-        $type = $request->input('type', 'movie');
-        $id = (int) $request->input('id');
-
-        $this->remuxService->stopStream($type, $id);
-
-        return response()->json(['success' => true]);
-    }
-
-    /**
      * Seek keyframe alignment endpoint.
      */
     public function getSeekKeyframe(Request $request): JsonResponse
@@ -315,42 +279,25 @@ class StreamController extends Controller
             ]);
         }
 
-        $ffprobe = FfmpegLocatorService::getFfprobePath();
-        if ($ffprobe) {
-            $probe = Process::timeout(60)->run([$ffprobe, '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', $model->file_path]);
-            $out = $probe->successful() ? $probe->output() : null;
-            if ($out) {
-                $data = @json_decode($out, true);
-                if (! empty($data['format']['duration']) && is_numeric($data['format']['duration'])) {
-                    $secs = (float) $data['format']['duration'];
-                    if ($secs > 0) {
-                        $mins = max(1, (int) round($secs / 60));
-                        $model->duration_seconds = (int) round($secs);
-                        $model->runtime_minutes = $mins;
+        // Shared probe (cached per file) instead of a second ffprobe implementation here.
+        $probe = app(MediaProbeService::class)->probe($model->file_path);
+        $secs = (float) ($probe['duration'] ?? 0);
+        if ($secs > 0) {
+            $mins = max(1, (int) round($secs / 60));
+            $model->duration_seconds = (int) round($secs);
+            $model->runtime_minutes = $mins;
 
-                        if (empty($model->resolution) || $model->resolution === 'Unknown') {
-                            foreach ($data['streams'] ?? [] as $st) {
-                                if (($st['codec_type'] ?? '') === 'video') {
-                                    $w = (int) ($st['width'] ?? 0);
-                                    $h = (int) ($st['height'] ?? 0);
-                                    if ($w > 0 && $h > 0) {
-                                        $model->resolution = $this->calculateProbeResolution($w, $h);
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-
-                        $model->saveQuietly();
-
-                        return response()->json([
-                            'duration_seconds' => $secs,
-                            'runtime_minutes' => $mins,
-                            'resolution' => $model->resolution,
-                        ]);
-                    }
-                }
+            if ((empty($model->resolution) || $model->resolution === 'Unknown') && ($probe['resolution'] ?? 'Unknown') !== 'Unknown') {
+                $model->resolution = $probe['resolution'];
             }
+
+            $model->saveQuietly();
+
+            return response()->json([
+                'duration_seconds' => $secs,
+                'runtime_minutes' => $mins,
+                'resolution' => $model->resolution,
+            ]);
         }
 
         return response()->json([
@@ -358,33 +305,6 @@ class StreamController extends Controller
             'runtime_minutes' => $model->runtime_minutes ?: 45,
             'resolution' => $model->resolution,
         ]);
-    }
-
-    protected function calculateProbeResolution(int $width, int $height): string
-    {
-        $maxDim = max($width, $height);
-        $minDim = min($width, $height);
-
-        if ($maxDim >= 3800 || $minDim >= 2100) {
-            return '4K UHD';
-        }
-        if ($maxDim >= 2500 || $minDim >= 1400) {
-            return '1440p 2K';
-        }
-        if ($maxDim >= 1900 || $minDim >= 1000) {
-            return '1080p FHD';
-        }
-        if ($maxDim >= 1200 || $minDim >= 700) {
-            return '720p HD';
-        }
-        if ($minDim >= 540) {
-            return '576p SD';
-        }
-        if ($minDim >= 450) {
-            return '480p SD';
-        }
-
-        return "{$width}x{$height}";
     }
 
     // Compatibility proxies

@@ -112,8 +112,6 @@ Route::middleware('auth')->group(function (): void {
     // 5. In-Player Media Progress & Stream State
     Route::post('/api/playback/progress', [StreamController::class, 'saveProgress'])->name('api.playback.progress');
     Route::post('/api/watch-history/progress', [StreamController::class, 'saveProgress']);
-    Route::post('/api/stream/stop', [StreamController::class, 'stopStream'])->name('api.stream.stop');
-    Route::get('/api/stream/cache-status', [StreamController::class, 'getCacheStatus'])->name('api.stream.cache-status');
     Route::get('/api/stream/playlist', [StreamController::class, 'getPlaylist'])->name('api.stream.playlist');
     Route::get('/api/media/duration', [StreamController::class, 'getMediaDuration'])->name('api.media.duration');
     Route::get('/api/media/seek-keyframe', [StreamController::class, 'getSeekKeyframe'])->name('api.media.seek-keyframe');

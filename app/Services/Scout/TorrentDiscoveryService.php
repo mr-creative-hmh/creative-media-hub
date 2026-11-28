@@ -3,12 +3,12 @@
 namespace App\Services\Scout;
 
 use App\Models\AppSetting;
+use App\Support\ByteFormatter;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Number;
 
 class TorrentDiscoveryService
 {
@@ -521,7 +521,7 @@ class TorrentDiscoveryService
             $title = $t['title'] ?? 'EZTV Release';
             $seeds = (int) ($t['seeds'] ?? 0);
             $sizeBytes = (int) ($t['size_bytes'] ?? 0);
-            $sizeHuman = $this->formatBytes($sizeBytes);
+            $sizeHuman = ByteFormatter::format($sizeBytes, 1);
             $hash = $t['hash'] ?? null;
             $magnet = $t['magnet_url'] ?? ($hash ? $this->buildMagnetUri($hash, $title) : null);
 
@@ -627,7 +627,7 @@ class TorrentDiscoveryService
 
             $seeds = (int) ($t['seeders'] ?? 0);
             $sizeBytes = (int) ($t['size'] ?? 0);
-            $sizeHuman = $this->formatBytes($sizeBytes);
+            $sizeHuman = ByteFormatter::format($sizeBytes, 1);
             $quality = $this->extractQualityTag($name);
             $magnet = $this->buildMagnetUri($hash, $name);
 
@@ -1093,10 +1093,5 @@ class TorrentDiscoveryService
         }
 
         return array_values($unique);
-    }
-
-    protected function formatBytes(int $bytes): string
-    {
-        return Number::fileSize($bytes, precision: 1);
     }
 }

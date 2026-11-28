@@ -152,7 +152,7 @@ Any playback error steps down one row.
 
 ---
 
-## Phase 8 — Backend architecture & performance
+## Phase 8 — Backend architecture & performance — ✅ done (queued work runs as detached background commands; organizer/scanner batches still browser-driven)
 
 1. **SQL pagination** for `MetadataManagementController::index` (currently loads every movie+series, sorts and slices in PHP, plus 7 uncached counts).
 2. **Queued jobs** (queue is already `database`, zero jobs exist): episode enrichment (`SeriesController.php:278` runs `Artisan::call` inside the request), artwork caching, organizer/scanner batches. Today these only progress while a browser tab stays open. Needs a queue worker in `Start-CreativeMediaHub.ps1`.
@@ -186,7 +186,7 @@ Any playback error steps down one row.
 ---
 
 
-## Small follow-ups found during browser testing (fold into Phase 8/10)
+## Small follow-ups found during browser testing (fold into Phase 8/10) — ✅ done except the Larastan baseline and Herd worker count
 - Remove five unused Scout section components (`components/scout/Scout*Section.vue`) — nothing imports them.
 - When a movie file is missing, the direct stream redirects to a Google sample video ("Big Buck Bunny"), which fails with 403 — show "file not available" instead.
 - The "Loading Page…" pill stays up 8–10 s on Scout while its deferred data loads — don't show the page loader for deferred-prop requests.

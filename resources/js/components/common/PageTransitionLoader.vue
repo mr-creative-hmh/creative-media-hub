@@ -22,7 +22,12 @@ const stopLoading = () => {
 };
 
 onMounted(() => {
-    removeStartListener = router.on('start', () => {
+    removeStartListener = router.on('start', (event) => {
+        // Partial reloads (deferred props, `router.reload({ only })`) refresh data on the
+        // current page; showing the page-navigation loader for them is misleading.
+        if (event.detail.visit.only.length > 0) {
+            return;
+        }
         if (startTimer !== null) {
             clearTimeout(startTimer);
             startTimer = null;

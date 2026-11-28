@@ -1927,9 +1927,4 @@ class PhysicalOrganizerService
             Log::warning("Could not update DB paths for {$oldPath}: ".$e->getMessage());
         }
     }
-
-    protected function formatBytes(int $bytes): string
-    {
-        return ByteFormatter::format($bytes);
-    }
 }

@@ -34,7 +34,8 @@
         "jobs": "Jobs",
         "navigation_menu": "Navigation menu",
         "brand_accent": "Brand Accent:",
-        "mobile_navigation": "Mobile navigation"
+        "mobile_navigation": "Mobile navigation",
+        "collections_short": "Collections"
     },
     "common": {
         "continue_watching": "Continue Watching",
@@ -1020,7 +1021,8 @@
         "buffering": "Buffering",
         "fallback_transcoding": "This video needs converting for your browser — switching to server conversion…",
         "stream_failed": "This video couldn't be played right now. The server may be busy converting other videos — try again in a moment.",
-        "retry": "Retry"
+        "retry": "Retry",
+        "file_missing": "This title's video file isn't available right now — check that the library drive is connected."
     },
     "filters": {
         "search_placeholder_detailed": "Search by title, cast, director, or release year...",

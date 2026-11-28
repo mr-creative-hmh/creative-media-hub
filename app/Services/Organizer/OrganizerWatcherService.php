@@ -4,6 +4,7 @@ namespace App\Services\Organizer;
 
 use App\Models\AppSetting;
 use App\Services\Scanner\OrganizedFilesScanService;
+use App\Support\LibraryPaths;
 use Illuminate\Support\Facades\File;
 
 class OrganizerWatcherService
@@ -31,7 +32,7 @@ class OrganizerWatcherService
             }
         }
 
-        $defaultDownloads = 'D:/Downloads';
+        $defaultDownloads = LibraryPaths::downloads();
         $mediaDownloads = str_replace('\\', '/', base_path('storage/app/media/Downloads'));
 
         $defaults = [];
@@ -103,7 +104,7 @@ class OrganizerWatcherService
         return [
             'enabled' => $this->isEnabled(),
             'watched_folders' => $this->getWatchedFolders(),
-            'target_root' => AppSetting::get('organizer_default_target_root', 'H:/Entertainment'),
+            'target_root' => LibraryPaths::root(),
             'last_check' => AppSetting::get('organizer_watcher_last_check', null),
             'auto_execute' => (bool) AppSetting::get('organizer_watcher_auto_execute', false),
             'items_organized_count' => (int) AppSetting::get('organizer_watcher_total_organized', 0),
@@ -116,7 +117,7 @@ class OrganizerWatcherService
     public function checkAndOrganize(bool $dryRunOnly = false): array
     {
         $folders = $this->getWatchedFolders();
-        $targetRoot = AppSetting::get('organizer_default_target_root', 'H:/Entertainment');
+        $targetRoot = LibraryPaths::root();
         $movieTemplate = AppSetting::get('movie_naming_template');
         $seriesTemplate = AppSetting::get('series_naming_template');
 

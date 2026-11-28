@@ -6,12 +6,15 @@ use App\Models\AppSetting;
 use App\Models\DownloadItem;
 use App\Services\Scanner\VirtualLibraryScannerService;
 use App\Services\Scout\LibraryAcquisitionService;
+use App\Support\LibraryPaths;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class DownloadManagerService
 {
+    private const ARIA2_OFFLINE_MESSAGE = 'Aria2 daemon not connected. Use magnet link or open desktop client.';
+
     protected BencodeParserService $bencodeParser;
 
     protected VirtualLibraryScannerService $scannerService;
@@ -33,19 +36,13 @@ class DownloadManagerService
      */
     public function getDefaultDestinations(): array
     {
-        $defaultMovies = 'D:/Media/Movies';
-        $defaultSeries = 'D:/Media/Series';
+        $defaultMovies = LibraryPaths::fallbackMovies();
+        $defaultSeries = LibraryPaths::fallbackSeries();
+        $userHome = LibraryPaths::userHome();
 
-        if (PHP_OS_FAMILY === 'Windows') {
-            if (! File::isDirectory('D:/Media') && ! File::isDirectory('D:/')) {
-                $userHome = getenv('USERPROFILE') ?: 'C:/Users/Default';
-                $userHome = str_replace('\\', '/', $userHome);
-                $defaultMovies = "{$userHome}/Videos/Movies";
-                $defaultSeries = "{$userHome}/Videos/Series";
-            }
-        } else {
-            $defaultMovies = '/var/media/movies';
-            $defaultSeries = '/var/media/series';
+        if (! $this->isOnConnectedDrive($defaultMovies) && $userHome !== null) {
+            $defaultMovies = "{$userHome}/Videos/Movies";
+            $defaultSeries = "{$userHome}/Videos/Series";
         }
 
         $savedMovies = AppSetting::get('movies_download_path');
@@ -57,6 +54,18 @@ class DownloadManagerService
             'series' => $savedSeries ?: $defaultSeries,
             'default' => $savedDefault ?: ($savedMovies ?: $defaultMovies),
         ];
+    }
+
+    /**
+     * Whether the fallback folder (or at least its drive) exists, i.e. new downloads can land there.
+     */
+    protected function isOnConnectedDrive(string $path): bool
+    {
+        if (File::isDirectory(dirname($path))) {
+            return true;
+        }
+
+        return preg_match('#^[A-Za-z]:/#', $path) === 1 && File::isDirectory(substr($path, 0, 3));
     }
 
     public function getSettings(): array
@@ -364,7 +373,7 @@ class DownloadManagerService
                 ->first();
 
             if ($existingFailed) {
-                if ($this->aria2Service->isAvailable() && ! app()->runningUnitTests()) {
+                if ($this->aria2Service->isAvailable()) {
                     $activeGid = $this->aria2Service->findGidByInfoHash($infoHash);
                     if ($activeGid) {
                         $existingFailed->aria2_gid = $activeGid;
@@ -372,8 +381,13 @@ class DownloadManagerService
                         $existingFailed->aria2_gid = $this->aria2Service->addUri($sourceUrl, $targetFolder, $selectedFiles ?: []);
                     }
                 }
-                $existingFailed->status = 'downloading';
-                $existingFailed->error_message = null;
+                if ($existingFailed->download_type === 'torrent' && empty($existingFailed->aria2_gid)) {
+                    $existingFailed->status = 'paused';
+                    $existingFailed->error_message = self::ARIA2_OFFLINE_MESSAGE;
+                } else {
+                    $existingFailed->status = 'downloading';
+                    $existingFailed->error_message = null;
+                }
                 $existingFailed->save();
 
                 return $existingFailed;
@@ -404,9 +418,9 @@ class DownloadManagerService
         $initialStatus = 'downloading';
         $errorMessage = null;
 
-        if ($downloadType === 'torrent' && empty($aria2Gid) && ! app()->runningUnitTests()) {
+        if ($downloadType === 'torrent' && empty($aria2Gid)) {
             $initialStatus = 'paused';
-            $errorMessage = 'Aria2 daemon not connected. Use magnet link or open desktop client.';
+            $errorMessage = self::ARIA2_OFFLINE_MESSAGE;
         }
 
         $initialTf = $torrentFiles ?: [];
@@ -453,7 +467,7 @@ class DownloadManagerService
             }
 
             // 1. If managed by aria2, poll genuine real-time progress
-            if ($this->aria2Service->isAvailable() && ! app()->runningUnitTests()) {
+            if ($this->aria2Service->isAvailable()) {
                 // If GID is missing or errored, try to find active GID by info_hash
                 if (empty($item->aria2_gid) && $item->info_hash) {
                     $recoveredGid = $this->aria2Service->findGidByInfoHash($item->info_hash);
@@ -563,7 +577,7 @@ class DownloadManagerService
                 $this->processRealDownload($item, $chunkBytes);
             } elseif ($item->download_type === 'torrent') {
                 // Try attaching to aria2 if it wasn't attached yet
-                if ($this->aria2Service->isAvailable() && ! app()->runningUnitTests()) {
+                if ($this->aria2Service->isAvailable()) {
                     $cachedTorrent = $item->info_hash ? storage_path("app/torrents/{$item->info_hash}.torrent") : null;
                     $gid = null;
                     if ($cachedTorrent && file_exists($cachedTorrent)) {
@@ -582,19 +596,11 @@ class DownloadManagerService
                     }
                 }
 
-                // If not in aria2 and not in unit tests: DO NOT simulate fake torrent downloads!
-                if (! app()->runningUnitTests()) {
-                    $item->status = 'paused';
-                    $item->speed_bytes_sec = 0;
-                    $item->error_message = 'Aria2 daemon not connected. Use magnet link or launch desktop torrent client.';
-                    $item->save();
-                } else {
-                    $this->processSimulatedDownload($item);
-                }
-            } else {
-                if (app()->runningUnitTests()) {
-                    $this->processSimulatedDownload($item);
-                }
+                // Not attached to aria2: never simulate progress, park it until the daemon is reachable.
+                $item->status = 'paused';
+                $item->speed_bytes_sec = 0;
+                $item->error_message = 'Aria2 daemon not connected. Use magnet link or launch desktop torrent client.';
+                $item->save();
             }
 
             $processed++;
@@ -716,39 +722,17 @@ class DownloadManagerService
         }
     }
 
-    protected function processSimulatedDownload(DownloadItem $item): void
-    {
-        $current = $item->downloaded_bytes;
-        $total = $item->total_bytes > 0 ? $item->total_bytes : 1500000000;
-
-        $speed = rand(14000000, 32000000);
-        $newDownloaded = min($total, $current + $speed);
-
-        if ($newDownloaded >= $total) {
-            $item->downloaded_bytes = $total;
-            $item->status = 'completed';
-            $item->speed_bytes_sec = 0;
-            $item->save();
-
-            $this->executePostDownloadWorkflow($item);
-        } else {
-            $item->downloaded_bytes = $newDownloaded;
-            $item->speed_bytes_sec = $speed;
-            $item->save();
-        }
-    }
-
     public function pause(int $id): bool
     {
         $item = DownloadItem::find($id);
         if ($item && $item->status === 'downloading') {
-            if ($item->aria2_gid && $this->aria2Service->isAvailable() && ! app()->runningUnitTests()) {
+            if ($item->aria2_gid && $this->aria2Service->isAvailable()) {
                 $this->aria2Service->pause($item->aria2_gid);
             }
             $item->update(['status' => 'paused', 'speed_bytes_sec' => 0]);
 
             $hasActive = DownloadItem::where('status', 'downloading')->exists();
-            if (! $hasActive && $this->aria2Service->isAvailable() && ! app()->runningUnitTests()) {
+            if (! $hasActive && $this->aria2Service->isAvailable()) {
                 $this->aria2Service->stopDaemonIfIdle();
             }
 
@@ -762,7 +746,7 @@ class DownloadManagerService
     {
         $item = DownloadItem::find($id);
         if ($item && in_array($item->status, ['paused', 'queued', 'failed'])) {
-            if ($this->aria2Service->isAvailable() && ! app()->runningUnitTests()) {
+            if ($this->aria2Service->isAvailable()) {
                 if ($item->info_hash) {
                     $foundGid = $this->aria2Service->findGidByInfoHash($item->info_hash);
                     if ($foundGid) {
@@ -785,7 +769,7 @@ class DownloadManagerService
     {
         $item = DownloadItem::find($id);
         if ($item) {
-            if ($this->aria2Service->isAvailable() && ! app()->runningUnitTests()) {
+            if ($this->aria2Service->isAvailable()) {
                 if ($item->info_hash) {
                     $foundGid = $this->aria2Service->findGidByInfoHash($item->info_hash);
                     if ($foundGid) {
@@ -816,7 +800,7 @@ class DownloadManagerService
             return false;
         }
 
-        if ($item->aria2_gid && $this->aria2Service->isAvailable() && ! app()->runningUnitTests()) {
+        if ($item->aria2_gid && $this->aria2Service->isAvailable()) {
             $this->aria2Service->remove($item->aria2_gid);
         }
 
@@ -827,7 +811,7 @@ class DownloadManagerService
         $item->delete();
 
         $hasActive = DownloadItem::where('status', 'downloading')->exists();
-        if (! $hasActive && $this->aria2Service->isAvailable() && ! app()->runningUnitTests()) {
+        if (! $hasActive && $this->aria2Service->isAvailable()) {
             $this->aria2Service->stopDaemonIfIdle();
         }
 
@@ -961,7 +945,7 @@ class DownloadManagerService
     {
         $item = DownloadItem::find($id);
         if ($item && in_array($item->status, ['downloading', 'queued'])) {
-            if ($item->aria2_gid && $this->aria2Service->isAvailable() && ! app()->runningUnitTests()) {
+            if ($item->aria2_gid && $this->aria2Service->isAvailable()) {
                 $this->aria2Service->pause($item->aria2_gid);
             }
             $item->update([
@@ -970,7 +954,7 @@ class DownloadManagerService
             ]);
 
             $hasActive = DownloadItem::where('status', 'downloading')->exists();
-            if (! $hasActive && $this->aria2Service->isAvailable() && ! app()->runningUnitTests()) {
+            if (! $hasActive && $this->aria2Service->isAvailable()) {
                 $this->aria2Service->stopDaemonIfIdle();
             }
 

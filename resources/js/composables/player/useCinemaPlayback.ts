@@ -129,8 +129,6 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             ? pendingInitialSeek.value
             : 0,
     );
-    const isServerCached = ref(false);
-    const cachedStreamUrl = ref('');
     const webEngineInstance = ref<MseBackendClient | null>(null);
     const isSeekPending = ref(false);
     /** Server stream fell back to a full video re-encode after a copy stream failed. */
@@ -306,6 +304,30 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         }
         isBuffering.value = false;
         playbackError.value = t('player.stream_failed');
+        void explainPlaybackFailure();
+    };
+
+    /**
+     * Distinguish "file not on disk" (e.g. drive disconnected) from a busy/failed server stream.
+     * The direct stream URL answers a HEAD request cheaply (no ffmpeg) with 404 for missing files.
+     */
+    const explainPlaybackFailure = async () => {
+        const targetId = activeItem.value?.watchable_id || activeItem.value?.id;
+        if (!targetId) {
+            return;
+        }
+        try {
+            const directUrl = isEpisode.value
+                ? directEpisodeStream.url(targetId)
+                : directMovieStream.url(targetId);
+            const response = await fetch(directUrl, {
+                method: 'HEAD',
+                credentials: 'same-origin',
+            });
+            if (response.status === 404 && playbackError.value) {
+                playbackError.value = t('player.file_missing');
+            }
+        } catch {}
     };
 
     /** Kept for callers using the old name. */
@@ -466,9 +488,6 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         }
 
         if (isRemuxStream.value) {
-            if (isServerCached.value && cachedStreamUrl.value) {
-                return cachedStreamUrl.value;
-            }
             const params: string[] = [];
             if (remuxStartOffset.value > 0) {
                 params.push(
@@ -703,7 +722,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             return;
         }
 
-        if (isRemuxStream.value && !isServerCached.value) {
+        if (isRemuxStream.value) {
             if (videoRef.value) {
                 const localTarget = clamped - remuxStartOffset.value;
                 if (localTarget >= 0) {
@@ -987,8 +1006,6 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         playbackRate,
         setPlaybackRate,
         remuxStartOffset,
-        isServerCached,
-        cachedStreamUrl,
         isEpisode,
         itemKey,
         streamUrl,

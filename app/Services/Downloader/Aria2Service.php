@@ -3,6 +3,7 @@
 namespace App\Services\Downloader;
 
 use App\Models\AppSetting;
+use App\Support\LibraryPaths;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -74,8 +75,8 @@ class Aria2Service
         }
 
         // 3. Check WinGet / Scoop / Chocolatey links if present on host
-        $userProfile = getenv('USERPROFILE') ?: (getenv('HOMEDRIVE') && getenv('HOMEPATH') ? getenv('HOMEDRIVE').getenv('HOMEPATH') : null);
-        $localAppData = getenv('LOCALAPPDATA') ?: ($userProfile ? "{$userProfile}\\AppData\\Local" : null);
+        $userProfile = LibraryPaths::userHome();
+        $localAppData = getenv('LOCALAPPDATA') ?: ($userProfile ? "{$userProfile}/AppData/Local" : null);
 
         $hostCandidates = array_values(array_filter([
             $localAppData ? "{$localAppData}\\Microsoft\\WinGet\\Links\\aria2c.exe" : null,

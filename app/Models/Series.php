@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Scopes\ParentalControlScope;
+use App\Support\CatalogCache;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +13,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -67,13 +67,11 @@ class Series extends Model
         });
 
         static::saved(function (): void {
-            Cache::forget('series.hero_items.v3');
-            Cache::forget('series.hero_items.v2');
+            CatalogCache::flush(CatalogCache::SERIES_HERO);
         });
 
         static::deleted(function (): void {
-            Cache::forget('series.hero_items.v3');
-            Cache::forget('series.hero_items.v2');
+            CatalogCache::flush(CatalogCache::SERIES_HERO);
         });
     }
 

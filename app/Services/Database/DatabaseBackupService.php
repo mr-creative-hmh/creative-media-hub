@@ -2,11 +2,11 @@
 
 namespace App\Services\Database;
 
+use App\Support\ByteFormatter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Number;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -107,7 +107,7 @@ class DatabaseBackupService
                 'filename' => $jsonFilename,
                 'path' => $jsonFilePath,
                 'size_bytes' => filesize($jsonFilePath),
-                'size_formatted' => $this->formatBytes(filesize($jsonFilePath)),
+                'size_formatted' => ByteFormatter::format(filesize($jsonFilePath)),
             ];
         }
 
@@ -127,7 +127,7 @@ class DatabaseBackupService
                     'filename' => $sqliteFilename,
                     'path' => $sqliteFilePath,
                     'size_bytes' => filesize($sqliteFilePath),
-                    'size_formatted' => $this->formatBytes(filesize($sqliteFilePath)),
+                    'size_formatted' => ByteFormatter::format(filesize($sqliteFilePath)),
                 ];
             }
         }
@@ -164,7 +164,7 @@ class DatabaseBackupService
                 'filename' => $filename,
                 'extension' => $ext,
                 'size_bytes' => $size,
-                'size_formatted' => $this->formatBytes($size),
+                'size_formatted' => ByteFormatter::format($size),
                 'created_at' => date('Y-m-d H:i:s', $mtime),
                 'created_timestamp' => $mtime,
                 'summary' => null,
@@ -692,10 +692,5 @@ class DatabaseBackupService
         } finally {
             DB::statement('DETACH DATABASE restore_source');
         }
-    }
-
-    protected function formatBytes(int $bytes): string
-    {
-        return Number::fileSize($bytes, precision: 2);
     }
 }

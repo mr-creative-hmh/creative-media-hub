@@ -7,6 +7,7 @@ use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Season;
 use App\Models\Series;
+use App\Support\LibraryPaths;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -66,9 +67,9 @@ class LibraryMasterIndexService
      */
     public function resolveAbsolutePath(string $relativePath): string
     {
-        $root = config('media.library_root');
-        if ($root && is_dir($root)) {
-            return rtrim(str_replace('\\', '/', $root), '/').'/'.ltrim($relativePath, '/');
+        $root = LibraryPaths::root();
+        if ($root !== '' && is_dir($root)) {
+            return $root.'/'.ltrim($relativePath, '/');
         }
         foreach (['H:', 'D:', 'E:', 'C:'] as $drive) {
             $candidate = "{$drive}/Entertainment/".ltrim($relativePath, '/');
@@ -77,7 +78,7 @@ class LibraryMasterIndexService
             }
         }
 
-        return 'H:/Entertainment/'.ltrim($relativePath, '/');
+        return LibraryPaths::root().'/'.ltrim($relativePath, '/');
     }
 
     // =========================================================================
@@ -580,14 +581,23 @@ class LibraryMasterIndexService
 
         $existingCollections = $this->loadCollectionsIndex();
 
+        // One query for every owned collection movie instead of one query per collection
+        $ownedMoviesByCollectionName = MediaItem::query()
+            ->whereNotNull('collection_name')
+            ->where('collection_name', '!=', '')
+            ->orderBy('release_year')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('collection_name');
+
         foreach ($uniqueCollections as $col) {
             $colName = trim($col->collection_name);
             $colId = (int) ($col->collection_id ?? 0);
             $source = $col->collection_id_source ?: ($colId > 0 ? 'tmdb' : 'custom');
 
             // Fetch owned movies by collection_name
-            $ownedMovies = MediaItem::where('collection_name', $colName)->orderBy('release_year')->get();
-            if ($ownedMovies->count() < 2 || $colId == 1758656) {
+            $ownedMovies = $ownedMoviesByCollectionName->get($colName, collect())->values();
+            if ($ownedMovies->count() < 2 || LibraryPaths::isShortsAnthologyCollection($colId)) {
                 continue;
             } // Enforce strict >= 2 owned movies rule & skip cartoon short anthologies
             $ownedTmdbIds = $ownedMovies->pluck('tmdb_id')->filter()->toArray();
@@ -759,8 +769,15 @@ class LibraryMasterIndexService
         $byTmdb = [];
         $bySlug = [];
 
-        $movies = MediaItem::all();
-        $log('  Indexing '.$movies->count().' movies from database...');
+        $log('  Indexing '.MediaItem::count().' movies from database...');
+
+        $movies = MediaItem::query()
+            ->select([
+                'id', 'tmdb_id', 'imdb_id', 'title', 'title_ar', 'original_title', 'release_year', 'runtime_minutes',
+                'rating', 'overview', 'overview_ar', 'poster_path', 'backdrop_path', 'trailer_url', 'collection_id',
+                'collection_name', 'file_path', 'folder_path', 'resolution', 'file_size_bytes',
+            ])
+            ->lazyById(500);
 
         foreach ($movies as $m) {
             $slug = Str::slug($m->title);
@@ -814,8 +831,21 @@ class LibraryMasterIndexService
         $byTmdb = [];
         $bySlug = [];
 
-        $allSeries = Series::with(['seasons', 'episodes'])->get();
-        $log('  Indexing '.$allSeries->count().' series from database...');
+        $log('  Indexing '.Series::count().' series from database...');
+
+        $allSeries = Series::query()
+            ->select([
+                'id', 'tmdb_id', 'imdb_id', 'title', 'title_ar', 'release_year', 'end_year', 'rating', 'status',
+                'overview', 'overview_ar', 'poster_path', 'backdrop_path', 'folder_path',
+            ])
+            ->with([
+                'seasons' => fn ($query) => $query->select(['id', 'series_id', 'season_number']),
+                'episodes' => fn ($query) => $query->select([
+                    'id', 'series_id', 'season_id', 'episode_number', 'title', 'title_ar', 'overview', 'overview_ar',
+                    'still_path', 'runtime_minutes', 'air_date', 'resolution', 'file_path',
+                ]),
+            ])
+            ->lazyById(100);
 
         foreach ($allSeries as $s) {
             $slug = Str::slug($s->title);

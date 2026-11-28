@@ -7,6 +7,7 @@ use App\Models\MediaItem;
 use App\Services\Metadata\LibraryMasterIndexService;
 use App\Services\ParentalControlService;
 use App\Services\Scout\LibraryGapService;
+use App\Support\LibraryPaths;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -24,6 +25,8 @@ class CollectionController extends Controller
 
     public static function clearCache(): void
     {
+        // Seed the default version first: incrementing a missing key yields 1, which would leave the key unchanged.
+        Cache::add('collections.cache.version', 1);
         Cache::increment('collections.cache.version');
         Cache::forget('collections.index.data');
         Cache::forget('collections.index.data.v10');
@@ -67,7 +70,7 @@ class CollectionController extends Controller
             });
         }
 
-        if (empty($search) && ! app()->environment('testing')) {
+        if (empty($search)) {
             $raw = Cache::remember(self::getCacheKey().'.'.app(ParentalControlService::class)->cacheScopeKey($request->user()), 3600, function () use ($masterService, $gapService) {
                 $allMovies = MediaItem::query()
                     ->whereNotNull('collection_name')
@@ -306,7 +309,7 @@ class CollectionController extends Controller
         }
 
         // Ignore cartoon short anthologies (e.g. Tom and Jerry 1940s shorts)
-        $isShortsAnthology = ($colId == 1758656) || str_contains(strtolower($name), 'tom and jerry');
+        $isShortsAnthology = LibraryPaths::isShortsAnthologyCollection($colId) || str_contains(strtolower($name), 'tom and jerry');
 
         $totalParts = $movies->count();
         $ownedCount = $movies->count();

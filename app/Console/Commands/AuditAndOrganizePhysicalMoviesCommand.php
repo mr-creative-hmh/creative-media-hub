@@ -7,6 +7,7 @@ use App\Models\DownloadItem;
 use App\Models\MediaItem;
 use App\Models\Subtitle;
 use App\Services\Organizer\ZeroKeyGenreClassifierService;
+use App\Support\LibraryPaths;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -38,7 +39,7 @@ class AuditAndOrganizePhysicalMoviesCommand extends Command
             $this->comment('Mode: FIX (Moving physical folders and syncing database)');
         }
 
-        $movieRoots = ['H:/Entertainment/Movies'];
+        $movieRoots = [LibraryPaths::movies()];
         $existingRoots = array_filter($movieRoots, 'is_dir');
 
         if (empty($existingRoots)) {

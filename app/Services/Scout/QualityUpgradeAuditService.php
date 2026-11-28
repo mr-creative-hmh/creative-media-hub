@@ -238,10 +238,15 @@ class QualityUpgradeAuditService
                 'watermarked_rip' => 0,
             ];
 
-            // Preload all DownloadItem records to eliminate N+1 SQL queries across 5,700+ items
+            // Preload the DownloadItem records that can match a file (streamed, slim columns) to avoid N+1 queries
             $downloadByPath = [];
             $downloadByIndexId = [];
-            foreach (DownloadItem::query()->select(['id', 'title', 'organized_path', 'indexed_id'])->get() as $dl) {
+            $matchableDownloads = DownloadItem::query()
+                ->select(['id', 'title', 'organized_path', 'indexed_id'])
+                ->where(fn ($query) => $query->whereNotNull('organized_path')->orWhereNotNull('indexed_id'))
+                ->lazyById(1000);
+
+            foreach ($matchableDownloads as $dl) {
                 if (! empty($dl->organized_path)) {
                     $downloadByPath[strtolower(str_replace('\\', '/', $dl->organized_path))] = $dl;
                 }

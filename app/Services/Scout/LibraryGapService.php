@@ -7,6 +7,7 @@ use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Series;
 use App\Services\Metadata\TmdbProvider;
+use App\Support\LibraryPaths;
 use Carbon\Carbon;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -15,6 +16,16 @@ use Illuminate\Support\Facades\Http;
 class LibraryGapService
 {
     protected const CACHE_TTL = 86400; // 24 hours
+
+    /**
+     * Columns the collection gap analysis reads or writes (slug/release_year feed MediaItem's saving hook).
+     *
+     * @var list<string>
+     */
+    protected const COLLECTION_GAP_MOVIE_COLUMNS = [
+        'id', 'title', 'slug', 'release_year', 'tmdb_id', 'collection_id', 'collection_id_source',
+        'collection_name', 'collection_poster', 'poster_path', 'backdrop_path',
+    ];
 
     protected ?array $memoizedEpisodes = null;
 
@@ -49,8 +60,18 @@ class LibraryGapService
             $today = Carbon::today()->format('Y-m-d');
             $candidateGaps = [];
 
-            // 1. Fast local gap detection across series with tmdb_id
-            $allSeries = Series::with(['seasons.episodes'])->whereNotNull('tmdb_id')->get();
+            // 1. Fast local gap detection across series with tmdb_id (streamed in chunks, slim columns)
+            $allSeries = Series::query()
+                ->select(['id', 'title', 'title_ar', 'poster_path', 'tmdb_id', 'imdb_id'])
+                ->whereNotNull('tmdb_id')
+                ->with([
+                    'seasons' => fn ($query) => $query->select(['id', 'series_id', 'season_number']),
+                    'seasons.episodes' => fn ($query) => $query
+                        ->select(['id', 'season_id', 'episode_number'])
+                        ->whereNotNull('file_path'),
+                ])
+                ->lazyById(200);
+
             foreach ($allSeries as $s) {
                 foreach ($s->seasons as $season) {
                     $sNum = (int) $season->season_number;
@@ -59,7 +80,6 @@ class LibraryGapService
                     }
 
                     $localEps = $season->episodes
-                        ->whereNotNull('file_path')
                         ->pluck('episode_number')
                         ->map(fn ($n) => (int) $n)
                         ->toArray();
@@ -266,7 +286,9 @@ class LibraryGapService
             $today = Carbon::today()->format('Y-m-d');
 
             // Genuine collections having 1 or more movies in local library (Media Scout tracks franchise gaps even from a single owned movie)
-            $allLibraryMovies = MediaItem::all();
+            $allLibraryMovies = MediaItem::query()
+                ->select(self::COLLECTION_GAP_MOVIE_COLUMNS)
+                ->get();
 
             $collectionCounts = $allLibraryMovies
                 ->filter(fn ($m) => ! empty($m->collection_id) && (int) $m->collection_id > 0)
@@ -339,7 +361,7 @@ class LibraryGapService
 
             foreach ($collectionIds as $colId) {
                 // Skip short cartoon anthologies (e.g. Tom and Jerry 1940s theatrical shorts)
-                if ($colId == 1758656) {
+                if (LibraryPaths::isShortsAnthologyCollection($colId)) {
                     continue;
                 }
 

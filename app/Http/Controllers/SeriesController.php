@@ -9,9 +9,10 @@ use App\Models\UserFavorite;
 use App\Services\Metadata\ArtworkDownloadService;
 use App\Services\Metadata\MetadataAggregator;
 use App\Services\ParentalControlService;
+use App\Support\BackgroundArtisan;
+use App\Support\CatalogCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -107,7 +108,7 @@ class SeriesController extends Controller
         $seriesList = $query->paginate(24)->withQueryString();
         $genres = Genre::orderBy('name_en')->get();
 
-        $heroSeriesList = Cache::remember('series.hero_items.v3.'.$this->parentalControl->cacheScopeKey($request->user()), 1800, function () {
+        $heroSeriesList = Cache::remember(CatalogCache::key(CatalogCache::SERIES_HERO, $request->user()), 1800, function () {
             $list = Series::with(['genres', 'actors'])
                 ->where(function ($q) {
                     $q->whereNotNull('backdrop_path')->orWhereNotNull('poster_path');
@@ -272,21 +273,18 @@ class SeriesController extends Controller
             'rating' => $validated['rating'] ?? $series->rating,
         ]);
 
+        // Fetching metadata for every episode can take minutes; run it in the background so the
+        // fix-match request returns immediately (episode titles/artwork fill in as it progresses).
         if ($tmdbId) {
-            try {
-                Artisan::call('media:enrich-episodes', [
-                    '--series' => $series->id,
-                    '--force' => true,
-                ]);
-            } catch (\Throwable $e) {
-                Log::warning("Enrichment after fixMatch failed for series {$series->id}: ".$e->getMessage());
-            }
+            app(BackgroundArtisan::class)->run('media:enrich-episodes', [
+                '--series' => $series->id,
+                '--force' => true,
+            ]);
         }
 
         $series->load(['genres', 'seasons.episodes.subtitles']);
 
-        Cache::forget('series.hero_items.v3');
-        Cache::forget('series.hero_items.v2');
+        CatalogCache::flush(CatalogCache::SERIES_HERO);
 
         return response()->json([
             'success' => true,
@@ -318,8 +316,7 @@ class SeriesController extends Controller
         $series->update($validated);
         $series->load(['genres', 'seasons.episodes.subtitles']);
 
-        Cache::forget('series.hero_items.v3');
-        Cache::forget('series.hero_items.v2');
+        CatalogCache::flush(CatalogCache::SERIES_HERO);
 
         return response()->json([
             'success' => true,

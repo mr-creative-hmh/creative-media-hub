@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\AppSetting;
+use App\Models\DownloadItem;
 use App\Models\MediaItem;
 use App\Models\Series;
 use App\Services\Scout\LibraryAcquisitionService;
 use App\Services\Scout\TorrentDiscoveryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -256,5 +258,37 @@ class MediaScoutTest extends TestCase
         $response->assertStatus(200);
         $this->assertTrue($response->json('results.0.in_library'));
         $this->assertEquals($movie->id, $response->json('results.0.local_id'));
+    }
+
+    /**
+     * 1-click download validates its input and queues the torrent (parked paused while aria2 is offline).
+     */
+    public function test_scout_download_validates_and_queues_the_torrent(): void
+    {
+        $this->postJson('/api/scout/download', ['title' => 'Dune'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['magnet_url', 'media_type']);
+
+        $folder = storage_path('framework/testing/scout_downloads');
+        AppSetting::set('movies_download_path', $folder);
+
+        try {
+            $response = $this->postJson('/api/scout/download', [
+                'title' => 'Dune (2021)',
+                'magnet_url' => 'magnet:?xt=urn:btih:00000000000000000000000000000000000000bb&dn=Dune.2021',
+                'media_type' => 'movie',
+            ]);
+        } finally {
+            File::deleteDirectory($folder);
+        }
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('title', 'Dune (2021)');
+
+        $item = DownloadItem::findOrFail($response->json('download_id'));
+        $this->assertSame('torrent', $item->download_type);
+        $this->assertSame('paused', $item->status);
+        $this->assertTrue($item->torrent_files['auto_organize']);
     }
 }

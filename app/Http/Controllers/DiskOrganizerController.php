@@ -11,6 +11,7 @@ use App\Services\Organizer\PhysicalOrganizerService;
 use App\Services\Scanner\OrganizedFilesScanService;
 use App\Services\Scanner\VirtualLibraryScannerService;
 use App\Support\ByteFormatter;
+use App\Support\LibraryPaths;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -77,15 +78,32 @@ class DiskOrganizerController extends Controller
         return Inertia::render('Organizer/Index', [
             'defaultMovieTemplate' => AppSetting::get('movie_naming_template', '{Type}/{Genre}/{Collection}/{Title} ({Year})/{Title} ({Year}) [{CleanResolution}].{ext}'),
             'defaultSeriesTemplate' => AppSetting::get('series_naming_template', '{Type}/{Title} ({Year})/Season {Season:02}/{Title} - S{Season:02}E{Episode:02} - {EpisodeTitle} [{CleanResolution}].{ext}'),
-            'defaultWorkingDir' => 'H:/Entertainment',
+            'defaultWorkingDir' => LibraryPaths::root(),
             'watcherStatus' => $this->watcher->getStatus(),
         ]);
     }
 
+    /**
+     * List the library's movie and episode files that still exist on disk, in organizer-file shape.
+     * Rows are streamed in chunks with only the needed columns so large libraries stay memory-bounded.
+     */
     public function loadFromVirtualLibrary(): JsonResponse
     {
-        $movies = MediaItem::with('subtitles')->get()->map(function ($m) {
-            return [
+        $files = [];
+
+        $movies = MediaItem::query()
+            ->select(['id', 'title', 'release_year', 'resolution', 'video_codec', 'file_path', 'file_size_bytes', 'collection_name'])
+            ->whereNotNull('file_path')
+            ->where('file_path', '!=', '')
+            ->with('subtitles:id,subtitlable_type,subtitlable_id,language,file_path')
+            ->lazy(500);
+
+        foreach ($movies as $m) {
+            if (! file_exists($m->file_path)) {
+                continue;
+            }
+
+            $files[] = [
                 'path' => $m->file_path,
                 'filename' => basename($m->file_path),
                 'size_bytes' => $m->file_size_bytes,
@@ -102,10 +120,25 @@ class DiskOrganizerController extends Controller
                 ],
                 'subtitles' => $m->subtitles->map(fn ($s) => ['path' => $s->file_path, 'language' => $s->language])->toArray(),
             ];
-        });
+        }
 
-        $episodes = Episode::with(['season.series', 'subtitles'])->get()->map(function ($ep) {
-            return [
+        $episodes = Episode::query()
+            ->select(['id', 'season_id', 'episode_number', 'resolution', 'video_codec', 'file_path', 'file_size_bytes'])
+            ->whereNotNull('file_path')
+            ->where('file_path', '!=', '')
+            ->with([
+                'season:id,series_id,season_number',
+                'season.series:id,title',
+                'subtitles:id,subtitlable_type,subtitlable_id,language,file_path',
+            ])
+            ->lazy(500);
+
+        foreach ($episodes as $ep) {
+            if (! file_exists($ep->file_path)) {
+                continue;
+            }
+
+            $files[] = [
                 'path' => $ep->file_path,
                 'filename' => basename($ep->file_path),
                 'size_bytes' => $ep->file_size_bytes,
@@ -120,13 +153,11 @@ class DiskOrganizerController extends Controller
                 ],
                 'subtitles' => $ep->subtitles->map(fn ($s) => ['path' => $s->file_path, 'language' => $s->language])->toArray(),
             ];
-        });
-
-        $all = $movies->concat($episodes)->values()->filter(fn ($f) => ! empty($f['path']) && file_exists($f['path']))->values();
+        }
 
         return response()->json([
-            'count' => $all->count(),
-            'files' => $all,
+            'count' => count($files),
+            'files' => $files,
         ]);
     }
 

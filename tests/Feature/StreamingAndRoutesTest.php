@@ -19,15 +19,15 @@ class StreamingAndRoutesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_movie_streaming_endpoint_responds(): void
+    public function test_movie_stream_without_a_file_on_disk_is_not_found(): void
     {
         $movie = MediaItem::create([
             'title' => 'Interstellar',
             'release_year' => 2014,
         ]);
 
-        $response = $this->get(route('stream.movie', $movie));
-        $this->assertTrue(in_array($response->getStatusCode(), [200, 206, 302]));
+        // No fallback to an external sample video: the player shows "file not available".
+        $this->get(route('stream.movie', $movie))->assertNotFound();
     }
 
     public function test_subtitle_endpoint_returns_webvtt(): void

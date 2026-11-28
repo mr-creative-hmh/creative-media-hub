@@ -44,7 +44,7 @@ const navItems = [
         pattern: '^/series',
     },
     {
-        nameKey: 'nav.collections',
+        nameKey: 'nav.collections_short',
         href: collectionsRoute.url(),
         icon: Layers,
         pattern: '^/collections',

@@ -17,6 +17,7 @@ use App\Services\Organizer\ZeroKeyGenreClassifierService;
 use App\Services\Scanner\VirtualLibraryScannerService;
 use App\Services\Subtitles\SubtitleLanguageDetectorService;
 use App\Services\Subtitles\SubtitleManagerService;
+use App\Support\LibraryPaths;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
@@ -215,7 +216,7 @@ class LibraryAcquisitionService
 
         if (empty($sourceDir) && ! empty($mediaFiles)) {
             $firstDir = dirname($mediaFiles[0]);
-            $destFolder = str_replace('\\', '/', $item->destination_folder ?: 'D:/Media/Movies');
+            $destFolder = str_replace('\\', '/', $item->destination_folder ?: LibraryPaths::fallbackMovies());
             if ($firstDir && rtrim(str_replace('\\', '/', $firstDir), '/') !== rtrim($destFolder, '/') && File::isDirectory($firstDir)) {
                 $sourceDir = $firstDir;
             }
@@ -625,12 +626,8 @@ class LibraryAcquisitionService
             }
         }
 
-        // Fallbacks matching user's drive
-        if ($mediaType === 'series') {
-            return File::isDirectory('H:/Entertainment/TV Shows') ? 'H:/Entertainment/TV Shows' : 'D:/Media/Series';
-        }
-
-        return File::isDirectory('H:/Entertainment/Movies') ? 'H:/Entertainment/Movies' : 'D:/Media/Movies';
+        // Fallbacks: the library folder when its drive is connected, else the fallback folder
+        return LibraryPaths::destinationFor($mediaType === 'series' ? 'series' : 'movie');
     }
 
     /**
