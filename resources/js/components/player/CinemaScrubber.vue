@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useI18n } from '@/i18n/useI18n';
 
 const props = defineProps<{
     currentTime: number;
@@ -7,74 +8,194 @@ const props = defineProps<{
     bufferedPercent: number;
     progressPercent: number;
     formatTime: (sec: number) => string;
+    /** URL of a still frame near the given second, or null when previews are unavailable. */
+    previewUrl?: (seconds: number) => string | null;
 }>();
 
 const emit = defineEmits<{
     (e: 'seek', seconds: number): void;
+    (e: 'seek-relative', seconds: number): void;
 }>();
 
-const scrubberRef = ref<HTMLDivElement | null>(null);
+const { t } = useI18n();
+
+const trackRef = ref<HTMLDivElement | null>(null);
 const isHovering = ref(false);
-const hoverPercent = ref(0);
-const hoverTime = ref(0);
+const isDragging = ref(false);
+const pointerPercent = ref(0);
 
-const handleMouseMove = (e: MouseEvent) => {
-    if (!scrubberRef.value || !props.duration || props.duration <= 0) return;
-    const rect = scrubberRef.value.getBoundingClientRect();
-    const x = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
-    const pct = (x / rect.width) * 100;
-    hoverPercent.value = pct;
-    hoverTime.value = (pct / 100) * props.duration;
+const hasDuration = computed(() => props.duration > 0);
+const pointerTime = computed(
+    () => (pointerPercent.value / 100) * props.duration,
+);
+const showTooltip = computed(
+    () => hasDuration.value && (isHovering.value || isDragging.value),
+);
+
+// While dragging, the bar follows the finger; the real seek happens on release.
+const displayedPercent = computed(() =>
+    isDragging.value ? pointerPercent.value : props.progressPercent,
+);
+
+const percentFromClientX = (clientX: number): number => {
+    if (!trackRef.value) {
+        return 0;
+    }
+
+    const rect = trackRef.value.getBoundingClientRect();
+    const x = Math.max(0, Math.min(clientX - rect.left, rect.width));
+
+    return rect.width > 0 ? (x / rect.width) * 100 : 0;
 };
 
-const handleClick = (e: MouseEvent) => {
-    if (!scrubberRef.value || !props.duration || props.duration <= 0) return;
-    const rect = scrubberRef.value.getBoundingClientRect();
-    const x = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
-    const target = (x / rect.width) * props.duration;
-    emit('seek', target);
+// Preview frames are requested only after the pointer rests briefly, so sweeping
+// across the bar does not fire a burst of frame extractions on the server.
+const previewSrc = ref<string | null>(null);
+const previewLoaded = ref(false);
+let previewTimer: ReturnType<typeof setTimeout> | undefined;
+watch([pointerTime, showTooltip], ([time, visible]) => {
+    clearTimeout(previewTimer);
+    if (!visible || !props.previewUrl) {
+        return;
+    }
+
+    previewTimer = setTimeout(() => {
+        const next = props.previewUrl?.(time) ?? null;
+        if (next !== previewSrc.value) {
+            previewLoaded.value = false;
+            previewSrc.value = next;
+        }
+    }, 120);
+});
+
+const onPointerDown = (e: PointerEvent) => {
+    if (!hasDuration.value || e.button > 0) {
+        return;
+    }
+
+    isDragging.value = true;
+    pointerPercent.value = percentFromClientX(e.clientX);
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 };
+
+const onPointerMove = (e: PointerEvent) => {
+    if (!hasDuration.value) {
+        return;
+    }
+
+    pointerPercent.value = percentFromClientX(e.clientX);
+};
+
+const onPointerUp = (e: PointerEvent) => {
+    if (!isDragging.value) {
+        return;
+    }
+
+    isDragging.value = false;
+    pointerPercent.value = percentFromClientX(e.clientX);
+    emit('seek', pointerTime.value);
+};
+
+const onPointerCancel = () => {
+    isDragging.value = false;
+};
+
+/**
+ * Slider keys. Arrow keys are handled here (and kept from the player's global shortcuts)
+ * so a focused seek bar does not seek twice.
+ */
+const onKeyDown = (e: KeyboardEvent) => {
+    if (!hasDuration.value) {
+        return;
+    }
+
+    const steps: Record<string, () => void> = {
+        ArrowLeft: () => emit('seek-relative', -5),
+        ArrowRight: () => emit('seek-relative', 5),
+        PageDown: () => emit('seek-relative', -60),
+        PageUp: () => emit('seek-relative', 60),
+        Home: () => emit('seek', 0),
+        End: () => emit('seek', Math.max(0, props.duration - 5)),
+    };
+
+    const action = steps[e.key];
+    if (action) {
+        e.preventDefault();
+        e.stopPropagation();
+        action();
+    }
+};
+
+onBeforeUnmount(() => clearTimeout(previewTimer));
 </script>
 
 <template>
     <div
-        ref="scrubberRef"
-        class="group relative cursor-pointer py-3 select-none"
-        @mouseenter="isHovering = true"
-        @mouseleave="isHovering = false"
-        @mousemove="handleMouseMove"
-        @click="handleClick"
+        ref="trackRef"
+        role="slider"
+        tabindex="0"
+        :aria-label="t('player.seek_bar')"
+        aria-valuemin="0"
+        :aria-valuemax="Math.round(duration)"
+        :aria-valuenow="Math.round(currentTime)"
+        :aria-valuetext="`${formatTime(currentTime)} / ${formatTime(duration)}`"
+        class="group relative cursor-pointer touch-none py-3 select-none focus-visible:outline-none"
+        @pointerenter="isHovering = true"
+        @pointerleave="isHovering = false"
+        @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @keydown="onKeyDown"
     >
-        <!-- Hover Time Tooltip -->
+        <!-- Preview: frame (when available) and time at the pointer -->
         <div
-            v-if="isHovering && duration > 0"
-            class="pointer-events-none absolute bottom-8 -translate-x-1/2 rounded-lg border border-white/20 bg-slate-900/90 px-2.5 py-1 font-mono text-xs font-bold text-white shadow-xl backdrop-blur-md transition-opacity"
-            :style="{ left: `${hoverPercent}%` }"
+            v-if="showTooltip"
+            class="pointer-events-none absolute bottom-8 flex -translate-x-1/2 flex-col items-center gap-1.5"
+            :style="{
+                left: `clamp(4.5rem, ${pointerPercent}%, calc(100% - 4.5rem))`,
+            }"
         >
-            {{ formatTime(hoverTime) }}
+            <div
+                v-if="previewSrc"
+                class="aspect-video w-36 overflow-hidden rounded-lg border border-white/20 bg-black/80 shadow-xl sm:w-40"
+            >
+                <img
+                    :src="previewSrc"
+                    alt=""
+                    class="h-full w-full object-cover transition-opacity duration-150"
+                    :class="previewLoaded ? 'opacity-100' : 'opacity-0'"
+                    @load="previewLoaded = true"
+                    @error="previewSrc = null"
+                />
+            </div>
+            <span
+                class="rounded-lg border border-white/20 bg-slate-900/90 px-2.5 py-1 font-mono text-xs font-bold text-white tabular-nums shadow-xl backdrop-blur-md"
+            >
+                {{ formatTime(pointerTime) }}
+            </span>
         </div>
 
-        <!-- Scrubber Track Background -->
+        <!-- Track -->
         <div
-            class="relative h-1.5 w-full overflow-hidden rounded-full bg-white/20 transition-all group-hover:h-2.5 sm:h-2 sm:group-hover:h-3"
+            class="relative h-1.5 w-full overflow-hidden rounded-full bg-white/20 transition-[height] duration-150 group-hover:h-2.5 group-focus-visible:h-2.5 sm:h-2 sm:group-hover:h-3"
+            :class="{ 'h-2.5 sm:h-3': isDragging }"
         >
-            <!-- Buffered Progress -->
             <div
-                class="absolute inset-y-0 left-0 rounded-full bg-white/30 transition-all duration-300"
+                class="absolute inset-y-0 left-0 rounded-full bg-white/30 transition-[width] duration-300"
                 :style="{ width: `${bufferedPercent}%` }"
             />
-
-            <!-- Played Progress -->
             <div
                 class="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-400"
-                :style="{ width: `${progressPercent}%` }"
+                :style="{ width: `${displayedPercent}%` }"
             />
         </div>
 
-        <!-- Scrubber Scrubber Thumb -->
+        <!-- Thumb -->
         <div
-            class="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full border-2 border-cyan-400 bg-white shadow-lg shadow-cyan-500/50 transition-transform group-hover:scale-100 sm:h-4 sm:w-4 [@media(hover:none)]:scale-100"
-            :style="{ left: `${progressPercent}%` }"
+            class="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full border-2 border-cyan-400 bg-white shadow-lg shadow-cyan-500/50 transition-transform duration-150 group-hover:scale-100 group-focus-visible:scale-100 group-focus-visible:ring-2 group-focus-visible:ring-cyan-300 sm:h-4 sm:w-4 [@media(hover:none)]:scale-100"
+            :class="{ 'scale-125!': isDragging }"
+            :style="{ left: `${displayedPercent}%` }"
         />
     </div>
 </template>

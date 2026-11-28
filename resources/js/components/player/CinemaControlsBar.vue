@@ -14,6 +14,7 @@ import {
     Sliders,
     Layers,
     Activity,
+    Keyboard,
     Maximize2,
     Minimize2,
     Check,
@@ -52,6 +53,7 @@ const emit = defineEmits<{
     (e: 'toggle-equalizer'): void;
     (e: 'toggle-playlist'): void;
     (e: 'toggle-diagnostics'): void;
+    (e: 'toggle-help'): void;
     (e: 'toggle-fullscreen'): void;
     (e: 'set-speed', rate: number): void;
 }>();
@@ -216,6 +218,17 @@ const handleVolumeInput = (e: Event) => {
                 :aria-label="t('player.stream_diagnostics')"
             >
                 <Activity class="h-4 w-4 sm:h-5 sm:w-5" />
+            </button>
+
+            <!-- Keyboard shortcuts (only useful with a keyboard) -->
+            <button
+                type="button"
+                @click="emit('toggle-help')"
+                class="hidden rounded-xl p-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:p-2.5 md:flex [@media(hover:none)]:hidden"
+                :title="t('player.keyboard_shortcuts')"
+                :aria-label="t('player.keyboard_shortcuts')"
+            >
+                <Keyboard class="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
 
             <!-- Playback Speed Menu Button -->

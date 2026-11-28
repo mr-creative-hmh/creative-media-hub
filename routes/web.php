@@ -73,6 +73,8 @@ Route::withoutMiddleware($statelessMiddleware)->middleware('stream.access')->gro
     Route::get('/stream/remux/episode/{episode}', [StreamController::class, 'streamRemuxEpisode'])->name('stream.remux.episode');
     Route::get('/stream/mse/movie/{mediaItem}', [StreamController::class, 'streamMseMovie'])->name('stream.mse.movie');
     Route::get('/stream/mse/episode/{episode}', [StreamController::class, 'streamMseEpisode'])->name('stream.mse.episode');
+    Route::get('/stream/preview/movie/{mediaItem}', [StreamController::class, 'previewMovie'])->name('stream.preview.movie');
+    Route::get('/stream/preview/episode/{episode}', [StreamController::class, 'previewEpisode'])->name('stream.preview.episode');
 });
 
 /*

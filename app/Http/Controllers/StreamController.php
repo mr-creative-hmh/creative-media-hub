@@ -6,6 +6,7 @@ use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Subtitle;
 use App\Services\Scanner\MediaProbeService;
+use App\Services\Streaming\SeekPreviewService;
 use App\Services\Streaming\StreamMseService;
 use App\Services\Streaming\StreamRemuxService;
 use App\Services\Streaming\SubtitleStreamService;
@@ -15,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class StreamController extends Controller
 {
@@ -60,6 +62,41 @@ class StreamController extends Controller
         }
 
         abort(404, 'Media file not found on disk.');
+    }
+
+    /**
+     * Seek bar preview frame for a movie.
+     */
+    public function previewMovie(MediaItem $mediaItem, Request $request, SeekPreviewService $previews): BinaryFileResponse
+    {
+        return $this->previewFrame($mediaItem->file_path, $request, $previews);
+    }
+
+    /**
+     * Seek bar preview frame for an episode.
+     */
+    public function previewEpisode(Episode $episode, Request $request, SeekPreviewService $previews): BinaryFileResponse
+    {
+        return $this->previewFrame($episode->file_path, $request, $previews);
+    }
+
+    protected function previewFrame(?string $filePath, Request $request, SeekPreviewService $previews): BinaryFileResponse
+    {
+        $validated = $request->validate(['t' => 'required|numeric|min:0']);
+
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        abort_unless($filePath && File::exists($filePath), 404, 'Media file not found on disk.');
+
+        $framePath = $previews->frameFor($filePath, (float) $validated['t']);
+        abort_unless($framePath !== null, 404, 'No preview frame at this position.');
+
+        return response()->file($framePath, [
+            'Content-Type' => 'image/jpeg',
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
     }
 
     /**

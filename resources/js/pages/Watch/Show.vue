@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
+import GlobalToaster from '@/components/common/GlobalToaster.vue';
 import CinemaPlayer from '@/components/player/CinemaPlayer.vue';
 import { WATCH_ORIGIN_KEY, watchUrl } from '@/composables/usePlayer';
 
@@ -54,5 +55,7 @@ const onChangeItem = (item: any) => {
             @close="close"
             @change-item="onChangeItem"
         />
+        <!-- The watch page has no app layout, so it mounts the toaster itself. -->
+        <GlobalToaster />
     </div>
 </template>

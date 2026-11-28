@@ -19,6 +19,11 @@ import CinemaSubtitleSearchModal from '@/components/player/CinemaSubtitleSearchM
 import CinemaEqualizerModal from '@/components/player/CinemaEqualizerModal.vue';
 import CinemaPlaylistDrawer from '@/components/player/CinemaPlaylistDrawer.vue';
 import CinemaDiagnosticsHud from '@/components/player/CinemaDiagnosticsHud.vue';
+import CinemaShortcutsOverlay from '@/components/player/CinemaShortcutsOverlay.vue';
+import {
+    episode as previewEpisodeFrame,
+    movie as previewMovieFrame,
+} from '@/routes/stream/preview';
 
 import { useCinemaPlayback } from '@/composables/player/useCinemaPlayback';
 import { useCinemaAudioPipeline } from '@/composables/player/useCinemaAudioPipeline';
@@ -46,6 +51,7 @@ const showSubtitleSearchModal = ref(false);
 const showEqualizerModal = ref(false);
 const showPlaylistDrawer = ref(false);
 const showDiagnosticsHud = ref(false);
+const showShortcutsOverlay = ref(false);
 
 // Template refs
 const videoRef = ref<HTMLVideoElement | null>(null);
@@ -74,6 +80,7 @@ const triggerCenterPlayIndicator = () => {
 
 const isAnyModalOpen = () => {
     return (
+        showShortcutsOverlay.value ||
         showSubtitlesModal.value ||
         showSubtitleSearchModal.value ||
         showEqualizerModal.value ||
@@ -83,6 +90,10 @@ const isAnyModalOpen = () => {
 };
 
 const closeTopModal = () => {
+    if (showShortcutsOverlay.value) {
+        showShortcutsOverlay.value = false;
+        return true;
+    }
     if (showSubtitleSearchModal.value) {
         showSubtitleSearchModal.value = false;
         return true;
@@ -247,6 +258,7 @@ const playPrevious = () => {
 };
 
 const changeActiveMedia = (newItem: any) => {
+    dismissResumeBanner();
     emit('change-item', newItem);
     playback.savePlaybackProgress();
     playback.destroyWebEngine();
@@ -283,8 +295,78 @@ const changeActiveMedia = (newItem: any) => {
     }, 50);
 };
 
+// Seek bar preview frames (one per 10 s, so nearby positions reuse the cached image).
+const PREVIEW_BUCKET_SECONDS = 10;
+const previewUrl = (seconds: number): string | null => {
+    const item = playback.activeItem.value;
+    const id = Number(item?.watchable_id || item?.id);
+    if (!id) {
+        return null;
+    }
+
+    const t =
+        Math.floor(Math.max(0, seconds) / PREVIEW_BUCKET_SECONDS) *
+        PREVIEW_BUCKET_SECONDS;
+    const options = { query: { t } };
+
+    return playback.isEpisode.value
+        ? previewEpisodeFrame.url(id, options)
+        : previewMovieFrame.url(id, options);
+};
+
+// Subtitle shortcuts: G/H shift timing, -/+ step through the sizes.
+const SUBTITLE_SIZES = ['sm', 'md', 'lg', 'xl'] as const;
+const handleSubtitleDelay = (deltaSeconds: number) => {
+    subtitles.adjustSubtitleDelay(deltaSeconds);
+    toast.info(
+        t('player.subtitle_sync_sec', { sec: subtitles.subtitleDelay.value }),
+    );
+};
+const handleSubtitleSize = (direction: 1 | -1) => {
+    const current = SUBTITLE_SIZES.indexOf(
+        subtitles.subtitleFontSize.value as (typeof SUBTITLE_SIZES)[number],
+    );
+    const next =
+        SUBTITLE_SIZES[
+            Math.max(
+                0,
+                Math.min(
+                    SUBTITLE_SIZES.length - 1,
+                    (current < 0 ? 1 : current) + direction,
+                ),
+            )
+        ];
+    subtitles.setSubtitleFontSize(next);
+    toast.info(t('player.subtitle_size_toast', { size: next.toUpperCase() }));
+};
+
+// "Resumed at …" banner with a Start over action, shown briefly when playback resumes.
+const RESUME_BANNER_MIN_SECONDS = 30;
+const resumedAt = ref(
+    playback.currentTime.value >= RESUME_BANNER_MIN_SECONDS
+        ? playback.currentTime.value
+        : 0,
+);
+const showResumeBanner = ref(resumedAt.value > 0);
+let resumeBannerTimer: ReturnType<typeof setTimeout> | undefined;
+const dismissResumeBanner = () => {
+    showResumeBanner.value = false;
+    clearTimeout(resumeBannerTimer);
+};
+const startOver = () => {
+    dismissResumeBanner();
+    handleSeek(0);
+};
+
 // Keyboard Shortcuts Composable
 useCinemaKeyboardShortcuts({
+    onNext: () => playNext(),
+    onPrevious: () => playPrevious(),
+    onSubtitleDelay: handleSubtitleDelay,
+    onSubtitleSize: handleSubtitleSize,
+    onToggleHelp: () => {
+        showShortcutsOverlay.value = !showShortcutsOverlay.value;
+    },
     onTogglePlay: () => handleTogglePlay(),
     onSeekRelative: (sec) => handleSeekRelative(sec),
     onVolumeUp: () => playback.setVolume(playback.volume.value + 0.05),
@@ -386,6 +468,10 @@ onMounted(() => {
     if (playback.engineMode.value === 'web') {
         playback.initWebEngine();
     }
+
+    if (showResumeBanner.value) {
+        resumeBannerTimer = setTimeout(dismissResumeBanner, 10000);
+    }
 });
 
 onBeforeUnmount(() => {
@@ -395,6 +481,7 @@ onBeforeUnmount(() => {
     clearTimeout(negativeDelayTimer);
     clearTimeout(touchFeedbackTimer);
     clearTimeout(centerPlayTimer);
+    clearTimeout(resumeBannerTimer);
     playback.savePlaybackProgress();
 });
 </script>
@@ -616,7 +703,9 @@ onBeforeUnmount(() => {
                 :buffered-percent="playback.bufferedPercent.value"
                 :progress-percent="playback.progressPercent.value"
                 :format-time="playback.formatTime"
+                :preview-url="previewUrl"
                 @seek="handleSeek"
+                @seek-relative="handleSeekRelative"
             />
 
             <!-- Control Bar Buttons -->
@@ -645,9 +734,40 @@ onBeforeUnmount(() => {
                 @toggle-equalizer="showEqualizerModal = !showEqualizerModal"
                 @toggle-playlist="showPlaylistDrawer = !showPlaylistDrawer"
                 @toggle-diagnostics="showDiagnosticsHud = !showDiagnosticsHud"
+                @toggle-help="showShortcutsOverlay = !showShortcutsOverlay"
                 @toggle-fullscreen="playback.toggleFullscreen"
             />
         </div>
+
+        <!-- Resumed-at banner -->
+        <Transition
+            enter-active-class="transition duration-200 ease-out"
+            enter-from-class="opacity-0 -translate-y-2"
+            leave-active-class="transition duration-200 ease-in"
+            leave-to-class="opacity-0 -translate-y-2"
+        >
+            <div
+                v-if="showResumeBanner"
+                role="status"
+                :dir="isRTL ? 'rtl' : 'ltr'"
+                class="absolute top-20 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-full border border-white/15 bg-black/75 py-1.5 ps-4 pe-1.5 text-sm text-white shadow-2xl backdrop-blur-md"
+            >
+                <span class="whitespace-nowrap tabular-nums">
+                    {{
+                        t('player.resumed_at', {
+                            time: playback.formatTime(resumedAt),
+                        })
+                    }}
+                </span>
+                <button
+                    type="button"
+                    class="min-h-9 rounded-full bg-white px-3.5 text-xs font-bold whitespace-nowrap text-black transition-colors hover:bg-cyan-300"
+                    @click.stop="startOver"
+                >
+                    {{ t('player.start_over') }}
+                </button>
+            </div>
+        </Transition>
 
         <!-- Modals & Drawers -->
         <CinemaSubtitlesModal
@@ -735,6 +855,11 @@ onBeforeUnmount(() => {
             :remux-start-offset="playback.remuxStartOffset.value"
             :audio-delay-ms="audioPipeline.audioDelayMs.value"
             @close="showDiagnosticsHud = false"
+        />
+
+        <CinemaShortcutsOverlay
+            :is-open="showShortcutsOverlay"
+            @close="showShortcutsOverlay = false"
         />
     </div>
 </template>
