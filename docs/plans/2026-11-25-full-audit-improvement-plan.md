@@ -129,7 +129,7 @@ Any playback error steps down one row.
 
 ---
 
-## Phase 7 — Player as its own page (new, v3 — recommended)
+## Phase 7 — Player as its own page (new, v3 — recommended) — ✅ done (interactive Bandersnatch player still an overlay)
 
 **Recommendation: yes.** Today the player is an overlay rendered by the layout over whatever page you're on.
 

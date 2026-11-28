@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Episode;
+use App\Models\Genre;
 use App\Models\MediaItem;
 use App\Models\Season;
 use App\Models\Series;
@@ -91,6 +92,16 @@ class ParentalControlEnforcementTest extends TestCase
         $this->get(route('movies.index'))->assertInertia(fn ($page) => $page
             ->has('movies.data', 1)
             ->where('movies.data.0.title', 'Matrix Family'));
+    }
+
+    public function test_profile_with_blocked_genres_cannot_stream_a_movie_in_that_genre(): void
+    {
+        $movie = MediaItem::create(['title' => 'Scary', 'content_rating' => 'PG', 'file_path' => $this->videoPath]);
+        $horror = Genre::create(['name_en' => 'Horror', 'name_ar' => 'رعب', 'slug' => 'horror']);
+        $movie->genres()->attach($horror);
+        $this->actingAs(User::factory()->create(['blocked_genres' => ['Horror']]));
+
+        $this->assertContains($this->get(route('stream.movie', $movie->id))->status(), [403, 404]);
     }
 
     public function test_admin_still_sees_restricted_titles(): void

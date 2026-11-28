@@ -22,9 +22,6 @@ import { useDownloader } from '@/composables/useDownloader';
 import { useActivityCenter } from '@/composables/useActivityCenter';
 import { usePlayer } from '@/composables/usePlayer';
 
-const CinemaPlayer = defineAsyncComponent(
-    () => import('@/components/player/CinemaPlayer.vue'),
-);
 const BandersnatchPlayer = defineAsyncComponent(
     () => import('@/components/player/BandersnatchPlayer.vue'),
 );
@@ -39,10 +36,8 @@ const { startBackgroundWorker } = useDownloader();
 const { isActivityCenterOpen } = useActivityCenter();
 
 const {
-    activePlayerItem,
     activeBandersnatchEpisode,
     play: handlePlay,
-    closePlayer,
     playBandersnatch: handlePlayBandersnatch,
     closeBandersnatch,
 } = usePlayer();
@@ -180,19 +175,6 @@ onUnmounted(() => {
             <MobileMenuDrawer
                 :open="isMobileMenuOpen"
                 @update:open="(val) => (isMobileMenuOpen = val)"
-            />
-
-            <!-- Global Cinema Video Player Modal -->
-            <CinemaPlayer
-                v-if="activePlayerItem"
-                :item="activePlayerItem"
-                :playlist="activePlayerItem.playlist || []"
-                :initial-progress="
-                    activePlayerItem.progress_seconds ||
-                    activePlayerItem.initial_progress ||
-                    0
-                "
-                @close="closePlayer"
             />
 
             <!-- Black Mirror: Bandersnatch Interactive Experience Player -->

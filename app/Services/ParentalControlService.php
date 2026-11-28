@@ -178,7 +178,8 @@ class ParentalControlService
 
         $blocked = $user->blocked_genres ?? [];
         if (! empty($blocked)) {
-            $genres = $mediaItem->genres;
+            // Route-bound models arrive without relations (and lazy loading is disabled outside production).
+            $genres = $mediaItem->loadMissing('genres')->genres;
             foreach ($genres as $genre) {
                 if (in_array($genre->name_en, $blocked, true) ||
                     in_array($genre->name_ar, $blocked, true) ||

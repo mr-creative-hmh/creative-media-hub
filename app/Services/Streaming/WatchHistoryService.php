@@ -443,8 +443,10 @@ class WatchHistoryService
                     'duration_seconds' => $e->duration_seconds,
                     'season_number' => $seasonNum,
                     'episode_number' => $epNum,
+                    'series_id' => $e->series_id,
                     'subtitles' => $e->subtitles ?? [],
                     'type' => 'episode',
+                    ...$this->playbackFields($e),
                 ];
             })->values()->all();
         }
@@ -467,11 +469,30 @@ class WatchHistoryService
                     'duration_seconds' => $m->duration_seconds,
                     'subtitles' => $m->subtitles ?? [],
                     'type' => 'movie',
+                    ...$this->playbackFields($m),
                 ];
             })->values()->all();
         }
 
         return [];
+    }
+
+    /**
+     * Fields the player needs to pick a playback mode (direct / MSE / remux) for a playlist entry.
+     *
+     * @return array<string, mixed>
+     */
+    public function playbackFields(MediaItem|Episode $item): array
+    {
+        return [
+            'watchable_id' => $item->id,
+            'file_path' => $item->file_path,
+            'video_codec' => $item->video_codec,
+            'audio_codec' => $item->audio_codec,
+            'video_profile' => $item->video_profile,
+            'resolution' => $item->resolution,
+            'runtime_minutes' => $item->runtime_minutes,
+        ];
     }
 
     /**

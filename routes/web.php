@@ -21,6 +21,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StreamController;
 use App\Http\Controllers\SubtitleController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\WatchController;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IssueStreamAccessCookie;
@@ -89,6 +90,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/movies/{mediaItem}', [MediaController::class, 'show'])->name('movies.show');
     Route::get('/movie/{mediaItem}', [MediaController::class, 'show'])->name('movies.show.slug');
     Route::post('/movies/{mediaItem}/favorite', [MediaController::class, 'toggleFavorite'])->name('movies.favorite');
+
+    // Full-screen player pages (refresh resumes, Back closes, shareable on the LAN)
+    Route::get('/watch/movie/{mediaItem}', [WatchController::class, 'movie'])->name('watch.movie');
+    Route::get('/watch/episode/{episode}', [WatchController::class, 'episode'])->name('watch.episode');
     Route::get('/api/vibes', [MediaController::class, 'getVibes'])->name('api.vibes');
     Route::get('/api/person/{person}', [MediaController::class, 'getCastExplorer'])->name('api.person');
 

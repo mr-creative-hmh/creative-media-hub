@@ -34,6 +34,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     (e: 'close'): void;
     (e: 'update:progress', val: number): void;
+    (e: 'change-item', item: any): void;
 }>();
 
 const { isRTL, t } = useI18n();
@@ -246,6 +247,7 @@ const playPrevious = () => {
 };
 
 const changeActiveMedia = (newItem: any) => {
+    emit('change-item', newItem);
     playback.savePlaybackProgress();
     playback.destroyWebEngine();
     playback.activeItem.value = newItem;

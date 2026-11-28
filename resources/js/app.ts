@@ -17,7 +17,10 @@ void createInertiaApp({
         ),
     // Persistent layout: survives page visits, so the sidebar, players, watch-history bar
     // and background workers are not remounted (and re-fetched) on every navigation.
-    layout: (name) => (name.startsWith('Auth/') ? null : AppLayout),
+    layout: (name) =>
+        name.startsWith('Auth/') || name.startsWith('Watch/')
+            ? null
+            : AppLayout,
     setup({ el, App, props, plugin }) {
         createApp({ render: () => h(App, props) })
             .use(plugin)

@@ -274,6 +274,23 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
      * direct -> server remux -> server re-encode -> visible error with Retry.
      */
     const handleVideoError = () => {
+        const video = videoRef.value;
+        const error = video?.error;
+        // Ignore aborted loads and errors from a previous source: switching engines changes `src`,
+        // and the cancelled request must not count as a failure of the new stream.
+        if (!video || !error || error.code === MediaError.MEDIA_ERR_ABORTED) {
+            return;
+        }
+        if (
+            engineMode.value !== 'web' &&
+            streamUrl.value &&
+            video.currentSrc &&
+            video.currentSrc !==
+                new URL(streamUrl.value, window.location.origin).href
+        ) {
+            return;
+        }
+
         if (engineMode.value === 'direct') {
             void hotSwapEngineFallback(t('player.fallback_klite_pipeline'));
             return;
