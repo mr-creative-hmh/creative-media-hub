@@ -62,10 +62,7 @@ const { t } = useI18n();
                         <Type class="h-4 w-4" />
                     </div>
                     <h3 class="text-base font-bold text-white">
-                        {{
-                            t('player.subtitles_settings') ||
-                            'Subtitles & Typography'
-                        }}
+                        {{ t('player.subtitles_settings') }}
                     </h3>
                 </div>
                 <button
@@ -81,20 +78,20 @@ const { t } = useI18n();
                 <label
                     class="block text-xs font-semibold tracking-wider text-slate-400 uppercase"
                 >
-                    {{ t('player.select_track') || 'Select Subtitle Track' }}
+                    {{ t('player.select_track') }}
                 </label>
-                <div class="max-h-44 space-y-1.5 overflow-y-auto pr-1">
+                <div class="max-h-44 space-y-1.5 overflow-y-auto pe-1">
                     <!-- Off Option -->
                     <button
                         @click="emit('select', 'off')"
-                        class="flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold transition-all"
+                        class="flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-start text-xs font-bold transition-all"
                         :class="
                             selectedId === 'off'
                                 ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300 shadow-sm'
                                 : 'border-white/5 bg-white/5 text-slate-300 hover:bg-white/10'
                         "
                     >
-                        <span>{{ t('player.subtitles_off') || 'Off' }}</span>
+                        <span>{{ t('player.subtitles_off') }}</span>
                         <Check
                             v-if="selectedId === 'off'"
                             class="h-4 w-4 text-cyan-400"
@@ -106,7 +103,7 @@ const { t } = useI18n();
                         v-for="sub in subtitles"
                         :key="sub.id"
                         @click="emit('select', sub.id)"
-                        class="flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold transition-all"
+                        class="flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-start text-xs font-bold transition-all"
                         :class="
                             String(selectedId) === String(sub.id)
                                 ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300 shadow-sm'
@@ -142,13 +139,13 @@ const { t } = useI18n();
                                 "
                                 class="shrink-0 rounded border border-purple-500/30 bg-purple-500/20 px-1.5 py-0.5 text-[10px] text-purple-300"
                             >
-                                {{ t('player.embedded') || 'Embedded' }}
+                                {{ t('player.embedded') }}
                             </span>
                             <span
                                 v-else
                                 class="shrink-0 rounded border border-cyan-500/30 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] text-cyan-300"
                             >
-                                {{ t('player.downloaded') || 'Downloaded' }}
+                                {{ t('player.downloaded') }}
                             </span>
                             <span
                                 v-if="sub.format"
@@ -172,9 +169,7 @@ const { t } = useI18n();
                         class="flex items-center gap-1.5 font-semibold tracking-wider text-slate-400 uppercase"
                     >
                         <Clock class="h-3.5 w-3.5 text-cyan-400" />
-                        {{
-                            t('player.subtitle_delay') || 'Subtitle Timing Sync'
-                        }}
+                        {{ t('player.subtitle_delay') }}
                     </span>
                     <span
                         class="font-mono font-bold"
@@ -203,7 +198,7 @@ const { t } = useI18n();
                         class="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs font-bold text-slate-400 transition-all hover:bg-white/10 hover:text-white"
                     >
                         <RotateCcw class="h-3 w-3" />
-                        {{ t('player.reset') || 'Reset' }}
+                        {{ t('player.reset') }}
                     </button>
                     <button
                         @click="emit('adjust-delay', 0.1)"
@@ -227,7 +222,7 @@ const { t } = useI18n();
                     <label
                         class="block text-xs font-semibold tracking-wider text-slate-400 uppercase"
                     >
-                        {{ t('player.font_family') || 'Font' }}
+                        {{ t('player.font_family') }}
                     </label>
                     <div class="grid grid-cols-3 gap-1.5">
                         <button
@@ -257,7 +252,7 @@ const { t } = useI18n();
                     <label
                         class="block text-xs font-semibold tracking-wider text-slate-400 uppercase"
                     >
-                        {{ t('player.font_size') || 'Size' }}
+                        {{ t('player.font_size') }}
                     </label>
                     <div class="grid grid-cols-4 gap-1">
                         <button
@@ -292,8 +287,8 @@ const { t } = useI18n();
                     <Sparkles v-else class="h-4 w-4 text-emerald-400" />
                     <span>{{
                         props.isTranslating
-                            ? t('player.translating') || 'Translating...'
-                            : t('player.translate_now') || 'AI Arabic Translate'
+                            ? t('player.translating')
+                            : t('player.translate_now')
                     }}</span>
                 </button>
 
@@ -302,7 +297,7 @@ const { t } = useI18n();
                     class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-2.5 text-xs font-bold text-cyan-300 transition-all hover:bg-cyan-500/20"
                 >
                     <Search class="h-4 w-4" />
-                    {{ t('player.search_online_subtitles') || 'Search Online' }}
+                    {{ t('player.search_online_subtitles') }}
                 </button>
             </div>
 
@@ -315,14 +310,14 @@ const { t } = useI18n();
                     class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-slate-400 uppercase"
                 >
                     <Volume2 class="h-3.5 w-3.5 text-cyan-400" />
-                    {{ t('player.audio_track') || 'Audio Track' }}
+                    {{ t('player.audio_track') }}
                 </label>
-                <div class="max-h-28 space-y-1 overflow-y-auto pr-1">
+                <div class="max-h-28 space-y-1 overflow-y-auto pe-1">
                     <button
                         v-for="track in audioTracks"
                         :key="track.id"
                         @click="emit('select-audio', track.id)"
-                        class="flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-left text-xs font-bold transition-all"
+                        class="flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-start text-xs font-bold transition-all"
                         :class="
                             track.isSelected
                                 ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300'

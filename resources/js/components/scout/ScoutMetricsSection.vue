@@ -5,8 +5,8 @@ import { Tv, Film, Clock, Award, AlertTriangle, Sparkles } from '@lucide/vue';
 import ScoutMetricSkeleton from '@/components/common/skeletons/ScoutMetricSkeleton.vue';
 
 const props = defineProps<{
-    metrics?: any;
-    upgradeMetrics?: any;
+    metrics?: Record<string, number | undefined>;
+    upgradeMetrics?: Record<string, number | undefined>;
     activeTab: string;
     isLoading?: boolean;
 }>();
@@ -15,7 +15,7 @@ const emit = defineEmits<{
     (e: 'select-tab', tab: string): void;
 }>();
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
 
 const missingSeriesCount = computed(
     () => props.metrics?.missing_series_count || 0,
@@ -65,16 +65,10 @@ const totalUpgradesCount = computed(() => {
                 </div>
                 <div class="mt-3">
                     <h4 class="text-xs font-bold text-white">
-                        {{
-                            isRTL ? 'مسلسلات ناقصة المواسم' : 'Incomplete Series'
-                        }}
+                        {{ t('scout.incomplete_series') }}
                     </h4>
                     <p class="mt-0.5 text-[11px] text-slate-400">
-                        {{
-                            isRTL
-                                ? 'مسلسلات بحاجة لمواسم تالية'
-                                : 'Series missing whole seasons'
-                        }}
+                        {{ t('scout.series_missing_whole_seasons') }}
                     </p>
                 </div>
             </div>
@@ -103,14 +97,10 @@ const totalUpgradesCount = computed(() => {
                 </div>
                 <div class="mt-3">
                     <h4 class="text-xs font-bold text-white">
-                        {{ isRTL ? 'حلقات فردية مفقودة' : 'Missing Episodes' }}
+                        {{ t('scout.tab_episodes') }}
                     </h4>
                     <p class="mt-0.5 text-[11px] text-slate-400">
-                        {{
-                            isRTL
-                                ? 'فجوات داخل المواسم المحفوظة'
-                                : 'Single episode gaps in library'
-                        }}
+                        {{ t('scout.single_episode_gaps_in_library') }}
                     </p>
                 </div>
             </div>
@@ -139,14 +129,10 @@ const totalUpgradesCount = computed(() => {
                 </div>
                 <div class="mt-3">
                     <h4 class="text-xs font-bold text-white">
-                        {{ isRTL ? 'سلاسل أفلام غير مكتملة' : 'Franchise Gaps' }}
+                        {{ t('scout.tab_collections') }}
                     </h4>
                     <p class="mt-0.5 text-[11px] text-slate-400">
-                        {{
-                            isRTL
-                                ? 'أفلام ناقصة من السلاسل'
-                                : 'Missing boxset sequels & prequels'
-                        }}
+                        {{ t('scout.missing_boxset_sequels_prequels') }}
                     </p>
                 </div>
             </div>
@@ -176,14 +162,10 @@ const totalUpgradesCount = computed(() => {
                 </div>
                 <div class="mt-3">
                     <h4 class="text-xs font-bold text-white">
-                        {{ isRTL ? 'ترقيات جودة متاحة' : 'Quality Upgrades' }}
+                        {{ t('scout.quality_upgrades') }}
                     </h4>
                     <p class="mt-0.5 text-[11px] text-slate-400">
-                        {{
-                            isRTL
-                                ? 'نسخ منخفضة الجودة (<720p أو CAM)'
-                                : 'Low-res (<720p) or CAM copies'
-                        }}
+                        {{ t('scout.low_res_720p_or_cam_copies') }}
                     </p>
                 </div>
             </div>

@@ -12,6 +12,7 @@ import {
     Subtitles,
 } from '@lucide/vue';
 import { getCleanEpisodeTitle } from '@/lib/mediaTitle';
+import type { Series, Subtitle } from '@/types';
 
 export interface WatchHistoryItem {
     id: number;
@@ -41,8 +42,10 @@ export interface WatchHistoryItem {
     audio_codec?: string;
     backdrop_path?: string;
     poster_path?: string;
-    playlist?: any[];
-    subtitles?: any[];
+    series_id?: number | null;
+    series?: Pick<Series, 'id'> & Partial<Pick<Series, 'title' | 'title_ar'>>;
+    playlist?: unknown[];
+    subtitles?: Subtitle[];
 }
 
 const props = defineProps<{
@@ -51,7 +54,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    (e: 'play', item: WatchHistoryItem, playlist?: any[]): void;
+    (e: 'play', item: WatchHistoryItem, playlist?: unknown[]): void;
     (e: 'remove', item: WatchHistoryItem, event: MouseEvent): void;
     (e: 'play-interactive', item: WatchHistoryItem, event: MouseEvent): void;
 }>();
@@ -101,12 +104,12 @@ const seriesName = computed(() => {
 const seasonNum = computed(() => props.item.season_number ?? 1);
 const episodeNum = computed(() => props.item.episode_number ?? 1);
 
-const episodeCode = computed(() => {
-    if (isRTL.value) {
-        return `م${seasonNum.value} · ح${episodeNum.value}`;
-    }
-    return `S${seasonNum.value} · E${episodeNum.value}`;
-});
+const episodeCode = computed(() =>
+    t('watch_history.episode_code', {
+        season: seasonNum.value,
+        episode: episodeNum.value,
+    }),
+);
 
 const episodeTitle = computed(() => {
     if (!isEpisode.value) return '';
@@ -118,9 +121,7 @@ const episodeTitle = computed(() => {
     }
     const clean = getCleanEpisodeTitle(props.item, isRTL.value);
     if (clean) return clean;
-    return isRTL.value
-        ? `الحلقة ${episodeNum.value}`
-        : `Episode ${episodeNum.value}`;
+    return t('watch_history.episode_label', { num: episodeNum.value });
 });
 
 const mainTitle = computed(() => {
@@ -137,15 +138,15 @@ const remainingText = computed(() => {
         const parts = props.item.remaining_formatted.split(':');
         if (parts.length === 2) {
             const mins = parseInt(parts[0], 10);
-            return isRTL.value ? `${mins} د متبقية` : `${mins}m left`;
+            return t('watch_history.mins_left', { mins });
         } else if (parts.length === 3) {
             const hrs = parseInt(parts[0], 10);
             const mins = parseInt(parts[1], 10);
-            return isRTL.value ? `${hrs} س ${mins} د` : `${hrs}h ${mins}m left`;
+            return t('watch_history.hrs_mins_left', { hrs, mins });
         }
-        return isRTL.value
-            ? `${props.item.remaining_formatted} متبقي`
-            : `${props.item.remaining_formatted} left`;
+        return t('watch_history.time_left', {
+            time: props.item.remaining_formatted,
+        });
     }
 
     if (props.item.duration_seconds && props.item.progress_seconds) {
@@ -157,11 +158,9 @@ const remainingText = computed(() => {
         if (mins > 60) {
             const hrs = Math.floor(mins / 60);
             const rMins = mins % 60;
-            return isRTL.value
-                ? `${hrs} س ${rMins} د`
-                : `${hrs}h ${rMins}m left`;
+            return t('watch_history.hrs_mins_left', { hrs, mins: rMins });
         }
-        return isRTL.value ? `${mins} د متبقية` : `${mins}m left`;
+        return t('watch_history.mins_left', { mins });
     }
 
     return null;
@@ -206,7 +205,7 @@ const subtitlesCount = computed(() => {
                     type="button"
                     @click.stop="emit('play', item, item.playlist)"
                     class="bg-primary text-primary-foreground shadow-primary/50 flex size-10 cursor-pointer items-center justify-center rounded-full shadow-xl transition-transform hover:scale-110 active:scale-95"
-                    :title="isRTL ? 'مشاهدة عادية' : 'Normal Playback'"
+                    :title="t('series.normal_playback')"
                 >
                     <Play class="ms-0.5 size-4 fill-current" />
                 </button>
@@ -214,14 +213,10 @@ const subtitlesCount = computed(() => {
                     type="button"
                     @click.stop="(e) => emit('play-interactive', item, e)"
                     class="flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-500 px-2.5 py-1.5 text-xs font-bold text-white shadow-xl shadow-rose-600/50 transition-transform hover:scale-105 hover:from-rose-500 hover:to-red-400 active:scale-95"
-                    :title="
-                        isRTL
-                            ? 'بدء التجربة التفاعلية'
-                            : 'Launch Interactive Experience'
-                    "
+                    :title="t('watch_history.launch_interactive')"
                 >
                     <Gamepad2 class="size-3.5" />
-                    <span>{{ isRTL ? 'تفاعلي' : 'Interactive' }}</span>
+                    <span>{{ t('watch_history.interactive') }}</span>
                 </button>
             </div>
             <div
@@ -248,7 +243,7 @@ const subtitlesCount = computed(() => {
                         class="pointer-events-auto flex animate-pulse items-center gap-1 rounded-md bg-gradient-to-r from-red-600 to-rose-500 px-2 py-0.5 text-[10px] font-black tracking-wider text-white uppercase shadow-lg shadow-rose-600/30 backdrop-blur-md"
                     >
                         <Gamepad2 class="size-3" />
-                        <span>{{ isRTL ? 'تفاعلي' : 'Interactive' }}</span>
+                        <span>{{ t('watch_history.interactive') }}</span>
                     </span>
 
                     <span
@@ -275,7 +270,7 @@ const subtitlesCount = computed(() => {
                         class="border-primary/35 text-primary pointer-events-auto flex items-center gap-1 rounded-md border bg-black/70 px-2 py-0.5 text-[10px] font-bold tracking-wider backdrop-blur-md"
                     >
                         <Film class="size-3" />
-                        <span>{{ isRTL ? 'فيلم' : 'Movie' }}</span>
+                        <span>{{ t('media.movie') }}</span>
                     </span>
                 </div>
 
@@ -284,7 +279,7 @@ const subtitlesCount = computed(() => {
                     type="button"
                     @click.stop="(e) => emit('remove', item, e)"
                     :title="t('watch_history.remove_tooltip')"
-                    aria-label="Remove from history"
+                    :aria-label="t('watch_history.remove_tooltip')"
                     class="pointer-events-auto z-40 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/80 text-slate-200 opacity-80 shadow-xl backdrop-blur-md transition-all group-hover:opacity-100 hover:border-rose-500 hover:bg-rose-600 hover:text-white active:scale-90 sm:opacity-0"
                 >
                     <X class="size-3.5" />
@@ -330,9 +325,9 @@ const subtitlesCount = computed(() => {
                         v-if="subtitlesCount > 0"
                         class="flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-400 tabular-nums"
                         :title="
-                            isRTL
-                                ? `يتوفر ${subtitlesCount} ملفات ترجمة`
-                                : `${subtitlesCount} subtitle tracks available`
+                            t('watch_history.subtitles_available', {
+                                count: subtitlesCount,
+                            })
                         "
                     >
                         <Subtitles class="size-2.5" />
@@ -381,7 +376,7 @@ const subtitlesCount = computed(() => {
             >
                 <span class="flex items-center gap-1">
                     <Film class="text-primary size-3" />
-                    <span>{{ isRTL ? 'فيلم سينمائي' : 'Feature Film' }}</span>
+                    <span>{{ t('watch_history.feature_film') }}</span>
                 </span>
                 <span v-if="item.release_year" class="text-muted-foreground/80">
                     • {{ item.release_year }}

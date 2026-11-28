@@ -220,8 +220,10 @@ class ScoutQualityUpgradeTest extends TestCase
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page->component('Scout/Index')
             ->has('initialUpgradeMetrics')
-            ->has('initialLowRes')
-            ->has('initialPoorQuality')
+            ->loadDeferredProps(fn ($reload) => $reload
+                ->has('initialLowRes')
+                ->has('initialPoorQuality')
+            )
         );
     }
 

@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
-import AppLayout from '@/components/layout/AppLayout.vue';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
+import { api, isHttpError } from '@/lib/http';
+import {
+    store as storeUser,
+    update as updateUser,
+    resetPin,
+    destroy as destroyUser,
+} from '@/routes/api/users';
 import {
     Dialog,
     DialogContent,
@@ -107,12 +113,34 @@ const form = ref({
 
 const newPin = ref('');
 
-const getCsrfToken = (): string =>
-    (
-        document.querySelector(
-            'meta[name="csrf-token"]',
-        ) as HTMLMetaElement | null
-    )?.content || '';
+interface UserMutationResponse {
+    success: boolean;
+    message?: string;
+    user: UserProfile;
+}
+
+interface ResetPinResponse {
+    success: boolean;
+    message?: string;
+    has_pin: boolean;
+}
+
+interface DeleteUserResponse {
+    success: boolean;
+    message?: string;
+}
+
+/**
+ * Resolve a toast message for a failed request: server validation/message for HTTP
+ * errors, the given fallback otherwise, and a network message for transport failures.
+ */
+const resolveErrorMessage = (error: unknown, fallback: string): string => {
+    if (isHttpError(error)) {
+        return error.firstError ?? error.data?.message ?? fallback;
+    }
+
+    return t('users.network_error');
+};
 
 const openCreateModal = () => {
     form.value = {
@@ -178,56 +206,42 @@ const handleKidsToggle = () => {
 
 const handleCreateUser = async () => {
     if (!form.value.name || !form.value.username) {
-        toastError('Name and Username are required.');
+        toastError(t('users.name_username_required'));
         return;
     }
 
     saving.value = true;
     try {
-        const res = await fetch('/api/users', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': getCsrfToken(),
-            },
-            body: JSON.stringify(form.value),
-        });
-
-        const data = await res.json();
-        if (res.ok && data.success) {
+        const data = await api.post<UserMutationResponse>(
+            storeUser(),
+            form.value,
+        );
+        if (data.success) {
             users.value.push(data.user);
             showCreateModal.value = false;
-            toastSuccess(
-                data.message || t('users.saved_success') || 'Profile created.',
-            );
+            toastSuccess(data.message || t('users.saved_success'));
         } else {
-            toastError(data.message || 'Failed to create user.');
+            toastError(data.message || t('users.create_failed'));
         }
-    } catch {
-        toastError('Network error creating user.');
+    } catch (e) {
+        toastError(resolveErrorMessage(e, t('users.create_failed')));
     } finally {
         saving.value = false;
     }
 };
 
 const handleUpdateUser = async () => {
-    if (!selectedUser.value) return;
+    if (!selectedUser.value) {
+        return;
+    }
 
     saving.value = true;
     try {
-        const res = await fetch(`/api/users/${selectedUser.value.id}`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': getCsrfToken(),
-            },
-            body: JSON.stringify(form.value),
-        });
-
-        const data = await res.json();
-        if (res.ok && data.success) {
+        const data = await api.put<UserMutationResponse>(
+            updateUser(selectedUser.value.id),
+            form.value,
+        );
+        if (data.success) {
             const idx = users.value.findIndex(
                 (u) => u.id === selectedUser.value!.id,
             );
@@ -235,41 +249,29 @@ const handleUpdateUser = async () => {
                 users.value[idx] = data.user;
             }
             showEditModal.value = false;
-            toastSuccess(
-                data.message || t('users.saved_success') || 'Profile updated.',
-            );
+            toastSuccess(data.message || t('users.saved_success'));
         } else {
-            toastError(data.message || 'Failed to update user.');
+            toastError(data.message || t('users.update_failed'));
         }
-    } catch {
-        toastError('Network error updating user.');
+    } catch (e) {
+        toastError(resolveErrorMessage(e, t('users.update_failed')));
     } finally {
         saving.value = false;
     }
 };
 
 const handleResetPin = async () => {
-    if (!selectedUser.value) return;
+    if (!selectedUser.value) {
+        return;
+    }
 
     saving.value = true;
     try {
-        const res = await fetch(
-            `/api/users/${selectedUser.value.id}/reset-pin`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-                body: JSON.stringify({
-                    pin: newPin.value || null,
-                }),
-            },
+        const data = await api.post<ResetPinResponse>(
+            resetPin(selectedUser.value.id),
+            { pin: newPin.value || null },
         );
-
-        const data = await res.json();
-        if (res.ok && data.success) {
+        if (data.success) {
             selectedUser.value.has_pin = data.has_pin;
             const idx = users.value.findIndex(
                 (u) => u.id === selectedUser.value!.id,
@@ -278,43 +280,39 @@ const handleResetPin = async () => {
                 users.value[idx].has_pin = data.has_pin;
             }
             showResetPinModal.value = false;
-            toastSuccess(data.message || 'PIN updated successfully.');
+            toastSuccess(data.message || t('users.pin_updated'));
         } else {
-            toastError(data.message || 'Failed to update PIN.');
+            toastError(data.message || t('users.pin_update_failed'));
         }
-    } catch {
-        toastError('Network error resetting PIN.');
+    } catch (e) {
+        toastError(resolveErrorMessage(e, t('users.pin_update_failed')));
     } finally {
         saving.value = false;
     }
 };
 
 const handleDeleteUser = async () => {
-    if (!userToDelete.value) return;
+    if (!userToDelete.value) {
+        return;
+    }
 
     saving.value = true;
     try {
-        const res = await fetch(`/api/users/${userToDelete.value.id}`, {
-            method: 'DELETE',
-            headers: {
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': getCsrfToken(),
-            },
-        });
-
-        const data = await res.json();
-        if (res.ok && data.success) {
+        const data = await api.delete<DeleteUserResponse>(
+            destroyUser(userToDelete.value.id),
+        );
+        if (data.success) {
             users.value = users.value.filter(
                 (u) => u.id !== userToDelete.value!.id,
             );
             showDeleteModal.value = false;
             userToDelete.value = null;
-            toastSuccess(data.message || 'Profile deleted.');
+            toastSuccess(data.message || t('users.deleted'));
         } else {
-            toastError(data.message || 'Failed to delete profile.');
+            toastError(data.message || t('users.delete_failed'));
         }
-    } catch {
-        toastError('Network error deleting profile.');
+    } catch (e) {
+        toastError(resolveErrorMessage(e, t('users.delete_failed')));
     } finally {
         saving.value = false;
     }
@@ -322,7 +320,7 @@ const handleDeleteUser = async () => {
 </script>
 
 <template>
-    <AppLayout>
+    <div>
         <Head :title="t('users.title') || 'User Management Studio'" />
 
         <div
@@ -393,7 +391,7 @@ const handleDeleteUser = async () => {
                                 </span>
                                 <span
                                     v-if="user.role === 'admin'"
-                                    class="py-0.2 bg-primary text-primary-foreground absolute -right-1 -bottom-1 rounded-md px-1.5 font-mono text-[9px] font-black uppercase shadow-sm"
+                                    class="py-0.2 bg-primary text-primary-foreground absolute -end-1 -bottom-1 rounded-md px-1.5 font-mono text-[9px] font-black uppercase shadow-sm"
                                 >
                                     {{ t('auth.admin_badge') || 'Admin' }}
                                 </span>
@@ -613,7 +611,7 @@ const handleDeleteUser = async () => {
                                 <input
                                     v-model="form.name"
                                     type="text"
-                                    placeholder="e.g. Cinema Admin"
+                                    :placeholder="t('users.name_placeholder')"
                                     class="cf-field w-full rounded-xl px-3.5 py-2.5 text-sm"
                                 />
                             </div>
@@ -627,7 +625,9 @@ const handleDeleteUser = async () => {
                                 <input
                                     v-model="form.username"
                                     type="text"
-                                    placeholder="e.g. admin"
+                                    :placeholder="
+                                        t('users.username_placeholder')
+                                    "
                                     class="cf-field w-full rounded-xl px-3.5 py-2.5 font-mono text-sm"
                                 />
                             </div>
@@ -664,7 +664,9 @@ const handleDeleteUser = async () => {
                                 v-model="form.pin"
                                 type="password"
                                 maxlength="8"
-                                placeholder="e.g. 1234 (Leave blank for 1-click access)"
+                                :placeholder="
+                                    t('users.pin_example_placeholder')
+                                "
                                 class="cf-field w-full rounded-xl px-3.5 py-2.5 font-mono text-sm"
                             />
                         </div>
@@ -772,7 +774,7 @@ const handleDeleteUser = async () => {
                                 showEditModal = false;
                             "
                         >
-                            Cancel
+                            {{ t('common.cancel') }}
                         </Button>
                         <Button
                             variant="gradient"
@@ -835,7 +837,7 @@ const handleDeleteUser = async () => {
                             variant="outline"
                             @click="showResetPinModal = false"
                         >
-                            Cancel
+                            {{ t('common.cancel') }}
                         </Button>
                         <Button
                             variant="default"
@@ -882,7 +884,7 @@ const handleDeleteUser = async () => {
                             variant="outline"
                             @click="showDeleteModal = false"
                         >
-                            Cancel
+                            {{ t('common.cancel') }}
                         </Button>
                         <Button
                             variant="destructive"
@@ -895,5 +897,5 @@ const handleDeleteUser = async () => {
                 </DialogContent>
             </Dialog>
         </div>
-    </AppLayout>
+    </div>
 </template>

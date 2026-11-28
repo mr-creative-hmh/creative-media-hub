@@ -62,7 +62,7 @@ const {
     cancelHealthJob,
 } = useSubtitleJob();
 
-const { isRTL } = useI18n();
+const { t, isRTL } = useI18n();
 
 // Terminal filtering
 const terminalFilter = ref<'all' | 'success' | 'info' | 'error'>('all');
@@ -84,9 +84,15 @@ const confirmModal = ref<{
     action: () => {},
 });
 
+interface JobLogLine {
+    time?: string;
+    level?: string;
+    message?: string;
+}
+
 // Logs for active engine
 const activeLogs = computed(() => {
-    let logs: any[] = [];
+    let logs: JobLogLine[] = [];
     if (activeTab.value === 'scanner') {
         logs = scanStatus.value.logs || [];
     } else if (activeTab.value === 'organizer') {
@@ -125,26 +131,18 @@ const copyTerminalLogs = () => {
 const handleCancelActiveJob = () => {
     const engineName =
         activeTab.value === 'scanner'
-            ? isRTL.value
-                ? 'فاحص المكتبة الافتراضي'
-                : 'Virtual Scanner'
+            ? t('jobs.virtual_scanner')
             : activeTab.value === 'organizer'
-              ? isRTL.value
-                  ? 'منظم القرص الفعلي'
-                  : 'Disk Organizer'
-              : isRTL.value
-                ? 'فاحص ومطهر الترجمات'
-                : 'Subtitle Studio';
+              ? t('jobs.disk_organizer')
+              : t('jobs.subtitle_studio');
 
     confirmModal.value = {
         show: true,
-        title: isRTL.value
-            ? `إلغاء عملية ${engineName}`
-            : `Cancel ${engineName} Operation`,
-        message: isRTL.value
-            ? 'هل أنت متأكد من إيقاف وإلغاء العملية الحالية بشكل نهائي؟'
-            : `Are you sure you want to stop and cancel the current ${engineName} operation?`,
-        confirmText: isRTL.value ? 'تأكيد الإلغاء' : 'Confirm Cancel',
+        title: t('jobs.cancel_engine_operation', { engine: engineName }),
+        message: t('jobs.cancel_engine_operation_confirm', {
+            engine: engineName,
+        }),
+        confirmText: t('jobs.confirm_cancel'),
         type: 'danger',
         action: async () => {
             confirmModal.value.show = false;
@@ -209,9 +207,7 @@ const navigateToEnginePage = (path: string) => {
                                 class="text-foreground text-base font-black tracking-wide sm:text-lg"
                             >
                                 {{
-                                    isRTL
-                                        ? 'مركز مراقبة وإدارة العمليات الموحد'
-                                        : 'Universal Job & Activity Center'
+                                    t('jobs.universal_job_and_activity_center')
                                 }}
                             </h2>
                             <span
@@ -236,22 +232,18 @@ const navigateToEnginePage = (path: string) => {
                                 ></span>
                                 {{
                                     isAnyRunning
-                                        ? `${activeJobsCount} ${isRTL ? 'عملية نشطة' : 'Running'}`
+                                        ? `${activeJobsCount} ${t('jobs.running')}`
                                         : isAnyPaused
-                                          ? isRTL
-                                              ? 'متوقف مؤقتاً'
-                                              : 'Paused'
-                                          : isRTL
-                                            ? 'خامل'
-                                            : 'Idle'
+                                          ? t('jobs.paused')
+                                          : t('jobs.idle')
                                 }}
                             </span>
                         </div>
                         <p class="text-muted-foreground mt-0.5 text-xs">
                             {{
-                                isRTL
-                                    ? 'متابعة حية للفاحص الافتراضي، ومنظم القرص الفعلي، ومطهر الترجمات في نافذة واحدة.'
-                                    : 'Unified live streaming, pause/resume controls, and telemetry across all engines.'
+                                t(
+                                    'jobs.unified_live_streaming_pause_resume_controls',
+                                )
                             }}
                         </p>
                     </div>
@@ -264,28 +256,20 @@ const navigateToEnginePage = (path: string) => {
                         type="button"
                         @click="pauseAll"
                         class="hidden cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 transition-all hover:bg-amber-500/25 sm:flex"
-                        :title="
-                            isRTL
-                                ? 'إيقاف جميع العمليات مؤقتاً'
-                                : 'Pause All Active Jobs'
-                        "
+                        :title="t('jobs.pause_all_active_jobs')"
                     >
                         <Pause class="h-3.5 w-3.5" />
-                        <span>{{ isRTL ? 'إيقاف الكل' : 'Pause All' }}</span>
+                        <span>{{ t('jobs.pause_all') }}</span>
                     </button>
                     <button
                         v-else-if="isAnyPaused"
                         type="button"
                         @click="resumeAll"
                         class="border-primary/35 bg-primary/20 text-primary hover:bg-primary/30 hidden cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all sm:flex"
-                        :title="
-                            isRTL
-                                ? 'استئناف جميع العمليات المتوقفة'
-                                : 'Resume All Paused Jobs'
-                        "
+                        :title="t('jobs.resume_all_paused_jobs')"
                     >
                         <Play class="h-3.5 w-3.5 fill-current" />
-                        <span>{{ isRTL ? 'استئناف الكل' : 'Resume All' }}</span>
+                        <span>{{ t('jobs.resume_all') }}</span>
                     </button>
 
                     <button
@@ -324,11 +308,7 @@ const navigateToEnginePage = (path: string) => {
                             <span
                                 class="text-foreground text-xs font-bold sm:text-sm"
                             >
-                                {{
-                                    isRTL
-                                        ? 'الفاحص الافتراضي'
-                                        : 'Virtual Scanner'
-                                }}
+                                {{ t('jobs.virtual_scanner') }}
                             </span>
                         </div>
                         <span
@@ -386,7 +366,7 @@ const navigateToEnginePage = (path: string) => {
                             <span
                                 class="text-foreground text-xs font-bold sm:text-sm"
                             >
-                                {{ isRTL ? 'منظم القرص' : 'Disk Organizer' }}
+                                {{ t('jobs.disk_organizer') }}
                             </span>
                         </div>
                         <span
@@ -444,9 +424,7 @@ const navigateToEnginePage = (path: string) => {
                             <span
                                 class="text-foreground text-xs font-bold sm:text-sm"
                             >
-                                {{
-                                    isRTL ? 'مطهر الترجمات' : 'Subtitle Studio'
-                                }}
+                                {{ t('jobs.subtitle_studio') }}
                             </span>
                         </div>
                         <span
@@ -493,7 +471,7 @@ const navigateToEnginePage = (path: string) => {
                         >
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{ isRTL ? 'حالة الفحص' : 'Scan State' }}</span
+                                >{{ t('jobs.scan_state') }}</span
                             >
                             <span
                                 class="text-foreground mt-1 block text-xs font-black capitalize"
@@ -505,9 +483,7 @@ const navigateToEnginePage = (path: string) => {
                         >
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{
-                                    isRTL ? 'الملفات المفهرسة' : 'Indexed Files'
-                                }}</span
+                                >{{ t('jobs.indexed_files') }}</span
                             >
                             <span
                                 class="text-primary mt-1 block font-mono text-xs font-black tabular-nums"
@@ -520,9 +496,7 @@ const navigateToEnginePage = (path: string) => {
                         >
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{
-                                    isRTL ? 'نسبة الإنجاز' : 'Completion'
-                                }}</span
+                                >{{ t('jobs.completion') }}</span
                             >
                             <span
                                 class="mt-1 block font-mono text-xs font-black text-emerald-400 tabular-nums"
@@ -534,9 +508,7 @@ const navigateToEnginePage = (path: string) => {
                         >
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{
-                                    isRTL ? 'الملف الجاري' : 'Current Stream'
-                                }}</span
+                                >{{ t('jobs.current_stream') }}</span
                             >
                             <span
                                 class="text-foreground mt-1 block truncate font-mono text-[11px] font-bold"
@@ -573,9 +545,7 @@ const navigateToEnginePage = (path: string) => {
                         >
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{
-                                    isRTL ? 'حالة التوليد' : 'Plan State'
-                                }}</span
+                                >{{ t('jobs.plan_state') }}</span
                             >
                             <span
                                 class="text-foreground mt-1 block text-xs font-black capitalize"
@@ -587,9 +557,7 @@ const navigateToEnginePage = (path: string) => {
                         >
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{
-                                    isRTL ? 'العناصر المحللة' : 'Items Analyzed'
-                                }}</span
+                                >{{ t('jobs.items_analyzed') }}</span
                             >
                             <span
                                 class="mt-1 block font-mono text-xs font-black text-emerald-400 tabular-nums"
@@ -602,9 +570,7 @@ const navigateToEnginePage = (path: string) => {
                         >
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{
-                                    isRTL ? 'نسبة الخطة' : 'Plan Progress'
-                                }}</span
+                                >{{ t('jobs.plan_progress') }}</span
                             >
                             <span
                                 class="text-primary mt-1 block font-mono text-xs font-black tabular-nums"
@@ -616,9 +582,7 @@ const navigateToEnginePage = (path: string) => {
                         >
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{
-                                    isRTL ? 'الإجراء الحالي' : 'Current Action'
-                                }}</span
+                                >{{ t('jobs.current_action') }}</span
                             >
                             <span
                                 class="text-foreground mt-1 block truncate font-mono text-[11px] font-bold"
@@ -655,7 +619,7 @@ const navigateToEnginePage = (path: string) => {
                         >
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{ isRTL ? 'الحالة' : 'Status' }}</span
+                                >{{ t('common.status') }}</span
                             >
                             <span
                                 class="text-foreground mt-1 block text-xs font-black capitalize"
@@ -667,7 +631,7 @@ const navigateToEnginePage = (path: string) => {
                         >
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{ isRTL ? 'ملفات مفحوصة' : 'Scanned' }}</span
+                                >{{ t('jobs.scanned') }}</span
                             >
                             <span
                                 class="text-primary mt-1 block font-mono text-xs font-black tabular-nums"
@@ -680,9 +644,7 @@ const navigateToEnginePage = (path: string) => {
                         >
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{
-                                    isRTL ? 'ترميز معالج' : 'UTF-8 Fixed'
-                                }}</span
+                                >{{ t('jobs.utf_8_fixed') }}</span
                             >
                             <span
                                 class="mt-1 block font-mono text-xs font-black text-emerald-400 tabular-nums"
@@ -696,7 +658,7 @@ const navigateToEnginePage = (path: string) => {
                         >
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{ isRTL ? 'تسمية معيارية' : 'Renamed' }}</span
+                                >{{ t('jobs.renamed') }}</span
                             >
                             <span
                                 class="text-primary mt-1 block font-mono text-xs font-black tabular-nums"
@@ -710,9 +672,7 @@ const navigateToEnginePage = (path: string) => {
                         >
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{
-                                    isRTL ? 'ملفات تالفة' : 'Deleted/Bad'
-                                }}</span
+                                >{{ t('jobs.deleted_bad') }}</span
                             >
                             <span
                                 class="mt-1 block font-mono text-xs font-black text-amber-400 tabular-nums"
@@ -748,16 +708,10 @@ const navigateToEnginePage = (path: string) => {
                             <span class="text-foreground text-xs font-bold">
                                 {{
                                     activeTab === 'scanner'
-                                        ? isRTL
-                                            ? 'سجل الفاحص الافتراضي المباشر'
-                                            : 'Live Virtual Scanner Stream'
+                                        ? t('jobs.live_virtual_scanner_stream')
                                         : activeTab === 'organizer'
-                                          ? isRTL
-                                              ? 'سجل منظم القرص المباشر'
-                                              : 'Live Disk Organizer Stream'
-                                          : isRTL
-                                            ? 'سجل فاحص الترجمات المباشر'
-                                            : 'Live Subtitle Audit Stream'
+                                          ? t('jobs.live_disk_organizer_stream')
+                                          : t('jobs.live_subtitle_audit_stream')
                                 }}
                             </span>
                         </div>
@@ -768,7 +722,7 @@ const navigateToEnginePage = (path: string) => {
                                 type="button"
                                 @click="copyTerminalLogs"
                                 class="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1 rounded-lg bg-white/5 px-2 py-0.5 text-[10px] font-bold transition-all hover:bg-white/10"
-                                :title="isRTL ? 'نسخ السجلات' : 'Copy Logs'"
+                                :title="t('jobs.copy_logs')"
                             >
                                 <Check
                                     v-if="copiedLogs"
@@ -777,12 +731,8 @@ const navigateToEnginePage = (path: string) => {
                                 <Copy v-else class="h-3 w-3" />
                                 <span>{{
                                     copiedLogs
-                                        ? isRTL
-                                            ? 'تم النسخ'
-                                            : 'Copied!'
-                                        : isRTL
-                                          ? 'نسخ'
-                                          : 'Copy'
+                                        ? t('jobs.copied')
+                                        : t('jobs.copy')
                                 }}</span>
                             </button>
 
@@ -840,9 +790,9 @@ const navigateToEnginePage = (path: string) => {
                             class="text-muted-foreground py-8 text-center italic"
                         >
                             {{
-                                isRTL
-                                    ? 'بانتظار أحداث وسجلات المعالجة...'
-                                    : 'Waiting for telemetry and engine stream events...'
+                                t(
+                                    'jobs.waiting_for_telemetry_and_engine_stream',
+                                )
                             }}
                         </div>
                     </div>
@@ -868,9 +818,7 @@ const navigateToEnginePage = (path: string) => {
                             class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold shadow-lg transition-all hover:brightness-105"
                         >
                             <Play class="h-3.5 w-3.5 fill-current" />
-                            <span>{{
-                                isRTL ? 'بدء الفحص' : 'Start Scan'
-                            }}</span>
+                            <span>{{ t('jobs.start_scan') }}</span>
                         </button>
 
                         <button
@@ -880,7 +828,7 @@ const navigateToEnginePage = (path: string) => {
                             class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/20 px-4 py-2 text-xs font-bold text-amber-300 transition-all hover:bg-amber-500/30"
                         >
                             <Pause class="h-3.5 w-3.5" />
-                            <span>{{ isRTL ? 'إيقاف مؤقت' : 'Pause' }}</span>
+                            <span>{{ t('common.pause') }}</span>
                         </button>
 
                         <button
@@ -890,7 +838,7 @@ const navigateToEnginePage = (path: string) => {
                             class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition-all hover:brightness-105"
                         >
                             <Play class="h-3.5 w-3.5 fill-current" />
-                            <span>{{ isRTL ? 'استئناف' : 'Resume' }}</span>
+                            <span>{{ t('common.resume') }}</span>
                         </button>
                     </template>
 
@@ -903,7 +851,7 @@ const navigateToEnginePage = (path: string) => {
                             class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/20 px-4 py-2 text-xs font-bold text-amber-300 transition-all hover:bg-amber-500/30"
                         >
                             <Pause class="h-3.5 w-3.5" />
-                            <span>{{ isRTL ? 'إيقاف مؤقت' : 'Pause' }}</span>
+                            <span>{{ t('common.pause') }}</span>
                         </button>
 
                         <button
@@ -913,7 +861,7 @@ const navigateToEnginePage = (path: string) => {
                             class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition-all hover:brightness-105"
                         >
                             <Play class="h-3.5 w-3.5 fill-current" />
-                            <span>{{ isRTL ? 'استئناف' : 'Resume' }}</span>
+                            <span>{{ t('common.resume') }}</span>
                         </button>
 
                         <button
@@ -923,11 +871,7 @@ const navigateToEnginePage = (path: string) => {
                             class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black shadow-lg transition-all hover:brightness-105"
                         >
                             <CheckCircle2 class="h-3.5 w-3.5" />
-                            <span>{{
-                                isRTL
-                                    ? 'استعراض الخطة في المنظم'
-                                    : 'View Plan in Organizer'
-                            }}</span>
+                            <span>{{ t('jobs.view_plan_in_organizer') }}</span>
                         </button>
                     </template>
 
@@ -940,7 +884,7 @@ const navigateToEnginePage = (path: string) => {
                             class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/20 px-4 py-2 text-xs font-bold text-amber-300 transition-all hover:bg-amber-500/30"
                         >
                             <Pause class="h-3.5 w-3.5" />
-                            <span>{{ isRTL ? 'إيقاف مؤقت' : 'Pause' }}</span>
+                            <span>{{ t('common.pause') }}</span>
                         </button>
 
                         <button
@@ -950,7 +894,7 @@ const navigateToEnginePage = (path: string) => {
                             class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition-all hover:brightness-105"
                         >
                             <Play class="h-3.5 w-3.5 fill-current" />
-                            <span>{{ isRTL ? 'استئناف' : 'Resume' }}</span>
+                            <span>{{ t('common.resume') }}</span>
                         </button>
                     </template>
 
@@ -969,7 +913,7 @@ const navigateToEnginePage = (path: string) => {
                         class="border-destructive/35 bg-destructive/15 text-destructive hover:bg-destructive/25 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all"
                     >
                         <XCircle class="h-3.5 w-3.5" />
-                        <span>{{ isRTL ? 'إلغاء العملية' : 'Cancel' }}</span>
+                        <span>{{ t('common.cancel') }}</span>
                     </button>
                 </div>
 
@@ -981,9 +925,7 @@ const navigateToEnginePage = (path: string) => {
                         @click="navigateToEnginePage('/scanner')"
                         class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all"
                     >
-                        <span>{{
-                            isRTL ? 'صفحة الفاحص' : 'Scanner Page'
-                        }}</span>
+                        <span>{{ t('jobs.scanner_page') }}</span>
                         <ArrowUpRight class="h-3 w-3" />
                     </button>
 
@@ -993,9 +935,7 @@ const navigateToEnginePage = (path: string) => {
                         @click="navigateToEnginePage('/organizer')"
                         class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all"
                     >
-                        <span>{{
-                            isRTL ? 'صفحة المنظم' : 'Organizer Page'
-                        }}</span>
+                        <span>{{ t('jobs.organizer_page') }}</span>
                         <ArrowUpRight class="h-3 w-3" />
                     </button>
 
@@ -1005,9 +945,7 @@ const navigateToEnginePage = (path: string) => {
                         @click="navigateToEnginePage('/subtitles')"
                         class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all"
                     >
-                        <span>{{
-                            isRTL ? 'استوديو الترجمات' : 'Subtitle Studio'
-                        }}</span>
+                        <span>{{ t('jobs.subtitle_studio') }}</span>
                         <ArrowUpRight class="h-3 w-3" />
                     </button>
 
@@ -1016,7 +954,7 @@ const navigateToEnginePage = (path: string) => {
                         @click="closeActivityCenter"
                         class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground cursor-pointer rounded-xl border px-4 py-2 text-xs font-bold transition-all"
                     >
-                        {{ isRTL ? 'إخفاء بالخلفية' : 'Minimize' }}
+                        {{ t('jobs.minimize') }}
                     </button>
                 </div>
             </div>

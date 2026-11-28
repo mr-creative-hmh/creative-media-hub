@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import type { ScoutItem } from './types';
 import { computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import {
@@ -11,12 +12,12 @@ import {
 } from '@lucide/vue';
 
 const props = defineProps<{
-    seriesGaps?: any[];
+    seriesGaps?: ScoutItem[];
     isLoading?: boolean;
 }>();
 
 const emit = defineEmits<{
-    (e: 'search-torrent', query: string, meta?: any): void;
+    (e: 'search-torrent', query: string, meta?: ScoutItem): void;
 }>();
 
 const { t, isRTL } = useI18n();
@@ -30,14 +31,12 @@ const gapsList = computed(() => props.seriesGaps || []);
             <div class="flex items-center gap-2">
                 <Tv class="h-5 w-5 text-purple-400" />
                 <h3 class="text-base font-extrabold text-white">
-                    {{
-                        isRTL ? 'نواقص المسلسلات التلفزيونية' : 'TV Series Gaps'
-                    }}
+                    {{ t('scout.tab_series') }}
                 </h3>
             </div>
             <span class="text-xs font-semibold text-slate-400">
                 {{ gapsList.length }}
-                {{ isRTL ? 'مسلسل بحاجة لإكمال' : 'series require attention' }}
+                {{ t('scout.series_require_attention') }}
             </span>
         </div>
 
@@ -48,18 +47,10 @@ const gapsList = computed(() => props.seriesGaps || []);
         >
             <Tv class="mx-auto h-8 w-8 text-slate-600" />
             <h4 class="text-sm font-bold text-white">
-                {{
-                    isRTL
-                        ? 'مكتبة المسلسلات مكتملة تماماً!'
-                        : 'All series are 100% complete!'
-                }}
+                {{ t('scout.all_series_are_100_complete') }}
             </h4>
             <p class="text-xs text-slate-500">
-                {{
-                    isRTL
-                        ? 'لا توجد مواسم أو حلقات مفقودة حالياً'
-                        : 'No missing seasons or episodes detected.'
-                }}
+                {{ t('scout.no_missing_seasons_or_episodes_detected') }}
             </p>
         </div>
 
@@ -112,9 +103,7 @@ const gapsList = computed(() => props.seriesGaps || []);
                                     class="rounded bg-purple-500/20 px-1.5 py-0.5 text-[10px] font-bold text-purple-300"
                                 >
                                     {{ series.missing_seasons_count || 0 }}
-                                    {{
-                                        isRTL ? 'موسم ناقص' : 'seasons missing'
-                                    }}
+                                    {{ t('scout.seasons_missing') }}
                                 </span>
                             </div>
                         </div>
@@ -122,13 +111,11 @@ const gapsList = computed(() => props.seriesGaps || []);
 
                     <!-- Search Button -->
                     <button
-                        @click="emit('search-torrent', series.title, series)"
-                        class="shrink-0 rounded-xl border border-purple-500/30 bg-purple-500/10 p-2.5 text-purple-300 transition-all hover:bg-purple-500/20 active:scale-95"
-                        :title="
-                            isRTL
-                                ? 'بحث عن تورنت للمسلسل'
-                                : 'Search torrents for this series'
+                        @click="
+                            emit('search-torrent', series.title ?? '', series)
                         "
+                        class="shrink-0 rounded-xl border border-purple-500/30 bg-purple-500/10 p-2.5 text-purple-300 transition-all hover:bg-purple-500/20 active:scale-95"
+                        :title="t('scout.search_torrents_for_this_series')"
                     >
                         <Search class="h-4 w-4" />
                     </button>

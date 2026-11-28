@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { computed, reactive } from 'vue';
+import { computed, reactive, type Component } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { useDownloader } from '@/composables/useDownloader';
@@ -68,7 +68,7 @@ const { activeDownloads } = useDownloader();
 const { isAnyRunning, isAnyPaused, activeJobsCount, openActivityCenter } =
     useActivityCenter();
 
-const user = computed(() => (page.props.auth as any)?.user);
+const user = computed(() => page.props.auth?.user);
 const isAdmin = computed(() =>
     Boolean(user.value?.is_admin || user.value?.role === 'admin'),
 );
@@ -82,7 +82,7 @@ interface NavSection {
     items: {
         nameKey: string;
         href: string;
-        icon: any;
+        icon: Component;
         pattern: string;
         adminOnly?: boolean;
     }[];
@@ -403,9 +403,7 @@ const handleLogout = () => {
                             class="text-primary flex items-center gap-2 font-bold"
                         >
                             <Activity class="size-3.5" />
-                            <span>{{
-                                t('jobs.universal_job_center') || 'Job Center'
-                            }}</span>
+                            <span>{{ t('jobs.universal_job_center') }}</span>
                         </div>
                         <span
                             class="bg-primary/20 py-0.2 text-primary rounded-md px-1.5 font-mono text-[10px] font-bold"
@@ -446,10 +444,7 @@ const handleLogout = () => {
                             <div>
                                 <p class="font-bold">{{ user.name }}</p>
                                 <p class="text-muted-foreground text-[10px]">
-                                    {{
-                                        t('auth.switch_profile') ||
-                                        'Switch Profile'
-                                    }}
+                                    {{ t('auth.switch_profile') }}
                                 </p>
                             </div>
                         </TooltipContent>
@@ -491,15 +486,15 @@ const handleLogout = () => {
                                 >
                                     {{
                                         isAdmin
-                                            ? t('auth.admin_badge') || 'Admin'
-                                            : t('users.viewer') || 'Viewer'
+                                            ? t('auth.admin_badge')
+                                            : t('users.viewer')
                                     }}
                                 </span>
                                 <span
                                     v-if="user.is_kids"
                                     class="py-0.2 rounded-full border border-amber-500/25 bg-amber-500/15 px-1.5 font-mono text-[9px] font-extrabold text-amber-400 uppercase"
                                 >
-                                    {{ t('auth.kids_badge') || 'Kids' }}
+                                    {{ t('auth.kids_badge') }}
                                 </span>
                             </div>
                         </div>
@@ -514,9 +509,7 @@ const handleLogout = () => {
                                 </button>
                             </TooltipTrigger>
                             <TooltipContent :side="isRTL ? 'left' : 'right'">
-                                <span>{{
-                                    t('auth.switch_profile') || 'Switch Profile'
-                                }}</span>
+                                <span>{{ t('auth.switch_profile') }}</span>
                             </TooltipContent>
                         </Tooltip>
                     </div>
@@ -529,8 +522,8 @@ const handleLogout = () => {
                     class="text-muted-foreground hover:bg-muted/60 hover:text-foreground hidden w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-1.5 text-xs font-semibold transition-colors lg:flex"
                     :title="
                         isCollapsed
-                            ? t('nav.expand_sidebar') || 'Expand Sidebar'
-                            : t('nav.collapse_sidebar') || 'Collapse Sidebar'
+                            ? t('nav.expand_sidebar')
+                            : t('nav.collapse_sidebar')
                     "
                 >
                     <component
@@ -538,7 +531,7 @@ const handleLogout = () => {
                         class="size-4 rtl:rotate-180"
                     />
                     <span v-if="!isCollapsed" class="text-[11px]">
-                        {{ t('nav.collapse_sidebar') || 'Collapse' }}
+                        {{ t('nav.collapse_sidebar') }}
                     </span>
                 </button>
             </div>

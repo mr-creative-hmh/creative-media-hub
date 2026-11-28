@@ -4,7 +4,6 @@ import { Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
 import { formatBytes } from '@/lib/formatters';
-import AppLayout from '@/components/layout/AppLayout.vue';
 import PageBanner from '@/components/common/PageBanner.vue';
 import { useThemeAccent } from '@/composables/useThemeAccent';
 import {
@@ -37,6 +36,63 @@ import {
     Palette,
 } from '@lucide/vue';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
+import { api, isHttpError } from '@/lib/http';
+import {
+    update as updateSettings,
+    testProvider,
+    mediaCacheStats as mediaCacheStatsRoute,
+    clearMediaCache as clearMediaCacheRoute,
+} from '@/routes/api/settings';
+import { exportMethod as exportBackup } from '@/routes/api/database/backup';
+import {
+    list as listBackups,
+    create as createBackup,
+    download as downloadBackup,
+    deleteMethod as deleteBackup,
+} from '@/routes/api/database/backups';
+import {
+    upload as restoreUpload,
+    local as restoreLocal,
+} from '@/routes/api/database/restore';
+
+interface MediaCacheStats {
+    size_bytes: number;
+    formatted_size: string;
+    file_count: number;
+}
+
+interface BackupSnapshot {
+    filename: string;
+    extension: string;
+    size_formatted: string;
+    created_at: string;
+    summary?: Record<string, number> | null;
+}
+
+interface RestoredCounts {
+    media_items?: number;
+    series?: number;
+    subtitles?: number;
+}
+
+interface RestoreResponse {
+    success: boolean;
+    message?: string;
+    restored_counts?: RestoredCounts;
+}
+
+interface TestProviderResponse {
+    success: boolean;
+    message: string;
+    latency_ms?: number;
+}
+
+interface ClearCacheResponse {
+    success: boolean;
+    message?: string;
+    freed_formatted: string;
+    stats: MediaCacheStats;
+}
 
 const props = defineProps<{
     settings: {
@@ -49,12 +105,8 @@ const props = defineProps<{
         auto_fetch_subtitles: boolean;
         preferred_providers: string[];
     };
-    media_cache?: {
-        size_bytes: number;
-        formatted_size: string;
-        file_count: number;
-    };
-    initial_backups?: any[];
+    media_cache?: MediaCacheStats;
+    initial_backups?: BackupSnapshot[];
     database_stats?: {
         media_items: number;
         series: number;
@@ -177,34 +229,34 @@ const testResults = ref<
 const testSingleProvider = async (providerId: string, customKey?: string) => {
     testingProviderId.value = providerId;
     try {
-        const res = await fetch('/api/settings/test-provider', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({
-                provider: providerId,
-                key:
-                    customKey ||
-                    (form.value as any)[`${providerId}_api_key`] ||
-                    undefined,
-            }),
+        const data = await api.post<TestProviderResponse>(testProvider(), {
+            provider: providerId,
+            key:
+                customKey ||
+                (form.value as Record<string, unknown>)[
+                    `${providerId}_api_key`
+                ] ||
+                undefined,
         });
 
-        const data = await res.json();
         testResults.value[providerId] = {
-            success: res.ok && data.success,
+            success: !!data.success,
             message: data.message,
             latency_ms: data.latency_ms,
         };
-    } catch (e: any) {
-        testResults.value[providerId] = {
-            success: false,
-            message: e.message || 'Connection failed.',
-        };
+    } catch (e) {
+        testResults.value[providerId] = isHttpError(e)
+            ? {
+                  success: false,
+                  message: e.data?.message ?? e.message,
+                  latency_ms: e.data?.latency_ms,
+              }
+            : {
+                  success: false,
+                  message:
+                      (e as Error)?.message ||
+                      t('settings_view.connection_failed'),
+              };
     } finally {
         testingProviderId.value = null;
     }
@@ -214,36 +266,29 @@ const saveSettings = async () => {
     isSaving.value = true;
 
     try {
-        const res = await fetch('/api/settings', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({
-                ...form.value,
-                preferred_providers: preferredOrder.value,
-            }),
+        await api.post(updateSettings(), {
+            ...form.value,
+            preferred_providers: preferredOrder.value,
         });
 
-        if (res.ok) {
-            setLocale(form.value.default_language);
-            toast.success(
-                isRTL.value
-                    ? 'تم حفظ الإعدادات وترتيب المزودين بنجاح!'
-                    : 'Settings & provider priorities saved successfully!',
-                isRTL.value ? 'تم الحفظ' : 'Settings Saved',
-            );
-        }
+        setLocale(form.value.default_language);
+        toast.success(
+            t('settings_view.saved_message'),
+            t('settings_view.saved_title'),
+        );
+    } catch (e) {
+        toast.error(
+            isHttpError(e)
+                ? (e.firstError ?? e.message)
+                : t('settings_view.save_failed'),
+        );
     } finally {
         isSaving.value = false;
     }
 };
 
 // Media Stream Cache Management
-const mediaCacheStats = ref(
+const mediaCacheStats = ref<MediaCacheStats>(
     props.media_cache || {
         size_bytes: 0,
         formatted_size: '0 B',
@@ -257,21 +302,13 @@ const clearMediaCache = async () => {
     isClearingCache.value = true;
     cacheSuccessMessage.value = null;
     try {
-        const res = await fetch('/api/settings/clear-media-cache', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-        });
-        const data = await res.json();
+        const data = await api.post<ClearCacheResponse>(clearMediaCacheRoute());
         if (data.success) {
             mediaCacheStats.value = data.stats;
-            cacheSuccessMessage.value = isRTL.value
-                ? `تم تنظيف الكاش بنجاح! تم تحرير ${data.freed_formatted} (${data.stats.file_count} ملفات متبقية)`
-                : data.message;
+            cacheSuccessMessage.value = t('settings_view.cache_cleared', {
+                freed: data.freed_formatted,
+                count: data.stats.file_count,
+            });
             setTimeout(() => {
                 cacheSuccessMessage.value = null;
             }, 6000);
@@ -285,9 +322,9 @@ const clearMediaCache = async () => {
 
 const refreshCacheStats = async () => {
     try {
-        const res = await fetch('/api/settings/media-cache-stats');
-        const data = await res.json();
-        mediaCacheStats.value = data;
+        mediaCacheStats.value = await api.get<MediaCacheStats>(
+            mediaCacheStatsRoute(),
+        );
     } catch (e) {
         console.error('Failed to refresh cache stats:', e);
     }
@@ -296,7 +333,7 @@ const refreshCacheStats = async () => {
 // ==========================================
 // Database Backup & Disaster Recovery State
 // ==========================================
-const localBackups = ref<any[]>(props.initial_backups || []);
+const localBackups = ref<BackupSnapshot[]>(props.initial_backups || []);
 const isCreatingBackup = ref(false);
 const isRestoring = ref(false);
 const backupSuccessMessage = ref<string | null>(null);
@@ -402,19 +439,22 @@ const triggerConfirmAction = async () => {
 
 const fetchBackupsList = async () => {
     try {
-        const res = await fetch('/api/database/backups');
-        if (res.ok) {
-            const data = await res.json();
-            localBackups.value = data.backups || [];
-        }
+        const data = await api.get<{ backups?: BackupSnapshot[] }>(
+            listBackups(),
+        );
+        localBackups.value = data.backups || [];
     } catch (e) {
         console.error('Failed to fetch backups:', e);
     }
 };
 
 const downloadDatabaseBackup = () => {
-    window.location.href = '/api/database/backup/export';
+    window.location.href = exportBackup.url();
 };
+
+/** Download URL for a stored snapshot (binary response, so a plain link). */
+const backupDownloadUrl = (filename: string): string =>
+    downloadBackup.url(encodeURIComponent(filename));
 
 const createServerSnapshot = async () => {
     isCreatingBackup.value = true;
@@ -422,32 +462,28 @@ const createServerSnapshot = async () => {
     backupErrorMessage.value = null;
 
     try {
-        const res = await fetch('/api/database/backups/create', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({ format: 'both' }),
-        });
+        const data = await api.post<{
+            success: boolean;
+            name?: string;
+            message?: string;
+        }>(createBackup(), { format: 'both' });
 
-        const data = await res.json();
-        if (res.ok && data.success) {
-            backupSuccessMessage.value = isRTL.value
-                ? `تم إنشاء لقطة احتياطية كاملة بنجاح (${data.name})!`
-                : `Local server snapshot created successfully (${data.name})!`;
+        if (data.success) {
+            backupSuccessMessage.value = t('settings_view.snapshot_created', {
+                name: data.name ?? '',
+            });
             await fetchBackupsList();
             setTimeout(() => {
                 backupSuccessMessage.value = null;
             }, 6000);
         } else {
             backupErrorMessage.value =
-                data.message || 'Failed to create backup.';
+                data.message || t('settings_view.backup_failed');
         }
-    } catch (e: any) {
-        backupErrorMessage.value = e.message || 'Error creating backup.';
+    } catch (e) {
+        backupErrorMessage.value = isHttpError(e)
+            ? (e.data?.message ?? t('settings_view.backup_failed'))
+            : (e as Error)?.message || t('settings_view.backup_error');
     } finally {
         isCreatingBackup.value = false;
     }
@@ -460,33 +496,63 @@ const onFileSelected = (e: Event) => {
     }
 };
 
-const promptRestoreUpload = () => {
-    if (!selectedFile.value) return;
-    if (selectedSections.value.length === 0) {
-        backupErrorMessage.value = isRTL.value
-            ? 'يرجى تحديد قسم واحد على الأقل للاستعادة.'
-            : 'Please select at least one section to restore.';
-        return;
-    }
-
-    const sectionLabels = selectedSections.value
+/** Localised, comma-separated labels of the currently selected restore sections. */
+const selectedSectionLabels = (): string =>
+    selectedSections.value
         .map((id) => {
             const s = availableSections.find((sec) => sec.id === id);
             return isRTL.value ? s?.labelAr : s?.labelEn;
         })
         .join(', ');
 
+/** Summary such as " (12 movies, 3 series)" built from the restore response counts. */
+const restoredDetails = (counts?: RestoredCounts): string => {
+    if (!counts) {
+        return '';
+    }
+    const parts: string[] = [];
+    if (counts.media_items !== undefined) {
+        parts.push(
+            t('settings_view.restored_movies', { count: counts.media_items }),
+        );
+    }
+    if (counts.series !== undefined) {
+        parts.push(
+            t('settings_view.restored_series', { count: counts.series }),
+        );
+    }
+    if (counts.subtitles !== undefined) {
+        parts.push(
+            t('settings_view.restored_subtitles', { count: counts.subtitles }),
+        );
+    }
+
+    return parts.length > 0 ? ` (${parts.join(', ')})` : '';
+};
+
+const promptRestoreUpload = () => {
+    if (!selectedFile.value) {
+        return;
+    }
+    if (selectedSections.value.length === 0) {
+        backupErrorMessage.value = t('settings_view.select_section_required');
+        return;
+    }
+
+    const sectionLabels = selectedSectionLabels();
+
     confirmModal.value = {
         show: true,
-        title: isRTL.value
-            ? 'تأكيد استعادة الأقسام المحددة'
-            : 'Confirm Selective Restore',
-        message: isRTL.value
-            ? `سيتم استعادة الأقسام المختارة (${sectionLabels}) من الملف "${selectedFile.value.name}" بنمط "${restoreMode.value === 'overwrite' ? 'استبدال كامل للأقسام المختارة' : 'دمج وتحديث'}". الأقسام غير المختارة ستبقى آمنة وغير ممسوسة. سيتم أخذ لقطة أمان احتياطية تلقائياً قبل البدء. هل تريد المتابعة؟`
-            : `Restore selected sections (${sectionLabels}) from "${selectedFile.value.name}" using "${restoreMode.value}" mode? Unselected sections will remain completely untouched. Continue?`,
-        confirmText: isRTL.value
-            ? 'تأكيد الاستعادة المحددة'
-            : 'Proceed with Restore',
+        title: t('settings_view.restore_upload_title'),
+        message: t('settings_view.restore_upload_message', {
+            sections: sectionLabels,
+            file: selectedFile.value.name,
+            mode:
+                restoreMode.value === 'overwrite'
+                    ? t('settings_view.restore_upload_mode_overwrite')
+                    : t('settings_view.restore_upload_mode_merge'),
+        }),
+        confirmText: t('settings_view.restore_upload_confirm'),
         type: 'warning',
         action: async () => {
             confirmModal.value.show = false;
@@ -496,7 +562,9 @@ const promptRestoreUpload = () => {
 };
 
 const executeRestoreUpload = async () => {
-    if (!selectedFile.value || selectedSections.value.length === 0) return;
+    if (!selectedFile.value || selectedSections.value.length === 0) {
+        return;
+    }
     isRestoring.value = true;
     backupSuccessMessage.value = null;
     backupErrorMessage.value = null;
@@ -509,72 +577,53 @@ const executeRestoreUpload = async () => {
             formData.append('sections[]', sec),
         );
 
-        const res = await fetch('/api/database/restore/upload', {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: formData,
-        });
+        const data = await api.post<RestoreResponse>(restoreUpload(), formData);
 
-        const data = await res.json();
-        if (res.ok && data.success) {
-            let details = '';
-            if (data.restored_counts) {
-                const parts = [];
-                if (data.restored_counts.media_items !== undefined)
-                    parts.push(`${data.restored_counts.media_items} movies`);
-                if (data.restored_counts.series !== undefined)
-                    parts.push(`${data.restored_counts.series} series`);
-                if (data.restored_counts.subtitles !== undefined)
-                    parts.push(`${data.restored_counts.subtitles} subtitles`);
-                if (parts.length > 0) details = ` (${parts.join(', ')})`;
-            }
-            backupSuccessMessage.value = isRTL.value
-                ? `تمت استعادة الأقسام المحددة بنجاح!${details}`
-                : `Selected sections restored successfully!${details}`;
+        if (data.success) {
+            backupSuccessMessage.value =
+                t('settings_view.restore_upload_success') +
+                restoredDetails(data.restored_counts);
             selectedFile.value = null;
-            if (fileInputRef.value) fileInputRef.value.value = '';
+            if (fileInputRef.value) {
+                fileInputRef.value.value = '';
+            }
             await fetchBackupsList();
             setTimeout(() => {
                 backupSuccessMessage.value = null;
             }, 10000);
         } else {
-            backupErrorMessage.value = data.message || 'Restore failed.';
+            backupErrorMessage.value =
+                data.message || t('settings_view.restore_failed');
         }
-    } catch (e: any) {
-        backupErrorMessage.value = e.message || 'Error restoring database.';
+    } catch (e) {
+        backupErrorMessage.value = isHttpError(e)
+            ? (e.data?.message ?? t('settings_view.restore_failed'))
+            : (e as Error)?.message || t('settings_view.restore_db_error');
     } finally {
         isRestoring.value = false;
     }
 };
 
-const promptRestoreLocal = (backup: any) => {
+const promptRestoreLocal = (backup: BackupSnapshot) => {
     if (selectedSections.value.length === 0) {
-        backupErrorMessage.value = isRTL.value
-            ? 'يرجى تحديد قسم واحد على الأقل للاستعادة.'
-            : 'Please select at least one section to restore.';
+        backupErrorMessage.value = t('settings_view.select_section_required');
         return;
     }
 
-    const sectionLabels = selectedSections.value
-        .map((id) => {
-            const s = availableSections.find((sec) => sec.id === id);
-            return isRTL.value ? s?.labelAr : s?.labelEn;
-        })
-        .join(', ');
+    const sectionLabels = selectedSectionLabels();
 
     confirmModal.value = {
         show: true,
-        title: isRTL.value
-            ? 'استعادة الأقسام من لقطة محلية'
-            : 'Restore Selected Sections from Snapshot',
-        message: isRTL.value
-            ? `هل تريد استعادة الأقسام (${sectionLabels}) من اللقطة "${backup.filename}" بنمط "${restoreMode.value === 'overwrite' ? 'استبدال كامل' : 'دمج وتحديث'}"؟ الأقسام غير المحددة ستبقى آمنة وغير ممسوسة. سيتم أخذ نسخة أمان احتياطية قبل الاستعادة.`
-            : `Restore selected sections (${sectionLabels}) from snapshot "${backup.filename}" with "${restoreMode.value}" mode? Unselected sections will remain completely untouched. Continue?`,
-        confirmText: isRTL.value ? 'تأكيد الاستعادة الآن' : 'Restore Now',
+        title: t('settings_view.restore_local_title'),
+        message: t('settings_view.restore_local_message', {
+            sections: sectionLabels,
+            file: backup.filename,
+            mode:
+                restoreMode.value === 'overwrite'
+                    ? t('settings_view.restore_local_mode_overwrite')
+                    : t('settings_view.restore_local_mode_merge'),
+        }),
+        confirmText: t('settings_view.restore_local_confirm'),
         type: 'warning',
         action: async () => {
             confirmModal.value.show = false;
@@ -584,86 +633,58 @@ const promptRestoreLocal = (backup: any) => {
 };
 
 const executeRestoreLocal = async (filename: string) => {
-    if (selectedSections.value.length === 0) return;
+    if (selectedSections.value.length === 0) {
+        return;
+    }
     isRestoring.value = true;
     backupSuccessMessage.value = null;
     backupErrorMessage.value = null;
 
     try {
-        const res = await fetch('/api/database/restore/local', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({
-                filename,
-                mode: restoreMode.value,
-                sections: selectedSections.value,
-            }),
+        const data = await api.post<RestoreResponse>(restoreLocal(), {
+            filename,
+            mode: restoreMode.value,
+            sections: selectedSections.value,
         });
 
-        const data = await res.json();
-        if (res.ok && data.success) {
-            let details = '';
-            if (data.restored_counts) {
-                const parts = [];
-                if (data.restored_counts.media_items !== undefined)
-                    parts.push(`${data.restored_counts.media_items} movies`);
-                if (data.restored_counts.series !== undefined)
-                    parts.push(`${data.restored_counts.series} series`);
-                if (data.restored_counts.subtitles !== undefined)
-                    parts.push(`${data.restored_counts.subtitles} subtitles`);
-                if (parts.length > 0) details = ` (${parts.join(', ')})`;
-            }
-            backupSuccessMessage.value = isRTL.value
-                ? `تمت استعادة الأقسام المحددة بنجاح من اللقطة ${filename}!${details}`
-                : `Successfully restored selected sections from ${filename}!${details}`;
+        if (data.success) {
+            backupSuccessMessage.value =
+                t('settings_view.restore_local_success', { file: filename }) +
+                restoredDetails(data.restored_counts);
             await fetchBackupsList();
             setTimeout(() => {
                 backupSuccessMessage.value = null;
             }, 10000);
         } else {
-            backupErrorMessage.value = data.message || 'Restore failed.';
+            backupErrorMessage.value =
+                data.message || t('settings_view.restore_failed');
         }
-    } catch (e: any) {
-        backupErrorMessage.value = e.message || 'Error restoring snapshot.';
+    } catch (e) {
+        backupErrorMessage.value = isHttpError(e)
+            ? (e.data?.message ?? t('settings_view.restore_failed'))
+            : (e as Error)?.message ||
+              t('settings_view.restore_snapshot_error');
     } finally {
         isRestoring.value = false;
     }
 };
 
-const promptDeleteBackup = (backup: any) => {
+const promptDeleteBackup = (backup: BackupSnapshot) => {
     confirmModal.value = {
         show: true,
-        title: isRTL.value ? 'حذف اللقطة الاحتياطية' : 'Delete Backup Snapshot',
-        message: isRTL.value
-            ? `هل تريد حذف ملف اللقطة الاحتياطية "${backup.filename}" نهائياً من الخادم؟`
-            : `Are you sure you want to permanently delete "${backup.filename}"?`,
-        confirmText: isRTL.value ? 'حذف نهائي' : 'Delete',
+        title: t('settings_view.delete_backup_title'),
+        message: t('settings_view.delete_backup_message', {
+            file: backup.filename,
+        }),
+        confirmText: t('settings_view.delete_backup_confirm'),
         type: 'danger',
         action: async () => {
             confirmModal.value.show = false;
             try {
-                const res = await fetch(
-                    `/api/database/backups/${encodeURIComponent(backup.filename)}`,
-                    {
-                        method: 'DELETE',
-                        headers: {
-                            'X-CSRF-TOKEN':
-                                (
-                                    document.querySelector(
-                                        'meta[name="csrf-token"]',
-                                    ) as any
-                                )?.content || '',
-                        },
-                    },
+                await api.delete(
+                    deleteBackup(encodeURIComponent(backup.filename)),
                 );
-                if (res.ok) {
-                    await fetchBackupsList();
-                }
+                await fetchBackupsList();
             } catch (e) {
                 console.error('Delete backup error:', e);
             }
@@ -673,7 +694,7 @@ const promptDeleteBackup = (backup: any) => {
 </script>
 
 <template>
-    <AppLayout>
+    <div>
         <Head :title="t('settings_view.title')" />
         <!-- Header -->
         <PageBanner
@@ -818,18 +839,10 @@ const promptDeleteBackup = (backup: any) => {
                         <Layers class="text-primary size-5" />
                         <div>
                             <h3 class="text-foreground text-base font-bold">
-                                {{
-                                    isRTL
-                                        ? 'أولويات مزودي البيانات والأغلفة وفحص الاتصال (Provider Priority & Test)'
-                                        : 'Metadata Providers Priority Chain & Live Verification'
-                                }}
+                                {{ t('settings_view.providers_title') }}
                             </h3>
                             <p class="text-muted-foreground text-xs">
-                                {{
-                                    isRTL
-                                        ? 'رتب أولوية البحث واضغط زر الفحص للتأكد من عمل المزود. المزودات المجانية تعمل مباشرة بدون أي مفتاح.'
-                                        : 'Reorder priority chain and click test to verify provider health in real-time.'
-                                }}
+                                {{ t('settings_view.providers_description') }}
                             </p>
                         </div>
                     </div>
@@ -915,7 +928,7 @@ const promptDeleteBackup = (backup: any) => {
                                 />
                                 <Zap v-else class="text-primary size-3" />
                                 <span>{{
-                                    isRTL ? 'فحص الاتصال' : 'Test Connection'
+                                    t('settings_view.test_connection')
                                 }}</span>
                             </button>
 
@@ -925,7 +938,7 @@ const promptDeleteBackup = (backup: any) => {
                                     @click="moveUp(pIdx)"
                                     :disabled="pIdx === 0"
                                     class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl p-2 transition-colors disabled:cursor-not-allowed disabled:opacity-30"
-                                    title="Move Priority Up"
+                                    :title="t('settings_view.move_up')"
                                 >
                                     <ArrowUp class="size-4" />
                                 </button>
@@ -936,7 +949,7 @@ const promptDeleteBackup = (backup: any) => {
                                         pIdx === sortedProviders.length - 1
                                     "
                                     class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl p-2 transition-colors disabled:cursor-not-allowed disabled:opacity-30"
-                                    title="Move Priority Down"
+                                    :title="t('settings_view.move_down')"
                                 >
                                     <ArrowDown class="size-4" />
                                 </button>
@@ -956,18 +969,10 @@ const promptDeleteBackup = (backup: any) => {
                     <Key class="size-5 text-amber-400" />
                     <div>
                         <h3 class="text-foreground text-base font-bold">
-                            {{
-                                isRTL
-                                    ? 'مفاتيح واجهات برمجة التطبيقات (API Keys)'
-                                    : 'Provider API Keys (Optional)'
-                            }}
+                            {{ t('settings_view.api_keys_title') }}
                         </h3>
                         <p class="text-muted-foreground text-xs">
-                            {{
-                                isRTL
-                                    ? 'أدخل مفاتيح API الخاصة بك للمزودات التي تتطلب مفتاحاً للحصول على صور بدقة 4K وتقييمات IMDb.'
-                                    : 'Enter API keys for enhanced 4K backdrops and official IMDb/Rotten Tomatoes ratings.'
-                            }}
+                            {{ t('settings_view.api_keys_description') }}
                         </p>
                     </div>
                 </div>
@@ -989,13 +994,15 @@ const promptDeleteBackup = (backup: any) => {
                                 :disabled="testingProviderId === 'tmdb'"
                                 class="text-primary cursor-pointer text-[10px] font-bold hover:underline"
                             >
-                                {{ isRTL ? 'فحص المفتاح' : 'Test Key' }}
+                                {{ t('settings_view.test_key') }}
                             </button>
                         </div>
                         <input
                             v-model="form.tmdb_api_key"
                             type="password"
-                            placeholder="Enter TMDb v3 API Read Key"
+                            :placeholder="
+                                t('settings_view.tmdb_key_placeholder')
+                            "
                             class="cf-field w-full rounded-xl px-4 py-2.5 text-xs"
                         />
                     </div>
@@ -1016,21 +1023,26 @@ const promptDeleteBackup = (backup: any) => {
                                 :disabled="testingProviderId === 'omdb'"
                                 class="text-primary cursor-pointer text-[10px] font-bold hover:underline"
                             >
-                                {{ isRTL ? 'فحص المفتاح' : 'Test Key' }}
+                                {{ t('settings_view.test_key') }}
                             </button>
                         </div>
                         <input
                             v-model="form.omdb_api_key"
                             type="password"
-                            placeholder="Enter OMDb API Key"
+                            :placeholder="
+                                t('settings_view.omdb_key_placeholder')
+                            "
                             class="cf-field w-full rounded-xl px-4 py-2.5 text-xs"
                         />
                     </div>
 
                     <div class="space-y-1.5 md:col-span-2">
                         <div class="flex items-center justify-between">
-                            <label class="text-foreground/85 text-xs font-bold"
-                                >OpenSubtitles.com User Key</label
+                            <label
+                                class="text-foreground/85 text-xs font-bold"
+                                >{{
+                                    t('settings_view.opensubtitles_key')
+                                }}</label
                             >
                             <button
                                 type="button"
@@ -1045,13 +1057,15 @@ const promptDeleteBackup = (backup: any) => {
                                 "
                                 class="text-primary cursor-pointer text-[10px] font-bold hover:underline"
                             >
-                                {{ isRTL ? 'فحص الخدمة' : 'Test Service' }}
+                                {{ t('settings_view.test_service') }}
                             </button>
                         </div>
                         <input
                             v-model="form.opensubtitles_api_key"
                             type="password"
-                            placeholder="Enter OpenSubtitles REST API Key"
+                            :placeholder="
+                                t('settings_view.opensubtitles_key_placeholder')
+                            "
                             class="cf-field w-full rounded-xl px-4 py-2.5 text-xs"
                         />
                     </div>
@@ -1068,18 +1082,10 @@ const promptDeleteBackup = (backup: any) => {
                     <Cpu class="text-primary size-5" />
                     <div>
                         <h3 class="text-foreground text-base font-bold">
-                            {{
-                                isRTL
-                                    ? 'محرك تشغيل وترميز الصوت (Cinema Audio & Codec Engine)'
-                                    : 'Cinema Audio & Codec Engine'
-                            }}
+                            {{ t('settings_view.audio_engine_title') }}
                         </h3>
                         <p class="text-muted-foreground text-xs">
-                            {{
-                                isRTL
-                                    ? 'دعم تشغيل صيغ الصوت المتقدمة (E-AC-3, AC-3, DTS, TrueHD) بدون مشاكل انقطاع الصوت.'
-                                    : 'Hardware & software audio decoding for Dolby Digital, DTS, and 5.1 multichannel audio.'
-                            }}
+                            {{ t('settings_view.audio_engine_description') }}
                         </p>
                     </div>
                 </div>
@@ -1087,9 +1093,7 @@ const promptDeleteBackup = (backup: any) => {
                 <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div class="space-y-1.5">
                         <label class="text-foreground/85 text-xs font-bold">{{
-                            isRTL
-                                ? 'مسار FFmpeg للترميز الفوري'
-                                : 'FFmpeg Binary Path'
+                            t('settings_view.ffmpeg_path')
                         }}</label>
                         <input
                             v-model="form.ffmpeg_path"
@@ -1101,9 +1105,7 @@ const promptDeleteBackup = (backup: any) => {
 
                     <div class="space-y-1.5">
                         <label class="text-foreground/85 text-xs font-bold">{{
-                            isRTL
-                                ? 'لغة الواجهة المفضلة'
-                                : 'Default Interface Language'
+                            t('settings_view.default_language')
                         }}</label>
                         <select
                             v-model="form.default_language"
@@ -1129,18 +1131,10 @@ const promptDeleteBackup = (backup: any) => {
                         <HardDrive class="text-primary size-5" />
                         <div>
                             <h3 class="text-foreground text-base font-bold">
-                                {{
-                                    isRTL
-                                        ? 'إدارة التخزين المؤقت للبث (Media Streams & Transcode Cache)'
-                                        : 'Media Streams & Transcode Cache'
-                                }}
+                                {{ t('settings_view.cache_title') }}
                             </h3>
                             <p class="text-muted-foreground text-xs">
-                                {{
-                                    isRTL
-                                        ? 'إدارة المساحة المستهلكة من قبل البث المباشر المحسن والملفات المؤقتة المحولة.'
-                                        : 'Manage disk space occupied by server remux streams and transcode cache.'
-                                }}
+                                {{ t('settings_view.cache_description') }}
                             </p>
                         </div>
                     </div>
@@ -1148,7 +1142,7 @@ const promptDeleteBackup = (backup: any) => {
                         type="button"
                         @click="refreshCacheStats"
                         class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl p-2 transition-all"
-                        title="Refresh Cache Stats"
+                        :title="t('settings_view.refresh_cache_stats')"
                     >
                         <RefreshCw class="size-4" />
                     </button>
@@ -1161,11 +1155,7 @@ const promptDeleteBackup = (backup: any) => {
                     >
                         <span
                             class="text-muted-foreground text-xs font-semibold"
-                            >{{
-                                isRTL
-                                    ? 'حجم الملفات المؤقتة'
-                                    : 'Current Cache Size'
-                            }}</span
+                            >{{ t('settings_view.cache_size') }}</span
                         >
                         <div
                             class="text-primary mt-2 font-mono text-2xl font-black"
@@ -1180,11 +1170,7 @@ const promptDeleteBackup = (backup: any) => {
                     >
                         <span
                             class="text-muted-foreground text-xs font-semibold"
-                            >{{
-                                isRTL
-                                    ? 'عدد الملفات المؤقتة'
-                                    : 'Cached Stream Files'
-                            }}</span
+                            >{{ t('settings_view.cache_files') }}</span
                         >
                         <div
                             class="text-foreground mt-2 font-mono text-2xl font-black"
@@ -1199,9 +1185,7 @@ const promptDeleteBackup = (backup: any) => {
                     >
                         <span
                             class="text-muted-foreground text-xs font-semibold"
-                            >{{
-                                isRTL ? 'تحرير مساحة القرص' : 'Storage Cleanup'
-                            }}</span
+                            >{{ t('settings_view.storage_cleanup') }}</span
                         >
                         <button
                             type="button"
@@ -1219,12 +1203,8 @@ const promptDeleteBackup = (backup: any) => {
                             <Trash2 v-else class="size-4" />
                             <span>{{
                                 isClearingCache
-                                    ? isRTL
-                                        ? 'جاري التنظيف...'
-                                        : 'Clearing...'
-                                    : isRTL
-                                      ? 'تنظيف كاش الوسائط'
-                                      : 'Clean Media Cache'
+                                    ? t('settings_view.clearing')
+                                    : t('settings_view.clean_cache')
                             }}</span>
                         </button>
                     </div>
@@ -1257,22 +1237,16 @@ const promptDeleteBackup = (backup: any) => {
                                 class="text-foreground flex items-center gap-2 text-base font-bold"
                             >
                                 <span>{{
-                                    isRTL
-                                        ? 'النسخ الاحتياطي واستعادة قاعدة البيانات'
-                                        : 'Database Backup & Disaster Recovery'
+                                    t('settings_view.backup_title')
                                 }}</span>
                                 <span
                                     class="border-primary/30 bg-primary/15 text-primary rounded-full border px-2 py-0.5 text-[10px] font-black uppercase"
                                 >
-                                    {{ isRTL ? 'مباشر وآمن' : 'Live & Safe' }}
+                                    {{ t('settings_view.backup_badge') }}
                                 </span>
                             </h3>
                             <p class="text-muted-foreground mt-0.5 text-xs">
-                                {{
-                                    isRTL
-                                        ? 'حفظ واستعادة فهارس المكتبة والأفلام والمسلسلات والترجمات برابط تنزيل مباشر أو لقطات محلية آمنة.'
-                                        : 'Export and restore your entire library database, metadata, posters, subtitles, and settings with 1-click.'
-                                }}
+                                {{ t('settings_view.backup_description') }}
                             </p>
                         </div>
                     </div>
@@ -1283,15 +1257,11 @@ const promptDeleteBackup = (backup: any) => {
                             type="button"
                             @click="downloadDatabaseBackup"
                             class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black shadow-lg transition-all hover:brightness-105"
-                            :title="
-                                isRTL
-                                    ? 'تنزيل نسخة احتياطية مباشرة لجهازك'
-                                    : 'Download JSON Backup to your computer'
-                            "
+                            :title="t('settings_view.download_backup_hint')"
                         >
                             <DownloadCloud class="size-4" />
                             <span>{{
-                                isRTL ? 'تنزيل نسخة JSON' : 'Download Backup'
+                                t('settings_view.download_backup')
                             }}</span>
                         </button>
 
@@ -1300,11 +1270,7 @@ const promptDeleteBackup = (backup: any) => {
                             @click="createServerSnapshot"
                             :disabled="isCreatingBackup"
                             class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-all disabled:opacity-50"
-                            :title="
-                                isRTL
-                                    ? 'أخذ لقطة سريعة وحفظها على الخادم'
-                                    : 'Create instant snapshot on server disk'
-                            "
+                            :title="t('settings_view.save_snapshot_hint')"
                         >
                             <RefreshCw
                                 v-if="isCreatingBackup"
@@ -1313,12 +1279,8 @@ const promptDeleteBackup = (backup: any) => {
                             <Save v-else class="text-primary size-4" />
                             <span>{{
                                 isCreatingBackup
-                                    ? isRTL
-                                        ? 'جاري الحفظ...'
-                                        : 'Saving...'
-                                    : isRTL
-                                      ? 'حفظ لقطة على الخادم'
-                                      : 'Save Snapshot'
+                                    ? t('settings_view.saving')
+                                    : t('settings_view.save_snapshot')
                             }}</span>
                         </button>
                     </div>
@@ -1331,9 +1293,7 @@ const promptDeleteBackup = (backup: any) => {
                     >
                         <span
                             class="text-muted-foreground block text-[10px] font-bold uppercase"
-                            >{{
-                                isRTL ? 'الأفلام المفهرسة' : 'Indexed Movies'
-                            }}</span
+                            >{{ t('settings_view.stat_movies') }}</span
                         >
                         <div
                             class="text-foreground mt-1 font-mono text-xl font-black"
@@ -1346,11 +1306,7 @@ const promptDeleteBackup = (backup: any) => {
                     >
                         <span
                             class="text-muted-foreground block text-[10px] font-bold uppercase"
-                            >{{
-                                isRTL
-                                    ? 'المسلسلات والحلقات'
-                                    : 'Series & Episodes'
-                            }}</span
+                            >{{ t('settings_view.stat_series') }}</span
                         >
                         <div
                             class="text-primary mt-1 font-mono text-xl font-black"
@@ -1367,9 +1323,7 @@ const promptDeleteBackup = (backup: any) => {
                     >
                         <span
                             class="text-muted-foreground block text-[10px] font-bold uppercase"
-                            >{{
-                                isRTL ? 'ملفات الترجمة' : 'Cataloged Subtitles'
-                            }}</span
+                            >{{ t('settings_view.stat_subtitles') }}</span
                         >
                         <div
                             class="text-foreground mt-1 font-mono text-xl font-black"
@@ -1382,9 +1336,7 @@ const promptDeleteBackup = (backup: any) => {
                     >
                         <span
                             class="text-muted-foreground block text-[10px] font-bold uppercase"
-                            >{{
-                                isRTL ? 'اللقطات المحفوظة' : 'Local Snapshots'
-                            }}</span
+                            >{{ t('settings_view.stat_snapshots') }}</span
                         >
                         <div
                             class="mt-1 font-mono text-xl font-black text-emerald-400"
@@ -1443,9 +1395,7 @@ const promptDeleteBackup = (backup: any) => {
                                 class="text-foreground flex items-center gap-2 text-sm font-black"
                             >
                                 <span>{{
-                                    isRTL
-                                        ? 'تخصيص أقسام الاستعادة (Selective Restore Sections)'
-                                        : 'Selective Restore Sections'
+                                    t('settings_view.sections_title')
                                 }}</span>
                                 <span
                                     class="rounded-full border px-2 py-0.5 text-[10px] font-black tabular-nums"
@@ -1457,15 +1407,11 @@ const promptDeleteBackup = (backup: any) => {
                                 >
                                     {{ selectedSections.length }} /
                                     {{ availableSections.length }}
-                                    {{ isRTL ? 'محدد' : 'selected' }}
+                                    {{ t('settings_view.selected') }}
                                 </span>
                             </h4>
                             <p class="text-muted-foreground mt-0.5 text-xs">
-                                {{
-                                    isRTL
-                                        ? 'اختر الأقسام التي ترغب في استعادتها تحديداً (مثل الأفلام فقط، أو المسلسلات فقط، أو الترجمات). الأقسام غير المحددة لن تُحذف ولن تتأثر إطلاقاً.'
-                                        : 'Select precisely which sections to restore. Unselected sections will remain completely safe and untouched.'
-                                }}
+                                {{ t('settings_view.sections_description') }}
                             </p>
                         </div>
 
@@ -1477,9 +1423,7 @@ const promptDeleteBackup = (backup: any) => {
                                 class="bg-card/70 text-foreground/85 hover:bg-muted flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all"
                             >
                                 <CheckCheck class="text-primary size-3.5" />
-                                <span>{{
-                                    isRTL ? 'تحديد الكل' : 'Select All'
-                                }}</span>
+                                <span>{{ t('settings_view.select_all') }}</span>
                             </button>
                             <button
                                 type="button"
@@ -1487,9 +1431,7 @@ const promptDeleteBackup = (backup: any) => {
                                 class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all"
                             >
                                 <X class="size-3.5" />
-                                <span>{{
-                                    isRTL ? 'إلغاء التحديد' : 'Clear All'
-                                }}</span>
+                                <span>{{ t('settings_view.clear_all') }}</span>
                             </button>
                         </div>
                     </div>
@@ -1599,7 +1541,7 @@ const promptDeleteBackup = (backup: any) => {
                                         section.countKey as keyof typeof database_stats
                                     ] ?? 0
                                 }}
-                                {{ isRTL ? 'عنصر حالي' : 'items' }}
+                                {{ t('settings_view.items') }}
                             </div>
                         </div>
                     </div>
@@ -1613,11 +1555,7 @@ const promptDeleteBackup = (backup: any) => {
                             <span
                                 class="text-foreground/85 shrink-0 text-xs font-bold"
                             >
-                                {{
-                                    isRTL
-                                        ? 'طريقة استعادة الأقسام المحددة:'
-                                        : 'Restore mode for selected sections:'
-                                }}
+                                {{ t('settings_view.sections_mode_label') }}
                             </span>
                             <div
                                 class="border-border/80 bg-card/70 inline-flex rounded-xl border p-1"
@@ -1633,9 +1571,9 @@ const promptDeleteBackup = (backup: any) => {
                                     "
                                 >
                                     {{
-                                        isRTL
-                                            ? 'استبدال كامل (Clean Overwrite)'
-                                            : 'Clean Overwrite'
+                                        t(
+                                            'settings_view.sections_mode_overwrite',
+                                        )
                                     }}
                                 </button>
                                 <button
@@ -1648,11 +1586,7 @@ const promptDeleteBackup = (backup: any) => {
                                             : 'text-muted-foreground hover:text-foreground'
                                     "
                                 >
-                                    {{
-                                        isRTL
-                                            ? 'دمج وتحديث (Merge)'
-                                            : 'Merge & Update'
-                                    }}
+                                    {{ t('settings_view.sections_mode_merge') }}
                                 </button>
                             </div>
                         </div>
@@ -1663,9 +1597,7 @@ const promptDeleteBackup = (backup: any) => {
                         >
                             <Shield class="size-4 shrink-0 text-emerald-400" />
                             <span>{{
-                                isRTL
-                                    ? 'يتم حفظ لقطة أمان احتياطية تلقائياً قبل أي عملية استعادة.'
-                                    : 'Automatic safety snapshot is created before every restore.'
+                                t('settings_view.safety_snapshot_hint')
                             }}</span>
                         </div>
                     </div>
@@ -1683,18 +1615,14 @@ const promptDeleteBackup = (backup: any) => {
                             >
                                 <UploadCloud class="text-primary size-4" />
                                 <span>{{
-                                    isRTL
-                                        ? 'استعادة قاعدة البيانات من ملف خارجي'
-                                        : 'Restore Database from File'
+                                    t('settings_view.restore_file_title')
                                 }}</span>
                             </div>
                             <p
                                 class="text-muted-foreground text-xs leading-relaxed"
                             >
                                 {{
-                                    isRTL
-                                        ? 'قم برفع ملف نسخة احتياطية بصيغة (.json) أو (.sqlite / .db). سيتم أخذ نسخة أمان احتياطية تلقائياً قبل البدء بالاستعادة.'
-                                        : 'Upload a (.json) or (.sqlite / .db) backup file to restore library catalog and settings. An automatic safety backup is saved first.'
+                                    t('settings_view.restore_file_description')
                                 }}
                             </p>
 
@@ -1723,9 +1651,9 @@ const promptDeleteBackup = (backup: any) => {
                                         {{
                                             selectedFile
                                                 ? selectedFile.name
-                                                : isRTL
-                                                  ? 'اختر ملف النسخة الاحتياطية (.json / .sqlite)'
-                                                  : 'Choose backup file (.json, .sqlite, .db)'
+                                                : t(
+                                                      'settings_view.choose_backup_file',
+                                                  )
                                         }}
                                     </div>
                                     <span
@@ -1734,9 +1662,9 @@ const promptDeleteBackup = (backup: any) => {
                                         {{
                                             selectedFile
                                                 ? formatBytes(selectedFile.size)
-                                                : isRTL
-                                                  ? 'انقر لاختيار ملف من جهازك'
-                                                  : 'Click to browse files'
+                                                : t(
+                                                      'settings_view.browse_files',
+                                                  )
                                         }}
                                     </span>
                                 </label>
@@ -1747,11 +1675,7 @@ const promptDeleteBackup = (backup: any) => {
                                 <label
                                     class="text-foreground/85 block text-xs font-bold"
                                 >
-                                    {{
-                                        isRTL
-                                            ? 'طريقة الاستعادة:'
-                                            : 'Restore Mode:'
-                                    }}
+                                    {{ t('settings_view.restore_mode_label') }}
                                 </label>
                                 <div class="grid grid-cols-2 gap-2">
                                     <button
@@ -1766,17 +1690,17 @@ const promptDeleteBackup = (backup: any) => {
                                     >
                                         <div class="font-black">
                                             {{
-                                                isRTL
-                                                    ? 'استبدال كامل (موصى به)'
-                                                    : 'Clean Overwrite'
+                                                t(
+                                                    'settings_view.restore_mode_overwrite',
+                                                )
                                             }}
                                         </div>
                                         <span
                                             class="mt-0.5 block text-[10px] opacity-75"
                                             >{{
-                                                isRTL
-                                                    ? 'مطابقة النسخة تماماً'
-                                                    : 'Recommended for full restores'
+                                                t(
+                                                    'settings_view.restore_mode_overwrite_hint',
+                                                )
                                             }}</span
                                         >
                                     </button>
@@ -1793,17 +1717,17 @@ const promptDeleteBackup = (backup: any) => {
                                     >
                                         <div class="font-black">
                                             {{
-                                                isRTL
-                                                    ? 'دمج وتحديث'
-                                                    : 'Merge & Update'
+                                                t(
+                                                    'settings_view.restore_mode_merge',
+                                                )
                                             }}
                                         </div>
                                         <span
                                             class="mt-0.5 block text-[10px] opacity-75"
                                             >{{
-                                                isRTL
-                                                    ? 'تحديث وإضافة دون حذف'
-                                                    : 'Keep existing records'
+                                                t(
+                                                    'settings_view.restore_mode_merge_hint',
+                                                )
                                             }}</span
                                         >
                                     </button>
@@ -1828,16 +1752,13 @@ const promptDeleteBackup = (backup: any) => {
                             <RotateCcw v-else class="size-4" />
                             <span>{{
                                 isRestoring
-                                    ? isRTL
-                                        ? 'جاري استعادة الأقسام المحددة...'
-                                        : 'Restoring Selected Sections...'
+                                    ? t('settings_view.restoring')
                                     : selectedSections.length === 0
-                                      ? isRTL
-                                          ? 'حدد قسماً واحداً على الأقل للاستعادة'
-                                          : 'Select at least 1 section above'
-                                      : isRTL
-                                        ? `استعادة ${selectedSections.length} أقسام محددة من الملف`
-                                        : `Restore ${selectedSections.length} Selected Section(s)`
+                                      ? t('settings_view.select_section_hint')
+                                      : t(
+                                            'settings_view.restore_selected_button',
+                                            { count: selectedSections.length },
+                                        )
                             }}</span>
                         </button>
                     </div>
@@ -1853,9 +1774,7 @@ const promptDeleteBackup = (backup: any) => {
                                 >
                                     <Clock class="size-4 text-emerald-400" />
                                     <span>{{
-                                        isRTL
-                                            ? 'اللقطات المحفوظة محلياً على الخادم'
-                                            : 'Saved Local Snapshots'
+                                        t('settings_view.snapshots_title')
                                     }}</span>
                                 </div>
                                 <button
@@ -1865,7 +1784,7 @@ const promptDeleteBackup = (backup: any) => {
                                 >
                                     <RefreshCw class="size-3" />
                                     <span>{{
-                                        isRTL ? 'تحديث القائمة' : 'Refresh'
+                                        t('settings_view.refresh_list')
                                     }}</span>
                                 </button>
                             </div>
@@ -1873,11 +1792,7 @@ const promptDeleteBackup = (backup: any) => {
                             <p
                                 class="text-muted-foreground text-xs leading-relaxed"
                             >
-                                {{
-                                    isRTL
-                                        ? 'نسخ احتياطية مخزنة على القرص المحلي للاسترجاع السريع في أي وقت بنقرة واحدة.'
-                                        : 'Instant rollback snapshots stored in storage/app/backups for quick recovery.'
-                                }}
+                                {{ t('settings_view.snapshots_description') }}
                             </p>
 
                             <!-- Backups Table / Scrollable List -->
@@ -1923,9 +1838,15 @@ const promptDeleteBackup = (backup: any) => {
                                                 class="text-primary hidden font-bold sm:inline"
                                             >
                                                 ({{
-                                                    backup.summary.media_items
-                                                }}
-                                                movies)
+                                                    t(
+                                                        'settings_view.restored_movies',
+                                                        {
+                                                            count: backup
+                                                                .summary
+                                                                .media_items,
+                                                        },
+                                                    )
+                                                }})
                                             </span>
                                         </div>
                                     </div>
@@ -1943,9 +1864,12 @@ const promptDeleteBackup = (backup: any) => {
                                             "
                                             class="bg-primary/15 text-primary hover:bg-primary/25 cursor-pointer rounded-lg p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
                                             :title="
-                                                isRTL
-                                                    ? `استعادة الأقسام المحددة (${selectedSections.length}) من هذه اللقطة`
-                                                    : `Restore ${selectedSections.length} selected sections from this snapshot`
+                                                t(
+                                                    'settings_view.restore_snapshot_hint',
+                                                    {
+                                                        count: selectedSections.length,
+                                                    },
+                                                )
                                             "
                                         >
                                             <RotateCcw class="size-3.5" />
@@ -1953,12 +1877,16 @@ const promptDeleteBackup = (backup: any) => {
 
                                         <!-- Download Button -->
                                         <a
-                                            :href="`/api/database/backups/download/${encodeURIComponent(backup.filename)}`"
+                                            :href="
+                                                backupDownloadUrl(
+                                                    backup.filename,
+                                                )
+                                            "
                                             class="bg-card text-foreground/85 hover:bg-muted hover:text-foreground cursor-pointer rounded-lg p-1.5 transition-colors"
                                             :title="
-                                                isRTL
-                                                    ? 'تنزيل إلى جهازك'
-                                                    : 'Download to your computer'
+                                                t(
+                                                    'settings_view.download_snapshot',
+                                                )
                                             "
                                             download
                                         >
@@ -1971,9 +1899,9 @@ const promptDeleteBackup = (backup: any) => {
                                             @click="promptDeleteBackup(backup)"
                                             class="bg-destructive/15 text-destructive hover:bg-destructive/25 cursor-pointer rounded-lg p-1.5 transition-colors"
                                             :title="
-                                                isRTL
-                                                    ? 'حذف اللقطة'
-                                                    : 'Delete snapshot'
+                                                t(
+                                                    'settings_view.delete_snapshot',
+                                                )
                                             "
                                         >
                                             <Trash2 class="size-3.5" />
@@ -1985,11 +1913,7 @@ const promptDeleteBackup = (backup: any) => {
                                     v-if="localBackups.length === 0"
                                     class="text-muted-foreground py-8 text-center text-xs italic"
                                 >
-                                    {{
-                                        isRTL
-                                            ? 'لا توجد لقطات محلية محفوظة حالياً. انقر "حفظ لقطة على الخادم" لإنشاء أول لقطة.'
-                                            : 'No local snapshots saved yet. Click "Save Snapshot" to create your first backup.'
-                                    }}
+                                    {{ t('settings_view.snapshots_empty') }}
                                 </div>
                             </div>
                         </div>
@@ -2000,9 +1924,7 @@ const promptDeleteBackup = (backup: any) => {
                         >
                             <Shield class="text-primary size-3.5 shrink-0" />
                             <span>{{
-                                isRTL
-                                    ? 'يتم حفظ اللقطات بأمان في مسار storage/app/backups على خادمك.'
-                                    : 'Snapshots are securely preserved in storage/app/backups on your host.'
+                                t('settings_view.snapshots_footer')
                             }}</span>
                         </div>
                     </div>
@@ -2020,5 +1942,5 @@ const promptDeleteBackup = (backup: any) => {
             @confirm="triggerConfirmAction"
             @close="confirmModal.show = false"
         />
-    </AppLayout>
+    </div>
 </template>

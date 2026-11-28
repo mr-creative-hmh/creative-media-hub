@@ -4,11 +4,13 @@ namespace Tests;
 
 use App\Models\AppSetting;
 use App\Models\User;
+use App\Services\Downloader\Aria2Service;
 use App\Services\Organizer\PhysicalOrganizerService;
 use App\Support\StreamAccessToken;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Tests\Fakes\OfflineAria2Service;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -20,6 +22,7 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->app->instance(Aria2Service::class, new OfflineAria2Service);
         PhysicalOrganizerService::resetStaticCaches();
         AppSetting::flushMemo();
 

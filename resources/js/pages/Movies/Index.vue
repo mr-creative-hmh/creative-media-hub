@@ -2,7 +2,7 @@
 import { ref, watch, onMounted, onUnmounted, defineAsyncComponent } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
-import AppLayout from '@/components/layout/AppLayout.vue';
+import { usePlayer } from '@/composables/usePlayer';
 import HeroBanner from '@/components/media/HeroBanner.vue';
 import WatchHistoryBar from '@/components/layout/WatchHistoryBar.vue';
 import FilterBar from '@/components/media/FilterBar.vue';
@@ -11,39 +11,36 @@ import MediaCardSkeleton from '@/components/common/skeletons/MediaCardSkeleton.v
 import Pagination from '@/components/common/Pagination.vue';
 import MotionList from '@/components/motion/MotionList.vue';
 import { Film, ScanLine, Plus } from '@lucide/vue';
+import { api } from '@/lib/http';
+import { favorite } from '@/routes/movies';
+import type { Genre, MediaItem, Paginated } from '@/types';
+
+const { play } = usePlayer();
 
 const MediaDetailModal = defineAsyncComponent(
     () => import('@/components/media/MediaDetailModal.vue'),
 );
 
 const props = defineProps<{
-    movies: {
-        data: any[];
-        links: any[];
-        from?: number;
-        to?: number;
-        total: number;
-        current_page?: number;
-        last_page?: number;
-    };
-    genres: any[];
-    heroItem?: any;
-    heroItems?: any[];
+    movies: Paginated<MediaItem>;
+    genres: Genre[];
+    heroItem?: MediaItem | null;
+    heroItems?: MediaItem[];
     filters: Record<string, any>;
-    activeMovie?: any;
+    activeMovie?: MediaItem | null;
     autoPlay?: boolean;
 }>();
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
 
-const selectedDetailItem = ref<any | null>(
+const selectedDetailItem = ref<MediaItem | null>(
     props.activeMovie ? { ...props.activeMovie } : null,
 );
-const movieList = ref<any[]>(props.movies.data.map((m) => ({ ...m })));
-const localHeroItems = ref<any[]>(
+const movieList = ref<MediaItem[]>(props.movies.data.map((m) => ({ ...m })));
+const localHeroItems = ref<MediaItem[]>(
     props.heroItems ? props.heroItems.map((h) => ({ ...h })) : [],
 );
-const localHeroItem = ref<any | null>(
+const localHeroItem = ref<MediaItem | null>(
     props.heroItem ? { ...props.heroItem } : null,
 );
 
@@ -98,7 +95,7 @@ watch(
     { immediate: true },
 );
 
-const handleDetails = (item: any) => {
+const handleDetails = (item: MediaItem) => {
     selectedDetailItem.value = { ...item };
 };
 
@@ -116,38 +113,29 @@ const handleCloseModal = () => {
     }
 };
 
-const handleToggleFavorite = async (item: any) => {
+const handleToggleFavorite = async (item: MediaItem) => {
     try {
-        const res = await fetch(`/movies/${item.id}/favorite`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-        });
-        if (res.ok) {
-            const data = await res.json();
-            movieList.value = movieList.value.map((m) =>
-                m.id === item.id ? { ...m, is_favorite: data.is_favorite } : m,
-            );
-            if (
-                selectedDetailItem.value &&
-                selectedDetailItem.value.id === item.id
-            ) {
-                selectedDetailItem.value = {
-                    ...selectedDetailItem.value,
-                    is_favorite: data.is_favorite,
-                };
-            }
+        const data = await api.post<{ is_favorite: boolean }>(
+            favorite(item.id),
+        );
+        movieList.value = movieList.value.map((m) =>
+            m.id === item.id ? { ...m, is_favorite: data.is_favorite } : m,
+        );
+        if (
+            selectedDetailItem.value &&
+            selectedDetailItem.value.id === item.id
+        ) {
+            selectedDetailItem.value = {
+                ...selectedDetailItem.value,
+                is_favorite: data.is_favorite,
+            };
         }
     } catch (e) {
         console.error(e);
     }
 };
 
-const handleMediaUpdated = (updatedItem: any) => {
+const handleMediaUpdated = (updatedItem: Partial<MediaItem> | null) => {
     if (!updatedItem) return;
 
     movieList.value = movieList.value.map((m) =>
@@ -177,7 +165,7 @@ const handleMediaUpdated = (updatedItem: any) => {
 </script>
 
 <template>
-    <AppLayout v-slot="{ play }">
+    <div>
         <Head :title="t('nav.movies')" />
         <!-- Spotlight Hero Banner -->
         <HeroBanner
@@ -271,25 +259,19 @@ const handleMediaUpdated = (updatedItem: any) => {
                 <ScanLine class="size-8" />
             </div>
             <h3 class="text-foreground text-lg font-extrabold">
-                {{ isRTL ? 'لم يتم العثور على أفلام' : 'No Movies Found' }}
+                {{ t('movies.empty_title') }}
             </h3>
             <p
                 class="text-muted-foreground mx-auto max-w-md text-xs leading-relaxed"
             >
-                {{
-                    isRTL
-                        ? 'استخدم الفاحص الافتراضي لإضافة مجلدات الأفلام على جهازك وفهرستها تلقائياً.'
-                        : 'Use the Virtual Scanner to add your local movie folders and index them in the background.'
-                }}
+                {{ t('movies.empty_desc') }}
             </p>
             <Link
                 href="/scanner"
                 class="bg-primary text-primary-foreground shadow-primary/20 inline-flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-extrabold shadow-lg transition-all hover:brightness-105 active:scale-95"
             >
                 <Plus class="size-4" />
-                <span>{{
-                    isRTL ? 'إضافة مجلد وفحص الأفلام' : 'Scan Movies Folder'
-                }}</span>
+                <span>{{ t('movies.empty_action') }}</span>
             </Link>
         </div>
 
@@ -308,5 +290,5 @@ const handleMediaUpdated = (updatedItem: any) => {
             "
             @updated="handleMediaUpdated"
         />
-    </AppLayout>
+    </div>
 </template>

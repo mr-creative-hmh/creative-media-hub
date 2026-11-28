@@ -40,7 +40,7 @@ export interface PlanItem {
         exists?: boolean;
     }>;
     is_manually_edited?: boolean;
-    original_item?: any;
+    original_item?: PlanItem;
 }
 
 const props = defineProps<{
@@ -57,7 +57,7 @@ const emit = defineEmits<{
     (e: 'reset', item: PlanItem): void;
 }>();
 
-const { isRTL } = useI18n();
+const { t, isRTL } = useI18n();
 
 // Form state
 const type = ref<'movie' | 'series'>('movie');
@@ -393,15 +393,15 @@ function handleReset() {
                             class="text-foreground flex items-center gap-2 text-base font-black"
                         >
                             <span>{{
-                                isRTL
-                                    ? 'تصحيح وتعديل بيانات الملف يدوياً'
-                                    : 'Manual Item Correction & Path Override'
+                                t(
+                                    'organizer.manual_item_correction_path_override',
+                                )
                             }}</span>
                             <span
                                 v-if="item.is_manually_edited"
                                 class="rounded-full border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300"
                             >
-                                {{ isRTL ? 'تم التعديل سابقاً' : 'Edited' }}
+                                {{ t('organizer.edited') }}
                             </span>
                         </h3>
                         <p
@@ -433,11 +433,7 @@ function handleReset() {
                     <div
                         class="text-muted-foreground text-[10px] font-bold tracking-wider uppercase"
                     >
-                        {{
-                            isRTL
-                                ? 'المسار الأصلي الحالي على القرص:'
-                                : 'Current Source Path on Disk:'
-                        }}
+                        {{ t('organizer.current_source_path_on_disk') }}
                     </div>
                     <div
                         class="text-foreground truncate font-mono"
@@ -452,9 +448,7 @@ function handleReset() {
                     <div class="flex items-center justify-between">
                         <label class="text-foreground block font-bold">
                             {{
-                                isRTL
-                                    ? 'التصنيف / نوع الوسائط ومجلد الوجهة:'
-                                    : 'Category / Media Type & Target Folder:'
+                                t('organizer.category_media_type_target_folder')
                             }}
                         </label>
                         <button
@@ -467,12 +461,8 @@ function handleReset() {
                         >
                             {{
                                 showCustomCategoryInput
-                                    ? isRTL
-                                        ? 'إخفاء التخصيص'
-                                        : 'Hide Custom'
-                                    : isRTL
-                                      ? 'تخصيص مجلد الفئة'
-                                      : 'Custom Category Folder'
+                                    ? t('organizer.hide_custom')
+                                    : t('organizer.custom_category_folder')
                             }}
                         </button>
                     </div>
@@ -492,7 +482,7 @@ function handleReset() {
                         >
                             <Film class="h-4 w-4" />
                             <span class="text-[11px]">{{
-                                isRTL ? 'أفلام' : 'Movies'
+                                t('organizer.movies')
                             }}</span>
                         </button>
 
@@ -509,7 +499,7 @@ function handleReset() {
                         >
                             <Tv class="h-4 w-4" />
                             <span class="text-[11px]">{{
-                                isRTL ? 'مسلسلات' : 'TV Shows'
+                                t('organizer.tv_shows')
                             }}</span>
                         </button>
 
@@ -531,7 +521,7 @@ function handleReset() {
                         >
                             <span class="text-sm">🕌</span>
                             <span class="text-[11px]">{{
-                                isRTL ? 'مسلسلات عربية' : 'Arabic Series'
+                                t('organizer.arabic_series')
                             }}</span>
                         </button>
 
@@ -548,7 +538,7 @@ function handleReset() {
                         >
                             <span class="text-sm">🎌</span>
                             <span class="text-[11px]">{{
-                                isRTL ? 'أنمي' : 'Anime'
+                                t('organizer.anime')
                             }}</span>
                         </button>
 
@@ -565,7 +555,7 @@ function handleReset() {
                         >
                             <span class="text-sm">📽️</span>
                             <span class="text-[11px]">{{
-                                isRTL ? 'وثائقيات' : 'Documentary'
+                                t('organizer.documentary')
                             }}</span>
                         </button>
                     </div>
@@ -592,12 +582,8 @@ function handleReset() {
                         <label class="text-foreground block font-bold">
                             {{
                                 type === 'series'
-                                    ? isRTL
-                                        ? 'اسم المسلسل النظيف:'
-                                        : 'Clean Series Title:'
-                                    : isRTL
-                                      ? 'اسم الفيلم النظيف:'
-                                      : 'Clean Movie Title:'
+                                    ? t('organizer.clean_series_title')
+                                    : t('organizer.clean_movie_title')
                             }}
                         </label>
                         <input
@@ -615,7 +601,7 @@ function handleReset() {
                     <!-- Year -->
                     <div class="space-y-1.5">
                         <label class="text-foreground block font-bold">
-                            {{ isRTL ? 'سنة الإنتاج (Year):' : 'Release Year:' }}
+                            {{ t('organizer.release_year') }}
                         </label>
                         <input
                             v-model="year"
@@ -630,11 +616,7 @@ function handleReset() {
                     <div class="relative space-y-1.5">
                         <div class="flex items-center justify-between">
                             <label class="text-foreground block font-bold">
-                                {{
-                                    isRTL
-                                        ? 'التصنيف الأساسي (Genre):'
-                                        : 'Primary Genre:'
-                                }}
+                                {{ t('organizer.primary_genre') }}
                             </label>
                             <button
                                 v-if="genre"
@@ -642,7 +624,7 @@ function handleReset() {
                                 @click="clearGenre"
                                 class="text-destructive cursor-pointer text-[10px] font-bold transition-colors hover:brightness-110"
                             >
-                                {{ isRTL ? 'مسح التصنيف' : 'Clear' }}
+                                {{ t('common.clear') }}
                             </button>
                         </div>
 
@@ -707,9 +689,7 @@ function handleReset() {
                         >
                             <Tag class="text-primary h-3.5 w-3.5" />
                             <span>{{
-                                isRTL
-                                    ? 'تصنيفات شائعة للاختيار السريع بنقرة واحدة:'
-                                    : 'Popular Genres (Click to Select / Toggle):'
+                                t('organizer.popular_genres_click_to_select')
                             }}</span>
                         </div>
                         <div class="flex flex-wrap gap-1.5">
@@ -738,11 +718,7 @@ function handleReset() {
                     <template v-if="type === 'series'">
                         <div class="space-y-1.5">
                             <label class="text-foreground block font-bold">
-                                {{
-                                    isRTL
-                                        ? 'رقم الموسم (Season):'
-                                        : 'Season Number:'
-                                }}
+                                {{ t('organizer.season_number') }}
                             </label>
                             <input
                                 v-model.number="season"
@@ -756,11 +732,7 @@ function handleReset() {
 
                         <div class="space-y-1.5">
                             <label class="text-foreground block font-bold">
-                                {{
-                                    isRTL
-                                        ? 'رقم الحلقة (Episode):'
-                                        : 'Episode Number:'
-                                }}
+                                {{ t('organizer.episode_number') }}
                             </label>
                             <input
                                 v-model.number="episode"
@@ -774,11 +746,7 @@ function handleReset() {
 
                         <div class="space-y-1.5 md:col-span-2">
                             <label class="text-foreground block font-bold">
-                                {{
-                                    isRTL
-                                        ? 'عنوان الحلقة (اختياري):'
-                                        : 'Episode Title (Optional):'
-                                }}
+                                {{ t('organizer.episode_title_optional') }}
                             </label>
                             <input
                                 v-model="episodeTitle"
@@ -798,17 +766,15 @@ function handleReset() {
                             class="text-foreground flex items-center justify-between font-bold"
                         >
                             <span>{{
-                                isRTL
-                                    ? 'مجموعة / سلسلة الفيلم (Collection / Franchise):'
-                                    : 'Movie Collection / Franchise:'
+                                t('organizer.movie_collection_franchise')
                             }}</span>
                             <span
                                 class="text-muted-foreground text-[10px] font-normal"
                             >
                                 {{
-                                    isRTL
-                                        ? 'اتركه فارغاً إذا كان فيلماً منفرداً'
-                                        : 'Leave blank for standalone films'
+                                    t(
+                                        'organizer.leave_blank_for_standalone_films',
+                                    )
                                 }}
                             </span>
                         </label>
@@ -834,9 +800,9 @@ function handleReset() {
                             />
                             <span class="text-foreground font-bold">
                                 {{
-                                    isRTL
-                                        ? 'تخصيص مسار الوجهة يدوياً بالكامل (Direct Path Override)'
-                                        : 'Direct Path Override (Manual Custom Destination)'
+                                    t(
+                                        'organizer.direct_path_override_manual_custom',
+                                    )
                                 }}
                             </span>
                         </label>
@@ -862,9 +828,7 @@ function handleReset() {
                         <span class="flex items-center gap-1.5">
                             <ArrowRight class="h-3.5 w-3.5 rtl:rotate-180" />
                             <span>{{
-                                isRTL
-                                    ? 'مسار الوجهة المنظم النهائي المتوقع:'
-                                    : 'Calculated Final Destination Path:'
+                                t('organizer.calculated_final_destination_path')
                             }}</span>
                         </span>
                         <div
@@ -900,9 +864,9 @@ function handleReset() {
                     >
                         <Subtitles class="text-primary h-3.5 w-3.5" />
                         <span>{{
-                            isRTL
-                                ? `ملفات الترجمة المرافقة المتزامنة تلقائياً (${updatedSubtitles.length}):`
-                                : `Companion Subtitles Auto-Synced (${updatedSubtitles.length}):`
+                            t('organizer.companion_subtitles_synced', {
+                                count: updatedSubtitles.length,
+                            })
                         }}</span>
                     </div>
                     <div class="space-y-1.5">
@@ -938,11 +902,7 @@ function handleReset() {
                         class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 px-4 py-2 text-xs font-bold text-amber-400 transition-colors hover:bg-amber-500/15 hover:text-amber-300"
                     >
                         <RotateCcw class="h-3.5 w-3.5" />
-                        <span>{{
-                            isRTL
-                                ? 'استعادة الاقتراح التلقائي'
-                                : 'Reset to Auto Proposal'
-                        }}</span>
+                        <span>{{ t('organizer.reset_to_auto_proposal') }}</span>
                     </button>
                 </div>
 
@@ -952,7 +912,7 @@ function handleReset() {
                         type="button"
                         class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground h-10 cursor-pointer rounded-xl border px-4 text-xs font-bold transition-colors"
                     >
-                        {{ isRTL ? 'إلغاء' : 'Cancel' }}
+                        {{ t('organizer.cancel') }}
                     </button>
 
                     <button
@@ -961,9 +921,7 @@ function handleReset() {
                         class="bg-primary text-primary-foreground shadow-primary/25 flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-5 text-xs font-black shadow-lg transition-all hover:brightness-105 active:scale-95"
                     >
                         <Check class="h-4 w-4" />
-                        <span>{{
-                            isRTL ? 'حفظ وتطبيق التصحيح' : 'Apply Corrections'
-                        }}</span>
+                        <span>{{ t('organizer.apply_corrections') }}</span>
                     </button>
                 </div>
             </div>

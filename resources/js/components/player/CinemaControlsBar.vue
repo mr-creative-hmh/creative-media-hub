@@ -77,8 +77,8 @@ const handleVolumeInput = (e: Event) => {
                 @click="emit('prev')"
                 :disabled="!hasPrevious"
                 class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95 disabled:opacity-30 disabled:hover:bg-transparent"
-                :title="t('player.prev_episode') || 'Previous'"
-                :aria-label="t('player.prev_episode') || 'Previous'"
+                :title="t('player.prev_episode')"
+                :aria-label="t('player.prev_episode')"
             >
                 <SkipBack class="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
@@ -87,8 +87,8 @@ const handleVolumeInput = (e: Event) => {
             <button
                 @click="emit('seek-relative', -10)"
                 class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95"
-                :title="t('player.seek_back_10') || 'Rewind 10s'"
-                :aria-label="t('player.seek_back_10') || 'Rewind 10s'"
+                :title="t('player.seek_back_10')"
+                :aria-label="t('player.seek_back_10')"
             >
                 <RotateCcw class="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
@@ -97,16 +97,8 @@ const handleVolumeInput = (e: Event) => {
             <button
                 @click="emit('play-pause')"
                 class="rounded-2xl bg-cyan-500 p-2.5 font-bold text-slate-950 shadow-lg shadow-cyan-500/25 transition-all hover:bg-cyan-400 active:scale-90 sm:p-3"
-                :title="
-                    isPlaying
-                        ? t('player.pause') || 'Pause'
-                        : t('player.play') || 'Play'
-                "
-                :aria-label="
-                    isPlaying
-                        ? t('player.pause') || 'Pause'
-                        : t('player.play') || 'Play'
-                "
+                :title="isPlaying ? t('player.pause') : t('player.play')"
+                :aria-label="isPlaying ? t('player.pause') : t('player.play')"
             >
                 <Pause
                     v-if="isPlaying"
@@ -122,8 +114,8 @@ const handleVolumeInput = (e: Event) => {
             <button
                 @click="emit('seek-relative', 10)"
                 class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95"
-                :title="t('player.seek_forward_10') || 'Forward 10s'"
-                :aria-label="t('player.seek_forward_10') || 'Forward 10s'"
+                :title="t('player.seek_forward_10')"
+                :aria-label="t('player.seek_forward_10')"
             >
                 <RotateCw class="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
@@ -134,14 +126,14 @@ const handleVolumeInput = (e: Event) => {
                 @click="emit('next')"
                 :disabled="!hasNext"
                 class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95 disabled:opacity-30 disabled:hover:bg-transparent"
-                :title="t('player.next_episode') || 'Next'"
-                :aria-label="t('player.next_episode') || 'Next'"
+                :title="t('player.next_episode')"
+                :aria-label="t('player.next_episode')"
             >
                 <SkipForward class="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
 
             <!-- Volume Control Group -->
-            <div class="group/volume hidden items-center gap-2 pl-1 sm:flex">
+            <div class="group/volume hidden items-center gap-2 ps-1 sm:flex">
                 <button
                     @click="emit('toggle-mute')"
                     class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white"
@@ -171,7 +163,7 @@ const handleVolumeInput = (e: Event) => {
 
             <!-- Time Display -->
             <div
-                class="pl-1 font-mono text-xs font-semibold text-white/90 select-none sm:text-sm"
+                class="ps-1 font-mono text-xs font-semibold text-white/90 select-none sm:text-sm"
             >
                 <span>{{ formatTime(currentTime) }}</span>
                 <span class="mx-1 text-white/40">/</span>
@@ -185,8 +177,8 @@ const handleVolumeInput = (e: Event) => {
             <button
                 @click="emit('toggle-subtitles')"
                 class="relative rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95 sm:p-2.5"
-                :title="t('player.subtitles') || 'Subtitles'"
-                :aria-label="t('player.subtitles') || 'Subtitles'"
+                :title="t('player.subtitles')"
+                :aria-label="t('player.subtitles')"
             >
                 <MessageSquare class="h-4 w-4 sm:h-5 sm:w-5" />
                 <span
@@ -199,10 +191,8 @@ const handleVolumeInput = (e: Event) => {
             <button
                 @click="emit('toggle-equalizer')"
                 class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95 sm:p-2.5"
-                :title="t('player.audio_enhancements') || 'Audio Equalizer'"
-                :aria-label="
-                    t('player.audio_enhancements') || 'Audio Equalizer'
-                "
+                :title="t('player.audio_enhancements')"
+                :aria-label="t('player.audio_enhancements')"
             >
                 <Sliders class="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
@@ -212,8 +202,8 @@ const handleVolumeInput = (e: Event) => {
                 v-if="hasPlaylist"
                 @click="emit('toggle-playlist')"
                 class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95 sm:p-2.5"
-                :title="t('player.episodes_list') || 'Playlist'"
-                :aria-label="t('player.episodes_list') || 'Playlist'"
+                :title="t('player.episodes_list')"
+                :aria-label="t('player.episodes_list')"
             >
                 <Layers class="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
@@ -222,10 +212,8 @@ const handleVolumeInput = (e: Event) => {
             <button
                 @click="emit('toggle-diagnostics')"
                 class="hidden rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95 sm:p-2.5 md:flex"
-                :title="t('player.stream_diagnostics') || 'Diagnostics HUD'"
-                :aria-label="
-                    t('player.stream_diagnostics') || 'Diagnostics HUD'
-                "
+                :title="t('player.stream_diagnostics')"
+                :aria-label="t('player.stream_diagnostics')"
             >
                 <Activity class="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
@@ -240,8 +228,8 @@ const handleVolumeInput = (e: Event) => {
                             ? 'border border-cyan-500/40 bg-cyan-500/20 text-cyan-300'
                             : 'text-white/80 hover:bg-white/10 hover:text-white'
                     "
-                    :title="t('player.playback_speed') || 'Playback Speed'"
-                    :aria-label="t('player.playback_speed') || 'Playback Speed'"
+                    :title="t('player.playback_speed')"
+                    :aria-label="t('player.playback_speed')"
                 >
                     <span>{{ playbackRate }}x</span>
                 </button>

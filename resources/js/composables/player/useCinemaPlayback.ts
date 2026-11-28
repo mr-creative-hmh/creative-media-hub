@@ -4,6 +4,22 @@ import {
     getBrowserCodecCapabilities,
     selectOptimalEngineMode,
 } from '@/lib/player/codecCapabilities';
+import { useI18n } from '@/i18n/useI18n';
+import { api } from '@/lib/http';
+import { seekKeyframe } from '@/routes/api/media';
+import { progress as playbackProgress } from '@/routes/api/playback';
+import {
+    episode as directEpisodeStream,
+    movie as directMovieStream,
+} from '@/routes/stream';
+import {
+    episode as mseEpisodeStream,
+    movie as mseMovieStream,
+} from '@/routes/stream/mse';
+import {
+    episode as remuxEpisodeStream,
+    movie as remuxMovieStream,
+} from '@/routes/stream/remux';
 
 export interface UseCinemaPlaybackOptions {
     item: Ref<any>;
@@ -14,10 +30,11 @@ export interface UseCinemaPlaybackOptions {
     onTimeUpdateCallback?: (currentTime: number) => void;
     onItemChange?: (item: any) => void;
     onToast?: (message: string) => void;
-    t?: (key: string, params?: any) => string;
+    t?: (key: string, params?: Record<string, string | number>) => string;
 }
 
 export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
+    const { t } = useI18n();
     const activeItem = ref<any>(options.item.value);
     const videoRef = options.videoRef || ref<HTMLVideoElement | null>(null);
     const playerContainerRef =
@@ -97,15 +114,15 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
     const webEngineInstance = ref<MseBackendClient | null>(null);
     const isSeekPending = ref(false);
 
-    let audioWatchdogTimer: any = null;
+    let audioWatchdogTimer: ReturnType<typeof setTimeout> | undefined;
     let fallbackAttemptedForItemKey = '';
-    let mseSeekDebounceTimer: any = null;
+    let mseSeekDebounceTimer: ReturnType<typeof setTimeout> | undefined;
     let resolvePendingMseDebounce: (() => void) | null = null;
 
     const clearAudioWatchdog = () => {
         if (audioWatchdogTimer) {
             clearTimeout(audioWatchdogTimer);
-            audioWatchdogTimer = null;
+            audioWatchdogTimer = undefined;
         }
     };
 
@@ -113,7 +130,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         clearAudioWatchdog();
         if (mseSeekDebounceTimer) {
             clearTimeout(mseSeekDebounceTimer);
-            mseSeekDebounceTimer = null;
+            mseSeekDebounceTimer = undefined;
         }
         if (resolvePendingMseDebounce) {
             resolvePendingMseDebounce();
@@ -160,9 +177,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
 
     const handleDirectVideoError = () => {
         if (engineMode.value === 'direct') {
-            void hotSwapEngineFallback(
-                'Switching to Server Remux (K-Lite Pipeline)',
-            );
+            void hotSwapEngineFallback(t('player.fallback_klite_pipeline'));
         }
     };
 
@@ -175,8 +190,8 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         if (!targetId) return false;
 
         const mseStreamUrl = isEpisode.value
-            ? `/stream/mse/episode/${targetId}`
-            : `/stream/mse/movie/${targetId}`;
+            ? mseEpisodeStream.url(targetId)
+            : mseMovieStream.url(targetId);
 
         isBuffering.value = true;
         const engine = new MseBackendClient({
@@ -199,7 +214,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
                     err,
                 );
                 void hotSwapEngineFallback(
-                    'Web Media Engine interrupted — switching to Server Remux',
+                    t('player.fallback_web_engine_interrupted'),
                 );
             },
         });
@@ -228,7 +243,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             return true;
         }
         if (engineMode.value === 'web') {
-            await hotSwapEngineFallback('Falling back to Server Remux (AAC)');
+            await hotSwapEngineFallback(t('player.fallback_server_remux_aac'));
         }
         return false;
     };
@@ -239,7 +254,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             videoRef.value.playbackRate = rate;
         }
         if (options.onToast) {
-            options.onToast(`Playback Speed: ${rate}x`);
+            options.onToast(t('player.playback_speed_toast', { rate }));
         }
     };
 
@@ -266,9 +281,9 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             }
             const queryString = params.length > 0 ? `?${params.join('&')}` : '';
             if (isEpisode.value) {
-                return `/stream/mse/episode/${targetId}${queryString}`;
+                return `${mseEpisodeStream.url(targetId)}${queryString}`;
             }
-            return `/stream/mse/movie/${targetId}${queryString}`;
+            return `${mseMovieStream.url(targetId)}${queryString}`;
         }
 
         if (isRemuxStream.value) {
@@ -290,15 +305,15 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             }
             const queryString = params.length > 0 ? `?${params.join('&')}` : '';
             if (isEpisode.value) {
-                return `/stream/remux/episode/${targetId}${queryString}`;
+                return `${remuxEpisodeStream.url(targetId)}${queryString}`;
             }
-            return `/stream/remux/movie/${targetId}${queryString}`;
+            return `${remuxMovieStream.url(targetId)}${queryString}`;
         }
 
         if (isEpisode.value) {
-            return `/stream/episode/${targetId}`;
+            return directEpisodeStream.url(targetId);
         }
-        return `/stream/movie/${targetId}`;
+        return directMovieStream.url(targetId);
     });
 
     const effectiveVideoSrc = computed<string | undefined>(() => {
@@ -388,10 +403,10 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         if (options.onToast) {
             const label =
                 engineMode.value === 'web'
-                    ? 'Web Media Engine active (In-Browser MSE)'
+                    ? t('player.web_engine_active')
                     : engineMode.value === 'remux'
-                      ? 'Server Remux active (AAC Sync)'
-                      : 'Direct Native Stream (Hardware)';
+                      ? t('player.remux_enabled')
+                      : t('player.remux_native_stream');
             options.onToast(label);
         }
 
@@ -526,17 +541,16 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
                     const type = isEpisode.value ? 'episode' : 'movie';
                     const id =
                         activeItem.value?.watchable_id || activeItem.value?.id;
-                    const res = await fetch(
-                        `/api/media/seek-keyframe?type=${type}&id=${id}&time=${clamped}`,
+                    const data = await api.get<{ keyframe?: number }>(
+                        seekKeyframe({
+                            query: { type, id, time: clamped },
+                        }),
                     );
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (
-                            typeof data.keyframe === 'number' &&
-                            data.keyframe >= 0
-                        ) {
-                            actualTarget = data.keyframe;
-                        }
+                    if (
+                        typeof data.keyframe === 'number' &&
+                        data.keyframe >= 0
+                    ) {
+                        actualTarget = data.keyframe;
                     }
                 } catch {}
             }
@@ -568,7 +582,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         }
     };
 
-    let seekDebounceTimer: any = null;
+    let seekDebounceTimer: ReturnType<typeof setTimeout> | undefined;
     const seekRelative = (seconds: number) => {
         const current = currentTime.value;
         const target = Math.max(
@@ -704,7 +718,11 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             fallbackAttemptedForItemKey !== itemKey.value
         ) {
             audioWatchdogTimer = setTimeout(() => {
-                const v = videoRef.value as any;
+                const v = videoRef.value as
+                    | (HTMLVideoElement & {
+                          webkitAudioDecodedByteCount?: number;
+                      })
+                    | null;
                 if (
                     !v ||
                     engineMode.value !== 'direct' ||
@@ -718,7 +736,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
                     v.webkitAudioDecodedByteCount === 0
                 ) {
                     void hotSwapEngineFallback(
-                        'Unsupported audio track detected — switching to Server Remux',
+                        t('player.fallback_unsupported_audio'),
                     );
                 }
             }, 2200);
@@ -745,26 +763,19 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         const completed = isCompleted || progressPct >= 92;
 
         try {
-            await fetch('/api/playback/progress', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as HTMLMetaElement
-                        )?.content || '',
-                },
-                body: JSON.stringify({
+            // keepalive: progress is also saved while the page/player is closing.
+            await api.post(
+                playbackProgress(),
+                {
                     watchable_id:
                         activeItem.value.watchable_id || activeItem.value.id,
                     watchable_type: isEpisode.value ? 'episode' : 'movie',
                     progress_seconds: completed ? 0 : timeSec,
                     duration_seconds: durSec,
                     is_completed: completed,
-                }),
-            });
+                },
+                { keepalive: true },
+            );
         } catch {}
     };
 

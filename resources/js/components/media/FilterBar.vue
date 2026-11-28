@@ -16,9 +16,10 @@ import {
 } from '@lucide/vue';
 import SvgFlag from '@/components/common/SvgFlag.vue';
 import LiveSearchDropdown from '@/components/common/LiveSearchDropdown.vue';
+import type { Genre } from '@/types';
 
 const props = defineProps<{
-    genres: any[];
+    genres: Genre[];
     filters: Record<string, any>;
     showVibes?: boolean;
 }>();
@@ -222,11 +223,7 @@ const curatedVibes = [
             <LiveSearchDropdown
                 v-model="searchQuery"
                 variant="large"
-                :placeholder="
-                    isRTL
-                        ? 'ابحث بالاسم، الممثل، المخرج أو سنة الإنتاج...'
-                        : 'Search by title, cast, director, or release year...'
-                "
+                :placeholder="t('filters.search_placeholder_detailed')"
                 :auto-navigate="false"
                 @submit="handleFilterBarSearch"
             />
@@ -239,11 +236,7 @@ const curatedVibes = [
                     class="text-muted-foreground flex items-center gap-2 text-xs font-bold"
                 >
                     <Globe class="text-primary size-3.5" />
-                    <span>{{
-                        isRTL
-                            ? 'التصنيف حسب الدولة والإنتاج (سينما عالمية)'
-                            : 'Regional Origin & World Cinema'
-                    }}</span>
+                    <span>{{ t('filters.regional_origin') }}</span>
                 </div>
 
                 <button

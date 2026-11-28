@@ -55,16 +55,10 @@ const handleSliderInput = (e: Event) => {
                     </div>
                     <div>
                         <h3 class="text-base font-bold text-white">
-                            {{
-                                t('player.audio_enhancements') ||
-                                'Cinema Audio Studio'
-                            }}
+                            {{ t('player.audio_enhancements') }}
                         </h3>
                         <p class="text-[11px] text-slate-400">
-                            {{
-                                t('player.audio_studio_desc') ||
-                                'Real-time Web Audio DSP & synchronization'
-                            }}
+                            {{ t('player.audio_studio_desc') }}
                         </p>
                     </div>
                 </div>
@@ -81,7 +75,7 @@ const handleSliderInput = (e: Event) => {
                 <!-- Vocal Boost -->
                 <button
                     @click="emit('toggle-vocal-boost')"
-                    class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition-all"
+                    class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-start transition-all"
                     :class="
                         vocalBoost
                             ? 'border-purple-500/40 bg-purple-500/20 text-purple-200 shadow-lg shadow-purple-500/10'
@@ -101,16 +95,10 @@ const handleSliderInput = (e: Event) => {
                         </div>
                         <div>
                             <div class="text-xs font-bold text-white">
-                                {{
-                                    t('player.vocal_boost') ||
-                                    'Vocal Clarity Boost'
-                                }}
+                                {{ t('player.vocal_boost') }}
                             </div>
                             <div class="text-[11px] text-slate-400">
-                                {{
-                                    t('player.vocal_boost_desc') ||
-                                    'Enhance dialogue presence @ 2.5kHz (+4.5dB)'
-                                }}
+                                {{ t('player.vocal_boost_desc') }}
                             </div>
                         </div>
                     </div>
@@ -128,7 +116,7 @@ const handleSliderInput = (e: Event) => {
                 <!-- Bass Boost -->
                 <button
                     @click="emit('toggle-bass-boost')"
-                    class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition-all"
+                    class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-start transition-all"
                     :class="
                         bassBoost
                             ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-200 shadow-lg shadow-cyan-500/10'
@@ -148,15 +136,10 @@ const handleSliderInput = (e: Event) => {
                         </div>
                         <div>
                             <div class="text-xs font-bold text-white">
-                                {{
-                                    t('player.bass_boost') || 'Deep Cinema Bass'
-                                }}
+                                {{ t('player.bass_boost') }}
                             </div>
                             <div class="text-[11px] text-slate-400">
-                                {{
-                                    t('player.bass_boost_desc') ||
-                                    'Low-end shelf boost @ 180Hz (+5.0dB)'
-                                }}
+                                {{ t('player.bass_boost_desc') }}
                             </div>
                         </div>
                     </div>
@@ -174,7 +157,7 @@ const handleSliderInput = (e: Event) => {
                 <!-- Night Mode -->
                 <button
                     @click="emit('toggle-night-mode')"
-                    class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition-all"
+                    class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-start transition-all"
                     :class="
                         nightMode
                             ? 'border-amber-500/40 bg-amber-500/20 text-amber-200 shadow-lg shadow-amber-500/10'
@@ -194,16 +177,10 @@ const handleSliderInput = (e: Event) => {
                         </div>
                         <div>
                             <div class="text-xs font-bold text-white">
-                                {{
-                                    t('player.night_mode') ||
-                                    'Night Mode (Dynamic Compression)'
-                                }}
+                                {{ t('player.night_mode') }}
                             </div>
                             <div class="text-[11px] text-slate-400">
-                                {{
-                                    t('player.night_mode_desc') ||
-                                    'Tame loud explosions while keeping whispers audible'
-                                }}
+                                {{ t('player.night_mode_desc') }}
                             </div>
                         </div>
                     </div>
@@ -226,7 +203,7 @@ const handleSliderInput = (e: Event) => {
                         class="flex items-center gap-1.5 font-semibold tracking-wider text-slate-400 uppercase"
                     >
                         <Clock class="h-3.5 w-3.5 text-cyan-400" />
-                        {{ t('player.audio_sync') || 'Audio Sync Calibration' }}
+                        {{ t('player.audio_sync') }}
                     </span>
                     <span
                         class="font-mono font-bold"
@@ -276,7 +253,7 @@ const handleSliderInput = (e: Event) => {
                         class="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs font-bold text-slate-400 transition-all hover:bg-white/10 hover:text-white"
                     >
                         <RotateCcw class="h-3 w-3" />
-                        {{ t('player.reset') || 'Reset' }}
+                        {{ t('player.reset') }}
                     </button>
                     <button
                         @click="emit('nudge-audio-delay', 25)"

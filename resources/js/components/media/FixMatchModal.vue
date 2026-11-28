@@ -1,6 +1,27 @@
 ﻿<script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted, computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
+import { api, isHttpError } from '@/lib/http';
+import { list as collectionsList } from '@/routes/api/collections';
+import { collection as movieCollection } from '@/routes/api/metadata/movie';
+import {
+    lookupId,
+    reparse,
+    convertType,
+    renameFile,
+    verifyFile,
+    relocateFile,
+} from '@/routes/api/metadata';
+import {
+    searchMetadata as searchMediaMetadata,
+    fixMatch as fixMediaMatch,
+    updateMetadata as updateMediaMetadata,
+} from '@/routes/api/media';
+import {
+    searchMetadata as searchSeriesMetadata,
+    fixMatch as fixSeriesMatch,
+    updateMetadata as updateSeriesMetadata,
+} from '@/routes/api/series';
 import {
     X,
     Search,
@@ -32,10 +53,102 @@ import {
     Plus,
 } from '@lucide/vue';
 
+/** The movie or series being corrected (shape shared by the pages that open this modal). */
+interface FixMatchItem {
+    id: number;
+    type?: string;
+    title?: string | null;
+    title_ar?: string | null;
+    release_year?: number | string | null;
+    tmdb_id?: number | string | null;
+    imdb_id?: string | null;
+    rating?: number | string | null;
+    overview?: string | null;
+    overview_ar?: string | null;
+    poster_path?: string | null;
+    backdrop_path?: string | null;
+    file_path?: string | null;
+    folder_path?: string | null;
+    collection_name?: string | null;
+    collection_id?: number | string | null;
+    collection_id_source?: string | null;
+    seasons?: unknown[];
+    seasons_count?: number;
+}
+
+interface MetadataSearchResult {
+    id?: number | string;
+    tmdb_id?: number | string;
+    title: string;
+    name?: string;
+    title_ar?: string | null;
+    provider?: string;
+    first_air_year?: number | string | null;
+    release_year?: number | string | null;
+    year?: number | string | null;
+    overview?: string | null;
+    overview_ar?: string | null;
+    poster_path?: string | null;
+    backdrop_path?: string | null;
+    rating?: number | null;
+    runtime_minutes?: number | null;
+}
+
+interface CollectionListEntry {
+    name: string;
+    id: number | string | null;
+    source: string;
+    count: number;
+}
+
+type CollectionSource = 'tmdb' | 'imdb' | 'anilist' | 'tvdb' | 'custom';
+
+interface UpdatedMedia {
+    file_path?: string | null;
+    folder_path?: string | null;
+    collection_name?: string | null;
+    collection_id?: number | string | null;
+    collection_id_source?: string | null;
+}
+
+interface MediaActionResponse {
+    success?: boolean;
+    message?: string;
+    media?: UpdatedMedia;
+    series?: UpdatedMedia;
+}
+
+interface CollectionUpdateResponse {
+    success: boolean;
+    message?: string;
+    movie?: UpdatedMedia;
+}
+
+interface VerifyFileResponse {
+    success: boolean;
+    exists: boolean;
+    current_path?: string;
+    size_formatted?: string;
+    candidate_path?: string | null;
+    total_episodes?: number;
+    existing_episodes?: number;
+}
+
+interface RelocateFileResponse {
+    success: boolean;
+    message?: string;
+    item?: {
+        file_path: string | null;
+        folder_path: string | null;
+        size?: number;
+    };
+    series?: { folder_path: string | null };
+}
+
 const props = withDefaults(
     defineProps<{
         show: boolean;
-        item: any;
+        item: FixMatchItem | null;
         type?: 'movie' | 'series';
         initialTab?: 'search' | 'direct_id' | 'collection' | 'manual';
     }>(),
@@ -46,7 +159,7 @@ const props = withDefaults(
 
 const emit = defineEmits(['close', 'updated', 'deleted']);
 
-const { isRTL, t } = useI18n();
+const { t } = useI18n();
 
 const activeTab = ref<'search' | 'direct_id' | 'collection' | 'manual'>(
     'search',
@@ -57,7 +170,7 @@ const directIdInput = ref('');
 const isSearching = ref(false);
 const isSaving = ref(false);
 const isRenaming = ref(false);
-const searchResults = ref<any[]>([]);
+const searchResults = ref<MetadataSearchResult[]>([]);
 const searchError = ref('');
 const successMessage = ref('');
 const copiedPath = ref(false);
@@ -75,23 +188,21 @@ const verificationResult = ref<{
 } | null>(null);
 const customRelocatePath = ref('');
 // Collection Management State
-const collectionList = ref<
-    { name: string; id: any; source: string; count: number }[]
->([]);
+const collectionList = ref<CollectionListEntry[]>([]);
 const isLoadingCollections = ref(false);
 const collectionMode = ref<'existing' | 'new'>('existing');
 const selectedExistingCollection = ref('');
 const newCollectionName = ref('');
 const collectionExternalId = ref('');
-const collectionSource = ref<'tmdb' | 'imdb' | 'anilist' | 'tvdb' | 'custom'>(
-    'tmdb',
-);
+const collectionSource = ref<CollectionSource>('tmdb');
 const reorganizeDiskFolder = ref(true);
 const isSavingCollection = ref(false);
 const collectionSearchFilter = ref('');
 
 const filteredCollections = computed(() => {
-    if (!collectionSearchFilter.value.trim()) return collectionList.value;
+    if (!collectionSearchFilter.value.trim()) {
+        return collectionList.value;
+    }
     const q = collectionSearchFilter.value.toLowerCase();
     return collectionList.value.filter((c) => c.name.toLowerCase().includes(q));
 });
@@ -99,10 +210,8 @@ const filteredCollections = computed(() => {
 const fetchCollectionList = async () => {
     isLoadingCollections.value = true;
     try {
-        const res = await fetch('/api/collections/list');
-        if (res.ok) {
-            collectionList.value = await res.json();
-        }
+        collectionList.value =
+            await api.get<CollectionListEntry[]>(collectionsList());
     } catch (e) {
         console.error('Failed to load collections list', e);
     } finally {
@@ -117,7 +226,9 @@ const switchToCollectionTab = () => {
 };
 
 const initCollectionFields = () => {
-    if (!props.item) return;
+    if (!props.item) {
+        return;
+    }
     const currentName = props.item.collection_name || '';
     const currentId = props.item.collection_id || '';
     const currentSrc =
@@ -126,23 +237,26 @@ const initCollectionFields = () => {
     selectedExistingCollection.value = currentName;
     newCollectionName.value = currentName;
     collectionExternalId.value = String(currentId || '');
-    collectionSource.value = currentSrc;
+    collectionSource.value = currentSrc as CollectionSource;
     collectionMode.value = currentName ? 'existing' : 'new';
 };
 
-const selectExistingCollection = (c: {
-    name: string;
-    id: any;
-    source: string;
-}) => {
+const selectExistingCollection = (c: CollectionListEntry) => {
     selectedExistingCollection.value = c.name;
     newCollectionName.value = c.name;
     collectionExternalId.value = c.id ? String(c.id) : '';
-    collectionSource.value = (c.source as any) || 'tmdb';
+    collectionSource.value = (c.source as CollectionSource) || 'tmdb';
 };
 
+/** Server message for a failed request, or the given fallback. */
+const errorMessage = (error: unknown, fallback: string): string =>
+    isHttpError(error) ? (error.data?.message ?? fallback) : fallback;
+
 const saveCollectionChanges = async () => {
-    if (!props.item?.id) return;
+    if (!props.item?.id) {
+        return;
+    }
+    const item = props.item;
     isSavingCollection.value = true;
     searchError.value = '';
     successMessage.value = '';
@@ -153,101 +267,72 @@ const saveCollectionChanges = async () => {
             : newCollectionName.value.trim();
 
     try {
-        const res = await fetch(
-            `/api/metadata/movie/${props.item.id}/collection`,
+        const data = await api.post<CollectionUpdateResponse>(
+            movieCollection(item.id),
             {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
-                body: JSON.stringify({
-                    collection_name: targetName,
-                    collection_id: collectionExternalId.value.trim() || null,
-                    collection_id_source: collectionSource.value,
-                    reorganize_folder: reorganizeDiskFolder.value,
-                }),
+                collection_name: targetName,
+                collection_id: collectionExternalId.value.trim() || null,
+                collection_id_source: collectionSource.value,
+                reorganize_folder: reorganizeDiskFolder.value,
             },
         );
 
-        const data = await res.json();
         if (data.success && data.movie) {
             successMessage.value =
-                data.message ||
-                (isRTL.value
-                    ? 'تم تحديث السلسلة بنجاح!'
-                    : 'Collection updated successfully!');
-            props.item.collection_name = data.movie.collection_name;
-            props.item.collection_id = data.movie.collection_id;
-            props.item.collection_id_source = data.movie.collection_id_source;
-            props.item.file_path = data.movie.file_path;
-            props.item.folder_path = data.movie.folder_path;
+                data.message || t('media_detail.fix_match.collection_updated');
+            item.collection_name = data.movie.collection_name;
+            item.collection_id = data.movie.collection_id;
+            item.collection_id_source = data.movie.collection_id_source;
+            item.file_path = data.movie.file_path;
+            item.folder_path = data.movie.folder_path;
             emit('updated', data.movie);
             fetchCollectionList();
         } else {
             searchError.value =
                 data.message ||
-                (isRTL.value
-                    ? 'فشل تحديث السلسلة.'
-                    : 'Failed to update collection.');
+                t('media_detail.fix_match.collection_update_failed');
         }
-    } catch (e: any) {
-        searchError.value =
-            e?.message ||
-            (isRTL.value
-                ? 'حدث خطأ أثناء حفظ السلسلة.'
-                : 'Error saving collection.');
+    } catch (e) {
+        searchError.value = isHttpError(e)
+            ? errorMessage(
+                  e,
+                  t('media_detail.fix_match.collection_update_failed'),
+              )
+            : (e as Error)?.message ||
+              t('media_detail.fix_match.collection_save_error');
     } finally {
         isSavingCollection.value = false;
     }
 };
 
 const unlinkCollection = async () => {
-    if (!props.item?.id) return;
+    if (!props.item?.id) {
+        return;
+    }
+    const item = props.item;
     isSavingCollection.value = true;
     searchError.value = '';
     successMessage.value = '';
 
     try {
-        const res = await fetch(
-            `/api/metadata/movie/${props.item.id}/collection`,
+        const data = await api.post<CollectionUpdateResponse>(
+            movieCollection(item.id),
             {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
-                body: JSON.stringify({
-                    collection_name: null,
-                    collection_id: null,
-                    collection_id_source: null,
-                    reorganize_folder: reorganizeDiskFolder.value,
-                }),
+                collection_name: null,
+                collection_id: null,
+                collection_id_source: null,
+                reorganize_folder: reorganizeDiskFolder.value,
             },
         );
 
-        const data = await res.json();
         if (data.success && data.movie) {
             successMessage.value =
-                data.message ||
-                (isRTL.value
-                    ? 'تم فك ارتباط الفيلم بالسلسلة بنجاح!'
-                    : 'Movie detached from collection!');
-            props.item.collection_name = null;
-            props.item.collection_id = null;
-            props.item.collection_id_source = null;
-            props.item.file_path = data.movie.file_path;
-            props.item.folder_path = data.movie.folder_path;
+                data.message || t('media_detail.fix_match.collection_detached');
+            item.collection_name = null;
+            item.collection_id = null;
+            item.collection_id_source = null;
+            item.file_path = data.movie.file_path;
+            item.folder_path = data.movie.folder_path;
             selectedExistingCollection.value = '';
             newCollectionName.value = '';
             collectionExternalId.value = '';
@@ -255,15 +340,12 @@ const unlinkCollection = async () => {
             fetchCollectionList();
         } else {
             searchError.value =
-                data.message ||
-                (isRTL.value ? 'فشل فك الارتباط.' : 'Failed to detach.');
+                data.message || t('media_detail.fix_match.detach_failed');
         }
-    } catch (e: any) {
-        searchError.value =
-            e?.message ||
-            (isRTL.value
-                ? 'حدث خطأ أثناء فك الارتباط.'
-                : 'Error detaching collection.');
+    } catch (e) {
+        searchError.value = isHttpError(e)
+            ? errorMessage(e, t('media_detail.fix_match.detach_failed'))
+            : (e as Error)?.message || t('media_detail.fix_match.detach_error');
     } finally {
         isSavingCollection.value = false;
     }
@@ -271,27 +353,16 @@ const unlinkCollection = async () => {
 const showRelocateInput = ref(false);
 
 const verifyDiskFile = async () => {
-    if (!props.item?.id) return;
+    if (!props.item?.id) {
+        return;
+    }
     isVerifying.value = true;
     searchError.value = '';
     try {
         const mediaType = isSeriesType.value ? 'series' : 'movie';
-        const res = await fetch(
-            `/api/metadata/${mediaType}/${props.item.id}/verify-file`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
-            },
+        const data = await api.post<VerifyFileResponse>(
+            verifyFile({ type: mediaType, id: props.item.id }),
         );
-        const data = await res.json();
         if (data.success) {
             verificationResult.value = {
                 checked: true,
@@ -315,7 +386,9 @@ const verifyDiskFile = async () => {
 
 const relocateDiskFile = async (targetPath?: string) => {
     const path = targetPath || customRelocatePath.value.trim();
-    if (!path || !props.item?.id) return;
+    if (!path || !props.item?.id) {
+        return;
+    }
 
     isRelocating.value = true;
     searchError.value = '';
@@ -323,25 +396,12 @@ const relocateDiskFile = async (targetPath?: string) => {
 
     try {
         const mediaType = isSeriesType.value ? 'series' : 'movie';
-        const res = await fetch(
-            `/api/metadata/${mediaType}/${props.item.id}/relocate-file`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
-                body: JSON.stringify({ new_path: path }),
-            },
+        const data = await api.post<RelocateFileResponse>(
+            relocateFile({ type: mediaType, id: props.item.id }),
+            { new_path: path },
         );
-        const data = await res.json();
         if (data.success) {
-            successMessage.value = data.message;
+            successMessage.value = data.message ?? '';
             if (props.item) {
                 if (mediaType === 'movie' && data.item) {
                     props.item.file_path = data.item.file_path;
@@ -360,10 +420,14 @@ const relocateDiskFile = async (targetPath?: string) => {
             showRelocateInput.value = false;
             emit('updated', data.item || data.series);
         } else {
-            searchError.value = data.message || 'Failed to relocate file.';
+            searchError.value =
+                data.message || t('media_detail.fix_match.relocate_failed');
         }
-    } catch (e: any) {
-        searchError.value = e.message || 'Network error while relocating file.';
+    } catch (e) {
+        searchError.value = isHttpError(e)
+            ? errorMessage(e, t('media_detail.fix_match.relocate_failed'))
+            : (e as Error)?.message ||
+              t('media_detail.fix_match.relocate_network_error');
     } finally {
         isRelocating.value = false;
     }
@@ -498,7 +562,7 @@ const isSeriesType = computed(() => {
     );
 });
 
-const copyFilePath = async (path?: string) => {
+const copyFilePath = async (path?: string | null) => {
     const textToCopy =
         path || props.item?.file_path || props.item?.folder_path || '';
     if (!textToCopy) return;
@@ -514,7 +578,9 @@ const copyFilePath = async (path?: string) => {
 };
 
 const performSearch = async () => {
-    if (!searchQuery.value.trim()) return;
+    if (!searchQuery.value.trim()) {
+        return;
+    }
 
     isSearching.value = true;
     searchError.value = '';
@@ -523,215 +589,150 @@ const performSearch = async () => {
     const mediaType = isSeriesType.value ? 'series' : 'movie';
     const cleanQ = searchQuery.value.replace(/[._]+/g, ' ').trim();
     const endpoint =
-        mediaType === 'series'
-            ? `/api/series/search-metadata?query=${encodeURIComponent(cleanQ)}&year=${encodeURIComponent(searchYear.value || '')}`
-            : `/api/media/search-metadata?query=${encodeURIComponent(cleanQ)}&year=${encodeURIComponent(searchYear.value || '')}`;
+        mediaType === 'series' ? searchSeriesMetadata() : searchMediaMetadata();
 
     try {
-        const res = await fetch(endpoint);
-        if (res.ok) {
-            const data = await res.json();
-            searchResults.value = data.results || [];
-            if (searchResults.value.length === 0) {
-                searchError.value = isRTL.value
-                    ? 'لم يتم العثور على نتائج. جرب كتابة اسم مختلف أو إزالة السنة.'
-                    : 'No results found. Try refining the title or removing the year.';
-            }
-        } else {
-            searchError.value = isRTL.value
-                ? 'فشل البحث في مزودات البيانات العالمية.'
-                : 'Failed to search online providers.';
+        const data = await api.get<{ results?: MetadataSearchResult[] }>(
+            endpoint,
+            { query: { query: cleanQ, year: searchYear.value || '' } },
+        );
+        searchResults.value = data.results || [];
+        if (searchResults.value.length === 0) {
+            searchError.value = t('media_detail.fix_match.no_results');
         }
     } catch (e) {
-        searchError.value = isRTL.value
-            ? 'خطأ في الاتصال أثناء البحث عبر الإنترنت.'
-            : 'Network error during search.';
+        searchError.value = isHttpError(e)
+            ? t('media_detail.fix_match.search_failed')
+            : t('media_detail.fix_match.search_network_error');
     } finally {
         isSearching.value = false;
     }
 };
 
 const lookupAndApplyDirectId = async () => {
-    if (!directIdInput.value.trim()) return;
+    if (!directIdInput.value.trim() || !props.item) {
+        return;
+    }
 
     isSearching.value = true;
     searchError.value = '';
     successMessage.value = '';
 
     try {
-        const res = await fetch('/api/metadata/lookup-id', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({
-                id: props.item.id,
-                type: isSeriesType.value ? 'series' : 'movie',
-                external_id: directIdInput.value.trim(),
-            }),
+        const data = await api.post<MediaActionResponse>(lookupId(), {
+            id: props.item.id,
+            type: isSeriesType.value ? 'series' : 'movie',
+            external_id: directIdInput.value.trim(),
         });
 
-        const data = await res.json();
         if (data.success) {
             const updated = data.media || data.series;
             if (autoRenameFile.value) {
                 await renamePhysicalFile();
             }
-            successMessage.value = isRTL.value
-                ? 'تم جلب وتطبيق البيانات بنجاح!'
-                : 'Metadata applied successfully!';
+            successMessage.value = t('media_detail.fix_match.metadata_applied');
             emit('updated', updated);
             setTimeout(() => closeModal(), 1200);
         } else {
             searchError.value =
-                data.message ||
-                (isRTL.value
-                    ? 'معرّف TMDb / IMDb غير صالح أو غير موجود.'
-                    : 'Invalid or not found TMDb / IMDb ID.');
+                data.message || t('media_detail.fix_match.invalid_id');
         }
     } catch (e) {
-        searchError.value = isRTL.value
-            ? 'خطأ أثناء جلب المعرف المباشر.'
-            : 'Error fetching direct ID metadata.';
+        searchError.value = isHttpError(e)
+            ? errorMessage(e, t('media_detail.fix_match.invalid_id'))
+            : t('media_detail.fix_match.direct_id_error');
     } finally {
         isSearching.value = false;
     }
 };
 
 const reparseFilename = async () => {
-    if (!props.item?.id) return;
+    if (!props.item?.id) {
+        return;
+    }
     isSearching.value = true;
     searchError.value = '';
     successMessage.value = '';
 
     const mediaType = isSeriesType.value ? 'series' : 'movie';
     try {
-        const res = await fetch(
-            `/api/metadata/${mediaType}/${props.item.id}/reparse`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
-            },
+        const data = await api.post<MediaActionResponse>(
+            reparse({ type: mediaType, id: props.item.id }),
         );
 
-        const data = await res.json();
         if (data.success) {
-            successMessage.value = isRTL.value
-                ? 'تمت إعادة معالجة اسم الملف بنجاح!'
-                : 'Filename re-parsed and enriched successfully!';
+            successMessage.value = t('media_detail.fix_match.reparse_success');
             emit('updated', data.media || data.series);
             setTimeout(() => closeModal(), 1200);
         } else {
             searchError.value =
-                data.message ||
-                (isRTL.value
-                    ? 'فشلت إعادة قراءة الملف.'
-                    : 'Failed to reparse filename.');
+                data.message || t('media_detail.fix_match.reparse_failed');
         }
     } catch (e) {
-        searchError.value = isRTL.value
-            ? 'خطأ في معالجة الملف.'
-            : 'Error reparsing filename.';
+        searchError.value = isHttpError(e)
+            ? errorMessage(e, t('media_detail.fix_match.reparse_failed'))
+            : t('media_detail.fix_match.reparse_error');
     } finally {
         isSearching.value = false;
     }
 };
 
 const convertMediaType = async () => {
-    if (!props.item?.id) return;
+    if (!props.item?.id) {
+        return;
+    }
     isSearching.value = true;
     searchError.value = '';
     successMessage.value = '';
 
     const mediaType = isSeriesType.value ? 'series' : 'movie';
     try {
-        const res = await fetch(
-            `/api/metadata/${mediaType}/${props.item.id}/convert-type`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
-            },
+        const data = await api.post<MediaActionResponse>(
+            convertType({ type: mediaType, id: props.item.id }),
         );
 
-        const data = await res.json();
         if (data.success) {
-            successMessage.value = isRTL.value
-                ? 'تم تحويل نوع الوسائط بنجاح!'
-                : 'Media type converted successfully!';
+            successMessage.value = t('media_detail.fix_match.convert_success');
             emit('updated', data.media || data.series);
             setTimeout(() => closeModal(), 1200);
         } else {
             searchError.value =
-                data.message ||
-                (isRTL.value
-                    ? 'فشل تحويل النوع.'
-                    : 'Failed to convert media type.');
+                data.message || t('media_detail.fix_match.convert_failed');
         }
     } catch (e) {
-        searchError.value = isRTL.value
-            ? 'خطأ أثناء تحويل النوع.'
-            : 'Error converting media type.';
+        searchError.value = isHttpError(e)
+            ? errorMessage(e, t('media_detail.fix_match.convert_failed'))
+            : t('media_detail.fix_match.convert_error');
     } finally {
         isSearching.value = false;
     }
 };
 
 const triggerDeleteIndex = () => {
-    if (!props.item?.id) return;
+    if (!props.item?.id) {
+        return;
+    }
     emit('deleted', props.item);
     closeModal();
 };
 
 const renamePhysicalFile = async () => {
-    if (!props.item?.id) return;
+    if (!props.item?.id) {
+        return;
+    }
     isRenaming.value = true;
     searchError.value = '';
     successMessage.value = '';
 
     const mediaType = isSeriesType.value ? 'series' : 'movie';
     try {
-        const res = await fetch(
-            `/api/metadata/${mediaType}/${props.item.id}/rename-file`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
-            },
+        const data = await api.post<MediaActionResponse>(
+            renameFile({ type: mediaType, id: props.item.id }),
         );
 
-        const data = await res.json();
         if (data.success) {
             successMessage.value =
-                data.message ||
-                (isRTL.value
-                    ? 'تمت إعادة تسمية الملف على القرص بنجاح!'
-                    : 'File successfully renamed on disk!');
+                data.message || t('media_detail.fix_match.rename_success');
             const updated = data.media || data.series;
             if (updated && props.item) {
                 props.item.file_path = updated.file_path;
@@ -740,28 +741,27 @@ const renamePhysicalFile = async () => {
             emit('updated', updated);
         } else {
             searchError.value =
-                data.message ||
-                (isRTL.value
-                    ? 'فشلت إعادة تسمية الملف على القرص.'
-                    : 'Failed to rename file on disk.');
+                data.message || t('media_detail.fix_match.rename_failed');
         }
     } catch (e) {
-        searchError.value = isRTL.value
-            ? 'خطأ أثناء إعادة تسمية الملف.'
-            : 'Error renaming file on disk.';
+        searchError.value = isHttpError(e)
+            ? errorMessage(e, t('media_detail.fix_match.rename_failed'))
+            : t('media_detail.fix_match.rename_error');
     } finally {
         isRenaming.value = false;
     }
 };
 
-const applyMatch = async (result: any) => {
-    if (!props.item?.id) return;
+const applyMatch = async (result: MetadataSearchResult) => {
+    if (!props.item?.id) {
+        return;
+    }
     isSaving.value = true;
     searchError.value = '';
 
     const endpoint = isSeriesType.value
-        ? `/api/series/${props.item.id}/fix-match`
-        : `/api/media/${props.item.id}/fix-match`;
+        ? fixSeriesMatch(props.item.id)
+        : fixMediaMatch(props.item.id);
 
     try {
         const payload = {
@@ -778,47 +778,32 @@ const applyMatch = async (result: any) => {
             runtime_minutes: result.runtime_minutes || null,
         };
 
-        const res = await fetch(endpoint, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify(payload),
-        });
-
-        if (res.ok) {
-            const data = await res.json();
-            const updated = data.media || data.series;
-            if (autoRenameFile.value) {
-                await renamePhysicalFile();
-            }
-            emit('updated', updated);
-            closeModal();
-        } else {
-            searchError.value = isRTL.value
-                ? 'فشل تطبيق المطابقة.'
-                : 'Failed to apply match.';
+        const data = await api.post<MediaActionResponse>(endpoint, payload);
+        const updated = data.media || data.series;
+        if (autoRenameFile.value) {
+            await renamePhysicalFile();
         }
+        emit('updated', updated);
+        closeModal();
     } catch (e) {
-        searchError.value = isRTL.value
-            ? 'خطأ في حفظ البيانات المطابقة.'
-            : 'Error saving matched data.';
+        searchError.value = isHttpError(e)
+            ? t('media_detail.fix_match.apply_failed')
+            : t('media_detail.fix_match.apply_error');
     } finally {
         isSaving.value = false;
     }
 };
 
 const saveManualEdit = async () => {
-    if (!props.item?.id) return;
+    if (!props.item?.id) {
+        return;
+    }
     isSaving.value = true;
     searchError.value = '';
 
     const endpoint = isSeriesType.value
-        ? `/api/series/${props.item.id}/update-metadata`
-        : `/api/media/${props.item.id}/update-metadata`;
+        ? updateSeriesMetadata(props.item.id)
+        : updateMediaMetadata(props.item.id);
 
     try {
         const payload = {
@@ -835,34 +820,17 @@ const saveManualEdit = async () => {
             backdrop_path: form.value.backdrop_path || null,
         };
 
-        const res = await fetch(endpoint, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify(payload),
-        });
-
-        if (res.ok) {
-            const data = await res.json();
-            const updated = data.media || data.series;
-            if (autoRenameFile.value) {
-                await renamePhysicalFile();
-            }
-            emit('updated', updated);
-            closeModal();
-        } else {
-            searchError.value = isRTL.value
-                ? 'فشل حفظ التعديلات اليدوية.'
-                : 'Failed to save manual edits.';
+        const data = await api.post<MediaActionResponse>(endpoint, payload);
+        const updated = data.media || data.series;
+        if (autoRenameFile.value) {
+            await renamePhysicalFile();
         }
+        emit('updated', updated);
+        closeModal();
     } catch (e) {
-        searchError.value = isRTL.value
-            ? 'خطأ في حفظ التعديلات.'
-            : 'Error saving manual edits.';
+        searchError.value = isHttpError(e)
+            ? t('media_detail.fix_match.manual_save_failed')
+            : t('media_detail.fix_match.manual_save_error');
     } finally {
         isSaving.value = false;
     }
@@ -893,23 +861,15 @@ const saveManualEdit = async () => {
                             <h3
                                 class="text-foreground truncate text-lg font-bold tracking-tight"
                             >
-                                {{
-                                    isRTL
-                                        ? 'إصلاح وتعديل بيانات الوسائط'
-                                        : 'Fix Match & Metadata Studio'
-                                }}
+                                {{ t('media_detail.fix_match.title') }}
                             </h3>
                             <span
                                 class="border-primary/30 bg-primary/15 text-primary shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold"
                             >
                                 {{
                                     isSeriesType
-                                        ? isRTL
-                                            ? 'مسلسل'
-                                            : 'Series'
-                                        : isRTL
-                                          ? 'فيلم'
-                                          : 'Movie'
+                                        ? t('media_detail.fix_match.series')
+                                        : t('media_detail.fix_match.movie')
                                 }}
                             </span>
                         </div>
@@ -953,11 +913,7 @@ const saveManualEdit = async () => {
                         <span
                             class="text-muted-foreground mb-0.5 block text-[10px] font-bold tracking-wider uppercase"
                         >
-                            {{
-                                isRTL
-                                    ? 'الموقع الفعلي على القرص'
-                                    : 'Physical Disk Location'
-                            }}
+                            {{ t('media_detail.fix_match.disk_location') }}
                         </span>
                         <span
                             class="text-foreground/90 block font-mono text-[11px] leading-tight break-all select-all"
@@ -974,11 +930,7 @@ const saveManualEdit = async () => {
                     @click="copyFilePath(item?.file_path || item?.folder_path)"
                     type="button"
                     class="border-border/80 bg-card text-foreground hover:border-primary/40 flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all active:scale-95"
-                    :title="
-                        isRTL
-                            ? 'نسخ المسار الكامل إلى الحافظة'
-                            : 'Copy full file path to clipboard'
-                    "
+                    :title="t('media_detail.fix_match.copy_path_hint')"
                 >
                     <Check
                         v-if="copiedPath"
@@ -987,12 +939,8 @@ const saveManualEdit = async () => {
                     <Copy v-else class="text-primary size-3.5" />
                     <span>{{
                         copiedPath
-                            ? isRTL
-                                ? 'تم النسخ!'
-                                : 'Copied!'
-                            : isRTL
-                              ? 'نسخ المسار'
-                              : 'Copy Path'
+                            ? t('media_detail.fix_match.copied')
+                            : t('media_detail.fix_match.copy_path')
                     }}</span>
                 </button>
             </div>
@@ -1016,7 +964,7 @@ const saveManualEdit = async () => {
                     >
                         <Search class="size-3.5" />
                         <span>{{
-                            isRTL ? 'بحث أونلاين' : 'Online Search'
+                            t('media_detail.fix_match.tab_search')
                         }}</span>
                     </button>
                     <button
@@ -1030,7 +978,9 @@ const saveManualEdit = async () => {
                         "
                     >
                         <Hash class="size-3.5" />
-                        <span>{{ isRTL ? 'معرّف مباشر' : 'Direct ID' }}</span>
+                        <span>{{
+                            t('media_detail.fix_match.tab_direct_id')
+                        }}</span>
                     </button>
                     <button
                         type="button"
@@ -1043,7 +993,9 @@ const saveManualEdit = async () => {
                         "
                     >
                         <SlidersHorizontal class="size-3.5" />
-                        <span>{{ isRTL ? 'تعديل يدوي' : 'Manual Edit' }}</span>
+                        <span>{{
+                            t('media_detail.fix_match.tab_manual')
+                        }}</span>
                     </button>
                     <button
                         v-if="!isSeriesType"
@@ -1058,7 +1010,7 @@ const saveManualEdit = async () => {
                     >
                         <Layers class="size-3.5" />
                         <span>{{
-                            isRTL ? 'إدارة السلسلة' : 'Collection'
+                            t('media_detail.fix_match.tab_collection')
                         }}</span>
                     </button>
                 </div>
@@ -1070,18 +1022,16 @@ const saveManualEdit = async () => {
                         @click="renamePhysicalFile"
                         :disabled="isRenaming"
                         class="flex cursor-pointer items-center gap-1 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-bold text-emerald-300 transition-all hover:bg-emerald-500/20"
-                        :title="
-                            isRTL
-                                ? 'إعادة تسمية الملف على القرص ليطابق العنوان'
-                                : 'Rename physical file on disk to match clean title'
-                        "
+                        :title="t('media_detail.fix_match.rename_hint')"
                     >
                         <RefreshCw
                             v-if="isRenaming"
                             class="h-3.5 w-3.5 animate-spin"
                         />
                         <FileEdit v-else class="h-3.5 w-3.5" />
-                        <span>{{ isRTL ? 'تسمية الملف' : 'Rename File' }}</span>
+                        <span>{{
+                            t('media_detail.fix_match.rename_file')
+                        }}</span>
                     </button>
 
                     <!-- Quick Re-Parse -->
@@ -1089,14 +1039,10 @@ const saveManualEdit = async () => {
                         @click="reparseFilename"
                         :disabled="isSearching"
                         class="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-all hover:bg-slate-700"
-                        :title="
-                            isRTL
-                                ? 'إعادة قراءة وتفكيك اسم الملف'
-                                : 'Re-parse filename using intelligent scene engine'
-                        "
+                        :title="t('media_detail.fix_match.reparse_hint')"
                     >
                         <Repeat class="h-3.5 w-3.5 text-cyan-400" />
-                        <span>{{ isRTL ? 'تفكيك' : 'Re-Parse' }}</span>
+                        <span>{{ t('media_detail.fix_match.reparse') }}</span>
                     </button>
 
                     <!-- Quick Convert Type -->
@@ -1104,21 +1050,13 @@ const saveManualEdit = async () => {
                         @click="convertMediaType"
                         :disabled="isSearching"
                         class="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-all hover:bg-slate-700"
-                        :title="
-                            isRTL
-                                ? 'تحويل بين فيلم ومسلسل'
-                                : 'Convert between Movie and Series'
-                        "
+                        :title="t('media_detail.fix_match.convert_hint')"
                     >
                         <ArrowRightLeft class="h-3.5 w-3.5 text-purple-400" />
                         <span>{{
                             isSeriesType
-                                ? isRTL
-                                    ? 'تحويل لفيلم'
-                                    : 'To Movie'
-                                : isRTL
-                                  ? 'تحويل لمسلسل'
-                                  : 'To Series'
+                                ? t('media_detail.fix_match.to_movie')
+                                : t('media_detail.fix_match.to_series')
                         }}</span>
                     </button>
 
@@ -1127,15 +1065,11 @@ const saveManualEdit = async () => {
                         @click="triggerDeleteIndex"
                         type="button"
                         class="flex cursor-pointer items-center gap-1 rounded-xl border border-rose-500/20 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-400 transition-all hover:bg-rose-500/20 hover:text-rose-300"
-                        :title="
-                            isRTL
-                                ? 'حذف من فهرس المكتبة'
-                                : 'Remove item from library index'
-                        "
+                        :title="t('media_detail.fix_match.delete_hint')"
                     >
                         <Trash2 class="h-3.5 w-3.5" />
                         <span>{{
-                            isRTL ? 'حذف من الفهرس' : 'Delete Index'
+                            t('media_detail.fix_match.delete_index')
                         }}</span>
                     </button>
                 </div>
@@ -1170,12 +1104,8 @@ const saveManualEdit = async () => {
                     <span>
                         {{
                             isSeriesType
-                                ? isRTL
-                                    ? 'إعادة تسمية مجلد المسلسل وملفات الحلقات على القرص تلقائياً'
-                                    : 'Automatically rename series folder & all episode files on disk'
-                                : isRTL
-                                  ? 'إعادة تسمية ملف الفيلم ومجلده على القرص تلقائياً'
-                                  : 'Automatically rename movie file & folder on disk'
+                                ? t('media_detail.fix_match.auto_rename_series')
+                                : t('media_detail.fix_match.auto_rename_movie')
                         }}
                     </span>
                 </label>
@@ -1184,14 +1114,14 @@ const saveManualEdit = async () => {
             <!-- Tab 1: Live Online Search -->
             <div
                 v-if="activeTab === 'search'"
-                class="flex-1 space-y-4 overflow-y-auto pr-1"
+                class="flex-1 space-y-4 overflow-y-auto pe-1"
             >
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-4">
                     <div class="md:col-span-3">
                         <label
                             class="text-muted-foreground mb-1.5 block text-xs font-medium"
                             >{{
-                                isRTL ? 'عنوان الوسائط' : 'Media Title / Query'
+                                t('media_detail.fix_match.query_label')
                             }}</label
                         >
                         <input
@@ -1206,7 +1136,7 @@ const saveManualEdit = async () => {
                         <label
                             class="text-muted-foreground mb-1.5 block text-xs font-medium"
                             >{{
-                                isRTL ? 'السنة (اختياري)' : 'Year (Optional)'
+                                t('media_detail.fix_match.year_optional')
                             }}</label
                         >
                         <input
@@ -1231,9 +1161,7 @@ const saveManualEdit = async () => {
                     />
                     <Search v-else class="size-3.5" />
                     <span>{{
-                        isRTL
-                            ? 'بحث في قواعد البيانات'
-                            : 'Search Metadata Providers'
+                        t('media_detail.fix_match.search_providers')
                     }}</span>
                 </button>
 
@@ -1242,11 +1170,7 @@ const saveManualEdit = async () => {
                     <h4
                         class="text-muted-foreground text-xs font-semibold tracking-wider uppercase tabular-nums"
                     >
-                        {{
-                            isRTL
-                                ? 'النتائج المتطابقة أونلاين'
-                                : 'Matched Online Candidates'
-                        }}
+                        {{ t('media_detail.fix_match.candidates') }}
                         ({{ searchResults.length }})
                     </h4>
                     <div
@@ -1336,7 +1260,9 @@ const saveManualEdit = async () => {
                                 class="bg-primary text-primary-foreground shadow-primary/20 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-md transition-all hover:brightness-105"
                             >
                                 <Check class="size-3.5" />
-                                <span>{{ isRTL ? 'تطبيق' : 'Apply' }}</span>
+                                <span>{{
+                                    t('media_detail.fix_match.apply')
+                                }}</span>
                             </button>
                         </div>
                     </div>
@@ -1349,18 +1275,10 @@ const saveManualEdit = async () => {
                     class="rounded-2xl border border-cyan-500/20 bg-cyan-500/5 p-4 text-xs leading-relaxed text-slate-300"
                 >
                     <p class="mb-1 font-semibold text-cyan-400">
-                        {{
-                            isRTL
-                                ? 'جلب مباشر بمعرف TMDb أو IMDb:'
-                                : 'Direct ID Lookup:'
-                        }}
+                        {{ t('media_detail.fix_match.direct_id_title') }}
                     </p>
                     <p>
-                        {{
-                            isRTL
-                                ? 'أدخل رقم معرّف الفيلم أو المسلسل من موقع TMDb (مثل: 27205 لفيلم Inception) أو معرّف IMDb (مثل: tt1375666) لجلب البيانات فوراً وتحديث العنوان والبوسترات والترجمة العربية.'
-                                : 'Enter the exact TMDb numeric ID (e.g. 27205) or IMDb ID (e.g. tt1375666) to instantly fetch and apply all bilingual metadata.'
-                        }}
+                        {{ t('media_detail.fix_match.direct_id_hint') }}
                     </p>
                 </div>
 
@@ -1368,7 +1286,7 @@ const saveManualEdit = async () => {
                     <label
                         class="text-muted-foreground mb-1.5 block text-xs font-medium"
                         >{{
-                            isRTL ? 'معرّف TMDb أو IMDb' : 'TMDb / IMDb ID'
+                            t('media_detail.fix_match.direct_id_label')
                         }}</label
                     >
                     <div class="flex items-center gap-2">
@@ -1391,7 +1309,7 @@ const saveManualEdit = async () => {
                             />
                             <Wand2 v-else class="size-4" />
                             <span>{{
-                                isRTL ? 'جلب وتطبيق' : 'Fetch & Apply'
+                                t('media_detail.fix_match.fetch_apply')
                             }}</span>
                         </button>
                     </div>
@@ -1401,17 +1319,13 @@ const saveManualEdit = async () => {
             <!-- Tab 3: Manual Edit Form -->
             <div
                 v-if="activeTab === 'manual'"
-                class="flex-1 space-y-4 overflow-y-auto pr-1"
+                class="flex-1 space-y-4 overflow-y-auto pe-1"
             >
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div>
                         <label
                             class="mb-1 block text-xs font-medium text-slate-400"
-                            >{{
-                                isRTL
-                                    ? 'العنوان الأصلي (English)'
-                                    : 'Title (English)'
-                            }}</label
+                            >{{ t('media_detail.fix_match.title_en') }}</label
                         >
                         <input
                             v-model="form.title"
@@ -1422,9 +1336,7 @@ const saveManualEdit = async () => {
                     <div>
                         <label
                             class="mb-1 block text-xs font-medium text-slate-400"
-                            >{{
-                                isRTL ? 'العنوان بالعربية' : 'Arabic Title'
-                            }}</label
+                            >{{ t('media_detail.fix_match.title_ar') }}</label
                         >
                         <input
                             v-model="form.title_ar"
@@ -1436,7 +1348,9 @@ const saveManualEdit = async () => {
                     <div>
                         <label
                             class="mb-1 block text-xs font-medium text-slate-400"
-                            >{{ isRTL ? 'سنة الإصدار' : 'Release Year' }}</label
+                            >{{
+                                t('media_detail.fix_match.release_year')
+                            }}</label
                         >
                         <input
                             v-model="form.release_year"
@@ -1447,9 +1361,7 @@ const saveManualEdit = async () => {
                     <div>
                         <label
                             class="mb-1 block text-xs font-medium text-slate-400"
-                            >{{
-                                isRTL ? 'التقييم (0-10)' : 'Rating (0-10)'
-                            }}</label
+                            >{{ t('media_detail.fix_match.rating') }}</label
                         >
                         <input
                             v-model="form.rating"
@@ -1461,9 +1373,7 @@ const saveManualEdit = async () => {
                         <label
                             class="mb-1 block text-xs font-medium text-slate-400"
                             >{{
-                                isRTL
-                                    ? 'اسم السلسلة / المجموعة'
-                                    : 'Collection / Franchise Name'
+                                t('media_detail.fix_match.collection_name')
                             }}</label
                         >
                         <input
@@ -1476,9 +1386,7 @@ const saveManualEdit = async () => {
                             class="mt-1.5 flex items-center justify-between text-[11px] text-slate-400"
                         >
                             <span>{{
-                                isRTL
-                                    ? 'لربط معرف السلسلة، المصدر، والمزامنة على القرص:'
-                                    : 'To configure Collection ID, source & disk folder sync:'
+                                t('media_detail.fix_match.collection_tab_hint')
                             }}</span>
                             <button
                                 type="button"
@@ -1488,9 +1396,9 @@ const saveManualEdit = async () => {
                                 <Layers class="h-3 w-3" />
                                 <span
                                     >{{
-                                        isRTL
-                                            ? 'فتح تبويب إدارة السلسلة'
-                                            : 'Open Collection Tab'
+                                        t(
+                                            'media_detail.fix_match.open_collection_tab',
+                                        )
                                     }}
                                     &rarr;</span
                                 >
@@ -1500,11 +1408,7 @@ const saveManualEdit = async () => {
                     <div class="md:col-span-2">
                         <label
                             class="mb-1 block text-xs font-medium text-slate-400"
-                            >{{
-                                isRTL
-                                    ? 'رابط البوستر (Poster URL)'
-                                    : 'Poster Image URL'
-                            }}</label
+                            >{{ t('media_detail.fix_match.poster_url') }}</label
                         >
                         <input
                             v-model="form.poster_path"
@@ -1516,9 +1420,7 @@ const saveManualEdit = async () => {
                         <label
                             class="mb-1 block text-xs font-medium text-slate-400"
                             >{{
-                                isRTL
-                                    ? 'رابط الخلفية (Backdrop URL)'
-                                    : 'Backdrop Image URL'
+                                t('media_detail.fix_match.backdrop_url')
                             }}</label
                         >
                         <input
@@ -1531,9 +1433,7 @@ const saveManualEdit = async () => {
                         <label
                             class="mb-1 block text-xs font-medium text-slate-400"
                             >{{
-                                isRTL
-                                    ? 'القصة (English Overview)'
-                                    : 'English Overview'
+                                t('media_detail.fix_match.overview_en')
                             }}</label
                         >
                         <textarea
@@ -1546,7 +1446,7 @@ const saveManualEdit = async () => {
                         <label
                             class="mb-1 block text-xs font-medium text-slate-400"
                             >{{
-                                isRTL ? 'القصة بالعربية' : 'Arabic Overview'
+                                t('media_detail.fix_match.overview_ar')
                             }}</label
                         >
                         <textarea
@@ -1566,9 +1466,7 @@ const saveManualEdit = async () => {
                         class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold shadow-lg transition-all hover:brightness-105 disabled:opacity-50"
                     >
                         <Save class="size-4" />
-                        <span>{{
-                            isRTL ? 'حفظ التعديلات' : 'Save Changes'
-                        }}</span>
+                        <span>{{ t('common.save') }}</span>
                     </button>
                 </div>
             </div>
@@ -1576,7 +1474,7 @@ const saveManualEdit = async () => {
             <!-- Tab 4: Collection Management -->
             <div
                 v-if="activeTab === 'collection'"
-                class="flex-1 space-y-4 overflow-y-auto pr-1"
+                class="flex-1 space-y-4 overflow-y-auto pe-1"
             >
                 <!-- Status Banner -->
                 <div
@@ -1594,9 +1492,9 @@ const saveManualEdit = async () => {
                                 <span
                                     class="text-[10px] font-extrabold tracking-wider text-cyan-400 uppercase"
                                     >{{
-                                        isRTL
-                                            ? 'مرتبط بسلسلة'
-                                            : 'Currently Linked to Collection'
+                                        t(
+                                            'media_detail.fix_match.linked_collection',
+                                        )
                                     }}</span
                                 >
                                 <span
@@ -1633,7 +1531,7 @@ const saveManualEdit = async () => {
                     >
                         <Unlink class="h-3.5 w-3.5" />
                         <span>{{
-                            isRTL ? 'فك الارتباط بالسلسلة' : 'Detach Movie'
+                            t('media_detail.fix_match.detach_movie')
                         }}</span>
                     </button>
                 </div>
@@ -1644,18 +1542,10 @@ const saveManualEdit = async () => {
                     <AlertCircle class="h-5 w-5 shrink-0 text-amber-400" />
                     <div>
                         <h4 class="text-sm font-bold text-white">
-                            {{
-                                isRTL
-                                    ? 'فيلم منفصل (غير مرتبط بأي سلسلة)'
-                                    : 'Standalone Movie (No Collection Assigned)'
-                            }}
+                            {{ t('media_detail.fix_match.standalone') }}
                         </h4>
                         <p class="text-xs text-slate-400">
-                            {{
-                                isRTL
-                                    ? 'يمكنك ربطه بسلسلة حالية من مكتبتك أو إنشاء سلسلة جديدة أدناه.'
-                                    : 'You can assign it to an existing library franchise or create a new collection below.'
-                            }}
+                            {{ t('media_detail.fix_match.standalone_hint') }}
                         </p>
                     </div>
                 </div>
@@ -1676,9 +1566,7 @@ const saveManualEdit = async () => {
                     >
                         <FolderSync class="h-3.5 w-3.5" />
                         <span>{{
-                            isRTL
-                                ? 'اختيار من السلاسل الحالية'
-                                : 'Choose Existing Collection'
+                            t('media_detail.fix_match.choose_existing')
                         }}</span>
                     </button>
                     <button
@@ -1693,9 +1581,7 @@ const saveManualEdit = async () => {
                     >
                         <Plus class="h-3.5 w-3.5" />
                         <span>{{
-                            isRTL
-                                ? 'إنشاء / ربط سلسلة جديدة'
-                                : 'Define New Collection'
+                            t('media_detail.fix_match.define_new')
                         }}</span>
                     </button>
                 </div>
@@ -1705,24 +1591,24 @@ const saveManualEdit = async () => {
                     <div class="flex items-center gap-2">
                         <div class="relative flex-1">
                             <Search
-                                class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                                class="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                             />
                             <input
                                 v-model="collectionSearchFilter"
                                 type="text"
                                 :placeholder="
-                                    isRTL
-                                        ? 'البحث في السلاسل المتاحة...'
-                                        : 'Search available collections...'
+                                    t(
+                                        'media_detail.fix_match.search_collections',
+                                    )
                                 "
-                                class="w-full rounded-xl border border-white/10 bg-slate-900/90 py-2 pr-3 pl-9 text-xs text-white focus:border-cyan-500 focus:outline-none"
+                                class="w-full rounded-xl border border-white/10 bg-slate-900/90 py-2 ps-9 pe-3 text-xs text-white focus:border-cyan-500 focus:outline-none"
                             />
                         </div>
                         <span
                             class="shrink-0 rounded-xl border border-white/5 bg-slate-900/60 px-2.5 py-1.5 font-mono text-xs text-slate-400"
                         >
                             {{ filteredCollections.length }}
-                            {{ isRTL ? 'سلسلة' : 'collections' }}
+                            {{ t('media_detail.fix_match.collections_lower') }}
                         </span>
                     </div>
 
@@ -1732,30 +1618,24 @@ const saveManualEdit = async () => {
                     >
                         <RefreshCw class="h-4 w-4 animate-spin text-cyan-400" />
                         <span>{{
-                            isRTL
-                                ? 'جارٍ تحميل السلاسل...'
-                                : 'Loading collections list...'
+                            t('media_detail.fix_match.loading_collections')
                         }}</span>
                     </div>
                     <div
                         v-else-if="filteredCollections.length === 0"
                         class="rounded-xl border border-white/5 bg-slate-900/40 py-8 text-center text-xs text-slate-500"
                     >
-                        {{
-                            isRTL
-                                ? 'لم يتم العثور على سلاسل مطابقة.'
-                                : 'No matching collections found.'
-                        }}
+                        {{ t('collections.no_matches') }}
                     </div>
                     <div
                         v-else
-                        class="max-h-56 space-y-1.5 overflow-y-auto pr-1"
+                        class="max-h-56 space-y-1.5 overflow-y-auto pe-1"
                     >
                         <div
                             v-for="col in filteredCollections"
                             :key="col.name"
                             @click="selectExistingCollection(col)"
-                            class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-2.5 text-left transition-all"
+                            class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-2.5 text-start transition-all"
                             :class="
                                 selectedExistingCollection === col.name
                                     ? 'border-cyan-500 bg-cyan-500/15 text-white shadow-sm'
@@ -1789,9 +1669,9 @@ const saveManualEdit = async () => {
                                         <span
                                             >&bull; {{ col.count }}
                                             {{
-                                                isRTL
-                                                    ? 'أفلام مقتناة'
-                                                    : 'owned movies'
+                                                t(
+                                                    'media_detail.fix_match.owned_movies',
+                                                )
                                             }}</span
                                         >
                                     </div>
@@ -1817,9 +1697,7 @@ const saveManualEdit = async () => {
                             class="mb-1 block text-xs font-medium text-slate-400"
                         >
                             {{
-                                isRTL
-                                    ? 'اسم السلسلة / المجموعة الجديدة'
-                                    : 'Collection / Franchise Name'
+                                t('media_detail.fix_match.collection_name_new')
                             }}
                             <span class="text-rose-400">*</span>
                         </label>
@@ -1835,11 +1713,7 @@ const saveManualEdit = async () => {
                             <label
                                 class="mb-1 block text-xs font-medium text-slate-400"
                             >
-                                {{
-                                    isRTL
-                                        ? 'معرّف السلسلة الخارجي (TMDB Collection ID)'
-                                        : 'External Collection ID (e.g. TMDB ID)'
-                                }}
+                                {{ t('media_detail.fix_match.external_id') }}
                             </label>
                             <input
                                 v-model="collectionExternalId"
@@ -1852,7 +1726,7 @@ const saveManualEdit = async () => {
                             <label
                                 class="mb-1 block text-xs font-medium text-slate-400"
                             >
-                                {{ isRTL ? 'مصدر المعرّف' : 'ID Source' }}
+                                {{ t('media_detail.fix_match.id_source') }}
                             </label>
                             <select
                                 v-model="collectionSource"
@@ -1882,16 +1756,10 @@ const saveManualEdit = async () => {
                         class="cursor-pointer text-xs text-slate-300 select-none"
                     >
                         <span class="block font-bold text-white">{{
-                            isRTL
-                                ? 'إعادة تنظيم مجلد الفيلم على القرص تلقائياً'
-                                : 'Automatically relocate movie folder on disk into collection folder'
+                            t('media_detail.fix_match.reorganize_folder')
                         }}</span>
                         <span class="mt-0.5 block text-[11px] text-slate-400">
-                            {{
-                                isRTL
-                                    ? 'يقوم بنقل المجلد إلى مسار السلسلة الرسمي: Movies/{Genre}/{Collection Name}/{Movie Title}/'
-                                    : 'Moves files to canonical structure: Movies/{Genre}/{Collection Name}/{Movie Title}/'
-                            }}
+                            {{ t('media_detail.fix_match.reorganize_hint') }}
                         </span>
                     </label>
                 </div>
@@ -1916,9 +1784,7 @@ const saveManualEdit = async () => {
                         />
                         <Save v-else class="size-4" />
                         <span>{{
-                            isRTL
-                                ? 'حفظ وتطبيق إعدادات السلسلة'
-                                : 'Save & Apply Collection'
+                            t('media_detail.fix_match.save_collection')
                         }}</span>
                     </button>
                 </div>

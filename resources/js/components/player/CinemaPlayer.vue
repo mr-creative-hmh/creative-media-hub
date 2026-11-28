@@ -52,7 +52,7 @@ const playerContainerRef = ref<HTMLDivElement | null>(null);
 
 // Interactive visual feedback states
 const touchFeedback = ref<'forward' | 'backward' | null>(null);
-let touchFeedbackTimer: any = null;
+let touchFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
 const triggerTouchFeedback = (dir: 'forward' | 'backward') => {
     touchFeedback.value = dir;
     clearTimeout(touchFeedbackTimer);
@@ -62,7 +62,7 @@ const triggerTouchFeedback = (dir: 'forward' | 'backward') => {
 };
 
 const showCenterPlayIndicator = ref(false);
-let centerPlayTimer: any = null;
+let centerPlayTimer: ReturnType<typeof setTimeout> | undefined;
 const triggerCenterPlayIndicator = () => {
     showCenterPlayIndicator.value = true;
     clearTimeout(centerPlayTimer);
@@ -106,7 +106,7 @@ const closeTopModal = () => {
 };
 
 // Controls visibility timer
-let controlsTimeout: any = null;
+let controlsTimeout: ReturnType<typeof setTimeout> | undefined;
 const showControlsTemporarily = () => {
     playback.isControlsVisible.value = true;
     clearTimeout(controlsTimeout);
@@ -334,19 +334,19 @@ const handleSeek = (seconds: number) => {
 const handleVideoEnded = () => {
     playback.savePlaybackProgress(true);
     if (hasNext.value) {
-        toast.info(t('player.autoplay_next') || 'Playing next episode...');
+        toast.info(t('player.autoplay_next'));
         setTimeout(() => {
             if (hasNext.value) {
                 playNext();
             }
         }, 1500);
     } else {
-        toast.info(t('player.playback_completed') || 'Playback completed');
+        toast.info(t('player.playback_completed'));
     }
 };
 
 // Lifecycle
-let progressInterval: any = null;
+let progressInterval: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
     subtitles.updateActiveCue(playback.currentTime.value);
     const type = playback.isEpisode.value ? 'episode' : 'movie';

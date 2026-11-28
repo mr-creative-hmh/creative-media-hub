@@ -36,19 +36,17 @@ class MediaScoutController extends Controller
      */
     public function index(): Response
     {
-        $isTest = app()->runningUnitTests();
-
         return Inertia::render('Scout/Index', [
             'initialMetrics' => $this->gapService->getMetrics(false),
             'initialUpgradeMetrics' => $this->qualityService->getUpgradeMetrics(false),
-            'initialSeriesGaps' => $isTest ? $this->gapService->getGroupedSeriesGaps(false) : Inertia::defer(fn () => $this->gapService->getGroupedSeriesGaps(false)),
-            'initialCollectionGaps' => $isTest ? $this->gapService->getGroupedCollectionGaps(false) : Inertia::defer(fn () => $this->gapService->getGroupedCollectionGaps(false)),
-            'initialEpisodes' => $isTest ? $this->gapService->getMissingEpisodesSummary(false) : Inertia::defer(fn () => $this->gapService->getMissingEpisodesSummary(false)),
-            'initialSeasons' => $isTest ? $this->gapService->getMissingSeasonsSummary(false) : Inertia::defer(fn () => $this->gapService->getMissingSeasonsSummary(false)),
-            'initialMovies' => $isTest ? $this->gapService->getMissingCollectionMoviesSummary(false) : Inertia::defer(fn () => $this->gapService->getMissingCollectionMoviesSummary(false)),
-            'initialTrending' => $isTest ? $this->enrichWithLibraryStatus($this->tmdb->getTrendingMedia('all', 'week')) : Inertia::defer(fn () => $this->enrichWithLibraryStatus($this->tmdb->getTrendingMedia('all', 'week'))),
-            'initialLowRes' => $isTest ? $this->qualityService->getLowResolutionMedia(false) : Inertia::defer(fn () => $this->qualityService->getLowResolutionMedia(false)),
-            'initialPoorQuality' => $isTest ? $this->qualityService->getPoorQualityMedia(false) : Inertia::defer(fn () => $this->qualityService->getPoorQualityMedia(false)),
+            'initialSeriesGaps' => Inertia::defer(fn () => $this->gapService->getGroupedSeriesGaps(false)),
+            'initialCollectionGaps' => Inertia::defer(fn () => $this->gapService->getGroupedCollectionGaps(false)),
+            'initialEpisodes' => Inertia::defer(fn () => $this->gapService->getMissingEpisodesSummary(false)),
+            'initialSeasons' => Inertia::defer(fn () => $this->gapService->getMissingSeasonsSummary(false)),
+            'initialMovies' => Inertia::defer(fn () => $this->gapService->getMissingCollectionMoviesSummary(false)),
+            'initialTrending' => Inertia::defer(fn () => $this->enrichWithLibraryStatus($this->tmdb->getTrendingMedia('all', 'week'))),
+            'initialLowRes' => Inertia::defer(fn () => $this->qualityService->getLowResolutionMedia(false)),
+            'initialPoorQuality' => Inertia::defer(fn () => $this->qualityService->getPoorQualityMedia(false)),
         ]);
     }
 

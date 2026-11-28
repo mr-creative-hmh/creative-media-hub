@@ -65,9 +65,12 @@ class MediaScoutTest extends TestCase
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page->component('Scout/Index')
             ->has('initialMetrics')
-            ->has('initialTrending')
-            ->where('initialTrending.0.in_library', true)
-            ->where('initialTrending.0.local_id', $movie->id)
+            ->missing('initialTrending')
+            ->loadDeferredProps(fn ($reload) => $reload
+                ->has('initialTrending')
+                ->where('initialTrending.0.in_library', true)
+                ->where('initialTrending.0.local_id', $movie->id)
+            )
         );
     }
 

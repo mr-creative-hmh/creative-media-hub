@@ -27,7 +27,7 @@ const emit = defineEmits<{
     (e: 'close'): void;
 }>();
 
-const { isRTL } = useI18n();
+const { t } = useI18n();
 
 const handleClose = () => {
     emit('cancel');
@@ -109,7 +109,7 @@ const handleConfirm = () => {
                     @click="handleClose"
                     class="border-border/80 cf-glass text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:ring-primary/30 h-10 cursor-pointer rounded-xl border px-4 text-xs font-bold transition-all focus-visible:ring-2 focus-visible:outline-none active:scale-95"
                 >
-                    {{ cancelText || (isRTL ? 'إلغاء' : 'Cancel') }}
+                    {{ cancelText || t('common.cancel') }}
                 </button>
 
                 <button
@@ -130,9 +130,7 @@ const handleConfirm = () => {
                         v-if="loading"
                         class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
                     ></span>
-                    <span>{{
-                        confirmText || (isRTL ? 'تأكيد' : 'Confirm')
-                    }}</span>
+                    <span>{{ confirmText || t('common.confirm') }}</span>
                 </button>
             </div>
         </DialogContent>

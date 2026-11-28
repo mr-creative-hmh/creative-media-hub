@@ -3,7 +3,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
-import AppLayout from '@/components/layout/AppLayout.vue';
+import { usePlayer } from '@/composables/usePlayer';
 import PageBanner from '@/components/common/PageBanner.vue';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import FilterPills, {
@@ -12,7 +12,15 @@ import FilterPills, {
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
 import MotionList from '@/components/motion/MotionList.vue';
 import CinemaSkeleton from '@/components/common/skeletons/CinemaSkeleton.vue';
-import WatchHistoryCard from '@/components/media/WatchHistoryCard.vue';
+import WatchHistoryCard, {
+    type WatchHistoryItem,
+} from '@/components/media/WatchHistoryCard.vue';
+import { api } from '@/lib/http';
+import {
+    clear as clearWatchHistory,
+    deleteMethod as destroyWatchHistory,
+    index as watchHistoryIndex,
+} from '@/routes/api/watch-history';
 import {
     History,
     Clock,
@@ -24,15 +32,31 @@ import {
     Search,
 } from '@lucide/vue';
 
-const { t, isRTL } = useI18n();
+type WatchHistoryTab = 'all' | 'movie' | 'series' | 'collection';
+
+interface WatchHistoryCounts {
+    all: number;
+    movies: number;
+    series: number;
+    collections: number;
+}
+
+interface WatchHistoryResponse {
+    items?: WatchHistoryItem[];
+    counts?: WatchHistoryCounts;
+}
+
+const { play } = usePlayer();
+
+const { t } = useI18n();
 const toast = useToast();
 
-const activeTab = ref<'all' | 'movie' | 'series' | 'collection'>('all');
+const activeTab = ref<WatchHistoryTab>('all');
 const searchQuery = ref('');
 const isLoading = ref(true);
 
-const allItems = ref<any[]>([]);
-const counts = ref({
+const allItems = ref<WatchHistoryItem[]>([]);
+const counts = ref<WatchHistoryCounts>({
     all: 0,
     movies: 0,
     series: 0,
@@ -73,13 +97,12 @@ const filterPillOptions = computed<FilterPillOption[]>(() => [
 const fetchWatchHistory = async () => {
     isLoading.value = true;
     try {
-        const res = await fetch('/api/watch-history?type=all');
-        if (res.ok) {
-            const data = await res.json();
-            allItems.value = data.items || [];
-            if (data.counts) {
-                counts.value = data.counts;
-            }
+        const data = await api.get<WatchHistoryResponse>(
+            watchHistoryIndex({ query: { type: 'all' } }),
+        );
+        allItems.value = data.items || [];
+        if (data.counts) {
+            counts.value = data.counts;
         }
     } catch (e) {
         console.error('Failed to fetch watch history', e);
@@ -187,7 +210,7 @@ const paginatedSeriesList = computed(() => {
 });
 
 // Remove individual item
-const removeItem = async (item: any, e?: MouseEvent) => {
+const removeItem = async (item: WatchHistoryItem, e?: MouseEvent) => {
     if (e) e.stopPropagation();
     const itemId = item.history_id || item.watchable_id || item.id;
     if (removingIds.value.has(itemId)) return;
@@ -215,34 +238,20 @@ const removeItem = async (item: any, e?: MouseEvent) => {
     updateCountsLocally();
 
     try {
-        const params = new URLSearchParams({
-            type: item.category || item.type || (isSeries ? 'series' : 'movie'),
-            ...(watchableId ? { watchable_id: String(watchableId) } : {}),
-            ...(watchableType ? { watchable_type: String(watchableType) } : {}),
-            ...(seriesId
-                ? { series_id: String(seriesId), is_series: '1' }
-                : {}),
-        });
-
-        const res = await fetch(
-            `/api/watch-history/${itemId}?${params.toString()}`,
-            {
-                method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
+        await api.delete(destroyWatchHistory(itemId), undefined, {
+            query: {
+                type:
+                    item.category ||
+                    item.type ||
+                    (isSeries ? 'series' : 'movie'),
+                watchable_id: watchableId ? String(watchableId) : undefined,
+                watchable_type: watchableType
+                    ? String(watchableType)
+                    : undefined,
+                series_id: seriesId ? String(seriesId) : undefined,
+                is_series: seriesId ? '1' : undefined,
             },
-        );
-
-        if (!res.ok) {
-            throw new Error(`Failed to remove item: HTTP ${res.status}`);
-        }
+        });
 
         toast.success(t('watch_history.item_removed'));
     } catch (err) {
@@ -250,10 +259,7 @@ const removeItem = async (item: any, e?: MouseEvent) => {
         allItems.value = previousItems;
         updateCountsLocally();
 
-        toast.error(
-            t('watch_history.remove_failed') ||
-                'Failed to remove item from watch history',
-        );
+        toast.error(t('watch_history.remove_failed'));
     } finally {
         removingIds.value.delete(itemId);
     }
@@ -292,21 +298,7 @@ const executeClear = async () => {
     updateCountsLocally();
 
     try {
-        const res = await fetch(`/api/watch-history?type=${cat}`, {
-            method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-        });
-
-        if (!res.ok) {
-            throw new Error(
-                `Failed to clear watch history: HTTP ${res.status}`,
-            );
-        }
+        await api.delete(clearWatchHistory({ query: { type: cat } }));
 
         toast.success(t('watch_history.cleared_success'));
     } catch (err) {
@@ -315,9 +307,7 @@ const executeClear = async () => {
         counts.value = previousCounts;
         updateCountsLocally();
 
-        toast.error(
-            t('watch_history.clear_failed') || 'Failed to clear watch history',
-        );
+        toast.error(t('watch_history.clear_failed'));
     } finally {
         isClearing.value = false;
         isClearModalOpen.value = false;
@@ -338,7 +328,7 @@ const updateCountsLocally = () => {
     counts.value = { all: total, movies: m, series: s, collections: c };
 };
 
-const playBandersnatch = (item: any, e: MouseEvent) => {
+const playBandersnatch = (item: WatchHistoryItem, e: MouseEvent) => {
     e.stopPropagation();
     window.dispatchEvent(
         new CustomEvent('play-bandersnatch', { detail: item }),
@@ -351,7 +341,7 @@ onMounted(() => {
 </script>
 
 <template>
-    <AppLayout v-slot="{ play }">
+    <div>
         <Head :title="t('watch_history.title')" />
         <div class="space-y-8 pb-16">
             <!-- 1. Header PageBanner -->
@@ -381,28 +371,28 @@ onMounted(() => {
                 <FilterPills
                     :model-value="activeTab"
                     :options="filterPillOptions"
-                    @update:model-value="(v) => (activeTab = v as any)"
+                    @update:model-value="
+                        (v) => (activeTab = v as WatchHistoryTab)
+                    "
                 />
 
                 <!-- Search Filter Input -->
                 <div class="relative w-full sm:w-72">
                     <Search
-                        class="text-muted-foreground pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2"
-                        :class="isRTL ? 'right-3.5' : 'left-3.5'"
+                        class="text-muted-foreground pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
                     />
                     <input
                         type="text"
                         v-model="searchQuery"
                         :placeholder="t('watch_history.search_placeholder')"
-                        class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20 h-10 w-full rounded-2xl border font-sans text-xs transition-all focus:ring-2 focus:outline-none"
-                        :class="isRTL ? 'pr-10 pl-9' : 'pr-9 pl-10'"
+                        class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20 h-10 w-full rounded-2xl border ps-10 pe-9 font-sans text-xs transition-all focus:ring-2 focus:outline-none"
                     />
                     <button
                         v-if="searchQuery"
                         type="button"
                         @click="searchQuery = ''"
-                        class="text-muted-foreground hover:text-foreground absolute top-1/2 -translate-y-1/2 cursor-pointer p-1"
-                        :class="isRTL ? 'left-3' : 'right-3'"
+                        class="text-muted-foreground hover:text-foreground absolute end-3 top-1/2 -translate-y-1/2 cursor-pointer p-1"
+                        :aria-label="t('common.clear')"
                     >
                         <X class="h-3.5 w-3.5" />
                     </button>
@@ -718,5 +708,5 @@ onMounted(() => {
             @confirm="executeClear"
             @close="isClearModalOpen = false"
         />
-    </AppLayout>
+    </div>
 </template>

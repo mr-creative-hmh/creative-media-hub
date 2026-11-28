@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { formatBytes } from '@/lib/formatters';
+import { useI18n } from '@/i18n/useI18n';
 import { TorrentTreeNode } from '@/composables/useDownloader';
 import {
     ChevronDown,
@@ -38,6 +39,8 @@ const emit = defineEmits<{
     (e: 'toggleFile', index: number): void;
     (e: 'toggleFolder', indexes: number[], select: boolean): void;
 }>();
+
+const { t } = useI18n();
 
 const isOpen = ref(true);
 
@@ -84,10 +87,7 @@ const handleFileClick = () => {
 };
 
 const indentStyle = computed(() => {
-    const px = props.depth * 16 + 8;
-    return props.isRTL
-        ? { paddingRight: px + 'px' }
-        : { paddingLeft: px + 'px' };
+    return { paddingInlineStart: `${props.depth * 16 + 8}px` };
 });
 </script>
 
@@ -117,11 +117,7 @@ const indentStyle = computed(() => {
                     type="button"
                     @click="handleFolderCheckboxClick"
                     class="text-muted-foreground hover:text-primary cursor-pointer rounded p-0.5 transition-transform active:scale-95"
-                    :title="
-                        isRTL
-                            ? 'تحديد / إلغاء تحديد المجلد بالكامل'
-                            : 'Select / Deselect entire folder'
-                    "
+                    :title="t('downloader.toggle_folder_selection')"
                 >
                     <CheckSquare
                         v-if="isAllSelected"
@@ -160,7 +156,7 @@ const indentStyle = computed(() => {
                     <Film class="size-2.5" />
                     <span
                         >{{ node.video_count }}
-                        {{ isRTL ? 'فيديو' : 'vid' }}</span
+                        {{ t('downloader.video_files_count') }}</span
                     >
                 </span>
             </div>
@@ -170,7 +166,7 @@ const indentStyle = computed(() => {
                 class="text-muted-foreground flex shrink-0 items-center gap-2 font-mono text-[10px] tabular-nums"
             >
                 <span v-if="node.file_count">
-                    {{ node.file_count }} {{ isRTL ? 'ملف' : 'files' }}
+                    {{ node.file_count }} {{ t('downloader.files_count') }}
                 </span>
                 <span class="text-foreground font-semibold">
                     {{ formatBytes(node.size) }}

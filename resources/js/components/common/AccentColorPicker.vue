@@ -75,13 +75,14 @@ const selectPalette = (key: AccentColor) => {
                 class="border-border/80 cf-glass-popover absolute z-50 w-64 rounded-2xl border p-2 text-start text-xs shadow-2xl shadow-black/80 backdrop-blur-2xl"
                 :class="[
                     placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2',
+                    'end-0',
                     placement === 'top'
                         ? isRTL
-                            ? 'left-0 origin-bottom-left'
-                            : 'right-0 origin-bottom-right'
+                            ? 'origin-bottom-left'
+                            : 'origin-bottom-right'
                         : isRTL
-                          ? 'left-0 origin-top-left'
-                          : 'right-0 origin-top-right',
+                          ? 'origin-top-left'
+                          : 'origin-top-right',
                 ]"
             >
                 <!-- Menu Header -->

@@ -102,7 +102,7 @@ const defaultTitle = computed(() => {
                 <!-- Mini Animated Equalizer Soundwaves -->
                 <div
                     class="flex h-3.5 items-center gap-0.5 px-0.5"
-                    title="Buffering"
+                    :title="t('player.buffering')"
                 >
                     <span
                         class="eq-bar animate-eq-1 w-0.5 rounded-full bg-cyan-400"

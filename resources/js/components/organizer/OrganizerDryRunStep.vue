@@ -29,7 +29,7 @@ const emit = defineEmits<{
     (e: 'batch-edit', items: PlanItem[]): void;
 }>();
 
-const { isRTL } = useI18n();
+const { t, isRTL } = useI18n();
 
 const searchQuery = ref('');
 const statusFilter = ref<'all' | 'ready' | 'conflict' | 'warning' | 'skipped'>(
@@ -147,7 +147,7 @@ const handleBatchEdit = () => {
                     <div
                         class="text-muted-foreground text-xs font-semibold tracking-wider uppercase"
                     >
-                        {{ isRTL ? 'إجمالي الملفات' : 'Total Items' }}
+                        {{ t('organizer.total_items') }}
                     </div>
                     <div
                         class="text-foreground mt-1 text-xl font-black tabular-nums"
@@ -161,7 +161,7 @@ const handleBatchEdit = () => {
                     <div
                         class="text-xs font-semibold tracking-wider text-emerald-400 uppercase"
                     >
-                        {{ isRTL ? 'جاهزة للنقل' : 'Ready' }}
+                        {{ t('common.ready') }}
                     </div>
                     <div
                         class="mt-1 text-xl font-black text-emerald-300 tabular-nums"
@@ -175,7 +175,7 @@ const handleBatchEdit = () => {
                     <div
                         class="text-xs font-semibold tracking-wider text-amber-400 uppercase"
                     >
-                        {{ isRTL ? 'تحذيرات / تكرار' : 'Conflicts' }}
+                        {{ t('organizer.conflicts') }}
                     </div>
                     <div
                         class="mt-1 text-xl font-black text-amber-300 tabular-nums"
@@ -187,7 +187,7 @@ const handleBatchEdit = () => {
                     <div
                         class="text-muted-foreground text-xs font-semibold tracking-wider uppercase"
                     >
-                        {{ isRTL ? 'مستبعدة' : 'Skipped' }}
+                        {{ t('organizer.skipped') }}
                     </div>
                     <div
                         class="text-muted-foreground mt-1 text-xl font-black tabular-nums"
@@ -206,7 +206,7 @@ const handleBatchEdit = () => {
                 >
                     <ArrowLeft v-if="!isRTL" class="h-4 w-4" />
                     <ArrowRight v-else class="h-4 w-4" />
-                    {{ isRTL ? 'العودة للإعدادات' : 'Back to Settings' }}
+                    {{ t('organizer.back_to_settings') }}
                 </button>
                 <button
                     type="button"
@@ -215,11 +215,7 @@ const handleBatchEdit = () => {
                     class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition-all hover:brightness-105 active:scale-95 disabled:opacity-40"
                 >
                     <Play class="h-4 w-4 fill-current" />
-                    {{
-                        isRTL
-                            ? 'اعتماد وتنفيذ النقل الفعلي'
-                            : 'Execute Plan on Disk'
-                    }}
+                    {{ t('organizer.execute_plan_on_disk') }}
                 </button>
             </div>
         </div>
@@ -240,7 +236,7 @@ const handleBatchEdit = () => {
                             : 'cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground'
                     "
                 >
-                    {{ isRTL ? 'الكل' : 'All' }} ({{ totalCount }})
+                    {{ t('organizer.all') }} ({{ totalCount }})
                 </button>
                 <button
                     type="button"
@@ -252,7 +248,7 @@ const handleBatchEdit = () => {
                             : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-emerald-500/40'
                     "
                 >
-                    {{ isRTL ? 'جاهزة' : 'Ready' }} ({{ readyCount }})
+                    {{ t('common.ready') }} ({{ readyCount }})
                 </button>
                 <button
                     type="button"
@@ -264,7 +260,7 @@ const handleBatchEdit = () => {
                             : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-amber-500/40'
                     "
                 >
-                    {{ isRTL ? 'تعارضات' : 'Conflicts' }} ({{ conflictCount }})
+                    {{ t('organizer.conflicts') }} ({{ conflictCount }})
                 </button>
                 <button
                     type="button"
@@ -276,7 +272,7 @@ const handleBatchEdit = () => {
                             : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-orange-500/40'
                     "
                 >
-                    {{ isRTL ? 'تحذيرات' : 'Warnings' }} ({{ warningCount }})
+                    {{ t('organizer.warnings') }} ({{ warningCount }})
                 </button>
                 <button
                     type="button"
@@ -288,7 +284,7 @@ const handleBatchEdit = () => {
                             : 'cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground'
                     "
                 >
-                    {{ isRTL ? 'مستبعدة' : 'Skipped' }} ({{ skippedCount }})
+                    {{ t('organizer.skipped') }} ({{ skippedCount }})
                 </button>
             </div>
 
@@ -302,9 +298,9 @@ const handleBatchEdit = () => {
                 >
                     <Edit3 class="h-3.5 w-3.5" />
                     {{
-                        isRTL
-                            ? `تعديل (${selectedPaths.size}) محدد`
-                            : `Batch Edit (${selectedPaths.size})`
+                        t('organizer.batch_edit_count', {
+                            count: selectedPaths.size,
+                        })
                     }}
                 </button>
 
@@ -315,11 +311,7 @@ const handleBatchEdit = () => {
                     <input
                         v-model="searchQuery"
                         type="text"
-                        :placeholder="
-                            isRTL
-                                ? 'بحث بالاسم أو المسار...'
-                                : 'Search title or path...'
-                        "
+                        :placeholder="t('organizer.search_title_or_path')"
                         class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border ps-9 pe-4 text-xs focus:outline-none"
                     />
                 </div>
@@ -352,27 +344,19 @@ const handleBatchEdit = () => {
                                 </button>
                             </th>
                             <th class="p-3 text-start">
-                                {{ isRTL ? 'الملف الحالي' : 'Original File' }}
+                                {{ t('organizer.original_file') }}
                             </th>
                             <th class="p-3 text-start">
-                                {{
-                                    isRTL
-                                        ? 'البيانات المكتشفة'
-                                        : 'Detected Info'
-                                }}
+                                {{ t('organizer.detected_info') }}
                             </th>
                             <th class="p-3 text-start">
-                                {{
-                                    isRTL
-                                        ? 'المسار والاسم المقترح'
-                                        : 'Proposed Destination'
-                                }}
+                                {{ t('organizer.proposed_destination') }}
                             </th>
                             <th class="w-28 p-3 text-center">
-                                {{ isRTL ? 'الحالة' : 'Status' }}
+                                {{ t('common.status') }}
                             </th>
                             <th class="w-24 p-3 text-center">
-                                {{ isRTL ? 'إجراءات' : 'Actions' }}
+                                {{ t('organizer.actions') }}
                             </th>
                         </tr>
                     </thead>
@@ -515,7 +499,7 @@ const handleBatchEdit = () => {
                                         type="button"
                                         @click="emit('edit-item', item)"
                                         class="bg-muted/50 text-muted-foreground hover:bg-primary/20 hover:text-primary cursor-pointer rounded-lg p-1.5 transition-colors"
-                                        title="Edit this item"
+                                        :title="t('organizer.edit_this_item')"
                                     >
                                         <Edit3 class="h-3.5 w-3.5" />
                                     </button>
@@ -524,7 +508,7 @@ const handleBatchEdit = () => {
                                         type="button"
                                         @click="emit('reset-item', item)"
                                         class="bg-muted/50 text-muted-foreground cursor-pointer rounded-lg p-1.5 transition-colors hover:bg-amber-500/20 hover:text-amber-300"
-                                        title="Reset to original"
+                                        :title="t('organizer.reset_to_original')"
                                     >
                                         <RotateCcw class="h-3.5 w-3.5" />
                                     </button>

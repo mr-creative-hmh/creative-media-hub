@@ -3,26 +3,56 @@ import { ref, computed, watch } from 'vue';
 import { X, Search, Download, Loader2, Sparkles, Star } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
+import { api, isHttpError } from '@/lib/http';
+import { download, search } from '@/routes/api/subtitles';
+import type { Subtitle } from '@/types';
+
+/** A single online subtitle hit returned by `/api/subtitles/search`. */
+interface SubtitleSearchResult {
+    id?: string | number;
+    subtitle_id?: string | number;
+    file_id?: string | number;
+    language?: string;
+    provider?: string;
+    source?: string;
+    release?: string;
+    release_name?: string;
+    title?: string;
+    file_name?: string;
+    format?: string;
+    rating?: number | string;
+    downloads?: number | string;
+    download_url?: string;
+}
+
+/** The media being played (movie or episode payload from the player). */
+interface SubtitleSearchTarget {
+    id?: number;
+    watchable_id?: number;
+    title?: string;
+    series_title?: string;
+    series?: { title?: string } | null;
+}
 
 const props = defineProps<{
     isOpen: boolean;
-    item: any;
+    item: SubtitleSearchTarget | null;
     isEpisode: boolean;
     isTranslating?: boolean;
 }>();
 
 const emit = defineEmits<{
     (e: 'close'): void;
-    (e: 'downloaded', subtitle?: any): void;
+    (e: 'downloaded', subtitle?: Subtitle): void;
     (e: 'translate'): void;
 }>();
 
-const { isRTL, t } = useI18n();
+const { t } = useI18n();
 const toast = useToast();
 
 const searchQuery = ref('');
 const isSearching = ref(false);
-const searchResults = ref<any[]>([]);
+const searchResults = ref<SubtitleSearchResult[]>([]);
 const downloadingId = ref<string | number | null>(null);
 const selectedLangFilter = ref<'ar,en' | 'ar' | 'en'>('ar,en');
 const selectedSourceFilter = ref<
@@ -38,7 +68,7 @@ const normalizeLangCode = (lang: unknown): string => {
     return l || 'en';
 };
 
-const getItemId = (res: any): string =>
+const getItemId = (res: SubtitleSearchResult): string =>
     String(res?.subtitle_id ?? res?.id ?? '');
 
 const languageFilteredResults = computed(() => {
@@ -72,7 +102,7 @@ const languageFilteredResults = computed(() => {
 });
 
 const matchesSourceFilter = (
-    res: any,
+    res: SubtitleSearchResult,
     filterKey: 'subsense' | 'opensubtitles' | 'subdl' | 'yts',
 ): boolean => {
     const provider = String(res?.provider || '').toLowerCase();
@@ -107,7 +137,13 @@ const filteredResults = computed(() => {
         return items;
     }
     return items.filter((r) =>
-        matchesSourceFilter(r, selectedSourceFilter.value as any),
+        matchesSourceFilter(
+            r,
+            selectedSourceFilter.value as Exclude<
+                typeof selectedSourceFilter.value,
+                'all'
+            >,
+        ),
     );
 });
 
@@ -151,27 +187,30 @@ const performSearch = async () => {
     try {
         const type = props.isEpisode ? 'episode' : 'movie';
         const id = props.item?.watchable_id || props.item?.id;
-        const qParams = new URLSearchParams({
-            media_type: type,
-            type: type,
-            media_id: String(id),
-            id: String(id),
-            query: searchQuery.value,
-            q: searchQuery.value,
-            language: selectedLangFilter.value,
-            languages: selectedLangFilter.value,
-        });
-        const res = await fetch(`/api/subtitles/search?${qParams.toString()}`);
-        const data = await res.json();
+        const data = await api.get<{ results?: SubtitleSearchResult[] }>(
+            search(),
+            {
+                query: {
+                    media_type: type,
+                    type: type,
+                    media_id: String(id),
+                    id: String(id),
+                    query: searchQuery.value,
+                    q: searchQuery.value,
+                    language: selectedLangFilter.value,
+                    languages: selectedLangFilter.value,
+                },
+            },
+        );
         searchResults.value = Array.isArray(data.results) ? data.results : [];
     } catch (e) {
-        toast.error(t('player.subtitle_search_error') || 'Search failed');
+        toast.error(t('player.subtitle_search_error'));
     } finally {
         isSearching.value = false;
     }
 };
 
-const downloadSubtitle = async (result: any) => {
+const downloadSubtitle = async (result: SubtitleSearchResult) => {
     const itemId = getItemId(result);
     downloadingId.value = itemId;
     try {
@@ -184,19 +223,9 @@ const downloadSubtitle = async (result: any) => {
             result.file_name ||
             'Downloaded';
         const fileName = result.file_name || `${releaseLabel}.srt`;
-        const res = await fetch('/api/subtitles/download', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN':
-                    (
-                        document.querySelector(
-                            'meta[name="csrf-token"]',
-                        ) as HTMLMetaElement
-                    )?.content || '',
-            },
-            body: JSON.stringify({
+        const data = await api.post<{ subtitle?: Subtitle; message?: string }>(
+            download(),
+            {
                 media_type: type,
                 type,
                 media_id: id,
@@ -209,34 +238,28 @@ const downloadSubtitle = async (result: any) => {
                 release_name: releaseLabel,
                 file_name: fileName,
                 source: result.source || 'opensubtitles',
-            }),
-        });
+            },
+        );
 
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data?.subtitle) {
-            toast.success(
-                t('player.subtitle_downloaded') ||
-                    (isRTL.value
-                        ? 'تم تحميل وتفعيل الترجمة تلقائياً!'
-                        : 'Subtitle downloaded & activated!'),
-            );
+        if (data?.subtitle) {
+            toast.success(t('player.subtitle_downloaded'));
             emit('downloaded', data.subtitle);
             emit('close');
         } else {
-            toast.error(
-                data?.message ||
-                    t('player.subtitle_download_failed') ||
-                    'Download failed',
-            );
+            toast.error(data?.message || t('player.subtitle_download_failed'));
         }
     } catch (e) {
-        toast.error(t('player.subtitle_download_failed') || 'Download failed');
+        toast.error(
+            isHttpError(e) && e.data?.message
+                ? e.data.message
+                : t('player.subtitle_download_failed'),
+        );
     } finally {
         downloadingId.value = null;
     }
 };
 
-const getProviderBadgeClass = (res: any): string => {
+const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
     const provider = String(res?.provider || res?.source || '').toLowerCase();
     if (provider.includes('yts'))
         return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
@@ -264,10 +287,7 @@ const getProviderBadgeClass = (res: any): string => {
                 <div class="flex items-center gap-2">
                     <Search class="h-5 w-5 text-cyan-400" />
                     <h3 class="text-base font-bold text-white">
-                        {{
-                            t('player.search_online_subtitles') ||
-                            'Search Online Subtitles'
-                        }}
+                        {{ t('player.search_online_subtitles') }}
                     </h3>
                 </div>
                 <button
@@ -290,16 +310,10 @@ const getProviderBadgeClass = (res: any): string => {
                     </div>
                     <div class="min-w-0">
                         <div class="truncate text-xs font-bold text-white">
-                            {{
-                                t('player.instant_arabic_translation') ||
-                                'Instant AI Arabic Translation'
-                            }}
+                            {{ t('player.instant_arabic_translation') }}
                         </div>
                         <div class="truncate text-[10px] text-emerald-300/80">
-                            {{
-                                t('player.ai_synthesized_arabic') ||
-                                'Synthesize accurate Arabic subtitles from embedded English track'
-                            }}
+                            {{ t('player.ai_synthesized_arabic') }}
                         </div>
                     </div>
                 </div>
@@ -316,8 +330,8 @@ const getProviderBadgeClass = (res: any): string => {
                     <Sparkles v-else class="h-3.5 w-3.5" />
                     <span>{{
                         props.isTranslating
-                            ? t('player.translating') || 'Translating...'
-                            : t('player.translate_now') || 'Translate Now'
+                            ? t('player.translating')
+                            : t('player.translate_now')
                     }}</span>
                 </button>
             </div>
@@ -330,7 +344,7 @@ const getProviderBadgeClass = (res: any): string => {
                 <input
                     v-model="searchQuery"
                     type="text"
-                    placeholder="Movie or series title..."
+                    :placeholder="t('player.search_subtitles_placeholder')"
                     class="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
                 />
                 <button
@@ -340,7 +354,7 @@ const getProviderBadgeClass = (res: any): string => {
                 >
                     <Loader2 v-if="isSearching" class="h-4 w-4 animate-spin" />
                     <Search v-else class="h-4 w-4" />
-                    {{ t('common.search') || 'Search' }}
+                    {{ t('common.search') }}
                 </button>
             </form>
 
@@ -362,7 +376,7 @@ const getProviderBadgeClass = (res: any): string => {
                                 : 'text-slate-300 hover:text-white'
                         "
                     >
-                        {{ isRTL ? 'الكل (العربية أولاً)' : 'All (AR First)' }}
+                        {{ t('player.all_ar_first') }}
                     </button>
                     <button
                         type="button"
@@ -374,7 +388,7 @@ const getProviderBadgeClass = (res: any): string => {
                                 : 'text-slate-300 hover:text-white'
                         "
                     >
-                        {{ isRTL ? 'العربية (AR)' : 'Arabic (AR)' }}
+                        {{ t('player.arabic_ar') }}
                     </button>
                     <button
                         type="button"
@@ -386,7 +400,7 @@ const getProviderBadgeClass = (res: any): string => {
                                 : 'text-slate-300 hover:text-white'
                         "
                     >
-                        {{ isRTL ? 'الإنجليزية (EN)' : 'English (EN)' }}
+                        {{ t('player.english_en') }}
                     </button>
                 </div>
 
@@ -402,9 +416,7 @@ const getProviderBadgeClass = (res: any): string => {
                                 : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
                         "
                     >
-                        {{ isRTL ? 'كل المصادر' : 'All Sources' }} ({{
-                            sourceCounts.all
-                        }})
+                        {{ t('player.all_sources') }} ({{ sourceCounts.all }})
                     </button>
                     <button
                         v-if="sourceCounts.subsense > 0"
@@ -462,27 +474,20 @@ const getProviderBadgeClass = (res: any): string => {
             </div>
 
             <!-- Results List -->
-            <div class="max-h-72 space-y-2 overflow-y-auto pr-1">
+            <div class="max-h-72 space-y-2 overflow-y-auto pe-1">
                 <div
                     v-if="isSearching"
                     class="flex items-center justify-center gap-2 py-8 text-center text-xs text-slate-400"
                 >
                     <Loader2 class="h-4 w-4 animate-spin text-cyan-400" />
-                    {{
-                        isRTL
-                            ? 'جارٍ البحث في مزودات الترجمة...'
-                            : 'Searching providers...'
-                    }}
+                    {{ t('player.searching_providers') }}
                 </div>
 
                 <div
                     v-else-if="filteredResults.length === 0"
                     class="flex flex-col items-center gap-2.5 py-8 text-center text-xs text-slate-500"
                 >
-                    <span>{{
-                        t('player.no_subtitles_found') ||
-                        'No subtitles found. Try adjusting query or filters.'
-                    }}</span>
+                    <span>{{ t('player.no_subtitles_found') }}</span>
                     <button
                         type="button"
                         @click="emit('translate')"
@@ -496,10 +501,8 @@ const getProviderBadgeClass = (res: any): string => {
                         <Sparkles v-else class="h-3.5 w-3.5" />
                         <span>{{
                             props.isTranslating
-                                ? t('player.translating_to_arabic') ||
-                                  'Translating to Arabic...'
-                                : t('player.generate_arabic_now') ||
-                                  'Generate Arabic with AI'
+                                ? t('player.translating_to_arabic')
+                                : t('player.generate_arabic_now')
                         }}</span>
                     </button>
                 </div>
@@ -584,10 +587,7 @@ const getProviderBadgeClass = (res: any): string => {
                         @click="downloadSubtitle(res)"
                         :disabled="downloadingId === getItemId(res)"
                         class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-300 transition-all hover:bg-cyan-500/25 disabled:opacity-50"
-                        :title="
-                            t('player.download_subtitle') ||
-                            'Download & Activate'
-                        "
+                        :title="t('player.download_subtitle')"
                     >
                         <Loader2
                             v-if="downloadingId === getItemId(res)"
@@ -595,7 +595,7 @@ const getProviderBadgeClass = (res: any): string => {
                         />
                         <Download v-else class="h-4 w-4" />
                         <span class="hidden sm:inline">{{
-                            isRTL ? 'تطبيق' : 'Apply'
+                            t('player.apply')
                         }}</span>
                     </button>
                 </div>

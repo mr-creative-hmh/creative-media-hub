@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive } from 'vue';
+import {
+    computed,
+    onMounted,
+    onUnmounted,
+    reactive,
+    type Component,
+} from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { useLocale } from '@/composables/useLocale';
@@ -55,7 +61,7 @@ const page = usePage();
 const { t } = useI18n();
 const { isRtl, switchLocale } = useLocale();
 
-const user = computed(() => (page.props.auth as any)?.user);
+const user = computed(() => page.props.auth?.user);
 const isAdmin = computed(() =>
     Boolean(user.value?.is_admin || user.value?.role === 'admin'),
 );
@@ -63,7 +69,7 @@ const isAdmin = computed(() =>
 interface NavDrawerItem {
     nameKey: string;
     href: string;
-    icon: any;
+    icon: Component;
     pattern: string;
     adminOnly?: boolean;
 }
@@ -267,11 +273,11 @@ onUnmounted(() => {
                     v-if="props.open"
                     role="dialog"
                     aria-modal="true"
-                    :aria-label="isRtl ? 'قائمة التنقل' : 'Navigation menu'"
+                    :aria-label="t('nav.navigation_menu')"
                     :dir="isRtl ? 'rtl' : 'ltr'"
                     :class="[
                         'border-border/80 bg-card/95 fixed inset-y-0 z-50 flex w-[85%] max-w-sm flex-col justify-between overflow-hidden shadow-2xl backdrop-blur-2xl',
-                        isRtl ? 'right-0 border-l' : 'left-0 border-r',
+                        'start-0 border-e',
                     ]"
                 >
                     <!-- Drawer Header: Brand & Profile Card -->
@@ -289,8 +295,8 @@ onUnmounted(() => {
                             <button
                                 type="button"
                                 class="bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-colors"
-                                :title="isRtl ? 'إغلاق' : 'Close'"
-                                :aria-label="isRtl ? 'إغلاق' : 'Close'"
+                                :title="t('common.close')"
+                                :aria-label="t('common.close')"
                                 @click="closeDrawer"
                             >
                                 <X class="size-4" />
@@ -333,16 +339,15 @@ onUnmounted(() => {
                                     >
                                         {{
                                             isAdmin
-                                                ? t('auth.admin_badge') ||
-                                                  'Admin'
-                                                : t('users.viewer') || 'Viewer'
+                                                ? t('auth.admin_badge')
+                                                : t('users.viewer')
                                         }}
                                     </span>
                                     <span
                                         v-if="user.is_kids"
                                         class="rounded-full border border-amber-500/25 bg-amber-500/15 px-2 py-0.5 font-mono text-[9px] font-extrabold text-amber-400 uppercase"
                                     >
-                                        {{ t('auth.kids_badge') || 'Kids' }}
+                                        {{ t('auth.kids_badge') }}
                                     </span>
                                 </div>
                             </div>
@@ -350,9 +355,7 @@ onUnmounted(() => {
                                 type="button"
                                 @click="handleLogout"
                                 class="text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl p-2 transition-colors"
-                                :title="
-                                    t('auth.switch_profile') || 'Switch Profile'
-                                "
+                                :title="t('auth.switch_profile')"
                             >
                                 <LogOut class="size-4" />
                             </button>
@@ -445,7 +448,7 @@ onUnmounted(() => {
                             <span
                                 class="text-muted-foreground text-[10px] font-bold"
                             >
-                                {{ isRtl ? 'لون السمة:' : 'Brand Accent:' }}
+                                {{ t('nav.brand_accent') }}
                             </span>
                             <AccentColorPicker
                                 :compact="true"
@@ -469,9 +472,7 @@ onUnmounted(() => {
                                 @click="handleLogout"
                             >
                                 <LogOut class="size-3.5" />
-                                <span>{{
-                                    isRtl ? 'تسجيل الخروج' : 'Logout'
-                                }}</span>
+                                <span>{{ t('auth.logout') }}</span>
                             </button>
                         </div>
                     </div>

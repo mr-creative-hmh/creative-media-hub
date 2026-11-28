@@ -28,6 +28,18 @@ export interface OrganizerStrategy {
     exampleSeries: string;
 }
 
+/** Progress fields read by the inline dry-run panel. */
+interface PlanProgress {
+    status?: string;
+    current_item?: string | null;
+    processed?: number;
+    total?: number;
+    progress_percent?: number;
+}
+
+type TitleLanguage = 'original' | 'english' | 'arabic';
+type ConflictStrategy = 'skip' | 'overwrite' | 'rename' | 'keep_higher_quality';
+
 defineProps<{
     sourceMode: 'virtual' | 'folder';
     sourceFolder: string;
@@ -40,9 +52,9 @@ defineProps<{
     omitEpisodeTitle: boolean;
     fetchEpisodeTitles: boolean;
     titleLanguage: 'original' | 'english' | 'arabic';
-    watcher: any;
+    watcher?: Record<string, unknown> | null;
     isGeneratingPlan: boolean;
-    planJobStatus?: any;
+    planJobStatus?: PlanProgress;
 }>();
 
 const emit = defineEmits<{
@@ -68,7 +80,7 @@ const emit = defineEmits<{
     (e: 'cancel-plan'): void;
 }>();
 
-const { isRTL } = useI18n();
+const { t, isRTL } = useI18n();
 
 const showAdvancedCustom = ref(false);
 
@@ -106,17 +118,13 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                         </div>
                         <div>
                             <h3 class="text-foreground text-lg font-extrabold">
-                                {{
-                                    isRTL
-                                        ? 'المكتبة الافتراضية المفهرسة'
-                                        : 'Current Virtual Library'
-                                }}
+                                {{ t('organizer.current_virtual_library') }}
                             </h3>
                             <p class="text-muted-foreground mt-1 text-xs">
                                 {{
-                                    isRTL
-                                        ? 'تنظيم جميع الأفلام والمسلسلات الموجودة حالياً داخل قاعدة البيانات'
-                                        : 'Organize all movies & series already scanned into your local database'
+                                    t(
+                                        'organizer.organize_all_movies_series_already',
+                                    )
                                 }}
                             </p>
                         </div>
@@ -156,17 +164,13 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                         </div>
                         <div>
                             <h3 class="text-foreground text-lg font-extrabold">
-                                {{
-                                    isRTL
-                                        ? 'مجلد خارجي غير منظم (تحميلات / تورنت)'
-                                        : 'Raw Unorganized Folder'
-                                }}
+                                {{ t('organizer.raw_unorganized_folder') }}
                             </h3>
                             <p class="text-muted-foreground mt-1 text-xs">
                                 {{
-                                    isRTL
-                                        ? 'مسح مجلد تورنت أو تحميلات وإعادة هيكلتها بالكامل'
-                                        : 'Scan a raw downloads/torrent folder and generate a clean target structure'
+                                    t(
+                                        'organizer.scan_a_raw_downloads_torrent_folder',
+                                    )
                                 }}
                             </p>
                         </div>
@@ -197,9 +201,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                     <label
                         class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
                     >
-                        {{
-                            isRTL ? 'مسار المجلد المصدر' : 'Source Folder Path'
-                        }}
+                        {{ t('organizer.source_folder_path') }}
                     </label>
                     <input
                         :value="sourceFolder"
@@ -222,11 +224,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                     <label
                         class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
                     >
-                        {{
-                            isRTL
-                                ? 'مسار الوجهة الرئيسية للمكتبة المنظمة'
-                                : 'Destination Library Root Path'
-                        }}
+                        {{ t('organizer.destination_library_root_path') }}
                     </label>
                     <input
                         :value="targetRoot"
@@ -250,11 +248,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                 class="text-foreground flex items-center gap-2 text-sm font-extrabold tracking-wider uppercase"
             >
                 <Sliders class="text-primary h-4 w-4" />
-                {{
-                    isRTL
-                        ? 'اختر نمط وهيكل التنظيم المفضل'
-                        : 'Choose Organization Preset & Structure'
-                }}
+                {{ t('organizer.choose_organization_preset_structure') }}
             </h2>
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -309,11 +303,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                         class="h-4 w-4 transition-transform"
                         :class="{ 'rotate-180': showAdvancedCustom }"
                     />
-                    {{
-                        isRTL
-                            ? 'معاينة وتخصيص قوالب المسارات المتقدمة'
-                            : 'Preview & Customize Path Templates'
-                    }}
+                    {{ t('organizer.preview_customize_path_templates') }}
                 </button>
 
                 <div
@@ -324,11 +314,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                         <label
                             class="text-muted-foreground block text-xs font-bold"
                         >
-                            {{
-                                isRTL
-                                    ? 'قالب مسار الأفلام'
-                                    : 'Movie Path Template'
-                            }}
+                            {{ t('organizer.movie_path_template') }}
                         </label>
                         <input
                             :value="movieTemplate"
@@ -347,11 +333,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                         <label
                             class="text-muted-foreground block text-xs font-bold"
                         >
-                            {{
-                                isRTL
-                                    ? 'قالب مسار المسلسلات'
-                                    : 'Series Path Template'
-                            }}
+                            {{ t('organizer.series_path_template') }}
                         </label>
                         <input
                             :value="seriesTemplate"
@@ -378,11 +360,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                 class="text-foreground flex items-center gap-2 text-xs font-bold tracking-wider uppercase"
             >
                 <Tag class="text-primary h-4 w-4" />
-                {{
-                    isRTL
-                        ? 'تفضيلات التسمية والتعارضات'
-                        : 'Naming Preferences & Conflict Rules'
-                }}
+                {{ t('organizer.naming_preferences_conflict_rules') }}
             </h3>
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -392,11 +370,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                         class="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold"
                     >
                         <Languages class="text-primary h-3.5 w-3.5" />
-                        {{
-                            isRTL
-                                ? 'لغة عناوين المجلدات والملفات'
-                                : 'Preferred Title Language'
-                        }}
+                        {{ t('organizer.preferred_title_language') }}
                     </label>
                     <select
                         :value="titleLanguage"
@@ -404,7 +378,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                             emit(
                                 'update:titleLanguage',
                                 ($event.target as HTMLSelectElement)
-                                    .value as any,
+                                    .value as TitleLanguage,
                             )
                         "
                         class="cf-glass border-border/80 bg-card text-foreground focus:border-primary h-10 w-full rounded-xl border px-4 text-xs font-bold focus:outline-none"
@@ -413,19 +387,13 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                             value="original"
                             class="bg-card text-foreground"
                         >
-                            {{
-                                isRTL
-                                    ? 'العنوان الأصلي للمكتبة'
-                                    : 'Original Metadata Title'
-                            }}
+                            {{ t('organizer.original_metadata_title') }}
                         </option>
                         <option value="english" class="bg-card text-foreground">
-                            {{
-                                isRTL ? 'الإنجليزية (English)' : 'English Title'
-                            }}
+                            {{ t('organizer.english_title') }}
                         </option>
                         <option value="arabic" class="bg-card text-foreground">
-                            {{ isRTL ? 'العربية (Arabic)' : 'Arabic Title' }}
+                            {{ t('organizer.arabic_title') }}
                         </option>
                     </select>
                 </div>
@@ -435,11 +403,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                     <label
                         class="text-muted-foreground block text-xs font-semibold"
                     >
-                        {{
-                            isRTL
-                                ? 'معالجة تضارب الملفات الموجودة'
-                                : 'Existing File Conflict Rule'
-                        }}
+                        {{ t('organizer.existing_file_conflict_rule') }}
                     </label>
                     <select
                         :value="conflictStrategy"
@@ -447,44 +411,28 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                             emit(
                                 'update:conflictStrategy',
                                 ($event.target as HTMLSelectElement)
-                                    .value as any,
+                                    .value as ConflictStrategy,
                             )
                         "
                         class="cf-glass border-border/80 bg-card text-foreground focus:border-primary h-10 w-full rounded-xl border px-4 text-xs font-bold focus:outline-none"
                     >
                         <option value="skip" class="bg-card text-foreground">
-                            {{
-                                isRTL
-                                    ? 'تخطي الملفات الموجودة مسبقاً (Skip)'
-                                    : 'Skip if destination exists'
-                            }}
+                            {{ t('organizer.skip_if_destination_exists') }}
                         </option>
                         <option
                             value="keep_higher_quality"
                             class="bg-card text-foreground"
                         >
-                            {{
-                                isRTL
-                                    ? 'استبدال فقط إذا كانت النسخة الجديدة أعلى جودة'
-                                    : 'Replace only if higher quality'
-                            }}
+                            {{ t('organizer.replace_only_if_higher_quality') }}
                         </option>
                         <option value="rename" class="bg-card text-foreground">
-                            {{
-                                isRTL
-                                    ? 'إعادة التسمية التلقائية مع إضافة لاحقة'
-                                    : 'Rename with unique suffix'
-                            }}
+                            {{ t('organizer.rename_with_unique_suffix') }}
                         </option>
                         <option
                             value="overwrite"
                             class="bg-card text-foreground"
                         >
-                            {{
-                                isRTL
-                                    ? 'استبدال بدون تأكيد (Overwrite)'
-                                    : 'Overwrite existing files'
-                            }}
+                            {{ t('organizer.overwrite_existing_files') }}
                         </option>
                     </select>
                 </div>
@@ -496,11 +444,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                     class="cf-glass border-border/70 hover:border-primary/40 flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 transition-colors"
                 >
                     <span class="text-foreground text-xs font-semibold">
-                        {{
-                            isRTL
-                                ? 'جلب أسماء الحلقات من TMDB تلقائياً'
-                                : 'Fetch Episode Titles from TMDB'
-                        }}
+                        {{ t('organizer.fetch_episode_titles_from_tmdb') }}
                     </span>
                     <input
                         type="checkbox"
@@ -514,11 +458,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                     class="cf-glass border-border/70 hover:border-primary/40 flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 transition-colors"
                 >
                     <span class="text-foreground text-xs font-semibold">
-                        {{
-                            isRTL
-                                ? 'إخفاء عنوان الحلقة والاكتفاء بـ SxxExx'
-                                : 'Omit Episode Title (SxxExx only)'
-                        }}
+                        {{ t('organizer.omit_episode_title_sxxexx_only') }}
                     </span>
                     <input
                         type="checkbox"
@@ -534,7 +474,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
         <div
             v-if="
                 isGeneratingPlan ||
-                planJobStatus?.status === 'running' ||
+                ['generating', 'scanning'].includes(planJobStatus?.status ?? '') ||
                 planJobStatus?.status === 'paused'
             "
             class="cf-glass-elevated border-primary/35 bg-primary/10 space-y-3 rounded-3xl border p-5 backdrop-blur-xl"
@@ -554,12 +494,10 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                         />
                         {{
                             planJobStatus?.status === 'paused'
-                                ? isRTL
-                                    ? 'تم إيقاف فحص المحاكاة مؤقتاً'
-                                    : 'Dry-Run Analysis Paused'
-                                : isRTL
-                                  ? 'جارٍ فحص الملفات وبناء خطة التنظيم...'
-                                  : 'Analyzing files & building Dry-Run plan...'
+                                ? t('organizer.dry_run_analysis_paused')
+                                : t(
+                                      'organizer.analyzing_files_building_dry_run',
+                                  )
                         }}
                     </div>
                     <p
@@ -567,20 +505,20 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                     >
                         {{
                             planJobStatus?.current_item ||
-                            (isRTL ? 'تهيئة الماسح...' : 'Preparing scanner...')
+                            t('organizer.preparing_scanner')
                         }}
                     </p>
                 </div>
 
                 <div class="flex items-center gap-2">
                     <button
-                        v-if="planJobStatus?.status === 'running'"
+                        v-if="['generating', 'scanning'].includes(planJobStatus?.status ?? '')"
                         type="button"
                         @click="emit('pause-plan')"
                         class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/20 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/30"
                     >
                         <Pause class="h-3.5 w-3.5" />
-                        {{ isRTL ? 'إيقاف مؤقت' : 'Pause' }}
+                        {{ t('common.pause') }}
                     </button>
                     <button
                         v-else-if="planJobStatus?.status === 'paused'"
@@ -589,7 +527,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                         class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/20 px-3.5 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/30"
                     >
                         <Play class="h-3.5 w-3.5" />
-                        {{ isRTL ? 'استئناف' : 'Resume' }}
+                        {{ t('common.resume') }}
                     </button>
                     <button
                         type="button"
@@ -597,7 +535,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                         class="border-destructive/35 bg-destructive/20 text-destructive hover:bg-destructive/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold"
                     >
                         <X class="h-3.5 w-3.5" />
-                        {{ isRTL ? 'إلغاء' : 'Cancel' }}
+                        {{ t('organizer.cancel') }}
                     </button>
                 </div>
             </div>
@@ -638,17 +576,13 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                 @click="emit('start-dry-run')"
                 :disabled="
                     isGeneratingPlan ||
-                    planJobStatus?.status === 'running' ||
+                    ['generating', 'scanning'].includes(planJobStatus?.status ?? '') ||
                     planJobStatus?.status === 'paused'
                 "
                 class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl px-8 py-3.5 text-sm font-black shadow-xl transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
             >
                 <Sparkles class="h-4 w-4 fill-current" />
-                {{
-                    isRTL
-                        ? 'بدء الفحص والمحاكاة الآمنة (Dry Run)'
-                        : 'Start Safe Dry-Run Simulation'
-                }}
+                {{ t('organizer.start_safe_dry_run_simulation') }}
             </button>
         </div>
     </div>

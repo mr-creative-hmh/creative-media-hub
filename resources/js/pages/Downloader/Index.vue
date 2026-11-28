@@ -1,5 +1,7 @@
 ﻿<script setup lang="ts">
 import { ref, computed, watch, onMounted, defineAsyncComponent } from 'vue';
+
+const { play } = usePlayer();
 import { Head, Link } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
@@ -11,7 +13,7 @@ import {
     TorrentFileItem,
     TorrentTreeNode,
 } from '@/composables/useDownloader';
-import AppLayout from '@/components/layout/AppLayout.vue';
+import { usePlayer } from '@/composables/usePlayer';
 import PageBanner from '@/components/common/PageBanner.vue';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import TorrentTreeItem from '@/components/downloader/TorrentTreeItem.vue';
@@ -109,7 +111,15 @@ const {
     stopDaemon,
 } = useDownloader();
 
-const activeFilter = ref<'all' | 'downloading' | 'paused' | 'completed'>('all');
+type DownloadFilter = 'all' | 'downloading' | 'paused' | 'completed';
+
+const activeFilter = ref<DownloadFilter>('all');
+const downloadFilters: { id: DownloadFilter; labelKey: string }[] = [
+    { id: 'all', labelKey: 'downloader.filter_all' },
+    { id: 'downloading', labelKey: 'downloader.filter_downloading' },
+    { id: 'paused', labelKey: 'downloader.filter_paused' },
+    { id: 'completed', labelKey: 'downloader.filter_completed' },
+];
 const showAddModal = ref(false);
 const showExplainModal = ref(false);
 const showSettingsModal = ref(false);
@@ -218,11 +228,7 @@ async function copyInfoHash(hash: string) {
         setTimeout(() => {
             if (copiedHash.value === hash) copiedHash.value = null;
         }, 2500);
-        toast.success(
-            isRTL.value
-                ? 'تم نسخ InfoHash بنجاح'
-                : 'InfoHash copied to clipboard',
-        );
+        toast.success(t('downloader.infohash_copied_to_clipboard'));
     } catch {
         // fallback
     }
@@ -236,9 +242,19 @@ const STAGES = [
     'ready',
 ] as const;
 
+/**
+ * Translate a status/stage value, falling back to the raw value for unknown ones.
+ */
+function translateOrRaw(group: 'stages' | 'statuses', value: string): string {
+    const key = `downloader.${group}.${value}`;
+    const label = t(key);
+
+    return label === key ? value : label;
+}
+
 function getStageIndex(stage?: string | null): number {
     if (!stage) return 0;
-    const idx = STAGES.indexOf(stage as any);
+    const idx = STAGES.indexOf(stage as (typeof STAGES)[number]);
     return idx >= 0 ? idx : 0;
 }
 
@@ -292,20 +308,15 @@ const handleOrganize = async (item: DownloadItem) => {
                 res.organize_status === 'completed')
         ) {
             toast.success(
-                isRTL.value
-                    ? 'تم تنظيم وفهرسة الملف في المكتبة بنجاح!'
-                    : 'Successfully organized and indexed into library!',
+                t('downloader.successfully_organized_and_indexed_into_library'),
             );
         } else {
-            toast.error(
-                res?.error ||
-                    (isRTL.value
-                        ? 'تعذر تنظيم الملف'
-                        : 'Could not organize media'),
-            );
+            toast.error(res?.error || t('downloader.could_not_organize_media'));
         }
-    } catch (e: any) {
-        toast.error(e.message || 'Organize error');
+    } catch (e) {
+        toast.error(
+            (e instanceof Error && e.message) || t('downloader.organize_error'),
+        );
     } finally {
         organizingIds.value[item.id] = false;
         await fetchDownloads();
@@ -315,7 +326,7 @@ const handleOrganize = async (item: DownloadItem) => {
 const handleStop = async (item: DownloadItem) => {
     await stopDownload(item.id);
     await fetchDownloads();
-    toast.info(isRTL.value ? 'تم إيقاف التنزيل' : 'Download stopped');
+    toast.info(t('downloader.download_stopped'));
 };
 
 const getItemFiles = (item: DownloadItem) => {
@@ -403,12 +414,19 @@ const getItemFiles = (item: DownloadItem) => {
     });
 };
 
-const getItemLogs = (item: DownloadItem) => {
+interface DownloadLogEntry {
+    time: string;
+    stage: string;
+    message: string;
+    level: string;
+}
+
+const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
     const tfLogs = item.torrent_files?.logs;
     if (Array.isArray(tfLogs) && tfLogs.length > 0) {
         return tfLogs;
     }
-    const synthetic: any[] = [];
+    const synthetic: DownloadLogEntry[] = [];
     if (item.created_at) {
         synthetic.push({
             time: new Date(item.created_at).toLocaleTimeString([], {
@@ -503,21 +521,20 @@ const handleTorrentFileChange = async (event: Event) => {
         if (res) {
             applyInspectionResult(res);
             toast.success(
-                isRTL.value
-                    ? 'تم فحص ملف التورنت وقراءة هيكل المجلدات بنجاح!'
-                    : 'Torrent file inspected and folder hierarchy parsed successfully!',
-                isRTL.value ? 'فحص ناجح' : 'Inspected',
+                t('downloader.torrent_file_inspected_and_folder_hierarchy'),
+                t('downloader.inspected'),
             );
         } else {
             toast.error(
-                isRTL.value
-                    ? 'تعذر قراءة ملف التورنت. يرجى التأكد من سلامة الملف.'
-                    : 'Failed to parse torrent file. Please check file integrity.',
-                isRTL.value ? 'خطأ' : 'Error',
+                t('downloader.failed_to_parse_torrent_file_please'),
+                t('downloader.error'),
             );
         }
-    } catch (err: any) {
-        toast.error(err?.message || 'Error parsing torrent file');
+    } catch (err) {
+        toast.error(
+            (err instanceof Error && err.message) ||
+                t('downloader.torrent_parse_error'),
+        );
     } finally {
         isUploadingTorrent.value = false;
         // Reset file input so user can re-select the same file if needed
@@ -642,10 +659,8 @@ const handleSaveSettings = async () => {
         const ok = await saveSettings(settingsForm.value);
         if (ok) {
             toast.success(
-                isRTL.value
-                    ? 'تم حفظ إعدادات التنزيل بنجاح!'
-                    : 'Downloader settings saved successfully!',
-                isRTL.value ? 'تم الحفظ' : 'Saved',
+                t('downloader.downloader_settings_saved_successfully'),
+                t('downloader.saved'),
             );
             showSettingsModal.value = false;
         }
@@ -656,16 +671,14 @@ const handleSaveSettings = async () => {
 </script>
 
 <template>
-    <AppLayout v-slot="{ play }">
+    <div>
         <Head :title="t('nav.downloads')" />
         <!-- Top Header & Metrics -->
         <PageBanner
             :icon="DownloadCloud"
             :title="t('nav.downloads')"
             :description="
-                isRTL
-                    ? 'إدارة التنزيلات الحقيقية في الخلفية، ملفات التورنت المحددة بشجرة المجلدات، ومجلدات الوجهة المخصصة.'
-                    : 'High-speed background downloads, selective folder tree torrents, and custom destination folders.'
+                t('downloader.high_speed_background_downloads_selective_folder')
             "
             class="mb-8"
         >
@@ -689,16 +702,14 @@ const handleSaveSettings = async () => {
                         "
                     ></span>
                     <span class="font-sans font-bold">{{
-                        isRTL ? 'محرك التنزيل:' : 'Engine:'
+                        t('downloader.engine')
                     }}</span>
                     <span>{{
                         daemonStatus.running
                             ? daemonStatus.pids?.length > 0
                                 ? `PID ${daemonStatus.pids[0]}`
                                 : 'Active'
-                            : isRTL
-                              ? 'خامل (متوقف)'
-                              : 'Idle'
+                            : t('downloader.idle')
                     }}</span>
                     <button
                         v-if="
@@ -707,13 +718,9 @@ const handleSaveSettings = async () => {
                         type="button"
                         @click="stopDaemon"
                         class="ms-1 cursor-pointer rounded-full border border-red-500/40 bg-red-500/20 px-2 py-0.5 text-[10px] font-bold text-red-300 transition-all hover:bg-red-500/30"
-                        :title="
-                            isRTL
-                                ? 'إيقاف المحرك وتحرير الذاكرة'
-                                : 'Stop Engine & Free RAM'
-                        "
+                        :title="t('downloader.stop_engine_and_free_ram')"
                     >
-                        {{ isRTL ? 'إيقاف' : 'Stop' }}
+                        {{ t('downloader.stop') }}
                     </button>
                 </div>
             </template>
@@ -726,9 +733,7 @@ const handleSaveSettings = async () => {
                     class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-black shadow-lg transition-all hover:brightness-105 active:scale-95"
                 >
                     <Plus class="size-4" />
-                    <span>{{
-                        isRTL ? 'إضافة تنزيل / تورنت' : 'Add Download'
-                    }}</span>
+                    <span>{{ t('downloader.add_download') }}</span>
                 </button>
 
                 <!-- Secondary CTA: Organize & Scan -->
@@ -747,10 +752,8 @@ const handleSaveSettings = async () => {
                     type="button"
                     @click="showSettingsModal = true"
                     class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex size-10 cursor-pointer items-center justify-center rounded-xl border shadow-sm transition-all active:scale-95"
-                    :title="isRTL ? 'إعدادات التنزيل' : 'Downloader Settings'"
-                    :aria-label="
-                        isRTL ? 'إعدادات التنزيل' : 'Downloader Settings'
-                    "
+                    :title="t('downloader.downloader_settings')"
+                    :aria-label="t('downloader.downloader_settings')"
                 >
                     <Settings class="text-primary size-4" />
                 </button>
@@ -760,8 +763,8 @@ const handleSaveSettings = async () => {
                     type="button"
                     @click="showExplainModal = true"
                     class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex size-10 cursor-pointer items-center justify-center rounded-xl border shadow-sm transition-all active:scale-95"
-                    :title="isRTL ? 'دليل المحرك' : 'Engine Guide'"
-                    :aria-label="isRTL ? 'دليل المحرك' : 'Engine Guide'"
+                    :title="t('downloader.engine_guide')"
+                    :aria-label="t('downloader.engine_guide')"
                 >
                     <HelpCircle class="text-primary size-4" />
                 </button>
@@ -776,7 +779,7 @@ const handleSaveSettings = async () => {
                 <div>
                     <span
                         class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
-                        >{{ isRTL ? 'سرعة التنزيل' : 'Download Speed' }}</span
+                        >{{ t('downloader.download_speed') }}</span
                     >
                     <span
                         class="text-primary mt-1 block font-mono text-xl font-black"
@@ -796,9 +799,7 @@ const handleSaveSettings = async () => {
                 <div>
                     <span
                         class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
-                        >{{
-                            isRTL ? 'سرعة الرفع / التغذية' : 'Seeding Speed'
-                        }}</span
+                        >{{ t('downloader.seeding_speed') }}</span
                     >
                     <span
                         class="text-foreground mt-1 block font-mono text-xl font-black"
@@ -818,7 +819,7 @@ const handleSaveSettings = async () => {
                 <div>
                     <span
                         class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
-                        >{{ isRTL ? 'المهام النشطة' : 'Active Jobs' }}</span
+                        >{{ t('downloader.active_jobs') }}</span
                     >
                     <span
                         class="mt-1 block font-mono text-xl font-black text-emerald-400"
@@ -838,7 +839,7 @@ const handleSaveSettings = async () => {
                 <div>
                     <span
                         class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
-                        >{{ isRTL ? 'مكتملة ومفهرسة' : 'Completed' }}</span
+                        >{{ t('downloader.completed') }}</span
                     >
                     <span
                         class="text-foreground mt-1 block font-mono text-xl font-black"
@@ -856,23 +857,10 @@ const handleSaveSettings = async () => {
         <!-- Filter Pills Bar -->
         <div class="mb-6 flex items-center gap-2 overflow-x-auto pb-2">
             <button
-                v-for="filter in [
-                    { id: 'all', label_en: 'All Downloads', label_ar: 'الكل' },
-                    {
-                        id: 'downloading',
-                        label_en: 'Downloading',
-                        label_ar: 'قيد التنزيل',
-                    },
-                    { id: 'paused', label_en: 'Paused', label_ar: 'متوقف' },
-                    {
-                        id: 'completed',
-                        label_en: 'Completed',
-                        label_ar: 'المكتملة',
-                    },
-                ]"
+                v-for="filter in downloadFilters"
                 :key="filter.id"
                 type="button"
-                @click="activeFilter = filter.id as any"
+                @click="activeFilter = filter.id"
                 class="min-h-10 shrink-0 cursor-pointer rounded-full border px-4 py-2 text-xs font-bold transition-all active:scale-95"
                 :class="
                     activeFilter === filter.id
@@ -880,7 +868,7 @@ const handleSaveSettings = async () => {
                         : 'cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground'
                 "
             >
-                {{ isRTL ? filter.label_ar : filter.label_en }}
+                {{ t(filter.labelKey) }}
             </button>
         </div>
 
@@ -891,18 +879,10 @@ const handleSaveSettings = async () => {
         >
             <DownloadCloud class="text-muted-foreground mx-auto size-12" />
             <h3 class="text-foreground text-base font-bold">
-                {{
-                    isRTL
-                        ? 'لا توجد تنزيلات في هذه القائمة'
-                        : 'No downloads in this view'
-                }}
+                {{ t('downloader.no_downloads_in_this_view') }}
             </h3>
             <p class="text-muted-foreground mx-auto max-w-sm text-xs">
-                {{
-                    isRTL
-                        ? 'أضف رابط تورنت أو ملف .torrent أو تحميل مباشر لبدء تنزيل المحتوى بدقة دون أي تلف.'
-                        : 'Add a torrent file, magnet link, or direct stream to start downloading directly without corruption.'
-                }}
+                {{ t('downloader.add_a_torrent_file_magnet_link') }}
             </p>
         </div>
 
@@ -959,7 +939,7 @@ const handleSaveSettings = async () => {
                                             item.status === 'failed',
                                     }"
                                 >
-                                    {{ item.status }}
+                                    {{ translateOrRaw('statuses', item.status) }}
                                 </span>
                                 <span
                                     v-if="item.download_type === 'torrent'"
@@ -992,9 +972,7 @@ const handleSaveSettings = async () => {
                                     ></span>
                                     <span
                                         >{{ item.num_seeders || 0 }}
-                                        {{
-                                            isRTL ? 'موزع (Seeds)' : 'seeds'
-                                        }}</span
+                                        {{ t('downloader.seeds') }}</span
                                     >
                                 </span>
 
@@ -1021,9 +999,7 @@ const handleSaveSettings = async () => {
                                     ></span>
                                     <span
                                         >{{ item.connections || 0 }}
-                                        {{
-                                            isRTL ? 'متصل (Peers)' : 'peers'
-                                        }}</span
+                                        {{ t('downloader.peers') }}</span
                                     >
                                 </span>
                             </div>
@@ -1128,7 +1104,7 @@ const handleSaveSettings = async () => {
                             class="flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-black text-slate-950 shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-400"
                         >
                             <PlayCircle class="h-4 w-4" />
-                            <span>{{ isRTL ? 'شاهد الآن' : 'Watch Now' }}</span>
+                            <span>{{ t('downloader.watch_now') }}</span>
                         </Link>
 
                         <button
@@ -1143,9 +1119,9 @@ const handleSaveSettings = async () => {
                             :disabled="organizingIds[item.id]"
                             class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/20 px-3 py-1.5 text-xs font-bold text-cyan-300 transition-all hover:bg-cyan-500/30 disabled:opacity-50"
                             :title="
-                                isRTL
-                                    ? 'تنظيم وفهرسة في المكتبة الآن'
-                                    : 'Organize and Scan into Library Now'
+                                t(
+                                    'downloader.organize_and_scan_into_library_now',
+                                )
                             "
                         >
                             <FolderCheck
@@ -1156,12 +1132,8 @@ const handleSaveSettings = async () => {
                             />
                             <span>{{
                                 organizingIds[item.id]
-                                    ? isRTL
-                                        ? 'جاري التنظيم...'
-                                        : 'Organizing...'
-                                    : isRTL
-                                      ? 'تنظيم وفهرسة'
-                                      : 'Organize & Scan'
+                                    ? t('downloader.organizing')
+                                    : t('downloader.organize_and_scan')
                             }}</span>
                         </button>
 
@@ -1169,7 +1141,7 @@ const handleSaveSettings = async () => {
                             v-if="item.status === 'downloading'"
                             @click="pauseDownload(item.id)"
                             class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition-all hover:border-amber-500/40 hover:bg-amber-500/20 hover:text-amber-300"
-                            title="Pause"
+                            :title="t('common.pause')"
                         >
                             <Pause class="h-4 w-4" />
                         </button>
@@ -1181,7 +1153,7 @@ const handleSaveSettings = async () => {
                             "
                             @click="handleStop(item)"
                             class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition-all hover:border-rose-500/40 hover:bg-rose-500/20 hover:text-rose-300"
-                            title="Stop"
+                            :title="t('downloader.stop')"
                         >
                             <Square class="h-4 w-4" />
                         </button>
@@ -1190,7 +1162,7 @@ const handleSaveSettings = async () => {
                             v-if="item.status === 'paused'"
                             @click="resumeDownload(item.id)"
                             class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition-all hover:border-cyan-500/40 hover:bg-cyan-500/20 hover:text-cyan-300"
-                            title="Resume"
+                            :title="t('common.resume')"
                         >
                             <Play class="h-4 w-4" />
                         </button>
@@ -1199,7 +1171,7 @@ const handleSaveSettings = async () => {
                             v-if="item.status === 'failed'"
                             @click="retryDownload(item.id)"
                             class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition-all hover:border-cyan-500/40 hover:bg-cyan-500/20 hover:text-cyan-300"
-                            title="Retry"
+                            :title="t('downloader.retry')"
                         >
                             <RotateCcw class="h-4 w-4" />
                         </button>
@@ -1209,14 +1181,12 @@ const handleSaveSettings = async () => {
                             @click="toggleDetails(item.id)"
                             class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-slate-300 transition-all hover:bg-white/10"
                             :title="
-                                isRTL
-                                    ? 'عرض تفاصيل التورنت والملفات'
-                                    : 'Toggle Torrent Details & Files'
+                                t('downloader.toggle_torrent_details_and_files')
                             "
                         >
                             <Layers class="h-3.5 w-3.5 text-cyan-400" />
                             <span class="hidden sm:inline">{{
-                                isRTL ? 'التفاصيل' : 'Details'
+                                t('common.details')
                             }}</span>
                             <ChevronDown
                                 v-if="!expandedDetails[item.id]"
@@ -1304,7 +1274,7 @@ const handleSaveSettings = async () => {
                                                 ) === 'failed',
                                         }"
                                     >
-                                        {{ stageKey }}
+                                        {{ translateOrRaw('stages', stageKey) }}
                                     </span>
                                 </div>
                             </div>
@@ -1345,9 +1315,7 @@ const handleSaveSettings = async () => {
                             @click="retryDownload(item.id)"
                             class="cursor-pointer rounded-lg border border-amber-500/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-bold text-amber-200 transition-all hover:bg-amber-500/30"
                         >
-                            {{
-                                isRTL ? 'إعادة الفحص والاتصال' : 'Force Re-check'
-                            }}
+                            {{ t('downloader.force_re_check') }}
                         </button>
                     </div>
                 </div>
@@ -1381,9 +1349,7 @@ const handleSaveSettings = async () => {
                                     <button
                                         @click="copyInfoHash(item.info_hash)"
                                         class="shrink-0 cursor-pointer rounded bg-white/10 p-1 text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-300"
-                                        :title="
-                                            isRTL ? 'نسخ Hash' : 'Copy Hash'
-                                        "
+                                        :title="t('downloader.copy_hash')"
                                     >
                                         <Check
                                             v-if="copiedHash === item.info_hash"
@@ -1413,11 +1379,7 @@ const handleSaveSettings = async () => {
                             >
                                 <span
                                     class="mb-1 block font-sans text-[10px] font-bold text-slate-400 uppercase"
-                                    >{{
-                                        isRTL
-                                            ? 'حجم القطع (Pieces)'
-                                            : 'Piece Size'
-                                    }}</span
+                                    >{{ t('downloader.piece_size') }}</span
                                 >
                                 <span class="text-[11px] text-slate-300">
                                     {{
@@ -1426,7 +1388,7 @@ const handleSaveSettings = async () => {
                                         )
                                     }}
                                     • {{ item.torrent_files.num_pieces || 0 }}
-                                    {{ isRTL ? 'قطعة' : 'pieces' }}
+                                    {{ t('downloader.pieces') }}
                                 </span>
                             </div>
 
@@ -1437,9 +1399,7 @@ const handleSaveSettings = async () => {
                                 <span
                                     class="mb-1 block font-sans text-[10px] font-bold text-slate-400 uppercase"
                                     >{{
-                                        isRTL
-                                            ? 'المسار المنظم النهائي'
-                                            : 'Organized Library Path'
+                                        t('downloader.organized_library_path')
                                     }}</span
                                 >
                                 <span
@@ -1462,9 +1422,9 @@ const handleSaveSettings = async () => {
                                 <FileText class="h-3.5 w-3.5 text-cyan-400" />
                                 <span
                                     >{{
-                                        isRTL
-                                            ? 'ملفات التنزيل ونسب الإنجاز'
-                                            : 'Download Payload Files Progress'
+                                        t(
+                                            'downloader.download_payload_files_progress',
+                                        )
                                     }}
                                     ({{ getItemFiles(item).length }})</span
                                 >
@@ -1503,7 +1463,7 @@ const handleSaveSettings = async () => {
                                             >
                                         </div>
                                     </div>
-                                    <div class="shrink-0 text-right font-mono">
+                                    <div class="shrink-0 text-end font-mono">
                                         <span
                                             class="font-semibold text-slate-300"
                                             >{{
@@ -1531,9 +1491,9 @@ const handleSaveSettings = async () => {
                                         class="h-3.5 w-3.5 text-emerald-400"
                                     />
                                     <span>{{
-                                        isRTL
-                                            ? 'سجل العمليات والمراحل النشطة'
-                                            : 'Ongoing Pipeline Operations Log'
+                                        t(
+                                            'downloader.ongoing_pipeline_operations_log',
+                                        )
                                     }}</span>
                                 </span>
                                 <span
@@ -1541,7 +1501,7 @@ const handleSaveSettings = async () => {
                                     class="font-mono text-[10px] text-slate-500"
                                 >
                                     {{ getItemLogs(item).length }}
-                                    {{ isRTL ? 'حدث' : 'events' }}
+                                    {{ t('downloader.events') }}
                                 </span>
                             </div>
 
@@ -1600,9 +1560,9 @@ const handleSaveSettings = async () => {
                                 class="rounded-lg bg-black/20 p-2.5 text-[11px] text-slate-500 italic"
                             >
                                 {{
-                                    isRTL
-                                        ? 'لا توجد سجلات بعد لهذه العملية'
-                                        : 'No recorded operations yet for this task.'
+                                    t(
+                                        'downloader.no_recorded_operations_yet_for_this',
+                                    )
                                 }}
                             </div>
                         </div>
@@ -1642,9 +1602,7 @@ const handleSaveSettings = async () => {
                         >
                             <DownloadCloud class="text-primary size-5" />
                             <span>{{
-                                isRTL
-                                    ? 'إضافة تنزيل وتورنت بهيكل المجلدات'
-                                    : 'Add Download / Torrent Job'
+                                t('downloader.add_download_torrent_job')
                             }}</span>
                         </h3>
                     </div>
@@ -1656,9 +1614,7 @@ const handleSaveSettings = async () => {
                         <div>
                             <label
                                 class="mb-1.5 block text-xs font-bold text-slate-400"
-                                >{{
-                                    isRTL ? 'نوع التنزيل' : 'Download Mode'
-                                }}</label
+                                >{{ t('downloader.download_mode') }}</label
                             >
                             <div class="grid grid-cols-2 gap-2">
                                 <button
@@ -1675,9 +1631,7 @@ const handleSaveSettings = async () => {
                                     <span
                                         >🧲
                                         {{
-                                            isRTL
-                                                ? 'تورنت / رابط Magnet / ملف .torrent'
-                                                : 'Torrent / Magnet / File'
+                                            t('downloader.torrent_magnet_file')
                                         }}</span
                                     >
                                 </button>
@@ -1695,9 +1649,7 @@ const handleSaveSettings = async () => {
                                     <span
                                         >⚡
                                         {{
-                                            isRTL
-                                                ? 'تحميل مباشر (HTTP/HTTPS)'
-                                                : 'Direct HTTP / Stream'
+                                            t('downloader.direct_http_stream')
                                         }}</span
                                     >
                                 </button>
@@ -1710,12 +1662,10 @@ const handleSaveSettings = async () => {
                                 <label class="text-xs font-bold text-slate-400">
                                     {{
                                         downloadMode === 'torrent'
-                                            ? isRTL
-                                                ? 'رابط Magnet أو مسار .torrent'
-                                                : 'Magnet Link or Torrent File URL'
-                                            : isRTL
-                                              ? 'رابط الملف المباشر'
-                                              : 'Direct File URL'
+                                            ? t(
+                                                  'downloader.magnet_link_or_torrent_file_url',
+                                              )
+                                            : t('downloader.direct_file_url')
                                     }}
                                 </label>
                                 <span
@@ -1723,11 +1673,7 @@ const handleSaveSettings = async () => {
                                     class="flex items-center gap-1 font-mono text-[11px] text-cyan-400"
                                 >
                                     <Clock class="h-3 w-3 animate-spin" />
-                                    {{
-                                        isRTL
-                                            ? 'جاري فحص الملفات...'
-                                            : 'Inspecting files...'
-                                    }}
+                                    {{ t('downloader.inspecting_files') }}
                                 </span>
                             </div>
 
@@ -1760,15 +1706,15 @@ const handleSaveSettings = async () => {
                                     :disabled="isInspecting || !newUrl.trim()"
                                     class="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-white/10 px-3.5 text-xs font-bold text-white transition-all hover:bg-white/20 disabled:opacity-40"
                                     :title="
-                                        isRTL
-                                            ? 'فحص الرابط وقراءة الملفات'
-                                            : 'Inspect URL and parse files'
+                                        t(
+                                            'downloader.inspect_url_and_parse_files',
+                                        )
                                     "
                                 >
                                     <Sparkles
                                         class="h-3.5 w-3.5 text-cyan-400"
                                     />
-                                    <span>{{ isRTL ? 'فحص' : 'Inspect' }}</span>
+                                    <span>{{ t('downloader.inspect') }}</span>
                                 </button>
 
                                 <button
@@ -1780,9 +1726,9 @@ const handleSaveSettings = async () => {
                                     "
                                     class="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-600/25 px-3.5 text-xs font-bold text-purple-200 shadow-sm transition-all hover:bg-purple-600/40 hover:text-white disabled:opacity-40"
                                     :title="
-                                        isRTL
-                                            ? 'رفع ملف .torrent من جهازك وفحصه محلياً'
-                                            : 'Upload local .torrent file directly'
+                                        t(
+                                            'downloader.upload_local_torrent_file_directly',
+                                        )
                                     "
                                 >
                                     <FileUp
@@ -1794,9 +1740,7 @@ const handleSaveSettings = async () => {
                                         class="h-3.5 w-3.5 animate-spin text-purple-400"
                                     />
                                     <span class="hidden sm:inline">{{
-                                        isRTL
-                                            ? 'رفع .torrent'
-                                            : 'Upload .torrent'
+                                        t('downloader.upload_torrent')
                                     }}</span>
                                 </button>
                             </div>
@@ -1807,9 +1751,7 @@ const handleSaveSettings = async () => {
                             <div class="sm:col-span-2">
                                 <label
                                     class="mb-1 block text-xs font-bold text-slate-400"
-                                    >{{
-                                        isRTL ? 'عنوان العمل' : 'Title & Year'
-                                    }}</label
+                                    >{{ t('downloader.title_and_year') }}</label
                                 >
                                 <input
                                     type="text"
@@ -1822,22 +1764,20 @@ const handleSaveSettings = async () => {
                             <div>
                                 <label
                                     class="mb-1 block text-xs font-bold text-slate-400"
-                                    >{{
-                                        isRTL ? 'نوع المحتوى' : 'Media Type'
-                                    }}</label
+                                    >{{ t('downloader.media_type') }}</label
                                 >
                                 <select
                                     v-model="newType"
                                     class="h-11 w-full cursor-pointer rounded-xl border border-white/15 bg-slate-900 px-3 text-xs text-white outline-none focus:border-cyan-500"
                                 >
                                     <option value="movie">
-                                        🎬 {{ isRTL ? 'فيلم' : 'Movie' }}
+                                        🎬 {{ t('downloader.movie') }}
                                     </option>
                                     <option value="series">
-                                        📺 {{ isRTL ? 'مسلسل' : 'Series' }}
+                                        📺 {{ t('downloader.series') }}
                                     </option>
                                     <option value="subtitle">
-                                        💬 {{ isRTL ? 'ترجمة' : 'Subtitle' }}
+                                        💬 {{ t('downloader.subtitle') }}
                                     </option>
                                 </select>
                             </div>
@@ -1864,9 +1804,9 @@ const handleSaveSettings = async () => {
                                             class="h-4 w-4 text-purple-400"
                                         />
                                         <span>{{
-                                            isRTL
-                                                ? 'هيكل الملفات والمجلدات'
-                                                : 'Torrent Files & Folders'
+                                            t(
+                                                'downloader.torrent_files_and_folders',
+                                            )
                                         }}</span>
                                     </span>
                                     <span
@@ -1893,14 +1833,14 @@ const handleSaveSettings = async () => {
                                                     : 'text-slate-400 hover:text-white'
                                             "
                                             :title="
-                                                isRTL
-                                                    ? 'عرض شجرة المجلدات المتداخلة'
-                                                    : 'View hierarchical folder tree'
+                                                t(
+                                                    'downloader.view_hierarchical_folder_tree',
+                                                )
                                             "
                                         >
                                             <FolderTree class="h-3 w-3" />
                                             <span>{{
-                                                isRTL ? 'شجرة' : 'Tree'
+                                                t('downloader.tree')
                                             }}</span>
                                         </button>
                                         <button
@@ -1913,14 +1853,14 @@ const handleSaveSettings = async () => {
                                                     : 'text-slate-400 hover:text-white'
                                             "
                                             :title="
-                                                isRTL
-                                                    ? 'عرض قائمة مسطحة بالملفات'
-                                                    : 'View flat list of files'
+                                                t(
+                                                    'downloader.view_flat_list_of_files',
+                                                )
                                             "
                                         >
                                             <ListFilter class="h-3 w-3" />
                                             <span>{{
-                                                isRTL ? 'قائمة' : 'List'
+                                                t('downloader.list')
                                             }}</span>
                                         </button>
                                     </div>
@@ -1934,25 +1874,21 @@ const handleSaveSettings = async () => {
                                             type="button"
                                             class="cursor-pointer rounded-md bg-white/10 px-2 py-1 text-white transition-all hover:bg-white/20"
                                         >
-                                            {{ isRTL ? 'تحديد الكل' : 'All' }}
+                                            {{ t('downloader.all') }}
                                         </button>
                                         <button
                                             @click="selectVideosOnly"
                                             type="button"
                                             class="cursor-pointer rounded-md bg-purple-500/30 px-2 py-1 text-purple-200 transition-all hover:bg-purple-500/50"
                                         >
-                                            {{
-                                                isRTL
-                                                    ? 'الفيديوهات فقط'
-                                                    : 'Videos'
-                                            }}
+                                            {{ t('downloader.videos') }}
                                         </button>
                                         <button
                                             @click="clearAllFiles"
                                             type="button"
                                             class="cursor-pointer rounded-md bg-white/5 px-2 py-1 text-slate-400 transition-all hover:bg-white/15"
                                         >
-                                            {{ isRTL ? 'تفريغ' : 'Clear' }}
+                                            {{ t('common.clear') }}
                                         </button>
                                     </div>
                                 </div>
@@ -2061,9 +1997,7 @@ const handleSaveSettings = async () => {
                             >
                                 <span class="flex items-center gap-2">
                                     <span>{{
-                                        isRTL
-                                            ? 'الحجم المحدد:'
-                                            : 'Selected size:'
+                                        t('downloader.selected_size')
                                     }}</span>
                                     <strong class="text-white">{{
                                         formatBytes(selectedTotalBytes)
@@ -2083,7 +2017,7 @@ const handleSaveSettings = async () => {
                                     class="text-[10px] text-slate-400"
                                 >
                                     {{ inspectionData.folder_count }}
-                                    {{ isRTL ? 'مجلد' : 'folders' }}
+                                    {{ t('downloader.folders') }}
                                 </span>
                             </div>
                         </div>
@@ -2094,16 +2028,16 @@ const handleSaveSettings = async () => {
                                 <label
                                     class="block text-xs font-bold text-slate-400"
                                     >{{
-                                        isRTL
-                                            ? 'مجلد الحفظ النهائي'
-                                            : 'Destination Download Folder'
+                                        t(
+                                            'downloader.destination_download_folder',
+                                        )
                                     }}</label
                                 >
                                 <span class="text-[10px] text-slate-500">
                                     {{
-                                        isRTL
-                                            ? 'يتم حفظ الملفات مباشرة بالهيكل الداخلي'
-                                            : 'Preserves internal folder layout'
+                                        t(
+                                            'downloader.preserves_internal_folder_layout',
+                                        )
                                     }}
                                 </span>
                             </div>
@@ -2112,7 +2046,7 @@ const handleSaveSettings = async () => {
                                 <button
                                     type="button"
                                     @click="destinationType = 'default'"
-                                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-left text-xs font-bold transition-all"
+                                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-start text-xs font-bold transition-all"
                                     :class="
                                         destinationType === 'default'
                                             ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300'
@@ -2123,9 +2057,7 @@ const handleSaveSettings = async () => {
                                     <div class="truncate">
                                         <div class="text-[11px] font-bold">
                                             {{
-                                                isRTL
-                                                    ? 'المجلد الافتراضي'
-                                                    : 'Default Library'
+                                                t('downloader.default_library')
                                             }}
                                         </div>
                                         <div
@@ -2139,7 +2071,7 @@ const handleSaveSettings = async () => {
                                 <button
                                     type="button"
                                     @click="destinationType = 'custom'"
-                                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-left text-xs font-bold transition-all"
+                                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-start text-xs font-bold transition-all"
                                     :class="
                                         destinationType === 'custom'
                                             ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300'
@@ -2149,17 +2081,13 @@ const handleSaveSettings = async () => {
                                     <HardDrive class="h-3.5 w-3.5 shrink-0" />
                                     <div>
                                         <div class="text-[11px] font-bold">
-                                            {{
-                                                isRTL
-                                                    ? 'مجلد مخصص'
-                                                    : 'Custom Folder'
-                                            }}
+                                            {{ t('downloader.custom_folder') }}
                                         </div>
                                         <div class="text-[9px] text-slate-400">
                                             {{
-                                                isRTL
-                                                    ? 'تحديد مسار يدوي'
-                                                    : 'Select custom path'
+                                                t(
+                                                    'downloader.select_custom_path',
+                                                )
                                             }}
                                         </div>
                                     </div>
@@ -2201,9 +2129,7 @@ const handleSaveSettings = async () => {
                             "
                             class="bg-primary text-primary-foreground shadow-primary/25 cursor-pointer rounded-xl px-6 py-2.5 text-xs font-black shadow-lg hover:brightness-105 disabled:opacity-50"
                         >
-                            {{
-                                isRTL ? 'بدء التنزيل المباشر' : 'Start Download'
-                            }}
+                            {{ t('downloader.start_download') }}
                         </button>
                     </div>
                 </div>
@@ -2228,9 +2154,9 @@ const handleSaveSettings = async () => {
                         >
                             <Settings class="h-5 w-5 text-cyan-400" />
                             <span>{{
-                                isRTL
-                                    ? 'إعدادات مسارات التنزيل ومجلدات المكتبة'
-                                    : 'Downloader & Destination Folders'
+                                t(
+                                    'downloader.downloader_and_destination_folders',
+                                )
                             }}</span>
                         </h3>
                     </div>
@@ -2240,9 +2166,7 @@ const handleSaveSettings = async () => {
                             <label
                                 class="mb-1 block font-bold text-slate-300"
                                 >{{
-                                    isRTL
-                                        ? 'مجلد الأفلام الافتراضي'
-                                        : 'Default Movies Destination'
+                                    t('downloader.default_movies_destination')
                                 }}</label
                             >
                             <input
@@ -2256,9 +2180,7 @@ const handleSaveSettings = async () => {
                             <label
                                 class="mb-1 block font-bold text-slate-300"
                                 >{{
-                                    isRTL
-                                        ? 'مجلد المسلسلات الافتراضي'
-                                        : 'Default Series Destination'
+                                    t('downloader.default_series_destination')
                                 }}</label
                             >
                             <input
@@ -2272,9 +2194,9 @@ const handleSaveSettings = async () => {
                             <label
                                 class="mb-1 block font-bold text-slate-300"
                                 >{{
-                                    isRTL
-                                        ? 'مجلد التنزيل المؤقت'
-                                        : 'Default Download Staging Directory'
+                                    t(
+                                        'downloader.default_download_staging_directory',
+                                    )
                                 }}</label
                             >
                             <input
@@ -2288,11 +2210,7 @@ const handleSaveSettings = async () => {
                             <div>
                                 <label
                                     class="mb-1 block font-bold text-slate-300"
-                                    >{{
-                                        isRTL
-                                            ? 'أقصى تنزيلات متزامنة'
-                                            : 'Max Concurrent'
-                                    }}</label
+                                    >{{ t('downloader.max_concurrent') }}</label
                                 >
                                 <input
                                     type="number"
@@ -2308,9 +2226,7 @@ const handleSaveSettings = async () => {
                                 <label
                                     class="mb-1 block font-bold text-slate-300"
                                     >{{
-                                        isRTL
-                                            ? 'حد السرعة (0 = غير محدود)'
-                                            : 'Speed Limit (KB/s)'
+                                        t('downloader.speed_limit_kb_s')
                                     }}</label
                                 >
                                 <input
@@ -2343,12 +2259,8 @@ const handleSaveSettings = async () => {
                         >
                             {{
                                 isSavingSettings
-                                    ? isRTL
-                                        ? 'جاري الحفظ...'
-                                        : 'Saving...'
-                                    : isRTL
-                                      ? 'حفظ التغييرات'
-                                      : 'Save Settings'
+                                    ? t('downloader.saving')
+                                    : t('downloader.save_settings')
                             }}
                         </button>
                     </div>
@@ -2374,9 +2286,7 @@ const handleSaveSettings = async () => {
                         >
                             <Info class="h-5 w-5 text-cyan-400" />
                             <span>{{
-                                isRTL
-                                    ? 'دليل محرك التنزيل المدمج'
-                                    : 'Downloader Engine Guide'
+                                t('downloader.downloader_engine_guide')
                             }}</span>
                         </h3>
                     </div>
@@ -2390,16 +2300,16 @@ const handleSaveSettings = async () => {
                             <span class="block font-bold text-cyan-400"
                                 >1.
                                 {{
-                                    isRTL
-                                        ? 'فحص التورنت وشجرة المجلدات'
-                                        : 'Torrent Inspection & Folder Tree'
+                                    t(
+                                        'downloader.torrent_inspection_and_folder_tree',
+                                    )
                                 }}</span
                             >
                             <p class="text-slate-400">
                                 {{
-                                    isRTL
-                                        ? 'يقوم المحرك بقراءة بنية ملف التورنت بالكامل وتوليد شجرة المجلدات الحقيقية لتحديد أي مجلد أو ملف دون أخطاء.'
-                                        : 'Inspects the full torrent hierarchy and renders real folder trees so you can accurately select specific folders or files.'
+                                    t(
+                                        'downloader.inspects_the_full_torrent_hierarchy_and',
+                                    )
                                 }}
                             </p>
                         </div>
@@ -2410,16 +2320,16 @@ const handleSaveSettings = async () => {
                             <span class="block font-bold text-indigo-400"
                                 >2.
                                 {{
-                                    isRTL
-                                        ? 'تنزيل حقيقي دون ملفات تالفة'
-                                        : 'Direct BitTorrent & Stream Engine'
+                                    t(
+                                        'downloader.direct_bittorrent_and_stream_engine',
+                                    )
                                 }}</span
                             >
                             <p class="text-slate-400">
                                 {{
-                                    isRTL
-                                        ? 'يتم تنزيل المحتوى الفعلي عبر بروتوكول BitTorrent والتحميل المباشر وحفظ الملفات في المجلد المختار مباشرة دون تعديل أو تلف.'
-                                        : 'Downloads real files with genuine chunk hashing directly into your destination directory without dummy placeholders or corruption.'
+                                    t(
+                                        'downloader.downloads_real_files_with_genuine_chunk',
+                                    )
                                 }}
                             </p>
                         </div>
@@ -2430,16 +2340,14 @@ const handleSaveSettings = async () => {
                             <span class="block font-bold text-emerald-400"
                                 >3.
                                 {{
-                                    isRTL
-                                        ? 'تنظيم وفهرسة اختيارية'
-                                        : 'Optional Disk Organizer'
+                                    t('downloader.optional_disk_organizer')
                                 }}</span
                             >
                             <p class="text-slate-400">
                                 {{
-                                    isRTL
-                                        ? 'تظل ملفاتك محتفظة بهيكلها كما هي في التورنت، ويمكنك استخدام منظم الأقراص لاحقاً لترتيبها ومطابقتها متى أردت.'
-                                        : 'Your files stay in their original downloaded structure. You can use Disk Organizer at any time if you wish to reorganize them.'
+                                    t(
+                                        'downloader.your_files_stay_in_their_original',
+                                    )
                                 }}
                             </p>
                         </div>
@@ -2451,7 +2359,7 @@ const handleSaveSettings = async () => {
                             @click="showExplainModal = false"
                             class="cursor-pointer rounded-xl bg-cyan-500 px-5 py-2.5 text-xs font-black text-slate-950 hover:bg-cyan-400"
                         >
-                            {{ isRTL ? 'فهمت ذلك' : 'Got it' }}
+                            {{ t('downloader.got_it') }}
                         </button>
                     </div>
                 </div>
@@ -2463,5 +2371,5 @@ const handleSaveSettings = async () => {
             @close="showFastOrganize = false"
             @organized="fetchDownloads"
         />
-    </AppLayout>
+    </div>
 </template>

@@ -14,6 +14,8 @@ import {
     ArrowRight,
     ArrowLeft,
 } from '@lucide/vue';
+import { api, isAbortError } from '@/lib/http';
+import { instant } from '@/routes/api/search';
 
 const props = withDefaults(
     defineProps<{
@@ -147,20 +149,10 @@ const executeSearch = async (searchTerm: string) => {
     abortController = new AbortController();
 
     try {
-        const response = await fetch(
-            `/api/search/instant?q=${encodeURIComponent(searchTerm)}`,
-            {
-                signal: abortController.signal,
-                headers: {
-                    Accept: 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
-            },
+        const data = await api.get<SearchResponse>(
+            instant({ query: { q: searchTerm } }),
+            { signal: abortController.signal },
         );
-
-        if (!response.ok) throw new Error('Search failed');
-
-        const data: SearchResponse = await response.json();
 
         // Save to cache
         searchCache.set(searchTerm.toLowerCase(), data);
@@ -174,8 +166,8 @@ const executeSearch = async (searchTerm: string) => {
             isLoading.value = false;
             isOpen.value = true;
         }
-    } catch (err: any) {
-        if (err.name !== 'AbortError') {
+    } catch (err) {
+        if (!isAbortError(err)) {
             isLoading.value = false;
         }
     }
@@ -289,7 +281,7 @@ onUnmounted(() => {
             <Search
                 class="text-muted-foreground pointer-events-none absolute top-1/2 -translate-y-1/2 transition-colors"
                 :class="[
-                    isRTL ? 'right-3.5' : 'left-3.5',
+                    'start-3.5',
                     variant === 'large' ? 'h-5 w-5' : 'h-4 w-4',
                 ]"
             />
@@ -301,23 +293,14 @@ onUnmounted(() => {
                 @focus="onFocus"
                 @keyup.enter="handleEnter"
                 :placeholder="
-                    placeholder ||
-                    (isRTL
-                        ? 'ابحث في الأفلام والمسلسلات... (Ctrl+K)'
-                        : 'Search movies & series... (Ctrl+K)')
+                    placeholder || t('search.search_movies_series_ctrl_k')
                 "
                 class="placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20 w-full border border-white/10 bg-white/[0.04] font-sans text-white shadow-inner transition-all hover:border-white/20 focus:ring-2 focus:outline-none"
                 :class="[
                     variant === 'large'
                         ? 'h-12 rounded-2xl text-sm'
                         : 'h-10 rounded-2xl text-xs sm:text-sm',
-                    isRTL
-                        ? variant === 'large'
-                            ? 'pr-11 pl-24'
-                            : 'pr-10 pl-20'
-                        : variant === 'large'
-                          ? 'pr-24 pl-11'
-                          : 'pr-20 pl-10',
+                    variant === 'large' ? 'ps-11 pe-24' : 'ps-10 pe-20',
                 ]"
                 autocomplete="off"
                 spellcheck="false"
@@ -325,8 +308,7 @@ onUnmounted(() => {
 
             <!-- Trailing Controls: Kbd shortcut badge, Loading Spinner, Clear Button, Enter button -->
             <div
-                class="absolute top-1/2 flex -translate-y-1/2 items-center gap-1.5"
-                :class="isRTL ? 'left-2.5' : 'right-2.5'"
+                class="absolute end-2.5 top-1/2 flex -translate-y-1/2 items-center gap-1.5"
             >
                 <div
                     v-if="!query && !isLoading"
@@ -345,7 +327,8 @@ onUnmounted(() => {
                     type="button"
                     @click="clearQuery"
                     class="cursor-pointer rounded-lg p-1 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
-                    title="Clear search"
+                    :title="t('search.clear_search')"
+                    :aria-label="t('search.clear_search')"
                 >
                     <X class="h-3.5 w-3.5" />
                 </button>
@@ -355,7 +338,7 @@ onUnmounted(() => {
                     @click="handleEnter"
                     class="border-primary/30 bg-primary/20 text-primary hover:bg-primary/30 hidden cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold shadow-sm transition-all sm:flex"
                 >
-                    <span>{{ isRTL ? 'بحث' : 'Search' }}</span>
+                    <span>{{ t('common.search') }}</span>
                 </button>
             </div>
         </div>
@@ -379,11 +362,7 @@ onUnmounted(() => {
                     class="text-muted-foreground flex items-center justify-center gap-3 p-5 text-xs"
                 >
                     <Loader2 class="text-primary h-4 w-4 animate-spin" />
-                    <span>{{
-                        isRTL
-                            ? 'جاري البحث في المكتبة...'
-                            : 'Searching library...'
-                    }}</span>
+                    <span>{{ t('search.searching_library') }}</span>
                 </div>
 
                 <!-- Empty State -->
@@ -392,19 +371,11 @@ onUnmounted(() => {
                     class="text-muted-foreground space-y-1.5 p-6 text-center"
                 >
                     <p class="text-xs font-medium text-slate-300 sm:text-sm">
-                        {{
-                            isRTL
-                                ? 'لم يتم العثور على نتائج لـ'
-                                : 'No matches found for'
-                        }}
+                        {{ t('search.no_matches_for') }}
                         <span class="font-bold text-white">"{{ query }}"</span>
                     </p>
                     <p class="text-muted-foreground text-[11px]">
-                        {{
-                            isRTL
-                                ? 'جرّب البحث بكلمات أخرى أو تحقق من الحروف'
-                                : 'Try searching by a different word, actor, or year'
-                        }}
+                        {{ t('search.try_different_term') }}
                     </p>
                 </div>
 
@@ -420,7 +391,7 @@ onUnmounted(() => {
                         >
                             <span class="flex items-center gap-1.5">
                                 <Film class="h-3 w-3" />
-                                <span>{{ isRTL ? 'الأفلام' : 'Movies' }}</span>
+                                <span>{{ t('nav.movies') }}</span>
                             </span>
                             <span class="text-muted-foreground">{{
                                 movies.length
@@ -512,9 +483,9 @@ onUnmounted(() => {
                                         </span>
 
                                         <span
-                                            class="text-muted-foreground ml-auto text-[10px] font-medium"
+                                            class="text-muted-foreground ms-auto text-[10px] font-medium"
                                         >
-                                            {{ isRTL ? 'فيلم' : 'Movie' }}
+                                            {{ t('media.movie') }}
                                         </span>
                                     </div>
                                 </div>
@@ -543,11 +514,7 @@ onUnmounted(() => {
                         >
                             <span class="flex items-center gap-1.5">
                                 <Layers class="h-3 w-3" />
-                                <span>{{
-                                    isRTL
-                                        ? 'سلاسل ومجموعات الأفلام'
-                                        : 'Franchises & Collections'
-                                }}</span>
+                                <span>{{ t('search.collections_group') }}</span>
                             </span>
                             <span class="text-muted-foreground">{{
                                 collections.length
@@ -623,9 +590,9 @@ onUnmounted(() => {
                                         </span>
 
                                         <span
-                                            class="text-muted-foreground ml-auto text-[10px] font-medium"
+                                            class="text-muted-foreground ms-auto text-[10px] font-medium"
                                         >
-                                            {{ isRTL ? 'سلسلة' : 'Collection' }}
+                                            {{ t('search.collection_badge') }}
                                         </span>
                                     </div>
                                 </div>
@@ -654,9 +621,7 @@ onUnmounted(() => {
                         >
                             <span class="flex items-center gap-1.5">
                                 <Tv class="h-3 w-3" />
-                                <span>{{
-                                    isRTL ? 'المسلسلات التلفزيونية' : 'TV Series'
-                                }}</span>
+                                <span>{{ t('search.series_group') }}</span>
                             </span>
                             <span class="text-muted-foreground">{{
                                 series.length
@@ -741,9 +706,9 @@ onUnmounted(() => {
                                         </span>
 
                                         <span
-                                            class="text-muted-foreground ml-auto text-[10px] font-medium"
+                                            class="text-muted-foreground ms-auto text-[10px] font-medium"
                                         >
-                                            {{ isRTL ? 'مسلسل' : 'Series' }}
+                                            {{ t('search.series_badge') }}
                                         </span>
                                     </div>
                                 </div>
@@ -776,9 +741,7 @@ onUnmounted(() => {
                         >
                             <Sparkles class="h-3.5 w-3.5" />
                             <span>{{
-                                isRTL
-                                    ? `عرض كافة النتائج لـ "${query}"`
-                                    : `View all results for "${query}"`
+                                t('search.view_all_results_for', { query })
                             }}</span>
                             <span
                                 class="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[10px]"

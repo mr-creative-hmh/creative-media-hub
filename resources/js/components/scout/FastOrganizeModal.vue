@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
+import { api } from '@/lib/http';
+import { organizeAndScan } from '@/routes/api/scout';
 import {
     X,
     FolderSync,
@@ -20,10 +22,15 @@ const emit = defineEmits<{
     (e: 'organized'): void;
 }>();
 
-const { isRTL } = useI18n();
+const { t, isRTL } = useI18n();
 
 const running = ref(false);
-const result = ref<any | null>(null);
+interface OrganizeResult {
+    processed_count?: number;
+    items?: { destination?: string; original?: string }[];
+}
+
+const result = ref<OrganizeResult | null>(null);
 const errorMessage = ref<string | null>(null);
 
 const executeOrganizeAndScan = async () => {
@@ -32,25 +39,13 @@ const executeOrganizeAndScan = async () => {
     result.value = null;
 
     try {
-        const csrfToken =
-            document
-                .querySelector('meta[name="csrf-token"]')
-                ?.getAttribute('content') || '';
-        const res = await fetch('/api/scout/organize-and-scan', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-            body: JSON.stringify({}),
-        });
-        const data = await res.json();
-        result.value = data;
+        result.value = await api.post<OrganizeResult>(organizeAndScan(), {});
         emit('organized');
-    } catch (err: any) {
+    } catch (err) {
         errorMessage.value =
-            err?.message || 'Failed to organize and scan files';
+            err instanceof Error && err.message
+                ? err.message
+                : t('scout.organize_and_scan_failed');
     } finally {
         running.value = false;
     }
@@ -89,17 +84,13 @@ const executeOrganizeAndScan = async () => {
                         <h2
                             class="text-foreground text-base font-black tracking-tight"
                         >
-                            {{
-                                isRTL
-                                    ? 'المنظم السريع لمكتبة الترفيه'
-                                    : 'Fast Library Organizer (Scan)'
-                            }}
+                            {{ t('scout.fast_organizer_title') }}
                         </h2>
                         <p class="text-muted-foreground text-xs">
                             {{
-                                isRTL
-                                    ? 'نقل وإعادة تسمية الملفات المكتملة إلى H:\\Entertainment'
-                                    : 'Move, format & index downloaded media into H:\\Entertainment'
+                                t(
+                                    'scout.move_format_index_downloaded_media_into',
+                                )
                             }}
                         </p>
                     </div>
@@ -123,11 +114,7 @@ const executeOrganizeAndScan = async () => {
                         class="text-primary flex items-center gap-2 text-xs font-bold"
                     >
                         <HardDrive class="size-4" />
-                        <span>{{
-                            isRTL
-                                ? 'المسار القياسي للمكتبة:'
-                                : 'Canonical Target Storage:'
-                        }}</span>
+                        <span>{{ t('scout.canonical_target') }}</span>
                     </div>
                     <ul
                         class="text-foreground/90 space-y-1.5 ps-6 font-mono text-xs"
@@ -150,11 +137,7 @@ const executeOrganizeAndScan = async () => {
                     <p
                         class="border-border/60 text-muted-foreground border-t pt-2 text-[11px]"
                     >
-                        {{
-                            isRTL
-                                ? 'سيتم نقل وتنسيق كافة ملفات الفيديو وملفات الترجمة المصاحبة (.srt) وفهرستها فوراً عبر الفاحص الذكي.'
-                                : 'All video files and accompanying Arabic/English subtitles (.srt) will be canonicalized and immediately indexed into the database.'
-                        }}
+                        {{ t('scout.all_video_files_and_accompanying_arabic') }}
                     </p>
                 </div>
 
@@ -168,9 +151,9 @@ const executeOrganizeAndScan = async () => {
                             class="size-4 shrink-0 text-emerald-400"
                         />
                         <span>{{
-                            isRTL
-                                ? `تم تنظيم وفهرسة ${result.processed_count || 0} عنصر بنجاح!`
-                                : `Successfully organized and scanned ${result.processed_count || 0} items!`
+                            t('scout.organized_and_scanned_count', {
+                                count: result.processed_count || 0,
+                            })
                         }}</span>
                     </div>
                     <div
@@ -206,7 +189,7 @@ const executeOrganizeAndScan = async () => {
                     @click="emit('close')"
                     class="text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl px-4 py-2 text-xs font-semibold transition-colors"
                 >
-                    {{ isRTL ? 'إلغاء' : 'Cancel' }}
+                    {{ t('common.cancel') }}
                 </button>
 
                 <button
@@ -219,12 +202,8 @@ const executeOrganizeAndScan = async () => {
                     <Sparkles v-else class="size-4" />
                     <span>{{
                         running
-                            ? isRTL
-                                ? 'جارٍ التنظيم والفهرسة...'
-                                : 'Organizing & Scanning...'
-                            : isRTL
-                              ? 'تنظيم وفحص الآن'
-                              : 'Organize & Scan Now'
+                            ? t('scout.organizing_and_scanning')
+                            : t('scout.organize_now')
                     }}</span>
                 </button>
             </div>

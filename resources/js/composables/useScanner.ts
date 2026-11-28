@@ -3,6 +3,19 @@ import {
     openActivityCenter,
     closeActivityCenter,
 } from './useActivityCenterState';
+import { useBatchJob } from './useBatchJob';
+import { api } from '@/lib/http';
+import {
+    cancel as cancelRoute,
+    clearCatalog as clearCatalogRoute,
+    pause as pauseRoute,
+    processBatch,
+    rescanFresh as rescanFreshRoute,
+    resume as resumeRoute,
+    scanFolder as scanFolderRoute,
+    start as startRoute,
+    status as statusRoute,
+} from '@/routes/api/scanner';
 import { ref, computed } from 'vue';
 
 export interface ScanLog {
@@ -17,7 +30,7 @@ export interface ScanJobStatus {
     processed_files: number;
     progress_percent: number;
     current_file: string | null;
-    scanned_items?: any[];
+    scanned_items?: Record<string, unknown>[];
     logs?: ScanLog[];
     started_at?: string;
     updated_at?: string;
@@ -32,10 +45,21 @@ export interface LibraryStats {
     storage_size_formatted: string;
 }
 
+type ScanStatusResponse = ScanJobStatus & { stats?: LibraryStats };
+
+interface ScanActionResponse {
+    status?: ScanStatusResponse;
+}
+
+interface ScanBatchResponse {
+    /** A full status object, or just the status string when the server reports `busy`. */
+    status?: ScanStatusResponse | ScanJobStatus['status'];
+    stats?: LibraryStats;
+    has_more?: boolean;
+    busy?: boolean;
+}
+
 // Global shared reactive state
-const isWorkerRunning = ref(false);
-const isExplicitlyPaused = ref(false);
-const isExplicitlyCancelled = ref(false);
 const liveStats = ref<LibraryStats | null>(null);
 
 const scanStatus = ref<ScanJobStatus>({
@@ -48,20 +72,89 @@ const scanStatus = ref<ScanJobStatus>({
     logs: [],
 });
 
+const fetchStatus = async (): Promise<void> => {
+    try {
+        const data = await api.get<ScanStatusResponse>(statusRoute());
+        if (data && typeof data === 'object' && data.status) {
+            if (scanJob.isCancelled.value) {
+                data.status = 'cancelled';
+            } else if (scanJob.isPaused.value) {
+                data.status = 'paused';
+            }
+            scanStatus.value = data;
+            if (data.stats) {
+                liveStats.value = data.stats;
+            }
+            if (
+                data.status === 'scanning' &&
+                !scanJob.isRunning.value &&
+                !scanJob.isPaused.value &&
+                !scanJob.isCancelled.value
+            ) {
+                void scanJob.run();
+            }
+        }
+    } catch {}
+};
+
+const scanJob = useBatchJob<ScanBatchResponse>({
+    request: () =>
+        api.post<ScanBatchResponse>(processBatch(), { batch_size: 10 }),
+    shouldContinue: () => scanStatus.value.status === 'scanning',
+    isPausedRemotely: () => scanStatus.value.status === 'paused',
+    maxConsecutiveFailures: 6,
+    onProgress: (data) => {
+        if (data.status && typeof data.status === 'object') {
+            if (scanJob.isPaused.value) {
+                data.status.status = 'paused';
+            }
+            scanStatus.value = data.status;
+        }
+
+        if (data.stats) {
+            liveStats.value = data.stats;
+        } else if (
+            data.status &&
+            typeof data.status === 'object' &&
+            data.status.stats
+        ) {
+            liveStats.value = data.status.stats;
+        }
+    },
+    isFinished: () =>
+        scanStatus.value.status === 'completed' ||
+        scanStatus.value.status === 'cancelled',
+    onMaxFailures: async () => {
+        await fetchStatus();
+
+        return scanStatus.value.status === 'scanning';
+    },
+});
+
+/** Applies a start/rescan response and kicks off the batch loop. */
+const startWith = async (
+    request: Promise<ScanActionResponse>,
+): Promise<void> => {
+    scanJob.reset();
+    try {
+        const data = await request;
+        if (data.status) {
+            scanStatus.value = data.status;
+        }
+        void scanJob.run();
+    } catch {}
+};
+
 export function useScanner() {
     const isScanning = computed(
         () =>
             scanStatus.value.status === 'scanning' &&
-            !isExplicitlyPaused.value &&
-            !isExplicitlyCancelled.value,
+            !scanJob.isPaused.value &&
+            !scanJob.isCancelled.value,
     );
     const isPaused = computed(
-        () => scanStatus.value.status === 'paused' || isExplicitlyPaused.value,
+        () => scanStatus.value.status === 'paused' || scanJob.isPaused.value,
     );
-
-    const getCsrfToken = () =>
-        (document.querySelector('meta[name="csrf-token"]') as any)?.content ||
-        '';
 
     const openScanModal = () => {
         openActivityCenter('scanner');
@@ -72,165 +165,20 @@ export function useScanner() {
         closeActivityCenter();
     };
 
-    const fetchStatus = async () => {
-        try {
-            const res = await fetch('/api/scanner/status');
-            if (res.ok) {
-                const data = await res.json();
-                if (data && typeof data === 'object' && data.status) {
-                    if (isExplicitlyCancelled.value) {
-                        data.status = 'cancelled';
-                    } else if (isExplicitlyPaused.value) {
-                        data.status = 'paused';
-                    }
-                    scanStatus.value = data;
-                    if (data.stats) {
-                        liveStats.value = data.stats;
-                    }
-                    if (
-                        data.status === 'scanning' &&
-                        !isWorkerRunning.value &&
-                        !isExplicitlyPaused.value &&
-                        !isExplicitlyCancelled.value
-                    ) {
-                        void runBackgroundWorker();
-                    }
-                }
-            }
-        } catch {}
-    };
-
-    const runBackgroundWorker = async () => {
-        if (isWorkerRunning.value) return;
-        isWorkerRunning.value = true;
-
-        let consecutiveErrors = 0;
-
-        while (
-            !isExplicitlyCancelled.value &&
-            (scanStatus.value.status === 'scanning' ||
-                scanStatus.value.status === 'paused' ||
-                isExplicitlyPaused.value)
-        ) {
-            if (
-                isExplicitlyPaused.value ||
-                scanStatus.value.status === 'paused'
-            ) {
-                // If paused, wait and poll status without terminating worker
-                await new Promise((r) => setTimeout(r, 500));
-                continue;
-            }
-
-            try {
-                const res = await fetch('/api/scanner/process-batch', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': getCsrfToken(),
-                    },
-                    body: JSON.stringify({ batch_size: 10 }),
-                });
-
-                if (res.ok) {
-                    consecutiveErrors = 0;
-                    const data = await res.json();
-
-                    if (isExplicitlyCancelled.value) {
-                        scanStatus.value.status = 'cancelled';
-                        break;
-                    }
-
-                    if (data.status && typeof data.status === 'object') {
-                        if (isExplicitlyPaused.value) {
-                            data.status.status = 'paused';
-                        }
-                        scanStatus.value = data.status;
-                    }
-
-                    if (data.stats) {
-                        liveStats.value = data.stats;
-                    } else if (data.status && data.status.stats) {
-                        liveStats.value = data.status.stats;
-                    }
-
-                    if (
-                        !data.has_more ||
-                        scanStatus.value.status === 'completed' ||
-                        scanStatus.value.status === 'cancelled'
-                    ) {
-                        break;
-                    }
-                } else {
-                    consecutiveErrors++;
-                    if (consecutiveErrors >= 6) {
-                        await fetchStatus();
-                        if (scanStatus.value.status !== 'scanning') break;
-                    }
-                    await new Promise((r) => setTimeout(r, 1000));
-                }
-            } catch {
-                consecutiveErrors++;
-                if (consecutiveErrors >= 6) {
-                    await fetchStatus();
-                    if (scanStatus.value.status !== 'scanning') break;
-                }
-                await new Promise((r) => setTimeout(r, 1000));
-            }
-
-            await new Promise((r) => setTimeout(r, 80));
-        }
-
-        isWorkerRunning.value = false;
-    };
-
     const startFullScan = async (
-        directories?: any[],
+        directories?: unknown[],
         scanMode: 'incremental' | 'fresh' = 'incremental',
     ) => {
-        isExplicitlyCancelled.value = false;
-        isExplicitlyPaused.value = false;
-        try {
-            const res = await fetch('/api/scanner/start', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-                body: JSON.stringify({
-                    directories: directories || [],
-                    scan_mode: scanMode,
-                }),
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status) {
-                    scanStatus.value = data.status;
-                }
-                void runBackgroundWorker();
-            }
-        } catch {}
+        await startWith(
+            api.post<ScanActionResponse>(startRoute(), {
+                directories: directories || [],
+                scan_mode: scanMode,
+            }),
+        );
     };
 
     const rescanFresh = async () => {
-        isExplicitlyCancelled.value = false;
-        isExplicitlyPaused.value = false;
-        try {
-            const res = await fetch('/api/scanner/rescan-fresh', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-                body: JSON.stringify({}),
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status) {
-                    scanStatus.value = data.status;
-                }
-                void runBackgroundWorker();
-            }
-        } catch {}
+        await startWith(api.post<ScanActionResponse>(rescanFreshRoute(), {}));
     };
 
     const scanFolder = async (
@@ -239,114 +187,62 @@ export function useScanner() {
         fresh: boolean = false,
         scanMode: 'incremental' | 'fresh' = 'incremental',
     ) => {
-        isExplicitlyCancelled.value = false;
-        isExplicitlyPaused.value = false;
-        try {
-            const res = await fetch('/api/scanner/scan-folder', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-                body: JSON.stringify({
-                    path,
-                    type,
-                    fresh,
-                    scan_mode: scanMode,
-                }),
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status) {
-                    scanStatus.value = data.status;
-                }
-                void runBackgroundWorker();
-            }
-        } catch {}
+        await startWith(
+            api.post<ScanActionResponse>(scanFolderRoute(), {
+                path,
+                type,
+                fresh,
+                scan_mode: scanMode,
+            }),
+        );
     };
 
-    const clearCatalog = async () => {
+    const clearCatalog = async (): Promise<boolean> => {
         try {
-            const res = await fetch('/api/scanner/clear-catalog', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status) {
-                    scanStatus.value = data.status;
-                }
-                return true;
+            const data =
+                await api.post<ScanActionResponse>(clearCatalogRoute());
+            if (data.status) {
+                scanStatus.value = data.status;
             }
+
+            return true;
         } catch {}
+
         return false;
     };
 
     const pauseScan = async () => {
-        isExplicitlyPaused.value = true;
+        scanJob.pause();
         scanStatus.value.status = 'paused';
         try {
-            const res = await fetch('/api/scanner/pause', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status) {
-                    scanStatus.value = data.status;
-                    scanStatus.value.status = 'paused';
-                }
+            const data = await api.post<ScanActionResponse>(pauseRoute());
+            if (data.status) {
+                scanStatus.value = data.status;
+                scanStatus.value.status = 'paused';
             }
         } catch {}
     };
 
     const resumeScan = async () => {
-        isExplicitlyPaused.value = false;
-        isExplicitlyCancelled.value = false;
+        scanJob.reset();
         scanStatus.value.status = 'scanning';
         try {
-            const res = await fetch('/api/scanner/resume', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status) {
-                    scanStatus.value = data.status;
-                }
-                void runBackgroundWorker();
+            const data = await api.post<ScanActionResponse>(resumeRoute());
+            if (data.status) {
+                scanStatus.value = data.status;
             }
+            void scanJob.run();
         } catch {}
     };
 
     const cancelScan = async () => {
-        isExplicitlyCancelled.value = true;
-        isExplicitlyPaused.value = false;
-        isWorkerRunning.value = false;
+        scanJob.cancel();
         scanStatus.value.status = 'cancelled';
         try {
-            const res = await fetch('/api/scanner/cancel', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status) {
-                    scanStatus.value = data.status;
-                    scanStatus.value.status = 'cancelled';
-                }
+            const data = await api.post<ScanActionResponse>(cancelRoute());
+            if (data.status) {
+                scanStatus.value = data.status;
+                scanStatus.value.status = 'cancelled';
             }
         } catch {}
     };
@@ -367,6 +263,6 @@ export function useScanner() {
         pauseScan,
         resumeScan,
         cancelScan,
-        runBackgroundWorker,
+        runBackgroundWorker: scanJob.run,
     };
 }

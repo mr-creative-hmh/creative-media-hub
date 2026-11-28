@@ -17,12 +17,15 @@ import {
     SlidersHorizontal,
     Layers,
 } from '@lucide/vue';
+import type { MediaItem } from '@/types';
+
+type DetailItem = Partial<MediaItem> & { id: number; title: string };
 
 const FixMatchModal = defineAsyncComponent(() => import('./FixMatchModal.vue'));
 
 const props = withDefaults(
     defineProps<{
-        item: any;
+        item: DetailItem;
         isOpen?: boolean;
         show?: boolean;
         type?: string;
@@ -42,7 +45,7 @@ const showFixMatch = ref(false);
 const fixMatchInitialTab = ref<
     'search' | 'direct_id' | 'collection' | 'manual'
 >('search');
-const localOverride = ref<Record<string, any> | null>(null);
+const localOverride = ref<Partial<MediaItem> | null>(null);
 
 watch(
     () => props.item,
@@ -67,7 +70,7 @@ const openFixMatchWithTab = (
     showFixMatch.value = true;
 };
 
-const handleMetadataUpdated = (updatedItem: any) => {
+const handleMetadataUpdated = (updatedItem: Partial<MediaItem>) => {
     localOverride.value = { ...localOverride.value, ...updatedItem };
     emit('updated', updatedItem);
 };
@@ -116,8 +119,8 @@ onUnmounted(() => {
                     type="button"
                     @click.stop="emit('close')"
                     class="border-border/80 hover:border-primary/40 absolute end-4 top-4 z-20 flex size-9 cursor-pointer items-center justify-center rounded-xl border bg-black/65 text-white backdrop-blur-md transition-colors hover:bg-black/90"
-                    :title="t('common.close') || 'Close'"
-                    :aria-label="t('common.close') || 'Close'"
+                    :title="t('common.close')"
+                    :aria-label="t('common.close')"
                 >
                     <X class="size-4.5" />
                 </button>
@@ -208,9 +211,7 @@ onUnmounted(() => {
                                 >
                                     <Sparkles class="text-primary size-4" />
                                     <span>{{
-                                        isRTL
-                                            ? 'تعديل البيانات والغلاف (Fix Match)'
-                                            : 'Fix Match & Metadata'
+                                        t('media_detail.fix_match_metadata')
                                     }}</span>
                                 </button>
                             </div>
@@ -246,11 +247,7 @@ onUnmounted(() => {
                                 <span
                                     class="text-primary block text-[10px] font-bold tracking-wider uppercase"
                                 >
-                                    {{
-                                        isRTL
-                                            ? 'جزء من سلسلة أفلام'
-                                            : 'Part of Movie Collection'
-                                    }}
+                                    {{ t('media_detail.part_of_collection') }}
                                 </span>
                                 <span
                                     class="text-foreground block truncate text-xs font-black"
@@ -265,17 +262,13 @@ onUnmounted(() => {
                                 @click="openFixMatchWithTab('collection')"
                                 class="border-border/80 bg-card/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all"
                                 :title="
-                                    isRTL
-                                        ? 'تعديل السلسلة أو فك الارتباط'
-                                        : 'Edit Collection or Detach'
+                                    t('media_detail.edit_collection_or_detach')
                                 "
                             >
                                 <SlidersHorizontal
                                     class="text-primary size-3.5"
                                 />
-                                <span>{{
-                                    isRTL ? 'إدارة السلسلة' : 'Edit Saga'
-                                }}</span>
+                                <span>{{ t('media_detail.edit_saga') }}</span>
                             </button>
                             <Link
                                 :href="`/collections/${currentItem.collection_name
@@ -284,11 +277,7 @@ onUnmounted(() => {
                                     .replace(/(^-|-$)/g, '')}`"
                                 class="border-primary/35 bg-primary/15 text-primary hover:bg-primary hover:text-primary-foreground rounded-xl border px-3 py-1.5 text-xs font-bold transition-all"
                             >
-                                {{
-                                    isRTL
-                                        ? 'عرض جميع أجزاء السلسلة'
-                                        : 'View Full Saga'
-                                }}
+                                {{ t('media_detail.view_full_saga') }}
                             </Link>
                         </div>
                     </div>
@@ -306,17 +295,13 @@ onUnmounted(() => {
                                 <span
                                     class="text-foreground block font-semibold"
                                     >{{
-                                        isRTL
-                                            ? 'فيلم مستقل (غير مربوط بسلسلة)'
-                                            : 'Standalone Movie (Not part of a franchise)'
+                                        t('media_detail.standalone_movie')
                                     }}</span
                                 >
                                 <span
                                     class="text-muted-foreground text-[11px]"
                                     >{{
-                                        isRTL
-                                            ? 'يمكنك ربطه بسلسلة حالية أو إنشاء سلسلة جديدة بنقرة واحدة.'
-                                            : 'You can link this movie to an existing franchise or create a new one.'
+                                        t('media_detail.link_franchise_hint')
                                     }}</span
                                 >
                             </div>
@@ -327,9 +312,7 @@ onUnmounted(() => {
                             class="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all"
                         >
                             <Layers class="size-3.5" />
-                            <span>{{
-                                isRTL ? 'ربط بسلسلة' : 'Link to Saga'
-                            }}</span>
+                            <span>{{ t('media_detail.link_to_saga') }}</span>
                         </button>
                     </div>
 
@@ -372,13 +355,14 @@ onUnmounted(() => {
                         <div>
                             <span
                                 class="text-muted-foreground block text-[10px] font-bold uppercase"
-                                >{{
-                                    isRTL ? 'المسار المحلي' : 'Local Path'
-                                }}</span
+                                >{{ t('media_detail.local_path') }}</span
                             >
                             <span
                                 class="text-muted-foreground block truncate font-mono text-[10px]"
-                                >{{ currentItem.file_path || 'Indexed' }}</span
+                                >{{
+                                    currentItem.file_path ||
+                                    t('media_detail.indexed')
+                                }}</span
                             >
                         </div>
                     </div>

@@ -1,4 +1,5 @@
 ﻿<script setup lang="ts">
+import type { ScoutItem } from './types';
 import { ref } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import {
@@ -12,16 +13,16 @@ import {
 } from '@lucide/vue';
 
 const props = defineProps<{
-    trendingItems?: any[];
+    trendingItems?: ScoutItem[];
     isLoading?: boolean;
 }>();
 
 const emit = defineEmits<{
-    (e: 'search-torrent', query: string, meta?: any): void;
+    (e: 'search-torrent', query: string, meta?: ScoutItem): void;
     (e: 'search-custom', query: string): void;
 }>();
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
 
 const customQuery = ref('');
 
@@ -43,17 +44,15 @@ const handleSearch = () => {
             >
                 <div class="relative flex-1">
                     <Search
-                        class="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+                        class="absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                     />
                     <input
                         v-model="customQuery"
                         type="text"
                         :placeholder="
-                            isRTL
-                                ? 'ابحث عن أي فيلم أو مسلسل عالمي لاستكشافه وتنزيله...'
-                                : 'Search any movie or TV series on TMDB to scout and acquire...'
+                            t('scout.search_any_movie_or_tv_series_on_tmdb_to')
                         "
-                        class="w-full rounded-2xl border border-white/10 bg-white/5 py-3 pr-4 pl-10 text-xs text-white placeholder-slate-500 transition-colors focus:border-cyan-400 focus:outline-none"
+                        class="w-full rounded-2xl border border-white/10 bg-white/5 py-3 ps-10 pe-4 text-xs text-white placeholder-slate-500 transition-colors focus:border-cyan-400 focus:outline-none"
                     />
                 </div>
                 <button
@@ -61,7 +60,7 @@ const handleSearch = () => {
                     class="flex shrink-0 items-center gap-2 rounded-2xl bg-cyan-500 px-6 py-3 text-xs font-black text-slate-950 shadow-lg shadow-cyan-500/20 transition-all hover:bg-cyan-400 active:scale-95"
                 >
                     <Search class="h-4 w-4" />
-                    {{ isRTL ? 'استكشاف' : 'Discover' }}
+                    {{ t('scout.discover') }}
                 </button>
             </form>
         </div>
@@ -72,11 +71,7 @@ const handleSearch = () => {
                 <div class="flex items-center gap-2">
                     <Sparkles class="h-5 w-5 text-amber-400" />
                     <h3 class="text-base font-extrabold text-white">
-                        {{
-                            isRTL
-                                ? 'الأكثر رواجاً هذا الأسبوع (TMDB Trending)'
-                                : 'Trending Worldwide This Week'
-                        }}
+                        {{ t('scout.trending_worldwide_this_week') }}
                     </h3>
                 </div>
             </div>
@@ -111,7 +106,7 @@ const handleSearch = () => {
                         <!-- Rating pill -->
                         <div
                             v-if="item.vote_average"
-                            class="absolute top-2 right-2 flex items-center gap-0.5 rounded-md border border-white/10 bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-amber-400 backdrop-blur-md"
+                            class="absolute end-2 top-2 flex items-center gap-0.5 rounded-md border border-white/10 bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-amber-400 backdrop-blur-md"
                         >
                             <Star class="h-3 w-3 fill-current" />
                             {{ item.vote_average.toFixed(1) }}
@@ -120,7 +115,7 @@ const handleSearch = () => {
                         <!-- In-Library badge -->
                         <div
                             v-if="item.in_library"
-                            class="absolute top-2 left-2 flex items-center gap-1 rounded-md bg-emerald-500/80 px-1.5 py-0.5 text-[10px] font-black text-slate-950 shadow-md backdrop-blur-md"
+                            class="absolute start-2 top-2 flex items-center gap-1 rounded-md bg-emerald-500/80 px-1.5 py-0.5 text-[10px] font-black text-slate-950 shadow-md backdrop-blur-md"
                         >
                             <CheckCircle2 class="h-3 w-3" />
                             In Library
@@ -161,7 +156,7 @@ const handleSearch = () => {
                             class="flex w-full items-center justify-center gap-1 rounded-xl border border-cyan-500/30 bg-cyan-500/10 py-1.5 text-[11px] font-bold text-cyan-300 transition-all hover:bg-cyan-500/20 active:scale-95"
                         >
                             <Download class="h-3 w-3" />
-                            {{ isRTL ? 'اقتناص تورنت' : 'Scout' }}
+                            {{ t('scout.scout_2') }}
                         </button>
                     </div>
                 </div>

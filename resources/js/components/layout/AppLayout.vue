@@ -20,6 +20,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { useScanner } from '@/composables/useScanner';
 import { useDownloader } from '@/composables/useDownloader';
 import { useActivityCenter } from '@/composables/useActivityCenter';
+import { usePlayer } from '@/composables/usePlayer';
 
 const CinemaPlayer = defineAsyncComponent(
     () => import('@/components/player/CinemaPlayer.vue'),
@@ -37,8 +38,14 @@ const { fetchStatus } = useScanner();
 const { startBackgroundWorker } = useDownloader();
 const { isActivityCenterOpen } = useActivityCenter();
 
-const activePlayerItem = ref<any | null>(null);
-const activeBandersnatchEpisode = ref<any | null>(null);
+const {
+    activePlayerItem,
+    activeBandersnatchEpisode,
+    play: handlePlay,
+    closePlayer,
+    playBandersnatch: handlePlayBandersnatch,
+    closeBandersnatch,
+} = usePlayer();
 
 // Persisted Sidebar collapsed state
 const isSidebarCollapsed = ref(
@@ -62,25 +69,6 @@ const toggleSidebar = () => {
 const pageTransitionKey = computed(
     () => `${page.component}:${page.url.split('?')[0]}`,
 );
-
-const handlePlay = (item: any, playlist?: any[]) => {
-    if (playlist && Array.isArray(playlist)) {
-        item.playlist = playlist;
-    }
-    activePlayerItem.value = item;
-};
-
-const closePlayer = () => {
-    activePlayerItem.value = null;
-};
-
-const handlePlayBandersnatch = (ep: any) => {
-    activeBandersnatchEpisode.value = ep;
-};
-
-const closeBandersnatch = () => {
-    activeBandersnatchEpisode.value = null;
-};
 
 const onPlayBandersnatchEvent = (event: any) => {
     if (event.detail) {

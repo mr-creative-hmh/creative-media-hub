@@ -36,7 +36,7 @@ const { t } = useI18n();
         >
             <div class="flex items-center gap-2 font-bold text-cyan-400">
                 <Activity class="h-4 w-4" />
-                <span>Stream Diagnostics HUD</span>
+                <span>{{ t('player.stream_diagnostics') }}</span>
             </div>
             <button
                 @click="emit('close')"

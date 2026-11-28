@@ -3,6 +3,17 @@ import {
     openActivityCenter,
     closeActivityCenter,
 } from './useActivityCenterState';
+import { useBatchJob } from './useBatchJob';
+import { useI18n } from '@/i18n/useI18n';
+import { api } from '@/lib/http';
+import {
+    healthBatch,
+    healthCancel,
+    healthPause,
+    healthResume,
+    healthStart,
+    healthStatus,
+} from '@/routes/api/subtitles';
 import { ref, computed } from 'vue';
 
 export interface SubtitleJobLog {
@@ -44,10 +55,13 @@ export interface SubtitleJobStatus {
     updated_at: string | null;
 }
 
+interface SubtitleJobResponse {
+    status?: SubtitleJobStatus;
+    has_more?: boolean;
+    busy?: boolean;
+}
+
 const isSubtitleModalOpen = ref(false);
-const isWorkerRunning = ref(false);
-const isExplicitlyPaused = ref(false);
-const isExplicitlyCancelled = ref(false);
 
 const subtitleStatus = ref<SubtitleJobStatus>({
     status: 'idle',
@@ -71,14 +85,67 @@ const subtitleStatus = ref<SubtitleJobStatus>({
     updated_at: null,
 });
 
+const fetchSubtitleStatus = async (): Promise<void> => {
+    try {
+        const data = await api.get<SubtitleJobStatus>(healthStatus());
+        if (data && typeof data === 'object') {
+            if (subtitleJob.isPaused.value) {
+                data.status = 'paused';
+            }
+            if (subtitleJob.isCancelled.value) {
+                data.status = 'cancelled';
+            }
+            subtitleStatus.value = data;
+            if (
+                data.status === 'running' &&
+                !subtitleJob.isRunning.value &&
+                !subtitleJob.isPaused.value &&
+                !subtitleJob.isCancelled.value
+            ) {
+                isSubtitleModalOpen.value = true;
+                void subtitleJob.run();
+            }
+        }
+    } catch (e) {
+        console.error('Fetch subtitle job status error:', e);
+    }
+};
+
+const subtitleJob = useBatchJob<SubtitleJobResponse>({
+    request: () =>
+        api.post<SubtitleJobResponse>(healthBatch(), { batch_size: 25 }),
+    shouldContinue: () => subtitleStatus.value.status === 'running',
+    isPausedRemotely: () => subtitleStatus.value.status === 'paused',
+    delayMs: 60,
+    maxConsecutiveFailures: 5,
+    onProgress: (data) => {
+        if (data.status && typeof data.status === 'object') {
+            if (subtitleJob.isPaused.value) {
+                data.status.status = 'paused';
+            }
+            subtitleStatus.value = data.status;
+        }
+    },
+    isFinished: () =>
+        subtitleStatus.value.status === 'completed' ||
+        subtitleStatus.value.status === 'cancelled',
+    onMaxFailures: async () => {
+        await fetchSubtitleStatus();
+
+        return subtitleStatus.value.status === 'running';
+    },
+});
+
 export function useSubtitleJob() {
+    const { t } = useI18n();
+
     const isSubtitleRunning = computed(
         () => subtitleStatus.value.status === 'running',
     );
     const isSubtitlePaused = computed(
         () =>
             subtitleStatus.value.status === 'paused' ||
-            isExplicitlyPaused.value,
+            subtitleJob.isPaused.value,
     );
     const isSubtitleCompleted = computed(
         () => subtitleStatus.value.status === 'completed',
@@ -92,115 +159,6 @@ export function useSubtitleJob() {
         closeActivityCenter();
     };
 
-    const getCsrfToken = () =>
-        (document.querySelector('meta[name="csrf-token"]') as any)?.content ||
-        '';
-
-    const fetchSubtitleStatus = async () => {
-        try {
-            const res = await fetch('/api/subtitles/health-check/status');
-            if (res.ok) {
-                const data = await res.json();
-                if (data && typeof data === 'object') {
-                    if (isExplicitlyPaused.value) {
-                        data.status = 'paused';
-                    }
-                    if (isExplicitlyCancelled.value) {
-                        data.status = 'cancelled';
-                    }
-                    subtitleStatus.value = data;
-                    if (
-                        data.status === 'running' &&
-                        !isWorkerRunning.value &&
-                        !isExplicitlyPaused.value &&
-                        !isExplicitlyCancelled.value
-                    ) {
-                        isSubtitleModalOpen.value = true;
-                        void runBackgroundWorker();
-                    }
-                }
-            }
-        } catch (e) {
-            console.error('Fetch subtitle job status error:', e);
-        }
-    };
-
-    const runBackgroundWorker = async () => {
-        if (isWorkerRunning.value) return;
-        isWorkerRunning.value = true;
-
-        let consecutiveErrors = 0;
-
-        while (
-            !isExplicitlyCancelled.value &&
-            (subtitleStatus.value.status === 'running' ||
-                subtitleStatus.value.status === 'paused' ||
-                isExplicitlyPaused.value)
-        ) {
-            if (
-                isExplicitlyPaused.value ||
-                subtitleStatus.value.status === 'paused'
-            ) {
-                await new Promise((r) => setTimeout(r, 400));
-                continue;
-            }
-
-            try {
-                const res = await fetch('/api/subtitles/health-check/batch', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': getCsrfToken(),
-                    },
-                    body: JSON.stringify({ batch_size: 25 }),
-                });
-
-                if (res.ok) {
-                    consecutiveErrors = 0;
-                    const data = await res.json();
-
-                    if (isExplicitlyCancelled.value) {
-                        subtitleStatus.value.status = 'cancelled';
-                        break;
-                    }
-
-                    if (data.status && typeof data.status === 'object') {
-                        if (isExplicitlyPaused.value) {
-                            data.status.status = 'paused';
-                        }
-                        subtitleStatus.value = data.status;
-                    }
-
-                    if (
-                        !data.has_more ||
-                        subtitleStatus.value.status === 'completed' ||
-                        subtitleStatus.value.status === 'cancelled'
-                    ) {
-                        break;
-                    }
-                } else {
-                    consecutiveErrors++;
-                    if (consecutiveErrors >= 5) {
-                        await fetchSubtitleStatus();
-                        if (subtitleStatus.value.status !== 'running') break;
-                    }
-                    await new Promise((r) => setTimeout(r, 1000));
-                }
-            } catch {
-                consecutiveErrors++;
-                if (consecutiveErrors >= 5) {
-                    await fetchSubtitleStatus();
-                    if (subtitleStatus.value.status !== 'running') break;
-                }
-                await new Promise((r) => setTimeout(r, 1000));
-            }
-
-            await new Promise((r) => setTimeout(r, 60));
-        }
-
-        isWorkerRunning.value = false;
-    };
-
     const startHealthJob = async (
         options: {
             dry_run?: boolean;
@@ -209,8 +167,7 @@ export function useSubtitleJob() {
             target_path?: string | null;
         } = {},
     ) => {
-        isExplicitlyCancelled.value = false;
-        isExplicitlyPaused.value = false;
+        subtitleJob.reset();
         openSubtitleModal();
 
         subtitleStatus.value.status = 'running';
@@ -218,30 +175,19 @@ export function useSubtitleJob() {
             {
                 time: new Date().toLocaleTimeString(),
                 level: 'info',
-                message: 'Starting subtitle health and normalizer audit...',
+                message: t('subtitles_view.health_job_starting'),
             },
         ];
 
         try {
-            const res = await fetch('/api/subtitles/health-check/start', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-                body: JSON.stringify(options),
-            });
-
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status && typeof data.status === 'object') {
-                    subtitleStatus.value = data.status;
-                }
-                void runBackgroundWorker();
-            } else {
-                subtitleStatus.value.status = 'idle';
-                closeSubtitleModal();
+            const data = await api.post<SubtitleJobResponse>(
+                healthStart(),
+                options,
+            );
+            if (data.status && typeof data.status === 'object') {
+                subtitleStatus.value = data.status;
             }
+            void subtitleJob.run();
         } catch (e) {
             console.error('Start subtitle job error:', e);
             subtitleStatus.value.status = 'idle';
@@ -250,22 +196,13 @@ export function useSubtitleJob() {
     };
 
     const pauseHealthJob = async () => {
-        isExplicitlyPaused.value = true;
+        subtitleJob.pause();
         subtitleStatus.value.status = 'paused';
         try {
-            const res = await fetch('/api/subtitles/health-check/pause', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status) {
-                    subtitleStatus.value = data.status;
-                    subtitleStatus.value.status = 'paused';
-                }
+            const data = await api.post<SubtitleJobResponse>(healthPause());
+            if (data.status) {
+                subtitleStatus.value = data.status;
+                subtitleStatus.value.status = 'paused';
             }
         } catch (e) {
             console.error('Pause subtitle job error:', e);
@@ -273,45 +210,27 @@ export function useSubtitleJob() {
     };
 
     const resumeHealthJob = async () => {
-        isExplicitlyPaused.value = false;
+        subtitleJob.resume();
         subtitleStatus.value.status = 'running';
         try {
-            const res = await fetch('/api/subtitles/health-check/resume', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status) subtitleStatus.value = data.status;
-                void runBackgroundWorker();
+            const data = await api.post<SubtitleJobResponse>(healthResume());
+            if (data.status) {
+                subtitleStatus.value = data.status;
             }
+            void subtitleJob.run();
         } catch (e) {
             console.error('Resume subtitle job error:', e);
         }
     };
 
     const cancelHealthJob = async () => {
-        isExplicitlyCancelled.value = true;
-        isExplicitlyPaused.value = false;
-        isWorkerRunning.value = false;
+        subtitleJob.cancel();
         subtitleStatus.value.status = 'cancelled';
         try {
-            const res = await fetch('/api/subtitles/health-check/cancel', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status) {
-                    subtitleStatus.value = data.status;
-                    subtitleStatus.value.status = 'cancelled';
-                }
+            const data = await api.post<SubtitleJobResponse>(healthCancel());
+            if (data.status) {
+                subtitleStatus.value = data.status;
+                subtitleStatus.value.status = 'cancelled';
             }
         } catch (e) {
             console.error('Cancel subtitle job error:', e);

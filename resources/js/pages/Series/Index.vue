@@ -2,7 +2,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
-import AppLayout from '@/components/layout/AppLayout.vue';
+import { usePlayer } from '@/composables/usePlayer';
 import HeroBanner from '@/components/media/HeroBanner.vue';
 import WatchHistoryBar from '@/components/layout/WatchHistoryBar.vue';
 import FilterBar from '@/components/media/FilterBar.vue';
@@ -10,20 +10,29 @@ import Pagination from '@/components/common/Pagination.vue';
 import MediaCardSkeleton from '@/components/common/skeletons/MediaCardSkeleton.vue';
 import MotionList from '@/components/motion/MotionList.vue';
 import { Tv, Star, Layers, ScanLine, Plus, Heart } from '@lucide/vue';
+import { api } from '@/lib/http';
+import { favorite } from '@/routes/series';
+import type { Episode, Genre, Paginated, Series } from '@/types';
+
+type SeriesListItem = Series & { first_episode?: Episode };
+
+/** Episode enriched with the series context the player needs. */
+type PlayableEpisode = Episode & {
+    type: 'episode';
+    watchable_id: number;
+    watchable_type: 'episode';
+    series: Series;
+    series_title: string;
+    series_title_ar: string | null;
+};
+
+const { play } = usePlayer();
 
 defineProps<{
-    seriesList: {
-        data: any[];
-        links: any[];
-        from?: number;
-        to?: number;
-        total: number;
-        current_page?: number;
-        last_page?: number;
-    };
-    genres: any[];
-    heroSeries?: any;
-    heroItems?: any[];
+    seriesList: Paginated<SeriesListItem>;
+    genres: Genre[];
+    heroSeries?: SeriesListItem | null;
+    heroItems?: SeriesListItem[];
     filters: Record<string, any>;
 }>();
 
@@ -47,32 +56,27 @@ onUnmounted(() => {
     if (removeFinishListener) removeFinishListener();
 });
 
-const handleDetails = (item: any) => {
+const handleDetails = (item: SeriesListItem) => {
     if (!item) return;
     const identifier = item.slug || item.id;
     router.visit(`/series/${identifier}`);
 };
 
 const handlePlaySeries = (
-    seriesItem: any,
-    playFn: (item: any, playlist?: any[]) => void,
+    seriesItem: SeriesListItem,
+    playFn: (item: unknown, playlist?: unknown[]) => void,
 ) => {
     if (!seriesItem) return;
     const seasons = (seriesItem.seasons || [])
         .slice()
-        .sort(
-            (a: any, b: any) => (a.season_number || 0) - (b.season_number || 0),
-        );
-    const allEps: any[] = [];
-    seasons.forEach((s: any) => {
+        .sort((a, b) => (a.season_number || 0) - (b.season_number || 0));
+    const allEps: PlayableEpisode[] = [];
+    seasons.forEach((s) => {
         const sNum = s.season_number || 1;
         const eps = (s.episodes || [])
             .slice()
-            .sort(
-                (a: any, b: any) =>
-                    (a.episode_number || 0) - (b.episode_number || 0),
-            );
-        eps.forEach((e: any) => {
+            .sort((a, b) => (a.episode_number || 0) - (b.episode_number || 0));
+        eps.forEach((e) => {
             allEps.push({
                 ...e,
                 id: e.id,
@@ -99,7 +103,7 @@ const handlePlaySeries = (
         const playlist =
             allEps.length > 0
                 ? allEps
-                : (firstSeason?.episodes || []).map((e: any) => ({
+                : (firstSeason?.episodes || []).map((e) => ({
                       ...e,
                       id: e.id,
                       type: 'episode',
@@ -141,21 +145,10 @@ const handlePlaySeries = (
     }
 };
 
-const handleToggleFavorite = async (s: any) => {
+const handleToggleFavorite = async (s: SeriesListItem) => {
     try {
-        const res = await fetch(`/series/${s.id}/favorite`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-        });
-        if (res.ok) {
-            const data = await res.json();
-            s.is_favorite = data.is_favorite;
-        }
+        const data = await api.post<{ is_favorite: boolean }>(favorite(s.id));
+        s.is_favorite = data.is_favorite;
     } catch (e) {
         console.error('Failed to toggle series favorite:', e);
     }
@@ -163,7 +156,7 @@ const handleToggleFavorite = async (s: any) => {
 </script>
 
 <template>
-    <AppLayout v-slot="{ play }">
+    <div>
         <Head :title="t('nav.series')" />
         <!-- Spotlight Hero -->
         <HeroBanner
@@ -264,8 +257,13 @@ const handleToggleFavorite = async (s: any) => {
                                     class="z-40 flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-black/75 shadow-md backdrop-blur-xs transition-all hover:scale-115 hover:bg-black/90 active:scale-90"
                                     :title="
                                         s.is_favorite
-                                            ? 'Remove from favorites'
-                                            : 'Add to favorites'
+                                            ? t('media.remove_from_favorites')
+                                            : t('media.add_to_favorites')
+                                    "
+                                    :aria-label="
+                                        s.is_favorite
+                                            ? t('media.remove_from_favorites')
+                                            : t('media.add_to_favorites')
                                     "
                                 >
                                     <Heart
@@ -295,7 +293,7 @@ const handleToggleFavorite = async (s: any) => {
                             <span>{{ s.release_year }}</span>
                             <span
                                 class="text-primary text-[10px] font-bold tracking-wider uppercase"
-                                >TV Series</span
+                                >{{ t('series.title') }}</span
                             >
                         </div>
                     </div>
@@ -324,26 +322,20 @@ const handleToggleFavorite = async (s: any) => {
                 <ScanLine class="size-8" />
             </div>
             <h3 class="text-foreground text-lg font-extrabold">
-                {{ isRTL ? 'لم يتم العثور على مسلسلات' : 'No TV Series Found' }}
+                {{ t('series.empty_title') }}
             </h3>
             <p
                 class="text-muted-foreground mx-auto max-w-md text-xs leading-relaxed"
             >
-                {{
-                    isRTL
-                        ? 'استخدم الفاحص الافتراضي لإضافة مجلدات المسلسلات على جهازك وفهرستها مع الحلقات والمواسم.'
-                        : 'Use the Virtual Scanner to add your local TV shows folders and index all seasons & episodes.'
-                }}
+                {{ t('series.empty_desc') }}
             </p>
             <Link
                 href="/scanner"
                 class="bg-primary text-primary-foreground shadow-primary/20 inline-flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-extrabold shadow-lg transition-all hover:brightness-105 active:scale-95"
             >
                 <Plus class="size-4" />
-                <span>{{
-                    isRTL ? 'إضافة مجلد وفحص المسلسلات' : 'Scan Series Folder'
-                }}</span>
+                <span>{{ t('series.empty_action') }}</span>
             </Link>
         </div>
-    </AppLayout>
+    </div>
 </template>

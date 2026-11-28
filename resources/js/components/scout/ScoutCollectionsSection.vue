@@ -1,18 +1,19 @@
 ﻿<script setup lang="ts">
+import type { ScoutItem } from './types';
 import { computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { Film, Search, Layers, CheckCircle2 } from '@lucide/vue';
 
 const props = defineProps<{
-    collectionGaps?: any[];
+    collectionGaps?: ScoutItem[];
     isLoading?: boolean;
 }>();
 
 const emit = defineEmits<{
-    (e: 'search-torrent', query: string, meta?: any): void;
+    (e: 'search-torrent', query: string, meta?: ScoutItem): void;
 }>();
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
 
 const collectionsList = computed(() => props.collectionGaps || []);
 </script>
@@ -23,16 +24,12 @@ const collectionsList = computed(() => props.collectionGaps || []);
             <div class="flex items-center gap-2">
                 <Film class="h-5 w-5 text-cyan-400" />
                 <h3 class="text-base font-extrabold text-white">
-                    {{
-                        isRTL
-                            ? 'نواقص سلاسل الأفلام (Franchises)'
-                            : 'Franchise Boxset Gaps'
-                    }}
+                    {{ t('scout.franchise_boxset_gaps') }}
                 </h3>
             </div>
             <span class="text-xs font-semibold text-slate-400">
                 {{ collectionsList.length }}
-                {{ isRTL ? 'سلسلة غير مكتملة' : 'incomplete collections' }}
+                {{ t('scout.incomplete_collections') }}
             </span>
         </div>
 
@@ -43,18 +40,10 @@ const collectionsList = computed(() => props.collectionGaps || []);
         >
             <Film class="mx-auto h-8 w-8 text-slate-600" />
             <h4 class="text-sm font-bold text-white">
-                {{
-                    isRTL
-                        ? 'جميع سلاسل الأفلام مكتملة!'
-                        : 'All movie franchises are complete!'
-                }}
+                {{ t('scout.all_movie_franchises_are_complete') }}
             </h4>
             <p class="text-xs text-slate-500">
-                {{
-                    isRTL
-                        ? 'لا توجد أجزاء ناقصة في السلاسل المحفوظة'
-                        : 'No missing sequels or prequels detected.'
-                }}
+                {{ t('scout.no_missing_sequels_or_prequels_detected') }}
             </p>
         </div>
 
@@ -72,14 +61,14 @@ const collectionsList = computed(() => props.collectionGaps || []);
                             <span
                                 class="rounded bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold text-cyan-300"
                             >
-                                Franchise
+                                {{ t('scout.franchise_badge') }}
                             </span>
                             <span
                                 class="font-mono text-xs font-semibold text-slate-400"
                             >
                                 {{ col.collected_count || 0 }} /
                                 {{ col.total_count || 0 }}
-                                {{ isRTL ? 'أفلام' : 'movies' }}
+                                {{ t('scout.movies_2') }}
                             </span>
                         </div>
                         <h4
@@ -95,11 +84,7 @@ const collectionsList = computed(() => props.collectionGaps || []);
                             emit('search-torrent', col.collection_name, col)
                         "
                         class="shrink-0 rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-2.5 text-cyan-300 transition-all hover:bg-cyan-500/20 active:scale-95"
-                        :title="
-                            isRTL
-                                ? 'بحث عن السلسلة'
-                                : 'Search torrents for collection'
-                        "
+                        :title="t('scout.search_torrents_for_collection')"
                     >
                         <Search class="h-4 w-4" />
                     </button>
@@ -134,9 +119,9 @@ const collectionsList = computed(() => props.collectionGaps || []);
                                     type: 'movie',
                                 })
                             "
-                            class="ml-2 shrink-0 text-[11px] font-bold text-cyan-400 hover:text-cyan-300"
+                            class="ms-2 shrink-0 text-[11px] font-bold text-cyan-400 hover:text-cyan-300"
                         >
-                            {{ isRTL ? 'بحث' : 'Scout' }}
+                            {{ t('scout.scout') }}
                         </button>
                     </div>
                 </div>

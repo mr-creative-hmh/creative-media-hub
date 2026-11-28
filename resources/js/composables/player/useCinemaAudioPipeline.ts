@@ -35,7 +35,12 @@ export function useCinemaAudioPipeline(
         if (isAudioPipelineInitialized.value || !videoEl) return;
         try {
             const AudioContextClass =
-                window.AudioContext || (window as any).webkitAudioContext;
+                window.AudioContext ||
+                (
+                    window as Window & {
+                        webkitAudioContext?: typeof AudioContext;
+                    }
+                ).webkitAudioContext;
             if (!AudioContextClass) return;
 
             audioCtx = new AudioContextClass();

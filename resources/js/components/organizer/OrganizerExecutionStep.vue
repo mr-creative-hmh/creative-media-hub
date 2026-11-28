@@ -23,7 +23,7 @@ const emit = defineEmits<{
     (e: 'reset'): void;
 }>();
 
-const { isRTL } = useI18n();
+const { t } = useI18n();
 
 const isCompleted = computed(() => props.status === 'completed');
 const isPaused = computed(() => props.status === 'paused');
@@ -42,23 +42,21 @@ const isRunning = computed(() => props.status === 'running');
                     <h2 class="text-foreground text-xl font-extrabold">
                         {{
                             isCompleted
-                                ? isRTL
-                                    ? 'اكتملت عملية التنظيم بنجاح!'
-                                    : 'Organization Completed Successfully!'
-                                : isRTL
-                                  ? 'جاري نقل وتنظيم الملفات...'
-                                  : 'Executing File Operations...'
+                                ? t(
+                                      'organizer.organization_completed_successfully',
+                                  )
+                                : t('organizer.executing_file_operations')
                         }}
                     </h2>
                     <p class="text-muted-foreground mt-1 text-xs">
                         {{
                             isCompleted
-                                ? isRTL
-                                    ? 'تم نقل وإعادة تسمية كافة الملفات وفق الهيكل المعتمد'
-                                    : 'All approved items have been placed in their destination library'
-                                : isRTL
-                                  ? 'يتم تطبيق النقل الفعلي وتحديث قاعدة البيانات'
-                                  : 'Applying disk changes and updating library index'
+                                ? t(
+                                      'organizer.all_approved_items_have_been_placed',
+                                  )
+                                : t(
+                                      'organizer.applying_disk_changes_and_updating',
+                                  )
                         }}
                     </p>
                 </div>
@@ -92,7 +90,7 @@ const isRunning = computed(() => props.status === 'running');
                 >
                     <span class="text-muted-foreground">
                         {{ processedCount }} / {{ totalFiles }}
-                        {{ isRTL ? 'ملف' : 'files' }}
+                        {{ t('common.files') }}
                     </span>
                     <span class="text-primary text-sm font-black"
                         >{{ Math.round(progressPercent) }}%</span
@@ -136,11 +134,7 @@ const isRunning = computed(() => props.status === 'running');
                     class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition-all hover:brightness-105 active:scale-95"
                 >
                     <RefreshCw class="h-4 w-4" />
-                    {{
-                        isRTL
-                            ? 'بدء فحص أو تنظيم جديد'
-                            : 'Start New Organizer Task'
-                    }}
+                    {{ t('organizer.start_new_organizer_task') }}
                 </button>
 
                 <div v-else class="flex items-center gap-3">
@@ -151,7 +145,7 @@ const isRunning = computed(() => props.status === 'running');
                         class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all active:scale-95"
                     >
                         <Pause class="h-4 w-4" />
-                        {{ isRTL ? 'إيقاف مؤقت' : 'Pause' }}
+                        {{ t('common.pause') }}
                     </button>
                     <button
                         v-else-if="isPaused"
@@ -160,7 +154,7 @@ const isRunning = computed(() => props.status === 'running');
                         class="border-primary/40 bg-primary/20 text-primary hover:bg-primary/30 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all active:scale-95"
                     >
                         <Play class="h-4 w-4" />
-                        {{ isRTL ? 'استئناف' : 'Resume' }}
+                        {{ t('common.resume') }}
                     </button>
                     <button
                         type="button"
@@ -168,7 +162,7 @@ const isRunning = computed(() => props.status === 'running');
                         class="border-destructive/35 bg-destructive/15 text-destructive hover:bg-destructive/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all active:scale-95"
                     >
                         <StopCircle class="h-4 w-4" />
-                        {{ isRTL ? 'إلغاء العملية' : 'Cancel' }}
+                        {{ t('organizer.cancel') }}
                     </button>
                 </div>
             </div>

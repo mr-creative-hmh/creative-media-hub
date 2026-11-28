@@ -4,7 +4,7 @@ import { router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { Sparkles } from '@lucide/vue';
 
-const { isRTL } = useI18n();
+const { t, isRTL } = useI18n();
 
 const isNavigating = ref(false);
 let startTimer: ReturnType<typeof setTimeout> | null = null;
@@ -90,7 +90,7 @@ onBeforeUnmount(() => {
                 <span
                     class="font-sans text-xs font-bold tracking-wide text-slate-100"
                 >
-                    {{ isRTL ? 'جاري الانتقال والتحديث...' : 'Loading Page...' }}
+                    {{ t('common.loading_page') }}
                 </span>
 
                 <!-- Animated Equalizer Bars -->

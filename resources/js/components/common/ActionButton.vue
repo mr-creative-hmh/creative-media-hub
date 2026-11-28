@@ -61,7 +61,7 @@ const props = withDefaults(
 );
 
 const slots = useSlots();
-const { isRtl, t } = useLocale();
+const { t } = useLocale();
 
 const internalState = ref<ActionState>('idle');
 let tempTimer: ReturnType<typeof setTimeout> | null = null;
@@ -124,137 +124,57 @@ const isIconOnly = computed(
         !props.label,
 );
 
-function tr(key: string, enFallback: string, arFallback: string): string {
-    const translated = t(key);
-    if (translated !== key) {
-        return translated;
-    }
-    return isRtl.value ? arFallback : enFallback;
-}
-
 const presetConfig = computed(() => {
     switch (props.action) {
         case 'save':
             return {
                 icon: Save,
-                loading: tr(
-                    'common.actionStates.saving',
-                    'Saving...',
-                    'جاري الحفظ...',
-                ),
-                success: tr('common.actionStates.saved', 'Saved', 'تم الحفظ'),
-                error: tr(
-                    'common.actionStates.saveFailed',
-                    'Save failed',
-                    'تعذر الحفظ',
-                ),
+                loading: t('common.actionStates.saving'),
+                success: t('common.actionStates.saved'),
+                error: t('common.actionStates.saveFailed'),
             };
         case 'download':
             return {
                 icon: Download,
-                loading: tr(
-                    'common.actionStates.downloading',
-                    'Downloading...',
-                    'جاري التنزيل...',
-                ),
-                success: tr(
-                    'common.actionStates.downloaded',
-                    'Downloaded',
-                    'تم التنزيل',
-                ),
-                error: tr(
-                    'common.actionStates.downloadFailed',
-                    'Download failed',
-                    'تعذر التنزيل',
-                ),
+                loading: t('common.actionStates.downloading'),
+                success: t('common.actionStates.downloaded'),
+                error: t('common.actionStates.downloadFailed'),
             };
         case 'generate':
             return {
                 icon: Sparkles,
-                loading: tr(
-                    'common.actionStates.generating',
-                    'Generating...',
-                    'جاري الإنشاء...',
-                ),
-                success: tr(
-                    'common.actionStates.generated',
-                    'Generated',
-                    'تم الإنشاء',
-                ),
-                error: tr(
-                    'common.actionStates.failed',
-                    'Failed',
-                    'فشلت العملية',
-                ),
+                loading: t('common.actionStates.generating'),
+                success: t('common.actionStates.generated'),
+                error: t('common.actionStates.failed'),
             };
         case 'upload':
             return {
                 icon: Upload,
-                loading: tr(
-                    'common.actionStates.uploading',
-                    'Uploading...',
-                    'جاري الرفع...',
-                ),
-                success: tr(
-                    'common.actionStates.uploaded',
-                    'Uploaded',
-                    'تم الرفع',
-                ),
-                error: tr(
-                    'common.actionStates.uploadFailed',
-                    'Upload failed',
-                    'فشل الرفع',
-                ),
+                loading: t('common.actionStates.uploading'),
+                success: t('common.actionStates.uploaded'),
+                error: t('common.actionStates.uploadFailed'),
             };
         case 'send':
             return {
                 icon: Send,
-                loading: tr(
-                    'common.actionStates.sending',
-                    'Sending...',
-                    'جاري الإرسال...',
-                ),
-                success: tr('common.actionStates.sent', 'Sent', 'تم الإرسال'),
-                error: tr(
-                    'common.actionStates.sendFailed',
-                    'Send failed',
-                    'تعذر الإرسال',
-                ),
+                loading: t('common.actionStates.sending'),
+                success: t('common.actionStates.sent'),
+                error: t('common.actionStates.sendFailed'),
             };
         case 'delete':
             return {
                 icon: Trash2,
-                loading: tr(
-                    'common.actionStates.deleting',
-                    'Deleting...',
-                    'جاري الحذف...',
-                ),
-                success: tr(
-                    'common.actionStates.deleted',
-                    'Deleted',
-                    'تم الحذف',
-                ),
-                error: tr(
-                    'common.actionStates.deleteFailed',
-                    'Delete failed',
-                    'تعذر الحذف',
-                ),
+                loading: t('common.actionStates.deleting'),
+                success: t('common.actionStates.deleted'),
+                error: t('common.actionStates.deleteFailed'),
             };
         case 'default':
         default:
             return {
                 icon: undefined,
-                loading: tr(
-                    'common.actionStates.processing',
-                    'Processing...',
-                    'جاري المعالجة...',
-                ),
-                success: tr('common.actionStates.done', 'Done', 'تم'),
-                error: tr(
-                    'common.actionStates.failed',
-                    'Failed',
-                    'فشلت العملية',
-                ),
+                loading: t('common.actionStates.processing'),
+                success: t('common.actionStates.done'),
+                error: t('common.actionStates.failed'),
             };
     }
 });

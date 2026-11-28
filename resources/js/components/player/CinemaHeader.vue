@@ -60,7 +60,7 @@ const displayYear = computed(() => {
             <button
                 @click="emit('close')"
                 class="rounded-full bg-white/10 p-2 text-white backdrop-blur-md transition-all hover:bg-white/20 active:scale-95 sm:p-2.5"
-                :title="t('common.back') || 'Back'"
+                :title="t('common.back')"
             >
                 <ArrowLeft class="h-5 w-5" />
             </button>
@@ -71,14 +71,14 @@ const displayYear = computed(() => {
                         class="flex items-center gap-1 rounded-md border border-purple-500/30 bg-purple-500/20 px-2 py-0.5 text-[10px] font-bold text-purple-300"
                     >
                         <Tv class="h-2.5 w-2.5" />
-                        {{ t('media.tv_show') || 'TV' }}
+                        {{ t('media.tv_show') }}
                     </span>
                     <span
                         v-else
                         class="flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold text-cyan-300"
                     >
                         <Film class="h-2.5 w-2.5" />
-                        {{ t('media.movie') || 'Movie' }}
+                        {{ t('media.movie') }}
                     </span>
                     <span
                         v-if="displayYear"
@@ -114,7 +114,7 @@ const displayYear = computed(() => {
                         ? 'border-purple-500/40 bg-purple-500/20 text-purple-300 shadow-md shadow-purple-500/10 hover:bg-purple-500/30'
                         : 'border-white/15 bg-white/10 text-slate-300 hover:bg-white/20'
                 "
-                title="Cycle K-Lite Visual Shader Preset (Standard / Clarity / HDR Vivid / Night Vision)"
+                :title="t('player.shader_preset_cycle')"
             >
                 <Wand2 class="h-3 w-3" />
                 <span class="hidden md:inline">
@@ -176,7 +176,7 @@ const displayYear = computed(() => {
             <button
                 @click="emit('close')"
                 class="rounded-full bg-white/10 p-2 text-white backdrop-blur-md transition-all hover:bg-red-500/20 hover:text-red-400 active:scale-95 sm:p-2.5"
-                :title="t('common.close') || 'Close'"
+                :title="t('common.close')"
             >
                 <X class="h-5 w-5" />
             </button>

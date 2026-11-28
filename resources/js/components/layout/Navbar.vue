@@ -48,7 +48,7 @@ const { activeDownloads, totalSpeedDownFormatted } = useDownloader();
 const { isAnyRunning, isAnyPaused, activeJobsCount, openActivityCenter } =
     useActivityCenter();
 
-const user = computed(() => (page.props.auth as any)?.user);
+const user = computed(() => page.props.auth?.user);
 const isAdmin = computed(() =>
     Boolean(user.value?.is_admin || user.value?.role === 'admin'),
 );
@@ -82,8 +82,8 @@ const handleLogout = () => {
                 type="button"
                 @click="emit('open-menu')"
                 class="bg-card border-border/80 text-muted-foreground hover:bg-muted hover:text-foreground flex size-9 cursor-pointer items-center justify-center rounded-xl border lg:hidden"
-                :title="isRTL ? 'القائمة' : 'Menu'"
-                :aria-label="isRTL ? 'القائمة' : 'Menu'"
+                :title="t('nav.menu')"
+                :aria-label="t('nav.menu')"
             >
                 <Menu class="size-4.5" />
             </button>
@@ -95,8 +95,8 @@ const handleLogout = () => {
                 class="bg-card border-border/80 text-muted-foreground hover:bg-muted hover:text-foreground hidden size-9 cursor-pointer items-center justify-center rounded-xl border transition-colors lg:flex"
                 :title="
                     isSidebarCollapsed
-                        ? t('nav.expand_sidebar') || 'Expand Sidebar'
-                        : t('nav.collapse_sidebar') || 'Collapse Sidebar'
+                        ? t('nav.expand_sidebar')
+                        : t('nav.collapse_sidebar')
                 "
             >
                 <component
@@ -134,7 +134,7 @@ const handleLogout = () => {
                 :href="downloadsRoute.url()"
                 prefetch
                 class="border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition-all active:scale-95"
-                :title="isRTL ? 'التنزيلات النشطة' : 'Active Downloads'"
+                :title="t('nav.active_downloads')"
             >
                 <DownloadCloud
                     class="text-primary size-4 shrink-0 animate-bounce"
@@ -166,11 +166,7 @@ const handleLogout = () => {
                             ? 'border-primary/40 bg-primary/15 text-primary shadow-xs'
                             : 'border-amber-500/40 bg-amber-500/15 text-amber-400'
                     "
-                    :title="
-                        isRTL
-                            ? 'مركز مراقبة وإدارة العمليات الموحد'
-                            : 'Universal Job Center'
-                    "
+                    :title="t('jobs.universal_job_center')"
                 >
                     <RefreshCw
                         v-if="isAnyRunning"
@@ -178,7 +174,7 @@ const handleLogout = () => {
                     />
                     <Pause v-else class="size-3.5 text-amber-400" />
                     <span class="hidden font-bold sm:inline">
-                        {{ isRTL ? 'العمليات' : 'Jobs' }}
+                        {{ t('nav.jobs') }}
                     </span>
                     <span
                         class="bg-card/60 py-0.2 rounded-md px-1.5 font-mono text-[10px]"
@@ -192,14 +188,10 @@ const handleLogout = () => {
                     type="button"
                     @click="openActivityCenter()"
                     class="border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground hidden cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition-all active:scale-95 sm:flex"
-                    :title="
-                        isRTL
-                            ? 'مركز مراقبة وإدارة العمليات الموحد'
-                            : 'Universal Job Center'
-                    "
+                    :title="t('jobs.universal_job_center')"
                 >
                     <Activity class="text-primary size-3.5" />
-                    <span>{{ isRTL ? 'العمليات' : 'Jobs' }}</span>
+                    <span>{{ t('nav.jobs') }}</span>
                 </button>
             </template>
 
@@ -261,9 +253,7 @@ const handleLogout = () => {
                         </button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">
-                        <span>{{
-                            t('auth.switch_profile') || 'Switch Profile'
-                        }}</span>
+                        <span>{{ t('auth.switch_profile') }}</span>
                     </TooltipContent>
                 </Tooltip>
             </div>

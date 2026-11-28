@@ -54,10 +54,13 @@ const toItem = computed(() =>
 
 const counterText = computed(() => {
     const suffix = props.itemLabel ? ` ${props.itemLabel}` : '';
-    if (isRTL.value) {
-        return `عرض ${fromItem.value} إلى ${toItem.value} من أصل ${props.totalItems}${suffix}`;
-    }
-    return `Showing ${fromItem.value} to ${toItem.value} of ${props.totalItems}${suffix}`;
+    return (
+        t('common.showing_range', {
+            from: fromItem.value,
+            to: toItem.value,
+            total: props.totalItems,
+        }) + suffix
+    );
 });
 
 const visiblePages = computed<Array<number | '...'>>(() => {
@@ -131,7 +134,7 @@ const onPerPageChange = (event: Event) => {
             <select
                 v-if="perPageOptions && perPageOptions.length > 0"
                 :value="perPage"
-                aria-label="Items per page"
+                :aria-label="t('common.items_per_page')"
                 class="cf-field border-border/80 bg-background/80 text-foreground h-9 rounded-xl border px-2.5 text-xs font-semibold tabular-nums"
                 @change="onPerPageChange"
             >
@@ -140,7 +143,7 @@ const onPerPageChange = (event: Event) => {
                     :key="option"
                     :value="option"
                 >
-                    {{ isRTL ? `${option} / صفحة` : `${option} / page` }}
+                    {{ t('common.per_page_option', { count: option }) }}
                 </option>
             </select>
         </div>

@@ -1,6 +1,9 @@
 ﻿<script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
+import { api } from '@/lib/http';
+import { forMedia } from '@/routes/api/subtitles';
+import type { SubtitleItem } from '@/composables/player/useCinemaSubtitles';
 import { useToast } from '@/composables/useToast';
 import {
     isActivatableTarget,
@@ -66,7 +69,7 @@ const isFullscreen = ref(false);
 const showControls = ref(true);
 const isVideoLoaded = ref(false);
 const videoError = ref<string | null>(null);
-let controlsTimer: any = null;
+let controlsTimer: ReturnType<typeof setTimeout> | undefined;
 
 // Volume & Mute
 const volume = ref(1.0);
@@ -107,15 +110,24 @@ const isPhoneScene = computed(
 const showSubtitles = ref(true);
 const showSubtitlesMenu = ref(false);
 const selectedSubtitleId = ref<number | string>('off');
-const availableSubtitles = ref<any[]>([]);
+const availableSubtitles = ref<SubtitleItem[]>([]);
 const parsedCues = ref<CueItem[]>([]);
 const activeCueText = ref<string>('');
 const subtitleDelay = ref<number>(0); // in seconds
 const subtitleFont = ref<'cairo' | 'jakarta' | 'system'>(
-    (localStorage.getItem('cinema_subtitle_font') as any) || 'cairo',
+    (localStorage.getItem('cinema_subtitle_font') as
+        | 'cairo'
+        | 'jakarta'
+        | 'system'
+        | null) || 'cairo',
 );
 const subtitleFontSize = ref<'sm' | 'md' | 'lg' | 'xl'>(
-    (localStorage.getItem('cinema_subtitle_font_size') as any) || 'md',
+    (localStorage.getItem('cinema_subtitle_font_size') as
+        | 'sm'
+        | 'md'
+        | 'lg'
+        | 'xl'
+        | null) || 'md',
 );
 const isFetchingSubtitle = ref<boolean>(false);
 
@@ -806,7 +818,7 @@ const onVideoError = () => {
     console.error('Video error:', err);
     videoError.value = err
         ? `Error (${err.code}): ${err.message || 'Stream disconnected'}`
-        : 'Unable to play video';
+        : t('player.unable_to_play_video');
 };
 
 const togglePlay = () => {
@@ -820,7 +832,9 @@ const togglePlay = () => {
             })
             .catch((err) => {
                 console.error('Playback failed:', err);
-                toast.error(err.message || 'Unable to start playback');
+                toast.error(
+                    err.message || t('player.unable_to_start_playback'),
+                );
             });
     } else {
         videoRef.value.pause();
@@ -1068,25 +1082,22 @@ const updateActiveCue = (timeSec: number) => {
 
 const fetchEpisodeSubtitles = async () => {
     try {
-        const res = await fetch(
-            `/api/subtitles/for-media?type=episode&id=${activeEpisodeId.value}`,
+        const data = await api.get<{ subtitles?: SubtitleItem[] }>(
+            forMedia({ query: { type: 'episode', id: activeEpisodeId.value } }),
         );
-        if (res.ok) {
-            const data = await res.json();
-            if (data.subtitles && Array.isArray(data.subtitles)) {
-                availableSubtitles.value = data.subtitles;
+        if (data.subtitles && Array.isArray(data.subtitles)) {
+            availableSubtitles.value = data.subtitles;
 
-                // Auto-select Arabic if in RTL mode, otherwise match default or English
-                const target =
-                    availableSubtitles.value.find((s) =>
-                        isRTL.value ? s.language === 'ar' : s.language === 'en',
-                    ) ||
-                    availableSubtitles.value.find((s) => s.is_default) ||
-                    availableSubtitles.value[0];
+            // Auto-select Arabic if in RTL mode, otherwise match default or English
+            const target =
+                availableSubtitles.value.find((s) =>
+                    isRTL.value ? s.language === 'ar' : s.language === 'en',
+                ) ||
+                availableSubtitles.value.find((s) => s.is_default) ||
+                availableSubtitles.value[0];
 
-                if (target) {
-                    await loadSubtitleTrack(target.id);
-                }
+            if (target) {
+                await loadSubtitleTrack(target.id);
             }
         }
     } catch (e) {
@@ -1288,7 +1299,7 @@ onBeforeUnmount(() => {
                                 ? 'border-red-500 bg-red-600 text-white'
                                 : ''
                         "
-                        title="Audio Delay"
+                        :title="t('player.bandersnatch.audio_sync_delay')"
                     >
                         <Sliders class="h-4 w-4" />
                     </button>
@@ -1298,7 +1309,9 @@ onBeforeUnmount(() => {
                         @click="toggleFullscreen"
                         class="cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs text-slate-300 transition-all hover:bg-white/20 hover:text-white"
                         :title="
-                            isFullscreen ? 'Exit Fullscreen' : 'Fullscreen (F)'
+                            isFullscreen
+                                ? t('player.exit_fullscreen')
+                                : t('player.fullscreen_shortcut')
                         "
                     >
                         <Minimize2 v-if="isFullscreen" class="h-4 w-4" />
@@ -1309,7 +1322,7 @@ onBeforeUnmount(() => {
                     <button
                         @click="emit('close')"
                         class="cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs text-slate-300 transition-all hover:border-rose-500/50 hover:bg-rose-500/30 hover:text-rose-200"
-                        title="Close (Esc)"
+                        :title="t('player.close_esc')"
                     >
                         <X class="h-4 w-4" />
                     </button>
@@ -1388,7 +1401,7 @@ onBeforeUnmount(() => {
         <transition name="fade">
             <div
                 v-if="showSubtitlesMenu"
-                class="custom-scrollbar absolute right-4 bottom-16 z-50 flex max-h-[80vh] w-84 max-w-[90vw] flex-col gap-3 overflow-y-auto rounded-2xl border border-white/15 bg-slate-950/95 p-3.5 text-left shadow-2xl backdrop-blur-xl"
+                class="custom-scrollbar absolute right-4 bottom-16 z-50 flex max-h-[80vh] w-84 max-w-[90vw] flex-col gap-3 overflow-y-auto rounded-2xl border border-white/15 bg-slate-950/95 p-3.5 text-start shadow-2xl backdrop-blur-xl"
             >
                 <div
                     class="flex items-center justify-between border-b border-white/10 pb-2"
@@ -1450,12 +1463,12 @@ onBeforeUnmount(() => {
                                 >{{ sub.language || 'CC' }}</span
                             >
                             <span class="truncate">{{
-                                sub.language_name || 'Subtitle'
+                                sub.language_name || t('player.subtitles')
                             }}</span>
                             <span
                                 v-if="sub.is_default"
                                 class="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[9px] text-slate-300"
-                                >Default</span
+                                >{{ t('player.default_track') }}</span
                             >
                         </div>
                         <Check
@@ -1557,7 +1570,7 @@ onBeforeUnmount(() => {
                             <button
                                 v-if="subtitleDelay !== 0"
                                 @click="adjustSubtitleDelay(-subtitleDelay)"
-                                class="ml-1 cursor-pointer text-[10px] text-slate-400 hover:text-white"
+                                class="ms-1 cursor-pointer text-[10px] text-slate-400 hover:text-white"
                             >
                                 {{ t('player.bandersnatch.reset') }}
                             </button>
@@ -1636,7 +1649,7 @@ onBeforeUnmount(() => {
                     <div
                         class="flex h-22 w-22 items-center justify-center rounded-full bg-red-600/90 text-white shadow-2xl shadow-red-600/50 transition-all hover:scale-110 active:scale-95"
                     >
-                        <Play class="ml-1 h-10 w-10 fill-current" />
+                        <Play class="ms-1 h-10 w-10 fill-current" />
                     </div>
                     <span
                         class="mt-4 rounded-full border border-white/10 bg-black/70 px-4 py-1.5 font-mono text-xs font-bold text-slate-200"
@@ -1773,7 +1786,7 @@ onBeforeUnmount(() => {
                         class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white/10 text-white transition-all hover:bg-white/20 active:scale-90"
                     >
                         <Pause v-if="isPlaying" class="h-5 w-5 fill-current" />
-                        <Play v-else class="ml-0.5 h-5 w-5 fill-current" />
+                        <Play v-else class="ms-0.5 h-5 w-5 fill-current" />
                     </button>
 
                     <!-- Jump Back (Previous Scene) -->
@@ -1795,7 +1808,7 @@ onBeforeUnmount(() => {
                     </button>
 
                     <!-- Volume Control -->
-                    <div class="ml-2 flex items-center gap-2">
+                    <div class="ms-2 flex items-center gap-2">
                         <button
                             @click="toggleMute"
                             class="cursor-pointer p-2 text-slate-300 hover:text-white"
@@ -1825,7 +1838,7 @@ onBeforeUnmount(() => {
                     </div>
 
                     <!-- Time Display -->
-                    <div class="ml-2 font-mono text-xs text-slate-300">
+                    <div class="ms-2 font-mono text-xs text-slate-300">
                         <span>{{ formatTime(currentMsDisplay) }}</span>
                         <span class="mx-1 text-slate-500">/</span>
                         <span class="text-slate-500">{{
@@ -1848,7 +1861,7 @@ onBeforeUnmount(() => {
                                     ? 'border-purple-500 bg-purple-600/30 text-purple-200 shadow-lg shadow-purple-600/20'
                                     : 'border-white/15 bg-white/10 text-slate-400 hover:text-white'
                             "
-                            title="Subtitles & Audio (C)"
+                            :title="t('player.subtitles_audio_shortcut')"
                         >
                             <MessageSquare class="h-3.5 w-3.5" />
                             <span>CC</span>
@@ -1860,7 +1873,9 @@ onBeforeUnmount(() => {
                         @click="toggleFullscreen"
                         class="cursor-pointer rounded-xl bg-white/10 p-2 text-slate-300 hover:bg-white/20 hover:text-white active:scale-90"
                         :title="
-                            isFullscreen ? 'Exit Fullscreen' : 'Fullscreen (F)'
+                            isFullscreen
+                                ? t('player.exit_fullscreen')
+                                : t('player.fullscreen_shortcut')
                         "
                     >
                         <Minimize2 v-if="isFullscreen" class="h-4 w-4" />

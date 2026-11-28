@@ -2,6 +2,15 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
+import { api } from '@/lib/http';
+import {
+    overview,
+    detachMovie as detachMovieRoute,
+    searchMovies,
+    assignMovie,
+    updateCollection,
+    syncTmdb,
+} from '@/routes/api/collections/management';
 import {
     X,
     Layers,
@@ -32,7 +41,7 @@ const props = defineProps<{
 
 const emit = defineEmits(['close', 'changed']);
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
 
 interface CollectionMovie {
     id: number;
@@ -63,8 +72,26 @@ interface CollectionOverview {
     movies: CollectionMovie[];
 }
 
+interface SearchMovieResult {
+    id: number;
+    title: string;
+    release_year?: number | null;
+    poster_path?: string | null;
+    collection_name?: string | null;
+}
+
+interface OverviewResponse {
+    collections?: CollectionOverview[];
+    stats?: Record<string, number>;
+}
+
+interface ActionResponse {
+    success?: boolean;
+    message: string;
+}
+
 const collections = ref<CollectionOverview[]>([]);
-const stats = ref<any>({});
+const stats = ref<Record<string, number>>({});
 const isLoading = ref(false);
 const searchQuery = ref('');
 const activeFilter = ref<'all' | 'complete' | 'incomplete'>('all');
@@ -72,7 +99,7 @@ const selectedCollection = ref<CollectionOverview | null>(null);
 
 // Search & Add Movie State
 const movieSearchQuery = ref('');
-const movieSearchResults = ref<any[]>([]);
+const movieSearchResults = ref<SearchMovieResult[]>([]);
 const isSearchingMovies = ref(false);
 const isAddingMovie = ref(false);
 
@@ -84,7 +111,7 @@ const isSavingMetadata = ref(false);
 
 // TMDb Sync State
 const isSyncingTmdb = ref(false);
-const syncResult = ref<any>(null);
+const syncResult = ref<ActionResponse | null>(null);
 const actionFeedback = ref<{
     type: 'success' | 'error';
     message: string;
@@ -111,27 +138,25 @@ const filteredCollections = computed(() => {
 const fetchOverview = async () => {
     isLoading.value = true;
     try {
-        const res = await fetch('/api/collections/management/overview');
-        if (res.ok) {
-            const data = await res.json();
-            collections.value = data.collections || [];
-            stats.value = data.stats || {};
+        const data = await api.get<OverviewResponse>(overview());
+        collections.value = data.collections || [];
+        stats.value = data.stats || {};
 
-            // Auto-select collection if specified or preserve current selection
-            if (props.initialCollectionSlug) {
-                const found = collections.value.find(
-                    (c) => c.slug === props.initialCollectionSlug,
-                );
-                if (found) selectedCollection.value = found;
-            } else if (selectedCollection.value) {
-                const found = collections.value.find(
-                    (c) => c.name === selectedCollection.value?.name,
-                );
-                selectedCollection.value =
-                    found || collections.value[0] || null;
-            } else if (collections.value.length > 0) {
-                selectedCollection.value = collections.value[0];
+        // Auto-select collection if specified or preserve current selection
+        if (props.initialCollectionSlug) {
+            const found = collections.value.find(
+                (c) => c.slug === props.initialCollectionSlug,
+            );
+            if (found) {
+                selectedCollection.value = found;
             }
+        } else if (selectedCollection.value) {
+            const found = collections.value.find(
+                (c) => c.name === selectedCollection.value?.name,
+            );
+            selectedCollection.value = found || collections.value[0] || null;
+        } else if (collections.value.length > 0) {
+            selectedCollection.value = collections.value[0];
         }
     } catch (e) {
         console.error('Failed to load collections overview', e);
@@ -165,40 +190,27 @@ const confirmDetachMovie = async () => {
     isDetaching.value = true;
 
     try {
-        const res = await fetch('/api/collections/management/detach-movie', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({ media_item_id: movie.id }),
+        const data = await api.post<ActionResponse>(detachMovieRoute(), {
+            media_item_id: movie.id,
         });
+        actionFeedback.value = { type: 'success', message: data.message };
 
-        if (res.ok) {
-            const data = await res.json();
-            actionFeedback.value = { type: 'success', message: data.message };
-
-            // Optimistic update in selected collection
-            if (selectedCollection.value) {
-                selectedCollection.value.movies =
-                    selectedCollection.value.movies.filter(
-                        (m) => m.id !== movie.id,
-                    );
-                selectedCollection.value.movies_count =
-                    selectedCollection.value.movies.length;
-            }
-
-            emit('changed');
-            fetchOverview();
+        // Optimistic update in selected collection
+        if (selectedCollection.value) {
+            selectedCollection.value.movies =
+                selectedCollection.value.movies.filter(
+                    (m) => m.id !== movie.id,
+                );
+            selectedCollection.value.movies_count =
+                selectedCollection.value.movies.length;
         }
-    } catch (e) {
+
+        emit('changed');
+        fetchOverview();
+    } catch {
         actionFeedback.value = {
             type: 'error',
-            message: isRTL.value
-                ? 'فشل فك ارتباط الفيلم.'
-                : 'Failed to detach movie.',
+            message: t('collections.detach_failed'),
         };
     } finally {
         isDetaching.value = false;
@@ -214,13 +226,11 @@ watch(movieSearchQuery, async (newQuery) => {
     }
     isSearchingMovies.value = true;
     try {
-        const res = await fetch(
-            `/api/collections/management/search-movies?q=${encodeURIComponent(newQuery.trim())}`,
+        const data = await api.get<{ movies?: SearchMovieResult[] }>(
+            searchMovies(),
+            { query: { q: newQuery.trim() } },
         );
-        if (res.ok) {
-            const data = await res.json();
-            movieSearchResults.value = data.movies || [];
-        }
+        movieSearchResults.value = data.movies || [];
     } catch (e) {
         console.error(e);
     } finally {
@@ -229,40 +239,27 @@ watch(movieSearchQuery, async (newQuery) => {
 });
 
 // Assign Movie to Collection
-const assignMovieToCollection = async (movie: any) => {
-    if (!selectedCollection.value) return;
+const assignMovieToCollection = async (movie: SearchMovieResult) => {
+    if (!selectedCollection.value) {
+        return;
+    }
     isAddingMovie.value = true;
 
     try {
-        const res = await fetch('/api/collections/management/assign-movie', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({
-                media_item_id: movie.id,
-                collection_name: selectedCollection.value.name,
-                collection_id: selectedCollection.value.collection_id,
-            }),
+        const data = await api.post<ActionResponse>(assignMovie(), {
+            media_item_id: movie.id,
+            collection_name: selectedCollection.value.name,
+            collection_id: selectedCollection.value.collection_id,
         });
-
-        if (res.ok) {
-            const data = await res.json();
-            actionFeedback.value = { type: 'success', message: data.message };
-            movieSearchQuery.value = '';
-            movieSearchResults.value = [];
-            emit('changed');
-            await fetchOverview();
-        }
-    } catch (e) {
+        actionFeedback.value = { type: 'success', message: data.message };
+        movieSearchQuery.value = '';
+        movieSearchResults.value = [];
+        emit('changed');
+        await fetchOverview();
+    } catch {
         actionFeedback.value = {
             type: 'error',
-            message: isRTL.value
-                ? 'فشل إضافة الفيلم للسلسلة.'
-                : 'Failed to add movie.',
+            message: t('collections.assign_failed'),
         };
     } finally {
         isAddingMovie.value = false;
@@ -271,7 +268,9 @@ const assignMovieToCollection = async (movie: any) => {
 
 // Start Editing Collection Info
 const startEditing = () => {
-    if (!selectedCollection.value) return;
+    if (!selectedCollection.value) {
+        return;
+    }
     editName.value = selectedCollection.value.name;
     editTmdbId.value = selectedCollection.value.collection_id
         ? String(selectedCollection.value.collection_id)
@@ -281,46 +280,27 @@ const startEditing = () => {
 
 // Save Collection Info
 const saveCollectionMetadata = async () => {
-    if (!selectedCollection.value || !editName.value.trim()) return;
+    if (!selectedCollection.value || !editName.value.trim()) {
+        return;
+    }
     isSavingMetadata.value = true;
 
     try {
-        const res = await fetch(
-            '/api/collections/management/update-collection',
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
-                body: JSON.stringify({
-                    current_name: selectedCollection.value.name,
-                    new_name: editName.value.trim(),
-                    collection_id: editTmdbId.value.trim()
-                        ? Number(editTmdbId.value.trim())
-                        : null,
-                }),
-            },
-        );
-
-        if (res.ok) {
-            const data = await res.json();
-            actionFeedback.value = { type: 'success', message: data.message };
-            isEditingMetadata.value = false;
-            emit('changed');
-            await fetchOverview();
-        }
-    } catch (e) {
+        const data = await api.post<ActionResponse>(updateCollection(), {
+            current_name: selectedCollection.value.name,
+            new_name: editName.value.trim(),
+            collection_id: editTmdbId.value.trim()
+                ? Number(editTmdbId.value.trim())
+                : null,
+        });
+        actionFeedback.value = { type: 'success', message: data.message };
+        isEditingMetadata.value = false;
+        emit('changed');
+        await fetchOverview();
+    } catch {
         actionFeedback.value = {
             type: 'error',
-            message: isRTL.value
-                ? 'فشل تحديث بيانات السلسلة.'
-                : 'Failed to update collection.',
+            message: t('collections.update_failed'),
         };
     } finally {
         isSavingMetadata.value = false;
@@ -329,36 +309,25 @@ const saveCollectionMetadata = async () => {
 
 // 1-Click Sync TMDb Collections
 const syncAllWithTmdb = async () => {
-    if (isSyncingTmdb.value) return;
+    if (isSyncingTmdb.value) {
+        return;
+    }
     isSyncingTmdb.value = true;
     syncResult.value = null;
     actionFeedback.value = null;
 
     try {
-        const res = await fetch('/api/collections/management/sync-tmdb', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({ force: false }),
+        const data = await api.post<ActionResponse>(syncTmdb(), {
+            force: false,
         });
-
-        if (res.ok) {
-            const data = await res.json();
-            syncResult.value = data;
-            actionFeedback.value = { type: 'success', message: data.message };
-            emit('changed');
-            await fetchOverview();
-        }
-    } catch (e) {
+        syncResult.value = data;
+        actionFeedback.value = { type: 'success', message: data.message };
+        emit('changed');
+        await fetchOverview();
+    } catch {
         actionFeedback.value = {
             type: 'error',
-            message: isRTL.value
-                ? 'فشلت عملية المزامنة مع TMDb.'
-                : 'TMDb sync failed.',
+            message: t('collections.sync_failed'),
         };
     } finally {
         isSyncingTmdb.value = false;
@@ -405,11 +374,7 @@ onMounted(() => {
                             <h2
                                 class="text-lg font-black tracking-tight text-white sm:text-xl"
                             >
-                                {{
-                                    isRTL
-                                        ? 'استوديو إدارة وتدقيق سلاسل الأفلام'
-                                        : 'Franchise & Collection Studio'
-                                }}
+                                {{ t('collections.studio_title') }}
                             </h2>
                             <span
                                 class="rounded-md border border-cyan-500/30 bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold tracking-wider text-cyan-300 uppercase"
@@ -418,11 +383,7 @@ onMounted(() => {
                             </span>
                         </div>
                         <p class="text-xs text-slate-400">
-                            {{
-                                isRTL
-                                    ? 'إدارة أفلام السلاسل، فك الارتباط الخاطئ، وتنسيق الأجزاء مع قاعدة بيانات TMDb الرسمية.'
-                                    : 'Manage collection members, unlink wrong movies, and synchronize franchises with official TMDb collections.'
-                            }}
+                            {{ t('collections.studio_description') }}
                         </p>
                     </div>
                 </div>
@@ -433,11 +394,7 @@ onMounted(() => {
                         @click="syncAllWithTmdb"
                         :disabled="isSyncingTmdb"
                         class="flex cursor-pointer items-center gap-2 rounded-xl bg-cyan-500 px-3.5 py-2 text-xs font-black text-slate-950 shadow-lg shadow-cyan-500/20 transition-all hover:bg-cyan-400 disabled:opacity-50"
-                        :title="
-                            isRTL
-                                ? 'مزامنة وتدقيق جميع السلاسل مع TMDb'
-                                : 'Sync all collections with TMDb'
-                        "
+                        :title="t('collections.sync_all_hint')"
                     >
                         <RefreshCw
                             class="h-3.5 w-3.5"
@@ -445,12 +402,8 @@ onMounted(() => {
                         />
                         <span>{{
                             isSyncingTmdb
-                                ? isRTL
-                                    ? 'جارٍ المزامنة...'
-                                    : 'Syncing...'
-                                : isRTL
-                                  ? 'مزامنة مع TMDb'
-                                  : 'Sync All TMDb'
+                                ? t('collections.syncing_tmdb')
+                                : t('collections.sync_all')
                         }}</span>
                     </button>
 
@@ -494,25 +447,21 @@ onMounted(() => {
             <div class="flex flex-1 flex-col overflow-hidden md:flex-row">
                 <!-- LEFT PANEL: Collections List -->
                 <div
-                    class="flex w-full shrink-0 flex-col border-b border-white/10 bg-slate-950/40 md:w-80 md:border-r md:border-b-0 lg:w-96"
+                    class="flex w-full shrink-0 flex-col border-b border-white/10 bg-slate-950/40 md:w-80 md:border-e md:border-b-0 lg:w-96"
                 >
                     <!-- Search & Filter Controls -->
                     <div class="space-y-2.5 border-b border-white/10 p-3.5">
                         <div class="relative">
                             <Search
-                                class="absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-                                :class="isRTL ? 'right-3' : 'left-3'"
+                                class="absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
                             />
                             <input
                                 v-model="searchQuery"
                                 type="text"
                                 :placeholder="
-                                    isRTL
-                                        ? 'ابحث في السلاسل...'
-                                        : 'Search collections...'
+                                    t('collections.search_collections')
                                 "
-                                class="w-full rounded-xl border border-white/10 bg-black/40 py-1.5 text-xs text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none"
-                                :class="isRTL ? 'pr-8 pl-3' : 'pr-3 pl-8'"
+                                class="w-full rounded-xl border border-white/10 bg-black/40 py-1.5 ps-8 pe-3 text-xs text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none"
                             />
                         </div>
 
@@ -529,7 +478,7 @@ onMounted(() => {
                                         : 'text-slate-400 hover:text-white'
                                 "
                             >
-                                {{ isRTL ? 'الكل' : 'All' }} ({{
+                                {{ t('collections.filter_all_short') }} ({{
                                     collections.length
                                 }})
                             </button>
@@ -542,7 +491,7 @@ onMounted(() => {
                                         : 'text-slate-400 hover:text-white'
                                 "
                             >
-                                {{ isRTL ? 'مكتملة' : 'Complete' }}
+                                {{ t('collections.complete') }}
                             </button>
                             <button
                                 @click="activeFilter = 'incomplete'"
@@ -553,7 +502,7 @@ onMounted(() => {
                                         : 'text-slate-400 hover:text-white'
                                 "
                             >
-                                {{ isRTL ? 'ناقصة' : 'Gaps' }}
+                                {{ t('collections.filter_gaps') }}
                             </button>
                         </div>
                     </div>
@@ -605,7 +554,7 @@ onMounted(() => {
                                     <span
                                         v-if="col.is_complete"
                                         class="h-2 w-2 shrink-0 rounded-full bg-emerald-400"
-                                        :title="isRTL ? 'مكتملة' : 'Complete'"
+                                        :title="t('collections.complete')"
                                     ></span>
                                 </div>
                                 <div
@@ -613,7 +562,7 @@ onMounted(() => {
                                 >
                                     <span
                                         >{{ col.movies_count }}
-                                        {{ isRTL ? 'أفلام' : 'films' }}</span
+                                        {{ t('collections.films_lower') }}</span
                                     >
                                     <span
                                         v-if="col.collection_id"
@@ -628,11 +577,7 @@ onMounted(() => {
                             v-if="filteredCollections.length === 0"
                             class="p-8 text-center text-xs text-slate-500"
                         >
-                            {{
-                                isRTL
-                                    ? 'لم يتم العثور على سلاسل مطابقة.'
-                                    : 'No matching collections found.'
-                            }}
+                            {{ t('collections.no_matches') }}
                         </div>
                     </div>
                 </div>
@@ -684,9 +629,7 @@ onMounted(() => {
                                 >
                                     <span class="font-bold text-cyan-400"
                                         >{{ selectedCollection.movies_count }}
-                                        {{
-                                            isRTL ? 'أفلام مملوكة' : 'Owned'
-                                        }}</span
+                                        {{ t('collections.owned') }}</span
                                     >
                                     <span class="text-slate-500">•</span>
                                     <span v-if="selectedCollection.year_span">{{
@@ -702,9 +645,9 @@ onMounted(() => {
                                     >
                                         {{
                                             selectedCollection.is_complete
-                                                ? isRTL
-                                                    ? 'مكتملة 100%'
-                                                    : '100% Complete'
+                                                ? t(
+                                                      'collections.complete_percent',
+                                                  )
                                                 : `${selectedCollection.completion_percentage}% Owned`
                                         }}
                                     </span>
@@ -719,9 +662,7 @@ onMounted(() => {
                                 target="_blank"
                                 class="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold text-slate-300 transition-all hover:bg-white/10"
                             >
-                                <span>{{
-                                    isRTL ? 'عرض الصفحة' : 'View Page'
-                                }}</span>
+                                <span>{{ t('collections.view_page') }}</span>
                                 <ExternalLink class="h-3 w-3" />
                             </a>
                             <button
@@ -732,9 +673,7 @@ onMounted(() => {
                                 class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/20 px-3 py-1.5 text-xs font-bold text-cyan-300 transition-all hover:bg-cyan-500/30"
                             >
                                 <Edit3 class="h-3 w-3" />
-                                <span>{{
-                                    isRTL ? 'تعديل البيانات' : 'Edit Info'
-                                }}</span>
+                                <span>{{ t('collections.edit_info') }}</span>
                             </button>
                         </div>
                     </div>
@@ -747,20 +686,14 @@ onMounted(() => {
                         <h4
                             class="text-xs font-black tracking-wider text-cyan-300 uppercase"
                         >
-                            {{
-                                isRTL
-                                    ? 'تعديل اسم السلسلة ومعرف TMDb'
-                                    : 'Edit Collection Metadata'
-                            }}
+                            {{ t('collections.edit_metadata_title') }}
                         </h4>
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                                 <label
                                     class="mb-1 block text-[10px] font-bold text-slate-400 uppercase"
                                     >{{
-                                        isRTL
-                                            ? 'اسم السلسلة'
-                                            : 'Collection Name'
+                                        t('collections.collection_name')
                                     }}</label
                                 >
                                 <input
@@ -773,9 +706,7 @@ onMounted(() => {
                                 <label
                                     class="mb-1 block text-[10px] font-bold text-slate-400 uppercase"
                                     >{{
-                                        isRTL
-                                            ? 'معرف TMDb Collection ID'
-                                            : 'TMDb Collection ID'
+                                        t('collections.tmdb_collection_id')
                                     }}</label
                                 >
                                 <input
@@ -791,7 +722,7 @@ onMounted(() => {
                                 @click="isEditingMetadata = false"
                                 class="cursor-pointer rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-slate-300 transition-all hover:bg-white/20"
                             >
-                                {{ isRTL ? 'إلغاء' : 'Cancel' }}
+                                {{ t('common.cancel') }}
                             </button>
                             <button
                                 @click="saveCollectionMetadata"
@@ -800,12 +731,8 @@ onMounted(() => {
                             >
                                 {{
                                     isSavingMetadata
-                                        ? isRTL
-                                            ? 'جارٍ الحفظ...'
-                                            : 'Saving...'
-                                        : isRTL
-                                          ? 'حفظ التعديلات'
-                                          : 'Save Changes'
+                                        ? t('collections.saving')
+                                        : t('common.save')
                                 }}
                             </button>
                         </div>
@@ -819,9 +746,7 @@ onMounted(() => {
                             >
                                 <Film class="h-4 w-4 text-cyan-400" />
                                 <span>{{
-                                    isRTL
-                                        ? 'الأفلام المرتبطة بهذه السلسلة'
-                                        : 'Movies Assigned to this Franchise'
+                                    t('collections.assigned_movies_title')
                                 }}</span>
                                 <span
                                     class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-xs text-slate-300"
@@ -830,11 +755,7 @@ onMounted(() => {
                                 </span>
                             </h4>
                             <span class="text-[11px] text-slate-400">
-                                {{
-                                    isRTL
-                                        ? 'انقر على فك الارتباط لإزالة الفيلم الخاطئ فوراً'
-                                        : 'Click unlink to detach any incorrect movie instantly'
-                                }}
+                                {{ t('collections.assigned_movies_hint') }}
                             </span>
                         </div>
 
@@ -896,9 +817,7 @@ onMounted(() => {
                                     @click="detachMovie(movie)"
                                     class="shrink-0 cursor-pointer rounded-xl border border-red-500/20 bg-red-500/10 p-2 text-red-400 transition-all hover:bg-red-500/25 hover:text-red-300"
                                     :title="
-                                        isRTL
-                                            ? 'إزالة الفيلم من هذه السلسلة'
-                                            : 'Remove movie from this collection'
+                                        t('collections.remove_from_collection')
                                     "
                                 >
                                     <Unlink class="h-3.5 w-3.5" />
@@ -910,11 +829,7 @@ onMounted(() => {
                             v-if="selectedCollection.movies.length === 0"
                             class="rounded-2xl border border-dashed border-white/10 p-6 text-center text-xs text-slate-500"
                         >
-                            {{
-                                isRTL
-                                    ? 'لا توجد أفلام مرتبطة بهذه السلسلة حالياً.'
-                                    : 'No movies currently assigned to this collection.'
-                            }}
+                            {{ t('collections.no_assigned_movies') }}
                         </div>
                     </div>
 
@@ -928,28 +843,22 @@ onMounted(() => {
                             >
                                 <Plus class="h-4 w-4" />
                                 <span>{{
-                                    isRTL
-                                        ? 'إضافة فيلم آخر من المكتبة إلى هذه السلسلة'
-                                        : 'Add Movie from Library to this Franchise'
+                                    t('collections.add_from_library')
                                 }}</span>
                             </h4>
                         </div>
 
                         <div class="relative">
                             <Search
-                                class="absolute top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                                :class="isRTL ? 'right-3' : 'left-3'"
+                                class="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                             />
                             <input
                                 v-model="movieSearchQuery"
                                 type="text"
                                 :placeholder="
-                                    isRTL
-                                        ? 'ابحث عن اسم الفيلم بالإنجليزية أو العربية...'
-                                        : 'Search movie title to link to this saga...'
+                                    t('collections.search_movie_placeholder')
                                 "
-                                class="w-full rounded-xl border border-white/10 bg-black/40 py-2 text-xs text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none"
-                                :class="isRTL ? 'pr-9 pl-3' : 'pr-3 pl-9'"
+                                class="w-full rounded-xl border border-white/10 bg-black/40 py-2 ps-9 pe-3 text-xs text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none"
                             />
                         </div>
 
@@ -984,11 +893,7 @@ onMounted(() => {
                                             v-if="resMovie.collection_name"
                                             class="block truncate text-[10px] text-amber-400"
                                         >
-                                            {{
-                                                isRTL
-                                                    ? 'حالياً في:'
-                                                    : 'Currently in:'
-                                            }}
+                                            {{ t('collections.currently_in') }}
                                             {{ resMovie.collection_name }}
                                         </span>
                                         <span
@@ -996,9 +901,7 @@ onMounted(() => {
                                             class="block text-[10px] text-slate-500"
                                         >
                                             {{
-                                                isRTL
-                                                    ? 'فيلم مستقل'
-                                                    : 'Standalone film'
+                                                t('collections.standalone_film')
                                             }}
                                         </span>
                                     </div>
@@ -1010,9 +913,7 @@ onMounted(() => {
                                     class="flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-cyan-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 transition-all hover:bg-cyan-400 disabled:opacity-50"
                                 >
                                     <Plus class="h-3 w-3" />
-                                    <span>{{
-                                        isRTL ? 'إضافة' : 'Assign'
-                                    }}</span>
+                                    <span>{{ t('collections.assign') }}</span>
                                 </button>
                             </div>
                         </div>
@@ -1025,19 +926,15 @@ onMounted(() => {
             :show="!!movieToDetach"
             type="danger"
             :loading="isDetaching"
-            :title="
-                isRTL
-                    ? 'إزالة الفيلم من السلسلة'
-                    : 'Remove Movie from Collection'
-            "
+            :title="t('collections.remove_movie_title')"
             :message="
                 movieToDetach
-                    ? isRTL
-                        ? `هل أنت متأكد من إزالة فيلم &quot;${movieToDetach.title}&quot; من هذه السلسلة؟`
-                        : `Are you sure you want to remove &quot;${movieToDetach.title}&quot; from this collection?`
+                    ? t('collections.remove_movie_confirm', {
+                          title: movieToDetach.title,
+                      })
                     : ''
             "
-            :confirm-text="isRTL ? 'إزالة من السلسلة' : 'Remove'"
+            :confirm-text="t('collections.remove_confirm')"
             @confirm="confirmDetachMovie"
             @close="movieToDetach = null"
         />

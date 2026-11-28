@@ -61,7 +61,7 @@ const isCurrentUrl = (pattern: string) => {
 
 <template>
     <nav
-        aria-label="Mobile navigation"
+        :aria-label="t('nav.mobile_navigation')"
         :dir="isRtl ? 'rtl' : 'ltr'"
         class="border-border/80 cf-glass-elevated fixed inset-x-3 bottom-3 z-40 mx-auto mb-[env(safe-area-inset-bottom)] max-w-md rounded-3xl border px-2 py-1.5 shadow-2xl backdrop-blur-2xl transition-all select-none lg:hidden"
     >
@@ -109,7 +109,7 @@ const isCurrentUrl = (pattern: string) => {
                         ? 'bg-primary/15 text-primary font-bold shadow-xs'
                         : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground'
                 "
-                :title="t('nav.more') || (isRtl ? 'المزيد' : 'More')"
+                :title="t('nav.more')"
                 @click="emit('open-menu')"
             >
                 <Menu
@@ -122,7 +122,7 @@ const isCurrentUrl = (pattern: string) => {
                     class="mt-0.5 text-center text-[11px] leading-tight"
                     :class="isMenuOpen ? 'font-black' : 'font-semibold'"
                 >
-                    {{ t('nav.more') || (isRtl ? 'المزيد' : 'More') }}
+                    {{ t('nav.more') }}
                 </span>
             </button>
         </div>

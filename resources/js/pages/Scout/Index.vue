@@ -1,12 +1,27 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, defineAsyncComponent } from 'vue';
+import { ref, computed, onUnmounted, watch, defineAsyncComponent } from 'vue';
 import { Head } from '@inertiajs/vue3';
-import AppLayout from '@/components/layout/AppLayout.vue';
 import PageBanner from '@/components/common/PageBanner.vue';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import { useI18n } from '@/i18n/useI18n';
 import { formatBytes } from '@/lib/formatters';
 import ScoutFranchiseSkeleton from '@/components/common/skeletons/ScoutFranchiseSkeleton.vue';
+import { api } from '@/lib/http';
+import {
+    gaps as scoutGaps,
+    refresh as scoutRefresh,
+    upgrades as scoutUpgrades,
+} from '@/routes/api/scout';
+import {
+    search as discoverSearch,
+    seriesDetails as discoverSeriesDetails,
+} from '@/routes/api/scout/discover';
+import type {
+    DownloadStartedPayload,
+    LowResData,
+    PoorQualityData,
+    ScoutItem,
+} from '@/components/scout/types';
 
 const TorrentSuggestionsModal = defineAsyncComponent(
     () => import('@/components/scout/TorrentSuggestionsModal.vue'),
@@ -75,45 +90,68 @@ interface UpgradeMetrics {
     audited_episodes_count?: number;
 }
 
+interface GapsResponse {
+    metrics?: MetricData;
+    series_gaps?: ScoutItem[];
+    collection_gaps?: ScoutItem[];
+    episodes?: ScoutItem[];
+    seasons?: ScoutItem[];
+    collections?: ScoutItem[];
+}
+
+interface LowResSeriesGroup extends ScoutItem {
+    id: string;
+    episodes_count: number;
+    resolutions: string[];
+    total_size_bytes: number;
+    episodes: ScoutItem[];
+    total_size_human?: string;
+}
+
+interface UpgradesResponse {
+    upgrade_metrics?: UpgradeMetrics;
+    metrics?: UpgradeMetrics;
+    low_resolution?: LowResData;
+    low_res?: LowResData;
+    poor_quality?: PoorQualityData;
+}
+
 const props = defineProps<{
     initialMetrics: MetricData;
-    initialSeriesGaps?: any[];
-    initialCollectionGaps?: any[];
-    initialEpisodes?: any[];
-    initialSeasons?: any[];
-    initialMovies?: any[];
-    initialTrending?: any[];
+    initialSeriesGaps?: ScoutItem[];
+    initialCollectionGaps?: ScoutItem[];
+    initialEpisodes?: ScoutItem[];
+    initialSeasons?: ScoutItem[];
+    initialMovies?: ScoutItem[];
+    initialTrending?: ScoutItem[];
     initialUpgradeMetrics?: UpgradeMetrics;
-    initialLowRes?: {
-        movies?: any[];
-        episodes?: any[];
-        total_count?: number;
-    };
-    initialPoorQuality?: {
-        items?: any[];
-        total_count?: number;
-        by_category?: Record<string, number>;
-    };
+    initialLowRes?: LowResData;
+    initialPoorQuality?: PoorQualityData;
 }>();
 
 const { t, isRTL } = useI18n();
 
 const metrics = ref<MetricData>(props.initialMetrics || {});
-const seriesGaps = ref<any[]>(props.initialSeriesGaps || []);
-const collectionGaps = ref<any[]>(props.initialCollectionGaps || []);
-const flatEpisodes = ref<any[]>(props.initialEpisodes || []);
-const flatSeasons = ref<any[]>(props.initialSeasons || []);
-const flatMovies = ref<any[]>(props.initialMovies || []);
+const seriesGaps = ref<ScoutItem[]>(props.initialSeriesGaps || []);
+const collectionGaps = ref<ScoutItem[]>(props.initialCollectionGaps || []);
+const flatEpisodes = ref<ScoutItem[]>(props.initialEpisodes || []);
+const flatSeasons = ref<ScoutItem[]>(props.initialSeasons || []);
+const flatMovies = ref<ScoutItem[]>(props.initialMovies || []);
 
 // Quality Upgrades State (Sub-720p & CAM/HC Detection)
 const upgradeMetrics = ref<UpgradeMetrics>(props.initialUpgradeMetrics || {});
-const lowResData = ref<any>(
+const lowResData = ref<LowResData>(
     props.initialLowRes || { movies: [], episodes: [], total_count: 0 },
 );
-const poorQualityData = ref<any>(
+const poorQualityData = ref<PoorQualityData>(
     props.initialPoorQuality || { items: [], total_count: 0, by_category: {} },
 );
 const upgradesLoading = ref(false);
+
+/** Deferred Inertia props are `undefined` until their partial reload resolves. */
+const isGapsLoading = computed(() => props.initialSeriesGaps === undefined);
+const isUpgradesLoading = computed(() => props.initialLowRes === undefined);
+const isTrendingLoading = computed(() => props.initialTrending === undefined);
 
 // Reactive synchronization for deferred Inertia props
 watch(
@@ -255,21 +293,21 @@ const refreshing = ref(false);
 const discoverQuery = ref('');
 const discoverType = ref<'all' | 'movie' | 'tv'>('all');
 const discoverStyle = ref<'all' | 'animated' | 'live_action'>('all');
-const discoverResults = ref<any[]>(props.initialTrending || []);
+const discoverResults = ref<ScoutItem[]>(props.initialTrending || []);
 const discoverLoading = ref(false);
 
 const filteredDiscoverResults = computed(() => {
     let items = discoverResults.value;
     if (discoverStyle.value === 'animated') {
-        items = items.filter((it: any) => it.is_animated === true);
+        items = items.filter((it: ScoutItem) => it.is_animated === true);
     } else if (discoverStyle.value === 'live_action') {
-        items = items.filter((it: any) => it.is_animated === false);
+        items = items.filter((it: ScoutItem) => it.is_animated === false);
     }
     return items;
 });
 
-const inspectingSeries = ref<any | null>(null);
-const inspectingSeasons = ref<any[]>([]);
+const inspectingSeries = ref<ScoutItem | null>(null);
+const inspectingSeasons = ref<ScoutItem[]>([]);
 const isSeriesInspectorOpen = ref(false);
 const inspectingLoading = ref(false);
 
@@ -277,12 +315,12 @@ const inspectingLoading = ref(false);
 const expandedSeries = ref<Record<number, boolean>>({});
 
 // Modals
-const selectedGap = ref<any | null>(null);
+const selectedGap = ref<ScoutItem | null>(null);
 const isTorrentModalOpen = ref(false);
 const isFastOrganizeOpen = ref(false);
 
-let searchTimeout: any = null;
-let discoverTimeout: any = null;
+let searchTimeout: ReturnType<typeof setTimeout> | undefined;
+let discoverTimeout: ReturnType<typeof setTimeout> | undefined;
 
 const toggleSeriesAccordion = (seriesId: number) => {
     expandedSeries.value[seriesId] = !expandedSeries.value[seriesId];
@@ -291,13 +329,9 @@ const toggleSeriesAccordion = (seriesId: number) => {
 const fetchGaps = async () => {
     loading.value = true;
     try {
-        const qParams = new URLSearchParams({
-            query: searchQuery.value,
+        const data = await api.get<GapsResponse>(scoutGaps(), {
+            query: { query: searchQuery.value },
         });
-        const res = await fetch(`/api/scout/gaps?${qParams.toString()}`, {
-            headers: { Accept: 'application/json' },
-        });
-        const data = await res.json();
         if (data.metrics) metrics.value = data.metrics;
         if (data.series_gaps) seriesGaps.value = data.series_gaps;
         if (data.collection_gaps) collectionGaps.value = data.collection_gaps;
@@ -314,31 +348,22 @@ const fetchGaps = async () => {
 const refreshGaps = async () => {
     refreshing.value = true;
     try {
-        const csrfToken =
-            document
-                .querySelector('meta[name="csrf-token"]')
-                ?.getAttribute('content') || '';
-        const res = await fetch('/api/scout/refresh', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-            body: JSON.stringify({}),
-        });
-        const data = await res.json();
+        const data = await api.post<GapsResponse & UpgradesResponse>(
+            scoutRefresh(),
+            {},
+        );
         if (data.metrics) metrics.value = data.metrics;
         if (data.series_gaps) seriesGaps.value = data.series_gaps;
         if (data.collection_gaps) collectionGaps.value = data.collection_gaps;
         if (data.episodes) flatEpisodes.value = data.episodes;
         if (data.seasons) flatSeasons.value = data.seasons;
         if (data.collections) flatMovies.value = data.collections;
-        if (data.low_resolution || data.low_res)
-            lowResData.value = data.low_resolution || data.low_res;
+        const refreshedLowRes = data.low_resolution || data.low_res;
+        if (refreshedLowRes) lowResData.value = refreshedLowRes;
         if (data.poor_quality) poorQualityData.value = data.poor_quality;
-        if (data.upgrade_metrics || data.metrics)
-            upgradeMetrics.value = data.upgrade_metrics || data.metrics;
+        const refreshedUpgradeMetrics = data.upgrade_metrics || data.metrics;
+        if (refreshedUpgradeMetrics)
+            upgradeMetrics.value = refreshedUpgradeMetrics;
         await fetchGaps();
         await fetchUpgrades(true);
     } catch (err) {
@@ -351,17 +376,12 @@ const refreshGaps = async () => {
 const searchDiscover = async () => {
     discoverLoading.value = true;
     try {
-        const qParams = new URLSearchParams({
-            query: discoverQuery.value,
-            type: discoverType.value,
-        });
-        const res = await fetch(
-            `/api/scout/discover/search?${qParams.toString()}`,
+        const data = await api.get<{ results?: ScoutItem[] }>(
+            discoverSearch(),
             {
-                headers: { Accept: 'application/json' },
+                query: { query: discoverQuery.value, type: discoverType.value },
             },
         );
-        const data = await res.json();
         discoverResults.value = data.results || [];
     } catch (err) {
         console.error('Discover search failed', err);
@@ -370,20 +390,17 @@ const searchDiscover = async () => {
     }
 };
 
-const openSeriesInspector = async (media: any) => {
+const openSeriesInspector = async (media: ScoutItem) => {
     inspectingSeries.value = media;
     isSeriesInspectorOpen.value = true;
     inspectingLoading.value = true;
     inspectingSeasons.value = [];
 
     try {
-        const res = await fetch(
-            `/api/scout/discover/series-details?tmdb_id=${media.tmdb_id}`,
-            {
-                headers: { Accept: 'application/json' },
-            },
+        const data = await api.get<{ seasons?: ScoutItem[] }>(
+            discoverSeriesDetails(),
+            { query: { tmdb_id: media.tmdb_id } },
         );
-        const data = await res.json();
         if (data.seasons) {
             inspectingSeasons.value = data.seasons;
         }
@@ -394,7 +411,7 @@ const openSeriesInspector = async (media: any) => {
     }
 };
 
-const openDiscoverTorrentModal = (item: any, seasonNum?: number) => {
+const openDiscoverTorrentModal = (item: ScoutItem, seasonNum?: number) => {
     const isSeries =
         item.media_type === 'series' ||
         item.media_type === 'tv' ||
@@ -437,7 +454,7 @@ const openDiscoverTorrentModal = (item: any, seasonNum?: number) => {
     openTorrentModal(gapPayload);
 };
 
-const openTorrentModal = (item: any) => {
+const openTorrentModal = (item: ScoutItem) => {
     // Explicit type guarantee
     const cloned = { ...item };
     if (!cloned.type) {
@@ -468,7 +485,7 @@ const openTorrentModal = (item: any) => {
 };
 
 const openUpgradeTorrentModal = (
-    item: any,
+    item: ScoutItem,
     category: 'low_resolution' | 'poor_quality',
 ) => {
     const isEp = item.type === 'episode';
@@ -510,7 +527,7 @@ const openUpgradeTorrentModal = (
     openTorrentModal(gapPayload);
 };
 
-const openSeriesUpgradeTorrentModal = (group: any) => {
+const openSeriesUpgradeTorrentModal = (group: ScoutItem) => {
     const gapPayload = {
         id: `upgrade_series_${group.series_id || group.id}`,
         type: 'series',
@@ -535,14 +552,12 @@ const formatBytesShort = (bytes: number): string => formatBytes(bytes);
 const fetchUpgrades = async (forceRefresh = false) => {
     upgradesLoading.value = true;
     try {
-        const qParams = new URLSearchParams({
-            refresh: forceRefresh ? '1' : '0',
-            query: searchQuery.value,
+        const data = await api.get<UpgradesResponse>(scoutUpgrades(), {
+            query: {
+                refresh: forceRefresh ? '1' : '0',
+                query: searchQuery.value,
+            },
         });
-        const res = await fetch(`/api/scout/upgrades?${qParams.toString()}`, {
-            headers: { Accept: 'application/json' },
-        });
-        const data = await res.json();
         if (data.upgrade_metrics) upgradeMetrics.value = data.upgrade_metrics;
         else if (data.metrics) upgradeMetrics.value = data.metrics;
 
@@ -562,13 +577,13 @@ const filteredLowResMovies = computed(() => {
     if (searchQuery.value) {
         const q = searchQuery.value.toLowerCase();
         list = list.filter(
-            (m: any) =>
+            (m: ScoutItem) =>
                 (m.title && m.title.toLowerCase().includes(q)) ||
                 (m.title_ar && m.title_ar.includes(q)),
         );
     }
     if (lowResResolution.value !== 'all') {
-        list = list.filter((m: any) =>
+        list = list.filter((m: ScoutItem) =>
             (m.current_resolution || m.resolution || '')
                 .toLowerCase()
                 .includes(lowResResolution.value.toLowerCase()),
@@ -582,14 +597,14 @@ const filteredLowResEpisodes = computed(() => {
     if (searchQuery.value) {
         const q = searchQuery.value.toLowerCase();
         list = list.filter(
-            (e: any) =>
+            (e: ScoutItem) =>
                 (e.title && e.title.toLowerCase().includes(q)) ||
                 (e.series_title && e.series_title.toLowerCase().includes(q)) ||
                 (e.series_title_ar && e.series_title_ar.includes(q)),
         );
     }
     if (lowResResolution.value !== 'all') {
-        list = list.filter((e: any) =>
+        list = list.filter((e: ScoutItem) =>
             (e.current_resolution || e.resolution || '')
                 .toLowerCase()
                 .includes(lowResResolution.value.toLowerCase()),
@@ -604,7 +619,7 @@ const visibleLowResEpisodes = computed(() => {
 });
 
 const filteredLowResSeriesGroups = computed(() => {
-    const groupsMap: Record<string, any> = {};
+    const groupsMap: Record<string, LowResSeriesGroup> = {};
     for (const ep of filteredLowResEpisodes.value) {
         const key = ep.series_id
             ? `series_${ep.series_id}`
@@ -622,7 +637,7 @@ const filteredLowResSeriesGroups = computed(() => {
                 episodes_count: 0,
                 resolutions: [] as string[],
                 total_size_bytes: 0,
-                episodes: [] as any[],
+                episodes: [] as ScoutItem[],
             };
         }
         groupsMap[key].episodes_count++;
@@ -635,11 +650,11 @@ const filteredLowResSeriesGroups = computed(() => {
     }
 
     return Object.values(groupsMap)
-        .map((g: any) => ({
+        .map((g): LowResSeriesGroup => ({
             ...g,
             total_size_human: formatBytesShort(g.total_size_bytes),
         }))
-        .sort((a: any, b: any) => b.episodes_count - a.episodes_count);
+        .sort((a, b) => b.episodes_count - a.episodes_count);
 });
 
 const filteredPoorQualityItems = computed(() => {
@@ -647,7 +662,7 @@ const filteredPoorQualityItems = computed(() => {
     if (searchQuery.value) {
         const q = searchQuery.value.toLowerCase();
         list = list.filter(
-            (it: any) =>
+            (it: ScoutItem) =>
                 (it.title && it.title.toLowerCase().includes(q)) ||
                 (it.series_title &&
                     it.series_title.toLowerCase().includes(q)) ||
@@ -656,11 +671,13 @@ const filteredPoorQualityItems = computed(() => {
     }
     if (poorQualityCategory.value !== 'all') {
         list = list.filter(
-            (it: any) => it.flag_category === poorQualityCategory.value,
+            (it: ScoutItem) => it.flag_category === poorQualityCategory.value,
         );
     }
     if (poorQualityMediaType.value !== 'all') {
-        list = list.filter((it: any) => it.type === poorQualityMediaType.value);
+        list = list.filter(
+            (it: ScoutItem) => it.type === poorQualityMediaType.value,
+        );
     }
     return list;
 });
@@ -676,7 +693,7 @@ const lowResMoviesPage = ref(1);
 const lowResSeriesPage = ref(1);
 const lowResEpisodesPage = ref(1);
 
-const paginateList = (items: any[], page: number, perPage: number): any[] => {
+const paginateList = <T>(items: T[], page: number, perPage: number): T[] => {
     const start = (page - 1) * perPage;
     return items.slice(start, start + perPage);
 };
@@ -731,11 +748,12 @@ watch(
     },
 );
 
-const onDownloadStarted = (payload: any) => {
-    if (payload?.gapItem?.id) {
-        const ep = flatEpisodes.value.find((e) => e.id === payload.gapItem.id);
+const onDownloadStarted = (payload: DownloadStartedPayload) => {
+    const gapId = payload?.gapItem?.id;
+    if (gapId) {
+        const ep = flatEpisodes.value.find((e) => e.id === gapId);
         if (ep) ep.is_downloading = true;
-        const mov = flatMovies.value.find((m) => m.id === payload.gapItem.id);
+        const mov = flatMovies.value.find((m) => m.id === gapId);
         if (mov) mov.is_downloading = true;
     }
 };
@@ -763,6 +781,7 @@ watch(activeTab, (tab) => {
         (tab === 'all_upgrades' ||
             tab === 'low_resolution' ||
             tab === 'poor_quality') &&
+        !isUpgradesLoading.value &&
         !lowResData.value.movies?.length &&
         !poorQualityData.value.items?.length
     ) {
@@ -777,51 +796,25 @@ watch([discoverQuery, discoverType], () => {
     }, 350);
 });
 
-onMounted(() => {
-    if (!props.initialSeriesGaps || props.initialSeriesGaps.length === 0) {
-        fetchGaps();
-    }
-    if (!props.initialLowRes && !props.initialPoorQuality) {
-        fetchUpgrades();
-    }
-    if (
-        (!props.initialTrending || props.initialTrending.length === 0) &&
-        activeTab.value === 'discover'
-    ) {
-        searchDiscover();
-    }
+// Gaps, upgrades and trending arrive as Inertia deferred props (synced by the watchers
+// above), so nothing is fetched on mount; fetching here duplicated every request.
+onUnmounted(() => {
+    clearTimeout(searchTimeout);
+    clearTimeout(discoverTimeout);
 });
 </script>
 
 <template>
-    <AppLayout>
-        <Head
-            :title="
-                isRTL
-                    ? 'مستكشف الوسائط والرادار الذكي'
-                    : 'Media Scout & Library Completion Radar'
-            "
-        />
+    <div>
+        <Head :title="t('scout.media_scout_library_completion_radar')" />
 
         <div class="space-y-8 pb-16" :dir="isRTL ? 'rtl' : 'ltr'">
             <!-- Hero Banner -->
             <PageBanner
                 :icon="Compass"
-                :title="
-                    isRTL
-                        ? 'رادار اكتمال المكتبة واستكشاف الوسائط الجديدة'
-                        : 'Library Completion & Media Discovery Radar'
-                "
-                :badge="
-                    isRTL
-                        ? 'مستكشف نواقص المكتبة واستكشاف الجديد'
-                        : 'Media Scout Radar & Discovery'
-                "
-                :description="
-                    isRTL
-                        ? 'يكتشف الحلقات والمواسم المفقودة بدقة من مسلسلاتك، ويتيح استكشاف وبحث كافة الأفلام والمسلسلات الجديدة عبر TMDb مع روابط تورنت عالية السرعة والتنظيم التلقائي.'
-                        : 'Audits your library against TMDB for missing released episodes and seasons, plus live search & discovery for new unowned movies and TV series with 1-click torrent downloads.'
-                "
+                :title="t('scout.library_completion_radar')"
+                :badge="t('scout.media_scout_radar_discovery')"
+                :description="t('scout.audits_your_library_against_tmdb_for')"
             >
                 <template #actions>
                     <!-- Fast Organize & Scan Button -->
@@ -829,18 +822,10 @@ onMounted(() => {
                         type="button"
                         @click="isFastOrganizeOpen = true"
                         class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black shadow-lg transition-all hover:brightness-105 active:scale-95"
-                        :title="
-                            isRTL
-                                ? 'تنظيم وفحص الملفات في H:\\Entertainment'
-                                : 'Organize and add to Library (Scan)'
-                        "
+                        :title="t('scout.organize_and_add_to_library_scan')"
                     >
                         <FolderSync class="size-4" />
-                        <span>{{
-                            isRTL
-                                ? 'تنظيم وإضافة للمكتبة'
-                                : 'Organize & Scan Library'
-                        }}</span>
+                        <span>{{ t('scout.organize_and_scan') }}</span>
                     </button>
 
                     <!-- Refresh Button -->
@@ -856,12 +841,8 @@ onMounted(() => {
                         />
                         <span>{{
                             refreshing
-                                ? isRTL
-                                    ? 'جارٍ الفحص...'
-                                    : 'Auditing...'
-                                : isRTL
-                                  ? 'فحص وتحديث الرادار'
-                                  : 'Scan & Refresh Gaps'
+                                ? t('scout.auditing')
+                                : t('scout.refresh_gaps')
                         }}</span>
                     </button>
                 </template>
@@ -875,9 +856,7 @@ onMounted(() => {
                 <div
                     @click="activeTab = 'series'"
                     class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition-all active:scale-95"
-                    :title="
-                        isRTL ? 'عرض نواقص المسلسلات' : 'View TV series gaps'
-                    "
+                    :title="t('scout.view_tv_series_gaps')"
                 >
                     <div
                         class="shrink-0 rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3 text-emerald-400 transition-transform group-hover:scale-105"
@@ -893,9 +872,7 @@ onMounted(() => {
                         <div
                             class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
                         >
-                            {{
-                                isRTL ? 'اكتمال المسلسلات' : 'Series Completion'
-                            }}
+                            {{ t('scout.series_completion') }}
                         </div>
                     </div>
                 </div>
@@ -904,11 +881,7 @@ onMounted(() => {
                 <div
                     @click="activeTab = 'collections'"
                     class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition-all active:scale-95"
-                    :title="
-                        isRTL
-                            ? 'عرض نواقص سلاسل الأفلام'
-                            : 'View movie franchise gaps'
-                    "
+                    :title="t('scout.view_movie_franchise_gaps')"
                 >
                     <div
                         class="border-primary/30 bg-primary/15 text-primary shrink-0 rounded-xl border p-3 transition-transform group-hover:scale-105"
@@ -924,11 +897,7 @@ onMounted(() => {
                         <div
                             class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
                         >
-                            {{
-                                isRTL
-                                    ? 'اكتمال سلاسل الأفلام'
-                                    : 'Franchise Completion'
-                            }}
+                            {{ t('scout.collections_completion') }}
                         </div>
                     </div>
                 </div>
@@ -937,11 +906,7 @@ onMounted(() => {
                 <div
                     @click="activeTab = 'episodes'"
                     class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition-all active:scale-95"
-                    :title="
-                        isRTL
-                            ? 'عرض جميع الحلقات الناقصة'
-                            : 'View all missing episodes'
-                    "
+                    :title="t('scout.view_all_missing_episodes')"
                 >
                     <div
                         class="shrink-0 rounded-xl border border-amber-500/30 bg-amber-500/15 p-3 text-amber-400 transition-transform group-hover:scale-105"
@@ -957,7 +922,7 @@ onMounted(() => {
                         <div
                             class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
                         >
-                            {{ isRTL ? 'حلقات ناقصة' : 'Missing Episodes' }}
+                            {{ t('scout.tab_episodes') }}
                         </div>
                     </div>
                 </div>
@@ -966,11 +931,7 @@ onMounted(() => {
                 <div
                     @click="activeTab = 'movies'"
                     class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition-all active:scale-95"
-                    :title="
-                        isRTL
-                            ? 'عرض جميع أفلام السلاسل الناقصة'
-                            : 'View all missing franchise movies'
-                    "
+                    :title="t('scout.view_all_missing_franchise_movies')"
                 >
                     <div
                         class="border-primary/30 bg-primary/15 text-primary shrink-0 rounded-xl border p-3 transition-transform group-hover:scale-105"
@@ -986,7 +947,7 @@ onMounted(() => {
                         <div
                             class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
                         >
-                            {{ isRTL ? 'أفلام سلاسل مفقودة' : 'Missing Movies' }}
+                            {{ t('scout.missing_movies') }}
                         </div>
                     </div>
                 </div>
@@ -995,11 +956,7 @@ onMounted(() => {
                 <div
                     @click="activeTab = 'low_resolution'"
                     class="cf-glass group flex cursor-pointer items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-4 tabular-nums transition-all hover:border-amber-400/60 hover:bg-amber-500/10 active:scale-95"
-                    :title="
-                        isRTL
-                            ? 'عرض كافة الملفات الأقل من 720p وترقيتها فوراً'
-                            : 'View all files below 720p for instant 1080p upgrade'
-                    "
+                    :title="t('scout.view_all_files_below_720p_for_instant')"
                 >
                     <div
                         class="shrink-0 rounded-xl border border-amber-500/40 bg-amber-500/20 p-3 text-amber-300 transition-transform group-hover:scale-105"
@@ -1023,7 +980,7 @@ onMounted(() => {
                         <div
                             class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
                         >
-                            {{ isRTL ? 'ترقية دقة (<720p)' : 'Low Resolution' }}
+                            {{ t('scout.low_resolution_2') }}
                         </div>
                     </div>
                 </div>
@@ -1032,11 +989,7 @@ onMounted(() => {
                 <div
                     @click="activeTab = 'poor_quality'"
                     class="cf-glass group flex cursor-pointer items-center gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/[0.06] p-4 tabular-nums transition-all hover:border-rose-400/60 hover:bg-rose-500/10 active:scale-95"
-                    :title="
-                        isRTL
-                            ? 'عرض نسخ السينما والترجمات الكورية/الصينية المدمجة'
-                            : 'View forensically detected CAM & hardcoded subtitles for clean replacement'
-                    "
+                    :title="t('scout.view_forensically_detected_cam_hardcoded')"
                 >
                     <div
                         class="shrink-0 rounded-xl border border-rose-500/40 bg-rose-500/20 p-3 text-rose-300 transition-transform group-hover:scale-105"
@@ -1054,15 +1007,13 @@ onMounted(() => {
                             }}</span>
                             <span
                                 class="rounded border border-rose-500/30 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300"
-                                >{{ isRTL ? 'سينما/مدمج' : 'CAM/HC' }}</span
+                                >{{ t('scout.cam_hc') }}</span
                             >
                         </div>
                         <div
                             class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
                         >
-                            {{
-                                isRTL ? 'نسخ CAM وترجمة مدمجة' : 'CAM & HC Subs'
-                            }}
+                            {{ t('scout.cam_hc_subs_2') }}
                         </div>
                     </div>
                 </div>
@@ -1090,11 +1041,7 @@ onMounted(() => {
                             ]"
                         >
                             <Compass class="size-4" />
-                            <span>{{
-                                isRTL
-                                    ? 'رادار نواقص المكتبة'
-                                    : 'Library Gaps Radar'
-                            }}</span>
+                            <span>{{ t('scout.library_gaps_radar') }}</span>
                             <span
                                 class="rounded-full px-2 py-0.5 text-[10px] font-black tabular-nums"
                                 :class="
@@ -1122,11 +1069,7 @@ onMounted(() => {
                             ]"
                         >
                             <ArrowDownUp class="size-4" />
-                            <span>{{
-                                isRTL
-                                    ? 'ترقية الجودات والنسخ'
-                                    : 'Quality Upgrades'
-                            }}</span>
+                            <span>{{ t('scout.quality_upgrades') }}</span>
                             <span
                                 class="rounded-full px-2 py-0.5 text-[10px] font-black tabular-nums"
                                 :class="
@@ -1154,11 +1097,7 @@ onMounted(() => {
                             ]"
                         >
                             <Sparkles class="size-4" />
-                            <span>{{
-                                isRTL
-                                    ? 'استكشاف وسائط جديدة (TMDb)'
-                                    : 'Discover New Media'
-                            }}</span>
+                            <span>{{ t('scout.discover_new_media') }}</span>
                         </button>
                     </div>
 
@@ -1175,12 +1114,8 @@ onMounted(() => {
                             v-model="searchQuery"
                             :placeholder="
                                 navMode === 'upgrades'
-                                    ? isRTL
-                                        ? 'ابحث في عناصر الترقية...'
-                                        : 'Filter upgrade titles...'
-                                    : isRTL
-                                      ? 'ابحث في النواقص...'
-                                      : 'Filter gap titles...'
+                                    ? t('scout.filter_upgrade_titles')
+                                    : t('scout.filter_gap_titles')
                             "
                             class="cf-field w-full rounded-xl py-2 ps-10 pe-4 text-xs"
                         />
@@ -1203,9 +1138,7 @@ onMounted(() => {
                         ]"
                     >
                         <Compass class="h-3.5 w-3.5" />
-                        <span>{{
-                            isRTL ? 'كافة نواقص المكتبة' : 'All Library Gaps'
-                        }}</span>
+                        <span>{{ t('scout.all_gaps') }}</span>
                     </button>
 
                     <button
@@ -1218,9 +1151,7 @@ onMounted(() => {
                         ]"
                     >
                         <Tv class="h-3.5 w-3.5" />
-                        <span>{{
-                            isRTL ? 'نواقص المسلسلات' : 'TV Series Gaps'
-                        }}</span>
+                        <span>{{ t('scout.tab_series') }}</span>
                         <span
                             class="rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-black text-cyan-300"
                         >
@@ -1238,9 +1169,7 @@ onMounted(() => {
                         ]"
                     >
                         <Film class="h-3.5 w-3.5" />
-                        <span>{{
-                            isRTL ? 'سلاسل الأفلام غير المكتملة' : 'Franchise Gaps'
-                        }}</span>
+                        <span>{{ t('scout.tab_collections') }}</span>
                         <span
                             class="rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-black text-cyan-300"
                         >
@@ -1258,9 +1187,7 @@ onMounted(() => {
                         ]"
                     >
                         <Clock class="h-3.5 w-3.5" />
-                        <span>{{
-                            isRTL ? 'جميع الحلقات الناقصة' : 'Missing Episodes'
-                        }}</span>
+                        <span>{{ t('scout.tab_episodes') }}</span>
                         <span
                             class="rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-black text-cyan-300"
                         >
@@ -1278,11 +1205,7 @@ onMounted(() => {
                         ]"
                     >
                         <Award class="h-3.5 w-3.5" />
-                        <span>{{
-                            isRTL
-                                ? 'جميع أفلام السلاسل الناقصة'
-                                : 'Missing Movies'
-                        }}</span>
+                        <span>{{ t('scout.missing_movies') }}</span>
                         <span
                             class="rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-black text-cyan-300"
                         >
@@ -1306,11 +1229,7 @@ onMounted(() => {
                         ]"
                     >
                         <Flame class="h-3.5 w-3.5" />
-                        <span>{{
-                            isRTL
-                                ? 'كافة ترقيات الجودة والأعطال'
-                                : 'All Quality Upgrades'
-                        }}</span>
+                        <span>{{ t('scout.all_quality_upgrades') }}</span>
                         <span
                             class="rounded-full px-2 py-0.5 text-[10px] font-black"
                             :class="
@@ -1336,11 +1255,7 @@ onMounted(() => {
                         ]"
                     >
                         <AlertTriangle class="h-3.5 w-3.5" />
-                        <span>{{
-                            isRTL
-                                ? 'نسخ السينما والترجمة المدمجة (CAM & HC)'
-                                : 'CAM, HC & Forensic Rips'
-                        }}</span>
+                        <span>{{ t('scout.cam_hc_forensic_rips') }}</span>
                         <span
                             class="rounded-full px-2 py-0.5 text-[10px] font-black"
                             :class="
@@ -1363,11 +1278,7 @@ onMounted(() => {
                         ]"
                     >
                         <ArrowDownUp class="h-3.5 w-3.5" />
-                        <span>{{
-                            isRTL
-                                ? 'ترقية الجودات الضعيفة (<720p)'
-                                : 'Low Resolution (<720p)'
-                        }}</span>
+                        <span>{{ t('scout.low_resolution') }}</span>
                         <span
                             class="rounded-full px-2 py-0.5 text-[10px] font-black"
                             :class="
@@ -1400,9 +1311,9 @@ onMounted(() => {
                                 type="text"
                                 v-model="discoverQuery"
                                 :placeholder="
-                                    isRTL
-                                        ? 'ابحث عن أي فيلم أو مسلسل جديد في قاعدة بيانات TMDb العالمية...'
-                                        : 'Search any new movie or TV series on TMDb database...'
+                                    t(
+                                        'scout.search_any_new_movie_or_tv_series_on',
+                                    )
                                 "
                                 class="cf-field w-full rounded-2xl py-3 ps-12 pe-4 text-sm"
                             />
@@ -1423,7 +1334,7 @@ onMounted(() => {
                                             : 'text-muted-foreground hover:text-foreground',
                                     ]"
                                 >
-                                    {{ isRTL ? 'الكل' : 'All Media' }}
+                                    {{ t('scout.all_media') }}
                                 </button>
                                 <button
                                     type="button"
@@ -1435,7 +1346,7 @@ onMounted(() => {
                                             : 'text-muted-foreground hover:text-foreground',
                                     ]"
                                 >
-                                    🎬 {{ isRTL ? 'أفلام' : 'Movies' }}
+                                    🎬 {{ t('scout.movies') }}
                                 </button>
                                 <button
                                     type="button"
@@ -1447,7 +1358,7 @@ onMounted(() => {
                                             : 'text-muted-foreground hover:text-foreground',
                                     ]"
                                 >
-                                    📺 {{ isRTL ? 'مسلسلات' : 'TV Shows' }}
+                                    📺 {{ t('scout.tv_shows') }}
                                 </button>
                             </div>
 
@@ -1465,7 +1376,7 @@ onMounted(() => {
                                             : 'text-muted-foreground hover:text-foreground',
                                     ]"
                                 >
-                                    {{ isRTL ? 'كل الأنماط' : 'All Styles' }}
+                                    {{ t('scout.all_styles') }}
                                 </button>
                                 <button
                                     type="button"
@@ -1477,7 +1388,7 @@ onMounted(() => {
                                             : 'text-muted-foreground hover:text-foreground',
                                     ]"
                                 >
-                                    🎨 {{ isRTL ? 'رسوم متحركة' : 'Animated' }}
+                                    🎨 {{ t('scout.animated') }}
                                 </button>
                                 <button
                                     type="button"
@@ -1489,7 +1400,7 @@ onMounted(() => {
                                             : 'text-muted-foreground hover:text-foreground',
                                     ]"
                                 >
-                                    🎭 {{ isRTL ? 'تمثيل حي' : 'Live-Action' }}
+                                    🎭 {{ t('scout.live_action') }}
                                 </button>
                             </div>
                         </div>
@@ -1502,12 +1413,10 @@ onMounted(() => {
                             <Sparkles class="text-primary size-3.5" />
                             <span>{{
                                 discoverQuery
-                                    ? isRTL
-                                        ? `نتائج البحث عن "${discoverQuery}":`
-                                        : `Search results for "${discoverQuery}":`
-                                    : isRTL
-                                      ? 'الأكثر رواجاً هذا الأسبوع على TMDb:'
-                                      : '🔥 Trending This Week on TMDb:'
+                                    ? t('scout.search_results_for', {
+                                          query: discoverQuery,
+                                      })
+                                    : t('scout.trending_this_week_on_tmdb')
                             }}</span>
                         </span>
                         <span
@@ -1515,18 +1424,14 @@ onMounted(() => {
                             class="text-primary flex items-center gap-1.5 font-bold"
                         >
                             <Loader2 class="size-3.5 animate-spin" />
-                            <span>{{
-                                isRTL
-                                    ? 'جارٍ البحث في TMDb...'
-                                    : 'Querying TMDb...'
-                            }}</span>
+                            <span>{{ t('scout.querying_tmdb') }}</span>
                         </span>
                     </div>
                 </div>
 
                 <!-- Discover Skeletons Grid (6 items) -->
                 <div
-                    v-if="discoverLoading"
+                    v-if="discoverLoading || isTrendingLoading"
                     class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
                 >
                     <div
@@ -1574,8 +1479,10 @@ onMounted(() => {
                                 class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                 loading="lazy"
                                 @error="
-                                    (e: any) =>
-                                        (e.target.style.display = 'none')
+                                    (e: Event) =>
+                                        ((
+                                            e.target as HTMLElement
+                                        ).style.display = 'none')
                                 "
                             />
                             <div
@@ -1592,7 +1499,7 @@ onMounted(() => {
                             <!-- Rating Badge -->
                             <div
                                 v-if="item.rating"
-                                class="absolute top-2.5 left-2.5 flex items-center gap-1 rounded-lg border border-white/10 bg-black/80 px-2 py-0.5 text-[10px] font-black text-amber-400 shadow-md backdrop-blur-md"
+                                class="absolute start-2.5 top-2.5 flex items-center gap-1 rounded-lg border border-white/10 bg-black/80 px-2 py-0.5 text-[10px] font-black text-amber-400 shadow-md backdrop-blur-md"
                             >
                                 <Star
                                     class="h-3 w-3 fill-amber-400 text-amber-400"
@@ -1602,7 +1509,7 @@ onMounted(() => {
 
                             <!-- Media Type & Style Chips (Top Right) -->
                             <div
-                                class="absolute top-2.5 right-2.5 flex flex-col items-end gap-1"
+                                class="absolute end-2.5 top-2.5 flex flex-col items-end gap-1"
                             >
                                 <span
                                     v-if="item.is_animated !== undefined"
@@ -1615,12 +1522,8 @@ onMounted(() => {
                                 >
                                     {{
                                         item.is_animated
-                                            ? isRTL
-                                                ? '🎨 رسوم متحركة'
-                                                : '🎨 Animated'
-                                            : isRTL
-                                              ? '🎭 تمثيل حي'
-                                              : '🎭 Live-Action'
+                                            ? t('scout.animated_2')
+                                            : t('scout.live_action_2')
                                     }}
                                 </span>
                                 <span
@@ -1629,12 +1532,8 @@ onMounted(() => {
                                     {{
                                         item.media_type === 'series' ||
                                         item.media_type === 'tv'
-                                            ? isRTL
-                                                ? '📺 مسلسل'
-                                                : '📺 Series'
-                                            : isRTL
-                                              ? '🎬 فيلم'
-                                              : '🎬 Movie'
+                                            ? t('scout.series')
+                                            : t('scout.movie')
                                     }}
                                 </span>
                             </div>
@@ -1648,20 +1547,14 @@ onMounted(() => {
                                     class="flex w-full items-center justify-center gap-1 rounded-xl bg-emerald-500/95 px-2 py-1 text-center text-[11px] font-black text-slate-950 shadow-md backdrop-blur-md"
                                 >
                                     <CheckCircle2 class="h-3.5 w-3.5" />
-                                    <span>{{
-                                        isRTL ? 'متوفر بالمكتبة' : 'In Library'
-                                    }}</span>
+                                    <span>{{ t('scout.in_library') }}</span>
                                 </span>
                                 <span
                                     v-else
                                     class="flex w-full items-center justify-center gap-1 rounded-xl bg-cyan-500/95 px-2 py-1 text-center text-[11px] font-black text-slate-950 shadow-md backdrop-blur-md"
                                 >
                                     <Sparkles class="h-3.5 w-3.5" />
-                                    <span>{{
-                                        isRTL
-                                            ? 'جديد / غير متوفر'
-                                            : 'New / Not Owned'
-                                    }}</span>
+                                    <span>{{ t('scout.new_not_owned') }}</span>
                                 </span>
                             </div>
                         </div>
@@ -1696,19 +1589,19 @@ onMounted(() => {
                                         class="font-bold text-emerald-400"
                                     >
                                         {{ item.owned_episodes_count }}
-                                        {{ isRTL ? 'حلقة' : 'eps' }}
+                                        {{ t('scout.eps') }}
                                     </span>
                                     <span
                                         v-else-if="item.is_animated"
                                         class="text-[10px] font-semibold text-emerald-400/90"
                                     >
-                                        {{ isRTL ? 'رسوم متحركة' : 'Animated' }}
+                                        {{ t('scout.animated') }}
                                     </span>
                                     <span
                                         v-else
                                         class="text-[10px] font-semibold text-amber-400/90"
                                     >
-                                        {{ isRTL ? 'تمثيل حي' : 'Live-Action' }}
+                                        {{ t('scout.live_action') }}
                                     </span>
                                 </div>
                             </div>
@@ -1726,9 +1619,7 @@ onMounted(() => {
                                 >
                                     <Eye class="h-3.5 w-3.5" />
                                     <span>{{
-                                        isRTL
-                                            ? 'فحص المواسم'
-                                            : 'Inspect Seasons'
+                                        t('scout.inspect_seasons')
                                     }}</span>
                                 </button>
 
@@ -1738,11 +1629,7 @@ onMounted(() => {
                                     class="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-cyan-500 py-1.5 text-xs font-black text-slate-950 shadow-md shadow-cyan-500/20 transition-all hover:bg-cyan-400 active:scale-95"
                                 >
                                     <Compass class="h-3.5 w-3.5" />
-                                    <span>{{
-                                        isRTL
-                                            ? 'البحث عن تورنت'
-                                            : 'Find Torrents'
-                                    }}</span>
+                                    <span>{{ t('scout.find_torrents') }}</span>
                                 </button>
                             </div>
                         </div>
@@ -1764,21 +1651,17 @@ onMounted(() => {
                 >
                     <Search class="mx-auto h-10 w-10 text-slate-500" />
                     <h3 class="text-base font-bold text-white">
-                        {{
-                            isRTL
-                                ? 'لم يتم العثور على نتائج'
-                                : 'No Results Found'
-                        }}
+                        {{ t('scout.no_results_found') }}
                     </h3>
                     <p class="mx-auto max-w-sm text-xs text-slate-400">
                         {{
                             discoverResults.length > 0
-                                ? isRTL
-                                    ? 'لا توجد نتائج تطابق نمط العرض المحدد (رسوم متحركة / تمثيل حي). جرّب اختيار "كل الأنماط".'
-                                    : 'No items match the selected style filter (Animated / Live-Action). Try selecting "All Styles".'
-                                : isRTL
-                                  ? 'جرّب البحث باسم الفيلم أو المسلسل باللغة الإنجليزية أو العربية.'
-                                  : 'Try searching by English or Arabic title to discover new media.'
+                                ? t(
+                                      'scout.no_items_match_the_selected_style_filter',
+                                  )
+                                : t(
+                                      'scout.try_searching_by_english_or_arabic_title',
+                                  )
                         }}
                     </p>
                 </div>
@@ -1787,18 +1670,17 @@ onMounted(() => {
             <!-- Loading Skeletons & Spinner for Gap Audits & Quality Upgrades -->
             <div
                 v-else-if="
-                    loading || (upgradesLoading && navMode === 'upgrades')
+                    loading ||
+                    (isGapsLoading && navMode === 'gaps') ||
+                    ((upgradesLoading || isUpgradesLoading) &&
+                        navMode === 'upgrades')
                 "
                 class="space-y-6 py-6"
             >
                 <div class="flex items-center justify-center gap-3 text-center">
                     <Loader2 class="h-6 w-6 animate-spin text-cyan-400" />
                     <p class="text-xs font-semibold text-slate-300">
-                        {{
-                            isRTL
-                                ? 'جارٍ فحص وتحليل الوسائط وجودات الملفات...'
-                                : 'Auditing media library and running deep forensic checks...'
-                        }}
+                        {{ t('scout.auditing_media_library_and_running_deep') }}
                     </p>
                 </div>
                 <div
@@ -1840,16 +1722,12 @@ onMounted(() => {
                             <h2
                                 class="text-xl font-black tracking-tight text-white"
                             >
-                                {{
-                                    isRTL
-                                        ? 'المسلسلات التي تحتوي على حلقات أو مواسم ناقصة'
-                                        : 'TV Series with Missing Content'
-                                }}
+                                {{ t('scout.tv_series_with_missing_content') }}
                             </h2>
                         </div>
                         <span class="text-xs font-bold text-slate-400">
                             {{ seriesGaps.length }}
-                            {{ isRTL ? 'مسلسلات' : 'Series' }}
+                            {{ t('scout.series_2') }}
                         </span>
                     </div>
 
@@ -1872,8 +1750,10 @@ onMounted(() => {
                                     class="h-28 w-20 shrink-0 rounded-2xl border border-white/10 object-cover shadow-lg"
                                     loading="lazy"
                                     @error="
-                                        (e: any) =>
-                                            (e.target.style.display = 'none')
+                                        (e: Event) =>
+                                            ((
+                                                e.target as HTMLElement
+                                            ).style.display = 'none')
                                     "
                                 />
                                 <div
@@ -1928,20 +1808,14 @@ onMounted(() => {
                                             <span
                                                 >{{ sg.local_episodes_count }}
                                                 {{
-                                                    isRTL
-                                                        ? 'حلقة متوفرة'
-                                                        : 'Episodes Owned'
+                                                    t('scout.episodes_owned')
                                                 }}</span
                                             >
                                             <span
                                                 class="font-bold text-amber-400"
                                             >
                                                 {{ sg.missing_episodes_count }}
-                                                {{
-                                                    isRTL
-                                                        ? 'حلقة ناقصة'
-                                                        : 'Missing'
-                                                }}
+                                                {{ t('scout.missing') }}
                                                 <span
                                                     v-if="
                                                         sg.missing_seasons_count >
@@ -1952,11 +1826,7 @@ onMounted(() => {
                                                     {{
                                                         sg.missing_seasons_count
                                                     }}
-                                                    {{
-                                                        isRTL
-                                                            ? 'مواسم'
-                                                            : 'Seasons'
-                                                    }}
+                                                    {{ t('common.seasons') }}
                                                 </span>
                                             </span>
                                         </div>
@@ -1972,9 +1842,7 @@ onMounted(() => {
                                     class="flex items-center justify-between text-xs font-bold text-slate-300"
                                 >
                                     <span>{{
-                                        isRTL
-                                            ? 'الحلقات والمواسم المطلوب تحميلها:'
-                                            : 'Available Missing Content:'
+                                        t('scout.available_missing_content')
                                     }}</span>
                                     <button
                                         v-if="sg.missing_episodes.length > 2"
@@ -1985,12 +1853,11 @@ onMounted(() => {
                                     >
                                         <span>{{
                                             expandedSeries[sg.series_id]
-                                                ? isRTL
-                                                    ? 'إخفاء'
-                                                    : 'Show Less'
-                                                : isRTL
-                                                  ? `عرض الكل (${sg.missing_episodes.length})`
-                                                  : `Show All (${sg.missing_episodes.length})`
+                                                ? t('scout.show_less')
+                                                : t('scout.show_all_count', {
+                                                      count: sg.missing_episodes
+                                                          .length,
+                                                  })
                                         }}</span>
                                         <component
                                             :is="
@@ -2020,18 +1887,17 @@ onMounted(() => {
                                                 class="text-xs font-bold text-white"
                                             >
                                                 {{
-                                                    isRTL
-                                                        ? `الموسم بالكامل (${sGap.episode_count} حلقة)`
-                                                        : `Entire Season (${sGap.episode_count} eps)`
+                                                    t(
+                                                        'scout.entire_season_eps',
+                                                        {
+                                                            count: sGap.episode_count,
+                                                        },
+                                                    )
                                                 }}
                                             </span>
                                         </div>
                                         <div class="text-[11px] text-slate-400">
-                                            {{
-                                                isRTL
-                                                    ? 'تاريخ العرض:'
-                                                    : 'Aired:'
-                                            }}
+                                            {{ t('scout.aired') }}
                                             {{ sGap.air_date }}
                                         </div>
                                     </div>
@@ -2047,9 +1913,7 @@ onMounted(() => {
                                     >
                                         <Compass class="h-3.5 w-3.5" />
                                         <span>{{
-                                            isRTL
-                                                ? 'حزمة الموسم'
-                                                : 'Find Season Pack'
+                                            t('scout.find_season_pack')
                                         }}</span>
                                     </button>
                                 </div>
@@ -2083,11 +1947,7 @@ onMounted(() => {
                                             class="flex items-center gap-3 text-[11px] text-slate-400"
                                         >
                                             <span
-                                                >{{
-                                                    isRTL
-                                                        ? 'تاريخ العرض:'
-                                                        : 'Aired:'
-                                                }}
+                                                >{{ t('scout.aired') }}
                                                 {{ ep.air_date }}</span
                                             >
                                             <span
@@ -2110,9 +1970,7 @@ onMounted(() => {
                                     >
                                         <Compass class="h-3.5 w-3.5" />
                                         <span>{{
-                                            isRTL
-                                                ? 'البحث عن الحلقة'
-                                                : 'Find Episode'
+                                            t('scout.find_episode')
                                         }}</span>
                                     </button>
                                 </div>
@@ -2137,17 +1995,11 @@ onMounted(() => {
                             class="mx-auto h-10 w-10 text-emerald-400"
                         />
                         <h3 class="text-base font-bold text-white">
-                            {{
-                                isRTL
-                                    ? 'كافة مسلسلاتك مكتملة بنسبة 100%'
-                                    : 'All TV Series are 100% Complete!'
-                            }}
+                            {{ t('scout.all_tv_series_are_100_complete') }}
                         </h3>
                         <p class="text-xs text-slate-400">
                             {{
-                                isRTL
-                                    ? 'لا توجد أي حلقات ناقصة من المواسم المعروضة في مكتبتك.'
-                                    : 'No missing released episodes detected across your library.'
+                                t('scout.no_missing_released_episodes_detected')
                             }}
                         </p>
                     </div>
@@ -2164,16 +2016,12 @@ onMounted(() => {
                             <h2
                                 class="text-xl font-black tracking-tight text-white"
                             >
-                                {{
-                                    isRTL
-                                        ? 'سلاسل ومجموعات الأفلام غير المكتملة'
-                                        : 'Incomplete Movie Franchises'
-                                }}
+                                {{ t('scout.incomplete_movie_franchises') }}
                             </h2>
                         </div>
                         <span class="text-xs font-bold text-slate-400">
                             {{ collectionGaps.length }}
-                            {{ isRTL ? 'سلاسل أفلام' : 'Franchises' }}
+                            {{ t('scout.franchises') }}
                         </span>
                     </div>
 
@@ -2201,8 +2049,10 @@ onMounted(() => {
                                     class="h-28 w-20 shrink-0 rounded-2xl border border-white/10 object-cover shadow-lg"
                                     loading="lazy"
                                     @error="
-                                        (e: any) =>
-                                            (e.target.style.display = 'none')
+                                        (e: Event) =>
+                                            ((
+                                                e.target as HTMLElement
+                                            ).style.display = 'none')
                                     "
                                 />
                                 <div
@@ -2246,20 +2096,14 @@ onMounted(() => {
                                             <span
                                                 >{{ cg.owned_count }}
                                                 {{
-                                                    isRTL
-                                                        ? 'أجزاء متوفرة'
-                                                        : 'Films Owned'
+                                                    t('scout.films_owned')
                                                 }}</span
                                             >
                                             <span
                                                 class="font-bold text-amber-400"
                                             >
                                                 {{ cg.missing_count }}
-                                                {{
-                                                    isRTL
-                                                        ? 'أجزاء مفقودة'
-                                                        : 'Missing Parts'
-                                                }}
+                                                {{ t('scout.missing_parts') }}
                                             </span>
                                         </div>
                                     </div>
@@ -2272,9 +2116,9 @@ onMounted(() => {
                             >
                                 <div class="text-xs font-bold text-slate-300">
                                     {{
-                                        isRTL
-                                            ? 'أجزاء السلسلة (المتوفرة والناقصة):'
-                                            : 'Franchise Films (Owned vs Missing):'
+                                        t(
+                                            'scout.franchise_films_owned_vs_missing',
+                                        )
                                     }}
                                 </div>
 
@@ -2299,8 +2143,10 @@ onMounted(() => {
                                                 class="h-12 w-8 shrink-0 rounded-lg border border-white/10 object-cover"
                                                 loading="lazy"
                                                 @error="
-                                                    (e: any) =>
-                                                        (e.target.style.display =
+                                                    (e: Event) =>
+                                                        ((
+                                                            e.target as HTMLElement
+                                                        ).style.display =
                                                             'none')
                                                 "
                                             />
@@ -2335,9 +2181,9 @@ onMounted(() => {
                                                             class="h-3 w-3 text-emerald-400"
                                                         />
                                                         <span>{{
-                                                            isRTL
-                                                                ? 'متوفر بالمكتبة'
-                                                                : 'In Library'
+                                                            t(
+                                                                'scout.in_library',
+                                                            )
                                                         }}</span>
                                                     </span>
                                                     <span
@@ -2348,9 +2194,7 @@ onMounted(() => {
                                                             class="h-3 w-3 text-amber-400"
                                                         />
                                                         <span>{{
-                                                            isRTL
-                                                                ? 'مفقود'
-                                                                : 'Missing'
+                                                            t('scout.missing')
                                                         }}</span>
                                                     </span>
                                                 </div>
@@ -2370,9 +2214,7 @@ onMounted(() => {
                                         >
                                             <Compass class="h-3.5 w-3.5" />
                                             <span>{{
-                                                isRTL
-                                                    ? 'البحث عن تورنت'
-                                                    : 'Find Torrents'
+                                                t('scout.find_torrents')
                                             }}</span>
                                         </button>
                                     </div>
@@ -2399,17 +2241,11 @@ onMounted(() => {
                         />
                         <h3 class="text-base font-bold text-white">
                             {{
-                                isRTL
-                                    ? 'كافة سلاسل الأفلام مكتملة تماماً!'
-                                    : 'All Movie Franchises are 100% Complete!'
+                                t('scout.all_movie_franchises_are_100_complete')
                             }}
                         </h3>
                         <p class="text-xs text-slate-400">
-                            {{
-                                isRTL
-                                    ? 'لا توجد أي أجزاء أفلام ناقصة من سلاسل بوكس سيت مكتبتك.'
-                                    : 'All parts of your movie sagas are present in your library.'
-                            }}
+                            {{ t('scout.all_parts_of_your_movie_sagas_are') }}
                         </p>
                     </div>
                 </div>
@@ -2420,11 +2256,7 @@ onMounted(() => {
                         class="flex items-center gap-2 text-xl font-black tracking-tight text-white"
                     >
                         <Clock class="h-5 w-5 text-amber-400" />
-                        <span>{{
-                            isRTL
-                                ? 'كافة الحلقات الناقصة'
-                                : 'All Missing Episodes'
-                        }}</span>
+                        <span>{{ t('scout.all_missing_episodes') }}</span>
                     </h2>
 
                     <div
@@ -2444,8 +2276,10 @@ onMounted(() => {
                                     class="h-16 w-11 shrink-0 rounded-xl border border-white/10 object-cover shadow-md"
                                     loading="lazy"
                                     @error="
-                                        (e: any) =>
-                                            (e.target.style.display = 'none')
+                                        (e: Event) =>
+                                            ((
+                                                e.target as HTMLElement
+                                            ).style.display = 'none')
                                     "
                                 />
                                 <div
@@ -2475,7 +2309,7 @@ onMounted(() => {
                                     <span
                                         class="block text-[11px] text-slate-500"
                                     >
-                                        {{ isRTL ? 'العرض:' : 'Aired:' }}
+                                        {{ t('scout.aired_2') }}
                                         {{ ep.air_date }}
                                     </span>
                                 </div>
@@ -2488,7 +2322,7 @@ onMounted(() => {
                                 class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-md shadow-amber-500/20 transition-all hover:bg-amber-400 active:scale-95"
                             >
                                 <Compass class="h-3.5 w-3.5" />
-                                <span>{{ isRTL ? 'تورنت' : 'Torrents' }}</span>
+                                <span>{{ t('scout.torrents') }}</span>
                             </button>
                         </div>
                     </div>
@@ -2510,9 +2344,7 @@ onMounted(() => {
                     >
                         <Award class="h-5 w-5 text-purple-400" />
                         <span>{{
-                            isRTL
-                                ? 'كافة أفلام السلاسل الناقصة'
-                                : 'All Missing Franchise Movies'
+                            t('scout.all_missing_franchise_movies')
                         }}</span>
                     </h2>
 
@@ -2533,8 +2365,10 @@ onMounted(() => {
                                     class="h-16 w-11 shrink-0 rounded-xl border border-white/10 object-cover shadow-md"
                                     loading="lazy"
                                     @error="
-                                        (e: any) =>
-                                            (e.target.style.display = 'none')
+                                        (e: Event) =>
+                                            ((
+                                                e.target as HTMLElement
+                                            ).style.display = 'none')
                                     "
                                 />
                                 <div
@@ -2572,7 +2406,7 @@ onMounted(() => {
                                 class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-md shadow-cyan-500/20 transition-all hover:bg-cyan-400 active:scale-95"
                             >
                                 <Compass class="h-3.5 w-3.5" />
-                                <span>{{ isRTL ? 'تورنت' : 'Torrents' }}</span>
+                                <span>{{ t('scout.torrents') }}</span>
                             </button>
                         </div>
                     </div>
@@ -2616,9 +2450,9 @@ onMounted(() => {
                                             class="text-xl font-black tracking-tight text-white"
                                         >
                                             {{
-                                                isRTL
-                                                    ? 'تنبيهات الجودة الجنائية: نسخ CAM والترجمات المدمجة (HC)'
-                                                    : 'Forensic Alerts: CAM & Hardcoded Subs (HC)'
+                                                t(
+                                                    'scout.forensic_alerts_cam_hardcoded_subs_hc',
+                                                )
                                             }}
                                         </h2>
                                         <span
@@ -2627,20 +2461,16 @@ onMounted(() => {
                                             {{
                                                 filteredPoorQualityItems.length
                                             }}
-                                            {{
-                                                isRTL
-                                                    ? 'نسخة رديئة مرصودة'
-                                                    : 'flagged releases'
-                                            }}
+                                            {{ t('scout.flagged_releases') }}
                                         </span>
                                     </div>
                                     <p
                                         class="max-w-3xl text-xs leading-relaxed text-slate-300"
                                     >
                                         {{
-                                            isRTL
-                                                ? 'نظام تدقيق جنائي عميق يرصد التسجيلات السينمائية (CAM / Telesync) والنسخ التي تحتوي على ترجمات أجنبية مطبوعة داخل الفيديو (HC / Korean / Chinese / Arabic) أو شعارات مواقع القرصنة وضغط البث المنخفض وصوت Mono، حتى لو أعيدت تسمية الملفات. استبدلها بنقرة واحدة بنسخ 1080p/4K نقية.'
-                                                : 'Multi-layer forensic engine detecting cinema recordings (CAM/TS), burned-in foreign subtitles (KORSUB, HC, watermarks), anomalous mono audio, and severe bitrate starvation—even on renamed library files. Use 1-click replacement for pristine WEB-DL/BluRay copies.'
+                                            t(
+                                                'scout.multi_layer_forensic_engine_detecting',
+                                            )
                                         }}
                                     </p>
                                 </div>
@@ -2655,11 +2485,7 @@ onMounted(() => {
                                     class="h-3.5 w-3.5"
                                     :class="{ 'animate-spin': upgradesLoading }"
                                 />
-                                <span>{{
-                                    isRTL
-                                        ? 'إعادة الفحص الجنائي'
-                                        : 'Re-run Forensics'
-                                }}</span>
+                                <span>{{ t('scout.re_run_forensics') }}</span>
                             </button>
                         </div>
 
@@ -2680,7 +2506,7 @@ onMounted(() => {
                                             : 'text-slate-400 hover:text-white',
                                     ]"
                                 >
-                                    {{ isRTL ? 'الكل' : 'All Issues' }} ({{
+                                    {{ t('scout.all_issues') }} ({{
                                         poorQualityData.total_count || 0
                                     }})
                                 </button>
@@ -2696,13 +2522,9 @@ onMounted(() => {
                                     ]"
                                 >
                                     <Subtitles
-                                        class="mr-1 inline h-3.5 w-3.5"
+                                        class="me-1 inline h-3.5 w-3.5"
                                     />
-                                    {{
-                                        isRTL
-                                            ? 'ترجمات مدمجة (HC)'
-                                            : 'Hardcoded Subs (HC)'
-                                    }}
+                                    {{ t('scout.hardcoded_subs_hc') }}
                                     ({{
                                         poorQualityData.by_category
                                             ?.hardcoded_subs || 0
@@ -2720,11 +2542,7 @@ onMounted(() => {
                                     ]"
                                 >
                                     🎥
-                                    {{
-                                        isRTL
-                                            ? 'تسجيلات سينما (CAM)'
-                                            : 'CAM Recordings'
-                                    }}
+                                    {{ t('scout.cam_recordings') }}
                                     ({{
                                         poorQualityData.by_category
                                             ?.cam_recorded || 0
@@ -2743,12 +2561,8 @@ onMounted(() => {
                                             : 'text-slate-400 hover:text-white',
                                     ]"
                                 >
-                                    <Volume2 class="mr-1 inline h-3.5 w-3.5" />
-                                    {{
-                                        isRTL
-                                            ? 'شعارات / بيت-ريت / مونو'
-                                            : 'Watermark / Bitrate / Mono'
-                                    }}
+                                    <Volume2 class="me-1 inline h-3.5 w-3.5" />
+                                    {{ t('scout.watermark_bitrate_mono') }}
                                     ({{
                                         poorQualityData.by_category
                                             ?.watermarked_or_low_audio || 0
@@ -2769,7 +2583,7 @@ onMounted(() => {
                                             : 'text-slate-400 hover:text-white',
                                     ]"
                                 >
-                                    {{ isRTL ? 'الكل' : 'All' }}
+                                    {{ t('scout.all') }}
                                 </button>
                                 <button
                                     @click="poorQualityMediaType = 'movie'"
@@ -2780,7 +2594,7 @@ onMounted(() => {
                                             : 'text-slate-400 hover:text-white',
                                     ]"
                                 >
-                                    🎬 {{ isRTL ? 'أفلام' : 'Movies' }}
+                                    🎬 {{ t('scout.movies') }}
                                 </button>
                                 <button
                                     @click="poorQualityMediaType = 'episode'"
@@ -2791,7 +2605,7 @@ onMounted(() => {
                                             : 'text-slate-400 hover:text-white',
                                     ]"
                                 >
-                                    📺 {{ isRTL ? 'مسلسلات' : 'Series' }}
+                                    📺 {{ t('scout.series_2') }}
                                 </button>
                             </div>
                         </div>
@@ -2840,7 +2654,7 @@ onMounted(() => {
                                         "
                                     >
                                         {{ it.severity }}
-                                        {{ isRTL ? 'أهمية' : 'priority' }}
+                                        {{ t('scout.priority') }}
                                     </span>
                                 </div>
 
@@ -2854,9 +2668,10 @@ onMounted(() => {
                                             class="h-20 w-14 rounded-xl border border-white/10 object-cover shadow-md"
                                             loading="lazy"
                                             @error="
-                                                (e: any) =>
-                                                    (e.target.style.display =
-                                                        'none')
+                                                (e: Event) =>
+                                                    ((
+                                                        e.target as HTMLElement
+                                                    ).style.display = 'none')
                                             "
                                         />
                                         <div
@@ -2871,7 +2686,7 @@ onMounted(() => {
                                         </div>
                                         <span
                                             v-if="it.current_resolution"
-                                            class="py-0.2 absolute -right-1.5 -bottom-1.5 rounded border border-white/10 bg-rose-600 px-1.5 text-[9px] font-black text-white shadow"
+                                            class="py-0.2 absolute -end-1.5 -bottom-1.5 rounded border border-white/10 bg-rose-600 px-1.5 text-[9px] font-black text-white shadow"
                                         >
                                             {{ it.current_resolution }}
                                         </span>
@@ -2943,9 +2758,7 @@ onMounted(() => {
                                     >
                                         <Eye class="h-3 w-3 text-rose-400" />
                                         <span>{{
-                                            isRTL
-                                                ? 'دليل الفحص والتحليل:'
-                                                : 'Forensic Evidence:'
+                                            t('scout.forensic_evidence')
                                         }}</span>
                                     </div>
                                     <p
@@ -2963,16 +2776,14 @@ onMounted(() => {
                                 "
                                 class="mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 py-2.5 text-xs font-black text-white shadow-lg shadow-rose-500/20 transition-all hover:from-rose-400 hover:to-red-500 active:scale-95"
                                 :title="
-                                    isRTL
-                                        ? 'البحث عن نسخة نقية واستبعاد أي ترجمة مدمجة'
-                                        : 'Find clean 1080p/4K WEB-DL or BluRay release'
+                                    t(
+                                        'scout.find_clean_1080p_4k_web_dl_or_bluray',
+                                    )
                                 "
                             >
                                 <ShieldCheck class="h-4 w-4 text-white" />
                                 <span>{{
-                                    isRTL
-                                        ? 'استبدال بنسخة نقية (WEB-DL / BluRay)'
-                                        : 'Find Clean Replacement'
+                                    t('scout.find_clean_replacement')
                                 }}</span>
                             </button>
                         </div>
@@ -2997,17 +2808,11 @@ onMounted(() => {
                         />
                         <h3 class="text-lg font-black text-white">
                             {{
-                                isRTL
-                                    ? 'مكتبتك نظيفة وخالية من نسخ CAM والترجمات المدمجة!'
-                                    : 'Pristine Library! No CAM or Hardcoded Subs Detected'
+                                t('scout.pristine_library_no_cam_or_hardcoded')
                             }}
                         </h3>
                         <p class="mx-auto max-w-md text-xs text-slate-400">
-                            {{
-                                isRTL
-                                    ? 'تم فحص وسائط مكتبتك المنظمة، ولم يتم العثور على أي تسجيلات سينمائية رديئة أو ترجمات كورية/صينية مطبوعة.'
-                                    : 'All audited files in your organized media folders are confirmed clean with proper audio tracks and no burned-in foreign subtitles.'
-                            }}
+                            {{ t('scout.all_audited_files_in_your_organized') }}
                         </p>
                     </div>
                 </div>
@@ -3041,9 +2846,9 @@ onMounted(() => {
                                             class="text-xl font-black tracking-tight text-white"
                                         >
                                             {{
-                                                isRTL
-                                                    ? 'ترقية الجودات الضعيفة (أقل من 720p)'
-                                                    : 'Low Resolution Upgrades (<720p)'
+                                                t(
+                                                    'scout.low_resolution_upgrades_720p',
+                                                )
                                             }}
                                         </h2>
                                         <span
@@ -3053,20 +2858,16 @@ onMounted(() => {
                                                 filteredLowResMovies.length +
                                                 filteredLowResEpisodes.length
                                             }}
-                                            {{
-                                                isRTL
-                                                    ? 'عنصر بحاجة للترقية'
-                                                    : 'items flagged'
-                                            }}
+                                            {{ t('scout.items_flagged') }}
                                         </span>
                                     </div>
                                     <p
                                         class="max-w-3xl text-xs leading-relaxed text-slate-300"
                                     >
                                         {{
-                                            isRTL
-                                                ? 'يعرض فقط الملفات القديمة أو الضعيفة في مكتبتك ذات الدقة الأقل من 720p (مثل 480p SD، 360p، 576p SD). جودات 720p و 1080p و 4K مستثناة تماماً. يمكنك ترقية المسلسلات بالكامل أو الحلقات فردياً بنقرة واحدة.'
-                                                : 'Strictly audits media below 720p (480p SD, 360p, 576p SD, Unknown) using both probed height and filename tags. Standard 720p/1080p/4K files are excluded. Upgrade full seasons or individual items in one click.'
+                                            t(
+                                                'scout.strictly_audits_media_below_720p_480p_sd',
+                                            )
                                         }}
                                     </p>
                                 </div>
@@ -3081,11 +2882,7 @@ onMounted(() => {
                                     class="h-3.5 w-3.5"
                                     :class="{ 'animate-spin': upgradesLoading }"
                                 />
-                                <span>{{
-                                    isRTL
-                                        ? 'إعادة فحص الدقة'
-                                        : 'Re-scan Resolution'
-                                }}</span>
+                                <span>{{ t('scout.re_scan_resolution') }}</span>
                             </button>
                         </div>
 
@@ -3106,7 +2903,7 @@ onMounted(() => {
                                             : 'text-slate-400 hover:text-white',
                                     ]"
                                 >
-                                    {{ isRTL ? 'الكل' : 'All Media' }} ({{
+                                    {{ t('scout.all_media') }} ({{
                                         lowResData.total_count || 0
                                     }})
                                 </button>
@@ -3119,7 +2916,7 @@ onMounted(() => {
                                             : 'text-slate-400 hover:text-white',
                                     ]"
                                 >
-                                    🎬 {{ isRTL ? 'أفلام' : 'Movies' }} ({{
+                                    🎬 {{ t('scout.movies') }} ({{
                                         lowResData.movies?.length || 0
                                     }})
                                 </button>
@@ -3132,7 +2929,7 @@ onMounted(() => {
                                             : 'text-slate-400 hover:text-white',
                                     ]"
                                 >
-                                    📺 {{ isRTL ? 'حلقات' : 'Episodes' }} ({{
+                                    📺 {{ t('common.episodes') }} ({{
                                         lowResData.episodes?.length || 0
                                     }})
                                 </button>
@@ -3142,9 +2939,7 @@ onMounted(() => {
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span
                                     class="text-xs font-semibold text-slate-400"
-                                    >{{
-                                        isRTL ? 'الدقة الحالية:' : 'Filter Res:'
-                                    }}</span
+                                    >{{ t('scout.filter_res') }}</span
                                 >
                                 <button
                                     v-for="r in [
@@ -3166,9 +2961,7 @@ onMounted(() => {
                                 >
                                     {{
                                         r === 'all'
-                                            ? isRTL
-                                                ? 'كافة الدقات'
-                                                : 'All Sub-720p'
+                                            ? t('scout.all_sub_720p')
                                             : r
                                     }}
                                 </button>
@@ -3190,9 +2983,7 @@ onMounted(() => {
                         >
                             <Film class="h-4 w-4" />
                             <span>{{
-                                isRTL
-                                    ? 'أفلام مكتبتك بدقة أقل من 720p'
-                                    : 'Library Movies Below 720p'
+                                t('scout.library_movies_below_720p')
                             }}</span>
                             <span
                                 class="rounded-full border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[10px] text-amber-300"
@@ -3219,9 +3010,10 @@ onMounted(() => {
                                             class="h-18 w-12 rounded-xl border border-white/10 object-cover shadow-md"
                                             loading="lazy"
                                             @error="
-                                                (e: any) =>
-                                                    (e.target.style.display =
-                                                        'none')
+                                                (e: Event) =>
+                                                    ((
+                                                        e.target as HTMLElement
+                                                    ).style.display = 'none')
                                             "
                                         />
                                         <div
@@ -3231,7 +3023,7 @@ onMounted(() => {
                                             <Film class="h-6 w-6" />
                                         </div>
                                         <span
-                                            class="py-0.2 absolute -right-1.5 -bottom-1.5 rounded bg-amber-500 px-1.5 text-[9px] font-black text-slate-950 shadow"
+                                            class="py-0.2 absolute -end-1.5 -bottom-1.5 rounded bg-amber-500 px-1.5 text-[9px] font-black text-slate-950 shadow"
                                         >
                                             {{ m.current_resolution }}
                                         </span>
@@ -3289,9 +3081,9 @@ onMounted(() => {
                                                 class="rounded border border-cyan-500/30 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300"
                                             >
                                                 {{
-                                                    isRTL
-                                                        ? 'الترقية المقترحة: 1080p BluRay'
-                                                        : 'Target: 1080p BluRay'
+                                                    t(
+                                                        'scout.target_1080p_bluray',
+                                                    )
                                                 }}
                                             </span>
                                         </div>
@@ -3307,15 +3099,13 @@ onMounted(() => {
                                     "
                                     class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 px-3.5 py-2 text-xs font-black text-slate-950 shadow-md shadow-amber-500/20 transition-all hover:from-amber-400 hover:to-amber-300 active:scale-95"
                                     :title="
-                                        isRTL
-                                            ? 'البحث عن ترقية تورنت نظيفة 1080p/4K'
-                                            : 'Search 1080p/4K upgrade torrents'
+                                        t(
+                                            'scout.search_1080p_4k_upgrade_torrents',
+                                        )
                                     "
                                 >
                                     <Compass class="h-3.5 w-3.5" />
-                                    <span>{{
-                                        isRTL ? 'ترقية 1080p' : 'Upgrade'
-                                    }}</span>
+                                    <span>{{ t('scout.upgrade') }}</span>
                                 </button>
                             </div>
                         </div>
@@ -3346,9 +3136,7 @@ onMounted(() => {
                             >
                                 <Tv class="h-4 w-4" />
                                 <span>{{
-                                    isRTL
-                                        ? 'حلقات المسلسلات بدقة أقل من 720p'
-                                        : 'TV Episodes Below 720p'
+                                    t('scout.tv_episodes_below_720p')
                                 }}</span>
                                 <span
                                     class="rounded-full border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[10px] text-amber-300"
@@ -3371,12 +3159,7 @@ onMounted(() => {
                                 >
                                     <Layers class="h-3.5 w-3.5" />
                                     <span
-                                        >{{
-                                            isRTL
-                                                ? 'تجميع حسب المسلسل'
-                                                : 'Grouped by Series'
-                                        }}
-                                        ({{
+                                        >{{ t('scout.grouped_by_series') }} ({{
                                             filteredLowResSeriesGroups.length
                                         }})</span
                                     >
@@ -3392,9 +3175,7 @@ onMounted(() => {
                                 >
                                     <Tv class="h-3.5 w-3.5" />
                                     <span>{{
-                                        isRTL
-                                            ? 'حلقات منفردة'
-                                            : 'Individual Episodes'
+                                        t('scout.individual_episodes')
                                     }}</span>
                                 </button>
                             </div>
@@ -3424,8 +3205,10 @@ onMounted(() => {
                                                 class="h-18 w-12 rounded-xl border border-white/10 object-cover shadow-md"
                                                 loading="lazy"
                                                 @error="
-                                                    (e: any) =>
-                                                        (e.target.style.display =
+                                                    (e: Event) =>
+                                                        ((
+                                                            e.target as HTMLElement
+                                                        ).style.display =
                                                             'none')
                                                 "
                                             />
@@ -3436,7 +3219,7 @@ onMounted(() => {
                                                 <Tv class="h-6 w-6" />
                                             </div>
                                             <span
-                                                class="py-0.2 absolute -right-1.5 -bottom-1.5 rounded bg-amber-500 px-1.5 text-[9px] font-black text-slate-950 shadow"
+                                                class="py-0.2 absolute -end-1.5 -bottom-1.5 rounded bg-amber-500 px-1.5 text-[9px] font-black text-slate-950 shadow"
                                             >
                                                 {{ group.worst_resolution }}
                                             </span>
@@ -3456,11 +3239,7 @@ onMounted(() => {
                                                     class="rounded-md border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-300"
                                                 >
                                                     {{ group.episode_count }}
-                                                    {{
-                                                        isRTL
-                                                            ? 'حلقة ضعيفة'
-                                                            : 'episodes'
-                                                    }}
+                                                    {{ t('scout.episodes') }}
                                                 </span>
                                                 <span>•</span>
                                                 <span
@@ -3486,16 +3265,14 @@ onMounted(() => {
                                             "
                                             class="flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 px-3 py-2 text-xs font-black text-slate-950 shadow-md shadow-amber-500/20 transition-all hover:from-amber-400 hover:to-amber-300 active:scale-95"
                                             :title="
-                                                isRTL
-                                                    ? 'البحث عن موسم كامل 1080p/4K'
-                                                    : 'Search 1080p/4K Season Pack'
+                                                t(
+                                                    'scout.search_1080p_4k_season_pack',
+                                                )
                                             "
                                         >
                                             <Compass class="h-3.5 w-3.5" />
                                             <span>{{
-                                                isRTL
-                                                    ? 'ترقية الموسم'
-                                                    : 'Upgrade Pack'
+                                                t('scout.upgrade_pack')
                                             }}</span>
                                         </button>
 
@@ -3504,11 +3281,7 @@ onMounted(() => {
                                                 toggleLowResSeries(group.id)
                                             "
                                             class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition-all hover:bg-white/10"
-                                            :title="
-                                                isRTL
-                                                    ? 'عرض/إخفاء الحلقات'
-                                                    : 'Toggle episodes'
-                                            "
+                                            :title="t('scout.toggle_episodes')"
                                         >
                                             <ChevronUp
                                                 v-if="
@@ -3581,7 +3354,7 @@ onMounted(() => {
                                             "
                                             class="shrink-0 cursor-pointer rounded-lg border border-amber-500/30 bg-amber-500/20 px-2.5 py-1 text-[11px] font-black text-amber-300 transition-all hover:bg-amber-500/30"
                                         >
-                                            {{ isRTL ? 'ترقية' : 'Upgrade' }}
+                                            {{ t('scout.upgrade_2') }}
                                         </button>
                                     </div>
                                 </div>
@@ -3623,8 +3396,10 @@ onMounted(() => {
                                                 class="h-18 w-12 rounded-xl border border-white/10 object-cover shadow-md"
                                                 loading="lazy"
                                                 @error="
-                                                    (e: any) =>
-                                                        (e.target.style.display =
+                                                    (e: Event) =>
+                                                        ((
+                                                            e.target as HTMLElement
+                                                        ).style.display =
                                                             'none')
                                                 "
                                             />
@@ -3635,7 +3410,7 @@ onMounted(() => {
                                                 <Tv class="h-6 w-6" />
                                             </div>
                                             <span
-                                                class="py-0.2 absolute -right-1.5 -bottom-1.5 rounded bg-amber-500 px-1.5 text-[9px] font-black text-slate-950 shadow"
+                                                class="py-0.2 absolute -end-1.5 -bottom-1.5 rounded bg-amber-500 px-1.5 text-[9px] font-black text-slate-950 shadow"
                                             >
                                                 {{ ep.current_resolution }}
                                             </span>
@@ -3702,15 +3477,13 @@ onMounted(() => {
                                         "
                                         class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 px-3.5 py-2 text-xs font-black text-slate-950 shadow-md shadow-amber-500/20 transition-all hover:from-amber-400 hover:to-amber-300 active:scale-95"
                                         :title="
-                                            isRTL
-                                                ? 'البحث عن حلقة 1080p نقية'
-                                                : 'Search 1080p upgrade episode'
+                                            t(
+                                                'scout.search_1080p_upgrade_episode',
+                                            )
                                         "
                                     >
                                         <Compass class="h-3.5 w-3.5" />
-                                        <span>{{
-                                            isRTL ? 'ترقية' : 'Upgrade'
-                                        }}</span>
+                                        <span>{{ t('scout.upgrade_2') }}</span>
                                     </button>
                                 </div>
                             </div>
@@ -3743,19 +3516,19 @@ onMounted(() => {
                         <h3 class="text-lg font-black text-white">
                             {{
                                 activeTab === 'all_upgrades'
-                                    ? isRTL
-                                        ? 'مكتبتك في قمة النقاء! لا توجد ترقيات أو تنبيهات'
-                                        : 'Library Audit Clean! No Upgrades Needed'
-                                    : isRTL
-                                      ? 'رائع! لا توجد وسائط بدقة ضعيفة في مكتبتك'
-                                      : 'All Media Meets HD Quality Standard!'
+                                    ? t(
+                                          'scout.library_audit_clean_no_upgrades_needed',
+                                      )
+                                    : t(
+                                          'scout.all_media_meets_hd_quality_standard',
+                                      )
                             }}
                         </h3>
                         <p class="mx-auto max-w-md text-xs text-slate-400">
                             {{
-                                isRTL
-                                    ? 'كافة الأفلام والحلقات في مكتبتك بدقة 720p HD أو 1080p أو 4K وخالية من نسخ السينما والترجمات المدمجة.'
-                                    : 'Every movie and episode in your library is 720p HD, 1080p Full HD, or 4K Ultra HD with clean audio and no burned-in foreign subtitles.'
+                                t(
+                                    'scout.every_movie_and_episode_in_your_library',
+                                )
                             }}
                         </p>
                     </div>
@@ -3788,11 +3561,7 @@ onMounted(() => {
                                 <span
                                     class="rounded-md border border-cyan-500/30 bg-cyan-500/20 px-2 py-0.5 text-[10px] font-black text-cyan-300"
                                 >
-                                    {{
-                                        isRTL
-                                            ? 'مواسم المسلسل'
-                                            : 'Series Seasons'
-                                    }}
+                                    {{ t('scout.series_seasons') }}
                                 </span>
                                 <span class="text-xs text-slate-400">{{
                                     inspectingSeries?.year
@@ -3863,7 +3632,7 @@ onMounted(() => {
                                 >
                                     <span
                                         >{{ s.episode_count }}
-                                        {{ isRTL ? 'حلقة' : 'episodes' }}</span
+                                        {{ t('scout.episodes_2') }}</span
                                     >
                                     <span>•</span>
                                     <span>{{ s.air_date }}</span>
@@ -3877,10 +3646,11 @@ onMounted(() => {
                                 class="flex items-center gap-1 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-black text-emerald-400"
                             >
                                 <CheckCircle2 class="h-3 w-3" />
-                                <span>{{ isRTL ? 'متوفر' : 'Owned' }}</span>
+                                <span>{{ t('scout.owned') }}</span>
                             </span>
                             <button
                                 @click="
+                                    inspectingSeries &&
                                     openDiscoverTorrentModal(
                                         inspectingSeries,
                                         s.season_number,
@@ -3889,9 +3659,7 @@ onMounted(() => {
                                 class="flex cursor-pointer items-center gap-1 rounded-xl bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md hover:bg-cyan-400"
                             >
                                 <Compass class="h-3.5 w-3.5" />
-                                <span>{{
-                                    isRTL ? 'بحث تورنت' : 'Find Torrents'
-                                }}</span>
+                                <span>{{ t('scout.find_torrents') }}</span>
                             </button>
                         </div>
                     </div>
@@ -3914,5 +3682,5 @@ onMounted(() => {
             @close="isFastOrganizeOpen = false"
             @organized="onFastOrganized"
         />
-    </AppLayout>
+    </div>
 </template>

@@ -2,7 +2,7 @@
 import { ref, computed, defineAsyncComponent } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
-import AppLayout from '@/components/layout/AppLayout.vue';
+import { usePlayer } from '@/composables/usePlayer';
 import HeroBanner from '@/components/media/HeroBanner.vue';
 import WatchHistoryBar from '@/components/layout/WatchHistoryBar.vue';
 import MediaCard from '@/components/media/MediaCard.vue';
@@ -17,16 +17,28 @@ import {
     Star,
     Layers,
 } from '@lucide/vue';
+import type { Episode, MediaItem, Series } from '@/types';
+
+/** Movie or series card as returned by the dashboard controller (tagged with `type`). */
+type DashboardMedia = Partial<MediaItem> &
+    Partial<Series> & {
+        id: number;
+        title: string;
+        type?: string;
+        first_episode?: Episode;
+    };
+
+const { play } = usePlayer();
 
 const MediaDetailModal = defineAsyncComponent(
     () => import('@/components/media/MediaDetailModal.vue'),
 );
 
 const props = defineProps<{
-    featuredMedia: any[];
-    continueWatching: any[];
-    recentlyAddedMovies: any[];
-    popularSeries: any[];
+    featuredMedia: DashboardMedia[];
+    continueWatching: unknown[];
+    recentlyAddedMovies: MediaItem[];
+    popularSeries: Series[];
     stats: {
         total_movies: number;
         total_series: number;
@@ -43,7 +55,7 @@ const props = defineProps<{
         genre: string;
         description_en?: string;
         description_ar?: string;
-        matches?: any[];
+        matches?: DashboardMedia[];
         match_count?: number;
     }>;
 }>();
@@ -51,7 +63,7 @@ const props = defineProps<{
 const { t, isRTL } = useI18n();
 
 const activeTab = ref<'movies' | 'series'>('movies');
-const selectedMedia = ref<any | null>(null);
+const selectedMedia = ref<DashboardMedia | null>(null);
 const isModalOpen = ref(false);
 
 // Active Vibe Selection on Dashboard
@@ -63,7 +75,7 @@ const activeVibe = computed(() => {
     );
 });
 
-const openDetail = (item: any) => {
+const openDetail = (item: DashboardMedia) => {
     selectedMedia.value = item;
     isModalOpen.value = true;
 };
@@ -74,19 +86,19 @@ const closeDetail = () => {
 };
 
 const handleHeroPlay = (
-    item: any,
-    playFn: (mediaItem: any, playlist?: any[]) => void,
+    item: DashboardMedia,
+    playFn: (mediaItem: unknown, playlist?: unknown[]) => void,
 ) => {
     if (!item) return;
 
     // If it's a TV Series
     if (item.type === 'series' || item.seasons || !item.file_path) {
         const firstSeason =
-            item.seasons?.find((s: any) => s.season_number === 1) ||
+            item.seasons?.find((s) => s.season_number === 1) ||
             item.seasons?.[0];
         const firstEp = item.first_episode || firstSeason?.episodes?.[0];
         if (firstEp) {
-            const playlist = (firstSeason?.episodes || []).map((e: any) => ({
+            const playlist = (firstSeason?.episodes || []).map((e) => ({
                 ...e,
                 id: e.id,
                 type: 'episode',
@@ -139,7 +151,7 @@ const handleHeroPlay = (
     });
 };
 
-const handleHeroDetails = (item: any) => {
+const handleHeroDetails = (item: DashboardMedia) => {
     if (!item) return;
     if (item.type === 'series' || item.seasons || !item.file_path) {
         router.visit(`/series/${item.slug || item.id}`);
@@ -150,7 +162,7 @@ const handleHeroDetails = (item: any) => {
 </script>
 
 <template>
-    <AppLayout v-slot="{ play }">
+    <div>
         <Head :title="t('nav.dashboard')" />
         <!-- 1. Hero Spotlight Carousel with Ambient Backdrop Glow -->
         <div v-if="featuredMedia && featuredMedia.length > 0" class="mb-10">
@@ -210,7 +222,8 @@ const handleHeroDetails = (item: any) => {
                 >
                     {{ stats.total_series }}
                     <span class="text-muted-foreground text-xs font-normal"
-                        >({{ stats.total_episodes }} ep)</span
+                        >({{ stats.total_episodes }}
+                        {{ t('series.eps') }})</span
                     >
                 </div>
             </Link>
@@ -235,9 +248,7 @@ const handleHeroDetails = (item: any) => {
                 <div
                     class="text-foreground mt-2 flex items-center gap-1.5 text-xs font-bold"
                 >
-                    <span>{{
-                        isRTL ? 'إدارة الأغلفة والبيانات' : 'Studio Manager'
-                    }}</span>
+                    <span>{{ t('dashboard.studio_manager') }}</span>
                 </div>
             </Link>
 
@@ -293,11 +304,7 @@ const handleHeroDetails = (item: any) => {
                             {{ t('media.vibes') }}
                         </h2>
                         <p class="text-muted-foreground mt-0.5 text-xs">
-                            {{
-                                isRTL
-                                    ? 'اختر المزاج السينمائي لاكتشاف أفضل الأفلام والمسلسلات المطابقة فورياً.'
-                                    : 'Select a mood to instantly surface smart matches from your personal library.'
-                            }}
+                            {{ t('dashboard.vibe_subtitle') }}
                         </p>
                     </div>
                 </div>
@@ -309,9 +316,12 @@ const handleHeroDetails = (item: any) => {
                         class="text-primary hover:text-primary/80 flex items-center gap-1 text-xs font-bold hover:underline"
                     >
                         <span>{{
-                            isRTL
-                                ? `أفلام ${activeVibe?.label_ar}`
-                                : `View ${activeVibe?.label_en} Movies`
+                            t('dashboard.view_vibe_movies', {
+                                vibe:
+                                    (isRTL
+                                        ? activeVibe?.label_ar
+                                        : activeVibe?.label_en) ?? '',
+                            })
                         }}</span>
                         <component
                             :is="isRTL ? ChevronLeft : ChevronRight"
@@ -368,7 +378,7 @@ const handleHeroDetails = (item: any) => {
                         class="cinema-badge border-primary/30 bg-primary/15 text-primary border text-[10px] tabular-nums"
                     >
                         {{ activeVibe.match_count || 0 }}
-                        {{ isRTL ? 'عنصر مطابق' : 'Matches' }}
+                        {{ t('dashboard.matches_count') }}
                     </span>
                 </div>
 
@@ -409,7 +419,7 @@ const handleHeroDetails = (item: any) => {
                                     class="cinema-badge bg-primary text-primary-foreground text-[9px] font-black tabular-nums shadow-sm"
                                 >
                                     {{ 94 + (item.id % 6) }}%
-                                    {{ isRTL ? 'تطابق' : 'Match' }}
+                                    {{ t('dashboard.match_rate') }}
                                 </span>
                                 <span
                                     class="cinema-badge bg-black/75 text-[9px] text-slate-300 uppercase"
@@ -462,11 +472,7 @@ const handleHeroDetails = (item: any) => {
                     v-else
                     class="text-muted-foreground py-6 text-center text-xs italic"
                 >
-                    {{
-                        isRTL
-                            ? 'لا توجد وسائط متطابقة حالياً مع هذا المزاج في مكتبتك.'
-                            : 'No media items currently match this vibe in your library.'
-                    }}
+                    {{ t('dashboard.no_vibe_matches') }}
                 </div>
             </div>
         </div>
@@ -488,11 +494,7 @@ const handleHeroDetails = (item: any) => {
                                 : 'text-muted-foreground hover:text-foreground'
                         "
                     >
-                        {{
-                            isRTL
-                                ? 'أحدث الأفلام المضافة'
-                                : 'Recently Added Movies'
-                        }}
+                        {{ t('dashboard.recently_added_movies') }}
                     </button>
                     <button
                         type="button"
@@ -504,11 +506,7 @@ const handleHeroDetails = (item: any) => {
                                 : 'text-muted-foreground hover:text-foreground'
                         "
                     >
-                        {{
-                            isRTL
-                                ? 'المسلسلات الأكثر تقييماً'
-                                : 'Top Rated TV Series'
-                        }}
+                        {{ t('dashboard.top_rated_series') }}
                     </button>
                 </div>
 
@@ -517,9 +515,7 @@ const handleHeroDetails = (item: any) => {
                     prefetch
                     class="text-primary hover:text-primary/80 flex items-center gap-1.5 text-xs font-bold transition-colors hover:underline"
                 >
-                    <span>{{
-                        isRTL ? 'تصفح الكل في المكتبة' : 'View Complete Library'
-                    }}</span>
+                    <span>{{ t('dashboard.view_complete_library') }}</span>
                     <component
                         :is="isRTL ? ChevronLeft : ChevronRight"
                         class="size-3.5"
@@ -600,7 +596,7 @@ const handleHeroDetails = (item: any) => {
                             <span>{{ s.release_year }}</span>
                             <span
                                 class="text-primary text-[9px] font-bold tracking-wider uppercase"
-                                >TV Series</span
+                                >{{ t('series.title') }}</span
                             >
                         </div>
                     </div>
@@ -622,5 +618,5 @@ const handleHeroDetails = (item: any) => {
                 }
             "
         />
-    </AppLayout>
+    </div>
 </template>

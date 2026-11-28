@@ -10,8 +10,8 @@ const props = defineProps<{
         label: string;
         active: boolean;
     }>;
-    from?: number;
-    to?: number;
+    from?: number | null;
+    to?: number | null;
     total?: number;
     currentPage?: number;
     lastPage?: number;
@@ -42,9 +42,7 @@ const nextLink = computed(
             class="text-muted-foreground text-xs font-medium tabular-nums"
         >
             <span>{{
-                isRTL
-                    ? `عرض ${from} إلى ${to} من أصل ${total} عنصر`
-                    : `Showing ${from} to ${to} of ${total} titles`
+                t('pagination.showing_titles', { from, to, total })
             }}</span>
         </div>
         <div v-else></div>

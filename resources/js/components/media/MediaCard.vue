@@ -2,17 +2,22 @@
 import { computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { Play, Star, Heart } from '@lucide/vue';
+import type { MediaItem, Series } from '@/types';
+
+/** A movie or a series card (both share id/title/poster/rating). */
+type MediaCardItem = Partial<MediaItem> &
+    Partial<Series> & { id: number; title: string };
 
 const props = defineProps<{
-    item: any;
+    item: MediaCardItem;
 }>();
 
 const emit = defineEmits(['play', 'details', 'toggleFavorite']);
 
 const { t, isRTL } = useI18n();
 
-const hasArSub = props.item.subtitles?.some((s: any) => s.language === 'ar');
-const hasEnSub = props.item.subtitles?.some((s: any) => s.language === 'en');
+const hasArSub = props.item.subtitles?.some((s) => s.language === 'ar');
+const hasEnSub = props.item.subtitles?.some((s) => s.language === 'en');
 
 const displayTitle = computed<string>(() =>
     isRTL.value && props.item.title_ar ? props.item.title_ar : props.item.title,
@@ -90,14 +95,14 @@ const favoriteLabel = computed<string>(() =>
                     <span
                         v-if="hasArSub"
                         class="rounded bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm"
-                        title="Arabic Subtitles Available"
+                        :title="t('media.arabic_subtitles_available')"
                     >
                         AR
                     </span>
                     <span
                         v-if="hasEnSub"
                         class="rounded bg-blue-500/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm"
-                        title="English Subtitles Available"
+                        :title="t('media.english_subtitles_available')"
                     >
                         EN
                     </span>

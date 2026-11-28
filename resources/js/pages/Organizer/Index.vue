@@ -9,14 +9,24 @@ import {
 } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
-import AppLayout from '@/components/layout/AppLayout.vue';
 import PageBanner from '@/components/common/PageBanner.vue';
 import OrganizerConfigStep, {
     type OrganizerStrategy,
 } from '@/components/organizer/OrganizerConfigStep.vue';
 import type { PlanItem } from '@/components/organizer/OrganizerItemCorrectionModal.vue';
+import type { OrganizerLogItem } from '@/components/organizer/OrganizerLogViewer.vue';
 import { useOrganizerPlan } from '@/composables/useOrganizerPlan';
+import type { PlanJobStatus } from '@/composables/useOrganizerPlan';
 import { useToast } from '@/composables/useToast';
+import { api, isHttpError } from '@/lib/http';
+import {
+    executeBatch,
+    executeCancel,
+    executeInit,
+    executePause,
+    executeResume,
+} from '@/routes/api/organizer';
+import { status as planStatusRoute } from '@/routes/api/organizer/plan';
 import { HardDrive, Play, Check, X } from '@lucide/vue';
 
 const OrganizerDryRunStep = defineAsyncComponent(
@@ -36,8 +46,22 @@ const props = defineProps<{
     defaultMovieTemplate: string;
     defaultSeriesTemplate: string;
     defaultWorkingDir?: string;
-    watcherStatus?: any;
+    watcherStatus?: Record<string, unknown> | null;
 }>();
+
+interface ExecutionStatusPayload {
+    processed_count?: number;
+    current_file?: string | null;
+    current_action?: string | null;
+    logs?: OrganizerLogItem[];
+    is_completed?: boolean;
+}
+
+interface ExecutionResponse {
+    status?: ExecutionStatusPayload;
+    has_more?: boolean;
+    busy?: boolean;
+}
 
 const { t, isRTL } = useI18n();
 const toast = useToast();
@@ -144,7 +168,7 @@ const executionStatus = ref<
 const processedCount = ref(0);
 const currentExecutionFile = ref<string | null>(null);
 const currentExecutionAction = ref<string | null>(null);
-const executionLogs = ref<any[]>([]);
+const executionLogs = ref<OrganizerLogItem[]>([]);
 
 const executionProgressPercent = computed(() => {
     if (!localPlanItems.value.length) return 0;
@@ -169,11 +193,7 @@ watch(
             const url = new URL(window.location.href);
             url.searchParams.set('step', '2');
             window.history.replaceState({}, '', url.toString());
-            toast.success(
-                isRTL.value
-                    ? 'اكتمل توليد خطة التنظيم التجريبية'
-                    : 'Dry-run plan generated successfully!',
-            );
+            toast.success(t('organizer.dry_run_plan_generated_successfully'));
         }
     },
 );
@@ -190,14 +210,11 @@ onMounted(async () => {
     const requestedStep = params.get('step');
 
     try {
-        const res = await fetch('/api/organizer/plan/status');
-        if (res.ok) {
-            const data = await res.json();
-            if (data.plan_items && data.plan_items.length > 0) {
-                localPlanItems.value = data.plan_items;
-                if (requestedStep === '2' || data.status === 'completed') {
-                    step.value = 2;
-                }
+        const data = await api.get<PlanJobStatus>(planStatusRoute());
+        if (data.plan_items && data.plan_items.length > 0) {
+            localPlanItems.value = data.plan_items;
+            if (requestedStep === '2' || data.status === 'completed') {
+                step.value = 2;
             }
         }
     } catch {}
@@ -226,9 +243,7 @@ const startDryRun = async () => {
             fetch_episode_titles: fetchEpisodeTitles.value,
         });
     } catch {
-        toast.error(
-            isRTL.value ? 'فشل بدء فحص الملفات' : 'Failed to launch plan job',
-        );
+        toast.error(t('organizer.failed_to_launch_plan_job'));
     }
 };
 
@@ -243,9 +258,7 @@ const handleApplyCorrection = (updatedItem: PlanItem) => {
     );
     if (idx !== -1) {
         localPlanItems.value[idx] = updatedItem;
-        toast.success(
-            isRTL.value ? 'تم حفظ التعديل بنجاح' : 'Correction applied!',
-        );
+        toast.success(t('organizer.correction_applied'));
     }
     showCorrectionModal.value = false;
 };
@@ -258,11 +271,7 @@ const handleResetItem = (item: PlanItem) => {
         localPlanItems.value[idx] = JSON.parse(
             JSON.stringify(item.original_item),
         );
-        toast.info(
-            isRTL.value
-                ? 'تمت استعادة البيانات الأصلية'
-                : 'Item reset to original plan',
-        );
+        toast.info(t('organizer.item_reset_to_original_plan'));
     }
 };
 
@@ -284,11 +293,7 @@ const handleApplyBatchCorrection = (updates: Partial<PlanItem>) => {
             };
         }
     }
-    toast.success(
-        isRTL.value
-            ? 'تم تطبيق التعديلات المجمعة بنجاح'
-            : 'Batch corrections applied!',
-    );
+    toast.success(t('organizer.batch_corrections_applied'));
     showBatchModal.value = false;
 };
 
@@ -301,28 +306,16 @@ const runBatchStep = async () => {
     if (executionStatus.value !== 'running') return;
 
     try {
-        const res = await fetch('/api/organizer/execute/batch', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({ batch_size: 1 }),
+        const data = await api.post<ExecutionResponse>(executeBatch(), {
+            batch_size: 1,
         });
 
-        if (!res.ok) {
-            executionStatus.value = 'error';
-            toast.error(
-                isRTL.value
-                    ? 'فشلت معالجة حزمة الملفات'
-                    : 'Batch execution failed',
-            );
+        // Another batch is already running server-side: wait and ask again.
+        if (data.busy) {
+            setTimeout(runBatchStep, 1500);
             return;
         }
 
-        const data = await res.json();
         const status = data.status;
 
         if (status) {
@@ -335,11 +328,7 @@ const runBatchStep = async () => {
             if (status.is_completed) {
                 executionStatus.value = 'completed';
                 processedCount.value = localPlanItems.value.length;
-                toast.success(
-                    isRTL.value
-                        ? 'اكتملت جميع العمليات على القرص بنجاح!'
-                        : 'All operations completed on disk!',
-                );
+                toast.success(t('organizer.all_operations_completed_on_disk'));
                 return;
             }
         }
@@ -349,15 +338,15 @@ const runBatchStep = async () => {
         } else {
             executionStatus.value = 'completed';
             processedCount.value = localPlanItems.value.length;
-            toast.success(
-                isRTL.value
-                    ? 'اكتملت جميع العمليات على القرص بنجاح!'
-                    : 'All operations completed on disk!',
-            );
+            toast.success(t('organizer.all_operations_completed_on_disk'));
         }
-    } catch {
+    } catch (e) {
         executionStatus.value = 'error';
-        toast.error('Batch network error');
+        toast.error(
+            isHttpError(e)
+                ? t('organizer.batch_execution_failed')
+                : t('organizer.batch_network_error'),
+        );
     }
 };
 
@@ -372,71 +361,38 @@ const confirmAndExecutePlan = async () => {
         const approvedItems = localPlanItems.value.filter(
             (i) => i.status === 'ready' || i.selected !== false,
         );
-        const res = await fetch('/api/organizer/execute/init', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({
-                plan:
-                    approvedItems.length > 0
-                        ? approvedItems
-                        : localPlanItems.value,
-                mode: executeMode.value,
-                cleanup_empty_folders: cleanupEmptyFolders.value,
-            }),
+        const data = await api.post<ExecutionResponse>(executeInit(), {
+            plan:
+                approvedItems.length > 0 ? approvedItems : localPlanItems.value,
+            mode: executeMode.value,
+            cleanup_empty_folders: cleanupEmptyFolders.value,
         });
-
-        if (!res.ok) {
-            executionStatus.value = 'error';
-            toast.error(
-                isRTL.value
-                    ? 'فشل تهيئة تنفيذ الخطة'
-                    : 'Failed to initialize execution',
-            );
-            return;
-        }
-
-        const data = await res.json();
         if (data.status?.logs) {
             executionLogs.value = data.status.logs;
         }
 
         runBatchStep();
-    } catch {
+    } catch (e) {
         executionStatus.value = 'error';
-        toast.error('Execution request failed');
+        toast.error(
+            isHttpError(e)
+                ? t('organizer.execution_init_failed')
+                : t('organizer.execution_request_failed'),
+        );
     }
 };
 
 const pauseExecution = async () => {
     executionStatus.value = 'paused';
     try {
-        await fetch('/api/organizer/execute/pause', {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-        });
+        await api.post(executePause());
     } catch {}
 };
 
 const resumeExecution = async () => {
     executionStatus.value = 'running';
     try {
-        await fetch('/api/organizer/execute/resume', {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-        });
+        await api.post(executeResume());
         runBatchStep();
     } catch {}
 };
@@ -444,14 +400,7 @@ const resumeExecution = async () => {
 const cancelExecution = async () => {
     executionStatus.value = 'cancelled';
     try {
-        await fetch('/api/organizer/execute/cancel', {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-        });
+        await api.post(executeCancel());
     } catch {}
 };
 
@@ -465,28 +414,18 @@ const resetWorkflow = () => {
 </script>
 
 <template>
-    <AppLayout>
-        <Head
-            :title="
-                isRTL ? 'منظم الأقراص والملفات الذكي' : 'Smart Disk Organizer'
-            "
-        />
+    <div>
+        <Head :title="t('organizer.smart_disk_organizer')" />
 
         <div class="space-y-8 pb-12">
             <!-- PageBanner Header with Step Navigator -->
             <PageBanner
                 :icon="HardDrive"
-                :title="
-                    isRTL
-                        ? 'منظم الأقراص والمكتبة الذكي'
-                        : 'Physical Disk Organizer'
-                "
+                :title="t('organizer.title')"
                 :description="
-                    isRTL
-                        ? 'إعادة هيكلة وتسمية المجلدات والملفات وفق المعايير القياسية مع محاكاة آمنة وتعديلات يدوية'
-                        : 'Standardize folder hierarchy, rename files cleanly with safe simulation and interactive manual corrections'
+                    t('organizer.standardize_folder_hierarchy_rename')
                 "
-                badge="Storage Studio"
+                :badge="t('organizer.storage_studio_badge')"
             >
                 <template #actions>
                     <!-- Step Navigator Indicator -->
@@ -508,7 +447,7 @@ const resetWorkflow = () => {
                                 class="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 text-[10px] tabular-nums"
                                 >1</span
                             >
-                            <span>{{ isRTL ? 'الإعدادات' : 'Configure' }}</span>
+                            <span>{{ t('organizer.configure') }}</span>
                         </button>
                         <button
                             type="button"
@@ -529,9 +468,7 @@ const resetWorkflow = () => {
                                 class="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 text-[10px] tabular-nums"
                                 >2</span
                             >
-                            <span>{{
-                                isRTL ? 'مراجعة وتعديل' : 'Review Plan'
-                            }}</span>
+                            <span>{{ t('organizer.review_plan') }}</span>
                         </button>
                         <button
                             type="button"
@@ -548,9 +485,7 @@ const resetWorkflow = () => {
                                 class="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 text-[10px] tabular-nums"
                                 >3</span
                             >
-                            <span>{{
-                                isRTL ? 'التنفيذ الحي' : 'Execute'
-                            }}</span>
+                            <span>{{ t('organizer.execute') }}</span>
                         </button>
                     </div>
                 </template>
@@ -659,20 +594,10 @@ const resetWorkflow = () => {
                             <h3
                                 class="text-foreground text-base font-extrabold"
                             >
-                                {{
-                                    t('organizer.confirm_title') ||
-                                    (isRTL
-                                        ? 'تأكيد تنفيذ خطة التنظيم على القرص'
-                                        : 'Confirm Plan Execution')
-                                }}
+                                {{ t('organizer.confirm_title') }}
                             </h3>
                             <p class="text-muted-foreground text-xs">
-                                {{
-                                    t('organizer.confirm_desc') ||
-                                    (isRTL
-                                        ? 'اختر نمط المعالجة قبل بدء النقل الفعلي'
-                                        : 'Select action mode and confirm before applying changes')
-                                }}
+                                {{ t('organizer.confirm_desc') }}
                             </p>
                         </div>
                     </div>
@@ -692,10 +617,7 @@ const resetWorkflow = () => {
                     >
                         <div class="flex items-center justify-between">
                             <span class="text-muted-foreground font-semibold">{{
-                                t('organizer.approved_files') ||
-                                (isRTL
-                                    ? 'عدد الملفات المعتمدة:'
-                                    : 'Approved files:')
+                                t('organizer.approved_files')
                             }}</span>
                             <span
                                 class="text-foreground font-mono font-bold tabular-nums"
@@ -704,15 +626,12 @@ const resetWorkflow = () => {
                                         (i) => i.status === 'ready',
                                     ).length
                                 }}
-                                {{ isRTL ? 'ملف' : 'files' }}</span
+                                {{ t('common.files') }}</span
                             >
                         </div>
                         <div class="flex items-center justify-between">
                             <span class="text-muted-foreground font-semibold">{{
-                                t('organizer.target_root') ||
-                                (isRTL
-                                    ? 'مسار الوجهة الرئيسي:'
-                                    : 'Target root:')
+                                t('organizer.target_root')
                             }}</span>
                             <span
                                 class="text-primary max-w-[240px] truncate font-mono font-bold"
@@ -727,12 +646,7 @@ const resetWorkflow = () => {
                         <label
                             class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
                         >
-                            {{
-                                t('organizer.action_mode') ||
-                                (isRTL
-                                    ? 'اختر نوع العملية (Action Mode):'
-                                    : 'Select Action Mode:')
-                            }}
+                            {{ t('organizer.action_mode') }}
                         </label>
                         <div class="grid grid-cols-2 gap-3">
                             <div
@@ -746,7 +660,7 @@ const resetWorkflow = () => {
                             >
                                 <div class="flex items-center justify-between">
                                     <span class="text-sm font-black">{{
-                                        isRTL ? '🚚 نقل (Move)' : '🚚 Move'
+                                        t('organizer.move')
                                     }}</span>
                                     <Check
                                         v-if="executeMode === 'move'"
@@ -756,12 +670,7 @@ const resetWorkflow = () => {
                                 <p
                                     class="text-muted-foreground text-[10px] leading-relaxed"
                                 >
-                                    {{
-                                        t('organizer.mode_move_desc') ||
-                                        (isRTL
-                                            ? 'نقل فوري وتحرير المساحة الأصلية (موصى به)'
-                                            : 'Fast transfer, frees up source disk space')
-                                    }}
+                                    {{ t('organizer.mode_move_desc') }}
                                 </p>
                             </div>
 
@@ -776,7 +685,7 @@ const resetWorkflow = () => {
                             >
                                 <div class="flex items-center justify-between">
                                     <span class="text-sm font-black">{{
-                                        isRTL ? '📋 نسخ (Copy)' : '📋 Copy'
+                                        t('organizer.copy')
                                     }}</span>
                                     <Check
                                         v-if="executeMode === 'copy'"
@@ -786,12 +695,7 @@ const resetWorkflow = () => {
                                 <p
                                     class="text-muted-foreground text-[10px] leading-relaxed"
                                 >
-                                    {{
-                                        t('organizer.mode_copy_desc') ||
-                                        (isRTL
-                                            ? 'إبقاء الملفات الأصلية دون مساس (يتطلب مساحة إضافية)'
-                                            : 'Preserves originals, requires duplicate space')
-                                    }}
+                                    {{ t('organizer.mode_copy_desc') }}
                                 </p>
                             </div>
                         </div>
@@ -811,10 +715,7 @@ const resetWorkflow = () => {
                                 class="border-border bg-card text-primary cursor-pointer rounded"
                             />
                             <span class="text-xs font-bold">{{
-                                t('organizer.clean_empty_folders') ||
-                                (isRTL
-                                    ? 'تنظيف المجلدات الفارغة المتبقية في المصدر تلقائياً'
-                                    : 'Clean up leftover empty source folders automatically')
+                                t('organizer.clean_empty_folders')
                             }}</span>
                         </label>
                     </div>
@@ -826,10 +727,7 @@ const resetWorkflow = () => {
                             @click="showExecutionConfirmModal = false"
                             class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground h-10 cursor-pointer rounded-xl border px-4 font-bold transition-colors"
                         >
-                            {{
-                                t('organizer.cancel') ||
-                                (isRTL ? 'إلغاء' : 'Cancel')
-                            }}
+                            {{ t('organizer.cancel') }}
                         </button>
                         <button
                             type="button"
@@ -837,16 +735,11 @@ const resetWorkflow = () => {
                             class="bg-primary text-primary-foreground shadow-primary/25 flex h-10 cursor-pointer items-center gap-2 rounded-xl px-6 font-black shadow-lg transition-all hover:brightness-105 active:scale-95"
                         >
                             <Play class="h-4 w-4 fill-current" />
-                            <span>{{
-                                t('organizer.confirm_btn') ||
-                                (isRTL
-                                    ? 'تأكيد وبدء المعالجة'
-                                    : 'Confirm & Start Processing')
-                            }}</span>
+                            <span>{{ t('organizer.confirm_btn') }}</span>
                         </button>
                     </div>
                 </div>
             </div>
         </div>
-    </AppLayout>
+    </div>
 </template>

@@ -2,6 +2,13 @@
 import { ref, computed, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
+import { api, isHttpError } from '@/lib/http';
+import {
+    search as searchSubtitlesRoute,
+    download as downloadSubtitleRoute,
+    generateArabic as generateArabicRoute,
+} from '@/routes/api/subtitles';
+import type { Subtitle } from '@/types';
 import {
     X,
     Search,
@@ -31,15 +38,36 @@ interface MediaContext {
     id: number;
     type?: 'movie' | 'episode';
     title: string;
-    title_ar?: string;
-    year?: number;
-    imdb_id?: string;
+    title_ar?: string | null;
+    year?: number | null;
+    imdb_id?: string | null;
     season_number?: number;
     episode_number?: number;
-    series_title?: string;
+    series_title?: string | null;
     season_info?: string;
-    file_path?: string;
+    file_path?: string | null;
 }
+
+interface SubtitleSearchResponse {
+    results?: SubtitleResult[];
+    meta?: { engine_used?: string };
+}
+
+interface SubtitleActionResponse {
+    status?: string;
+    message?: string;
+    subtitle?: Subtitle;
+}
+
+/** Server message from a failed request (JSON body or thrown error). */
+const errorMessage = (err: unknown): string | null => {
+    if (isHttpError(err)) {
+        return (
+            (err.data as SubtitleActionResponse | null)?.message || err.message
+        );
+    }
+    return err instanceof Error ? err.message : null;
+};
 
 const props = defineProps<{
     isOpen: boolean;
@@ -49,10 +77,10 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     (e: 'close'): void;
-    (e: 'downloaded', subtitle: any): void;
+    (e: 'downloaded', subtitle: Subtitle | undefined): void;
 }>();
 
-const { isRTL } = useI18n();
+const { t, isRTL } = useI18n();
 const toast = useToast();
 
 const targetLanguage = ref<'ar' | 'en'>(
@@ -66,9 +94,9 @@ const enginesQueried = ref<string>('');
 const hasSearched = ref(false);
 
 const modalTitle = computed(() => {
-    if (!props.media) return 'Search & Download Subtitles';
+    if (!props.media) return t('subtitles.search_and_download_subtitles');
     if (props.media.type === 'episode') {
-        const show = props.media.series_title || 'Series';
+        const show = props.media.series_title || t('subtitles.series');
         const ep =
             props.media.season_info ||
             `S${props.media.season_number}E${props.media.episode_number}`;
@@ -103,44 +131,25 @@ const fetchSubtitles = async () => {
     searchResults.value = [];
 
     try {
-        const queryParams = new URLSearchParams({
-            query:
-                searchQuery.value ||
-                (props.media.type === 'episode'
-                    ? props.media.series_title || props.media.title
-                    : props.media.title),
-            language: targetLanguage.value,
-            media_id: String(props.media.id),
-            media_type: props.media.type || 'movie',
-        });
-
-        if (props.media.imdb_id) {
-            queryParams.append('imdb_id', props.media.imdb_id);
-        }
-        if (props.media.year) {
-            queryParams.append('year', String(props.media.year));
-        }
-        if (props.media.season_number) {
-            queryParams.append(
-                'season_number',
-                String(props.media.season_number),
-            );
-        }
-        if (props.media.episode_number) {
-            queryParams.append(
-                'episode_number',
-                String(props.media.episode_number),
-            );
-        }
-
-        const res = await fetch(
-            `/api/subtitles/search?${queryParams.toString()}`,
+        const data = await api.get<SubtitleSearchResponse>(
+            searchSubtitlesRoute(),
+            {
+                query: {
+                    query:
+                        searchQuery.value ||
+                        (props.media.type === 'episode'
+                            ? props.media.series_title || props.media.title
+                            : props.media.title),
+                    language: targetLanguage.value,
+                    media_id: String(props.media.id),
+                    media_type: props.media.type || 'movie',
+                    imdb_id: props.media.imdb_id || undefined,
+                    year: props.media.year || undefined,
+                    season_number: props.media.season_number || undefined,
+                    episode_number: props.media.episode_number || undefined,
+                },
+            },
         );
-        if (!res.ok) {
-            throw new Error(`Search failed with status ${res.status}`);
-        }
-
-        const data = await res.json();
         searchResults.value = data.results || [];
         enginesQueried.value = data.meta?.engine_used || 'multi-source';
 
@@ -149,13 +158,13 @@ const fetchSubtitles = async () => {
                 targetLanguage.value === 'ar'
                     ? 'لم يتم العثور على ترجمة عربية مطابقة، جرب تعديل اسم البحث أو محرك آخر'
                     : 'No subtitles found for this query. Try adjusting title keywords.',
-                'No Results',
+                t('subtitles.no_results'),
             );
         }
-    } catch (err: any) {
+    } catch (err) {
         toast.error(
-            err.message || 'Failed to search subtitles',
-            'Search Error',
+            errorMessage(err) || t('subtitles.failed_to_search_subtitles'),
+            t('subtitles.search_error'),
         );
     } finally {
         isLoading.value = false;
@@ -167,19 +176,9 @@ const handleDownload = async (sub: SubtitleResult) => {
     isDownloadingId.value = sub.subtitle_id;
 
     try {
-        const res = await fetch('/api/subtitles/download', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN':
-                    (
-                        document.querySelector(
-                            'meta[name="csrf-token"]',
-                        ) as HTMLMetaElement
-                    )?.content || '',
-            },
-            body: JSON.stringify({
+        const data = await api.post<SubtitleActionResponse>(
+            downloadSubtitleRoute(),
+            {
                 media_id: props.media.id,
                 media_type: props.media.type || 'movie',
                 language: targetLanguage.value,
@@ -188,27 +187,27 @@ const handleDownload = async (sub: SubtitleResult) => {
                 file_name: sub.file_name,
                 source: sub.source,
                 file_id: sub.subtitle_id,
-            }),
-        });
-
-        const data = await res.json();
-        if (!res.ok || data.status === 'error') {
-            throw new Error(data.message || 'Failed to download subtitle');
+            },
+        );
+        if (data.status === 'error') {
+            throw new Error(
+                data.message || t('subtitles.failed_to_download_subtitle'),
+            );
         }
 
         toast.success(
             targetLanguage.value === 'ar'
                 ? 'تم تحميل وتثبيت الترجمة العربية بنجاح بنقاء UTF-8!'
                 : 'Subtitle downloaded and attached successfully!',
-            'Subtitle Ready',
+            t('subtitles.subtitle_ready'),
         );
 
         emit('downloaded', data.subtitle);
         emit('close');
-    } catch (err: any) {
+    } catch (err) {
         toast.error(
-            err.message || 'Error downloading subtitle',
-            'Download Failed',
+            errorMessage(err) || t('subtitles.error_downloading_subtitle'),
+            t('subtitles.download_failed'),
         );
     } finally {
         isDownloadingId.value = null;
@@ -228,44 +227,32 @@ const handleGenerateArabicFromEnglish = async () => {
     if (!props.media) return;
     isTranslating.value = true;
     try {
-        const res = await fetch('/api/subtitles/generate-arabic', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN':
-                    (
-                        document.querySelector(
-                            'meta[name="csrf-token"]',
-                        ) as HTMLMetaElement
-                    )?.content || '',
-            },
-            body: JSON.stringify({
+        const data = await api.post<SubtitleActionResponse>(
+            generateArabicRoute(),
+            {
                 media_id: props.media.id,
                 media_type: props.media.type || 'movie',
-            }),
-        });
-
-        const data = await res.json();
-        if (!res.ok || data.status === 'error') {
+            },
+        );
+        if (data.status === 'error') {
             throw new Error(
-                data.message || 'Failed to generate Arabic translation',
+                data.message ||
+                    t('subtitles.failed_to_generate_arabic_translation'),
             );
         }
 
         toast.success(
-            isRTL.value
-                ? 'تم توليد وترجمة ملف الترجمة العربية بنجاح وحفظه بدقة زمنية تامة!'
-                : 'Arabic subtitle successfully translated from English!',
-            'Translation Ready',
+            t('subtitles.arabic_subtitle_successfully_translated_from_english'),
+            t('subtitles.translation_ready'),
         );
 
         emit('downloaded', data.subtitle);
         emit('close');
-    } catch (err: any) {
+    } catch (err) {
         toast.error(
-            err.message || 'Error generating Arabic subtitle',
-            'Translation Failed',
+            errorMessage(err) ||
+                t('subtitles.error_generating_arabic_subtitle'),
+            t('subtitles.translation_failed'),
         );
     } finally {
         isTranslating.value = false;
@@ -321,12 +308,8 @@ watch(
                         >
                             <span>{{
                                 media?.type === 'episode'
-                                    ? isRTL
-                                        ? 'حلقة'
-                                        : 'Episode'
-                                    : isRTL
-                                      ? 'فيلم'
-                                      : 'Movie'
+                                    ? t('subtitles.episode')
+                                    : t('subtitles.movie')
                             }}</span>
                             <span
                                 v-if="media?.imdb_id"
@@ -338,7 +321,7 @@ watch(
                                 v-if="enginesQueried"
                                 class="text-muted-foreground/80"
                             >
-                                · {{ isRTL ? 'المصادر:' : 'Sources:' }}
+                                · {{ t('subtitles.sources') }}
                                 {{ enginesQueried }}
                             </span>
                         </div>
@@ -349,7 +332,7 @@ watch(
                     type="button"
                     class="border-border/60 bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 cursor-pointer items-center justify-center rounded-xl border transition"
                     @click="emit('close')"
-                    :aria-label="isRTL ? 'إغلاق' : 'Close'"
+                    :aria-label="t('common.close')"
                 >
                     <X class="h-4 w-4" />
                 </button>
@@ -403,11 +386,7 @@ watch(
                         <input
                             v-model="searchQuery"
                             type="text"
-                            :placeholder="
-                                isRTL
-                                    ? 'العنوان أو كلمات مفتاحية...'
-                                    : 'Title or keywords...'
-                            "
+                            :placeholder="t('subtitles.title_or_keywords')"
                             class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border ps-9 pe-4 text-xs transition focus:outline-none"
                         />
                     </div>
@@ -421,7 +400,7 @@ watch(
                             v-else
                             class="text-primary h-3.5 w-3.5 animate-spin"
                         />
-                        <span>{{ isRTL ? 'بحث' : 'Search' }}</span>
+                        <span>{{ t('common.search') }}</span>
                     </button>
 
                     <button
@@ -430,11 +409,7 @@ watch(
                         :disabled="isTranslating"
                         @click="handleGenerateArabicFromEnglish"
                         class="border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition active:scale-95 disabled:opacity-50"
-                        :title="
-                            isRTL
-                                ? 'توليد ترجمة عربية كاملة من ملف الترجمة الإنجليزية'
-                                : 'Translate full Arabic SRT from English subtitle'
-                        "
+                        :title="t('subtitles.translate_full_ar_from_en')"
                     >
                         <Loader2
                             v-if="isTranslating"
@@ -443,12 +418,8 @@ watch(
                         <Sparkles v-else class="text-primary h-3.5 w-3.5" />
                         <span>{{
                             isTranslating
-                                ? isRTL
-                                    ? 'جارٍ التوليد...'
-                                    : 'Translating...'
-                                : isRTL
-                                  ? 'توليد من الإنجليزية'
-                                  : 'Translate from EN'
+                                ? t('subtitles.translating_short')
+                                : t('subtitles.translate_from_en')
                         }}</span>
                     </button>
                 </form>
@@ -466,16 +437,16 @@ watch(
                     <Loader2 class="text-primary h-8 w-8 animate-spin" />
                     <p class="text-foreground text-sm font-medium">
                         {{
-                            isRTL
-                                ? 'جاري تجميع الترجمات من مزودات مجانية فائقة السرعة...'
-                                : 'Aggregating subtitles from free high-speed providers...'
+                            t(
+                                'subtitles.aggregating_subtitles_from_free_high_speed',
+                            )
                         }}
                     </p>
                     <p class="text-muted-foreground text-xs">
                         {{
-                            isRTL
-                                ? 'استعلام من SubSense و YTS-Subs و OpenSubtitles و SubDL'
-                                : 'Querying SubSense, YTS-Subs, OpenSubtitles, and SubDL'
+                            t(
+                                'subtitles.querying_subsense_yts_subs_opensubtitles_and',
+                            )
                         }}
                     </p>
                 </div>
@@ -509,7 +480,7 @@ watch(
                         class="cf-glass border-border/80 text-foreground hover:border-primary/40 cursor-pointer rounded-xl border px-4 py-2 text-xs font-bold transition"
                         @click="fetchSubtitles"
                     >
-                        {{ isRTL ? 'إعادة المحاولة' : 'Retry Search' }}
+                        {{ t('subtitles.retry_search') }}
                     </button>
 
                     <!-- Instant Arabic Translation Fallback Box -->
@@ -522,19 +493,13 @@ watch(
                         >
                             <Sparkles class="h-4 w-4 animate-pulse" />
                             <span>{{
-                                isRTL
-                                    ? 'توليد ذكي فوري من ملف الترجمة الإنجليزية'
-                                    : 'Instant Translation from English'
+                                t('subtitles.instant_translation_title')
                             }}</span>
                         </div>
                         <p
                             class="text-muted-foreground text-center text-[11px]"
                         >
-                            {{
-                                isRTL
-                                    ? 'يقوم النظام بترجمة وتوليد ملف ترجمة عربي سينمائي كامل وفوري مع الحفاظ التام على التوقيت بالمللي ثانية.'
-                                    : 'Generate a full Modern Standard Arabic SRT directly translated from the English subtitle.'
-                            }}
+                            {{ t('subtitles.instant_translation_desc') }}
                         </p>
                         <button
                             type="button"
@@ -549,12 +514,8 @@ watch(
                             <Sparkles v-else class="h-4 w-4" />
                             <span>{{
                                 isTranslating
-                                    ? isRTL
-                                        ? 'جارٍ الترجمة والتوليد...'
-                                        : 'Translating...'
-                                    : isRTL
-                                      ? 'توليد ترجمة عربية من الإنجليزية الآن'
-                                      : 'Generate Arabic from English Now'
+                                    ? t('subtitles.translating_action')
+                                    : t('subtitles.generate_ar_from_en_now')
                             }}</span>
                         </button>
                     </div>
@@ -622,7 +583,7 @@ watch(
                                 class="text-muted-foreground text-[10px] tabular-nums"
                             >
                                 · {{ sub.downloads.toLocaleString() }}
-                                {{ isRTL ? 'تحميل' : 'downloads' }}
+                                {{ t('subtitles.downloads') }}
                             </span>
                         </div>
 
@@ -654,12 +615,8 @@ watch(
                             <Download v-else class="h-3.5 w-3.5" />
                             <span>{{
                                 isDownloadingId === sub.subtitle_id
-                                    ? isRTL
-                                        ? 'جارٍ التحميل...'
-                                        : 'Downloading...'
-                                    : isRTL
-                                      ? 'تحميل وتطبيق'
-                                      : 'Download & Apply'
+                                    ? t('subtitles.downloading')
+                                    : t('subtitles.download_and_apply')
                             }}</span>
                         </button>
                     </div>
@@ -675,9 +632,9 @@ watch(
                         class="inline-block h-2 w-2 rounded-full bg-emerald-400"
                     ></span>
                     <span>{{
-                        isRTL
-                            ? 'تجميع مباشر من مزودات مجانية. تحويل تلقائي لنص UTF-8 النقي.'
-                            : 'Free high-speed aggregator online. Subtitles are auto-converted to clean UTF-8.'
+                        t(
+                            'subtitles.free_high_speed_aggregator_online_subtitles',
+                        )
                     }}</span>
                 </div>
 
@@ -686,7 +643,7 @@ watch(
                     class="cf-glass border-border/80 text-foreground hover:border-primary/40 cursor-pointer rounded-xl border px-4 py-1.5 font-bold transition"
                     @click="emit('close')"
                 >
-                    {{ isRTL ? 'إغلاق' : 'Close' }}
+                    {{ t('common.close') }}
                 </button>
             </div>
         </div>

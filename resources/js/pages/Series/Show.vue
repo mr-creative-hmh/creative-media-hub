@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, defineAsyncComponent } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import AppLayout from '@/components/layout/AppLayout.vue';
+import { usePlayer } from '@/composables/usePlayer';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import MotionList from '@/components/motion/MotionList.vue';
 import { useI18n } from '@/i18n/useI18n';
@@ -15,46 +15,16 @@ import {
     Clock,
     Gamepad2,
 } from '@lucide/vue';
+import type { Episode, Series } from '@/types';
+
+const { play } = usePlayer();
 
 const FixMatchModal = defineAsyncComponent(
     () => import('@/components/media/FixMatchModal.vue'),
 );
 
 const props = defineProps<{
-    series: {
-        id: number;
-        title: string;
-        title_ar?: string;
-        overview?: string;
-        overview_ar?: string;
-        poster_path?: string;
-        backdrop_path?: string;
-        release_year?: number;
-        end_year?: number;
-        rating?: number;
-        genres?: Array<{ id: number; name_en: string; name_ar?: string }>;
-        seasons?: Array<{
-            id: number;
-            season_number: number;
-            title?: string;
-            title_ar?: string;
-            episodes?: Array<{
-                id: number;
-                episode_number: number;
-                title: string;
-                title_ar?: string;
-                overview?: string;
-                overview_ar?: string;
-                still_path?: string;
-                air_date?: string;
-                runtime_minutes?: number;
-                resolution?: string;
-                video_codec?: string;
-                audio_codec?: string;
-                subtitles?: any[];
-            }>;
-        }>;
-    };
+    series: Series;
 }>();
 
 const { t, isRTL } = useI18n();
@@ -83,11 +53,11 @@ const paginatedEpisodes = computed(() => {
     return seasonEpisodes.value.slice(start, start + perPage.value);
 });
 
-const handleMetadataUpdated = (updatedItem: any) => {
+const handleMetadataUpdated = (updatedItem: Partial<Series>) => {
     Object.assign(props.series, updatedItem);
 };
 
-const isBandersnatch = (ep: any) => {
+const isBandersnatch = (ep: Episode) => {
     return (
         ep?.id === 5764 ||
         (ep?.title && /bandersnatch/i.test(ep.title)) ||
@@ -97,7 +67,7 @@ const isBandersnatch = (ep: any) => {
     );
 };
 
-const launchInteractiveBandersnatch = (ep: any, e?: Event) => {
+const launchInteractiveBandersnatch = (ep: Episode, e?: Event) => {
     if (e) e.stopPropagation();
     window.dispatchEvent(
         new CustomEvent('play-bandersnatch', {
@@ -111,24 +81,19 @@ const launchInteractiveBandersnatch = (ep: any, e?: Event) => {
 };
 
 const playEpisode = (
-    ep: any,
-    playFn: (item: any, playlist?: any[]) => void,
+    ep: Episode,
+    playFn: (item: unknown, playlist?: unknown[]) => void,
 ) => {
     const seasons = (props.series.seasons || [])
         .slice()
-        .sort(
-            (a: any, b: any) => (a.season_number || 0) - (b.season_number || 0),
-        );
-    const allSeriesEps: any[] = [];
-    seasons.forEach((season: any) => {
+        .sort((a, b) => (a.season_number || 0) - (b.season_number || 0));
+    const allSeriesEps: Record<string, unknown>[] = [];
+    seasons.forEach((season) => {
         const sNum = season.season_number || 1;
         const eps = (season.episodes || [])
             .slice()
-            .sort(
-                (a: any, b: any) =>
-                    (a.episode_number || 0) - (b.episode_number || 0),
-            );
-        eps.forEach((e: any) => {
+            .sort((a, b) => (a.episode_number || 0) - (b.episode_number || 0));
+        eps.forEach((e) => {
             allSeriesEps.push({
                 ...e,
                 id: e.id,
@@ -156,7 +121,7 @@ const playEpisode = (
     const playlist =
         allSeriesEps.length > 0
             ? allSeriesEps
-            : (selectedSeason()?.episodes || []).map((e: any) => ({
+            : (selectedSeason()?.episodes || []).map((e) => ({
                   ...e,
                   id: e.id,
                   type: 'episode',
@@ -205,7 +170,7 @@ const playEpisode = (
 </script>
 
 <template>
-    <AppLayout v-slot="{ play }">
+    <div>
         <Head
             :title="isRTL && series.title_ar ? series.title_ar : series.title"
         />
@@ -402,9 +367,7 @@ const playEpisode = (
                             >
                                 <Gamepad2 class="h-4 w-4" />
                                 <span>{{
-                                    isRTL
-                                        ? 'بدء العرض التفاعلي'
-                                        : 'Play Interactive Story'
+                                    t('series.play_interactive_story')
                                 }}</span>
                             </button>
                             <button
@@ -413,9 +376,7 @@ const playEpisode = (
                                 class="flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-white/10 px-3 py-1 text-[10px] font-medium text-slate-200 transition-colors hover:bg-white/20 hover:text-white"
                             >
                                 <Play class="h-3 w-3 fill-current" />
-                                <span>{{
-                                    isRTL ? 'مشاهدة عادية' : 'Normal Playback'
-                                }}</span>
+                                <span>{{ t('series.normal_playback') }}</span>
                             </button>
                         </div>
                         <div
@@ -435,15 +396,17 @@ const playEpisode = (
                             class="cinema-badge absolute start-2.5 top-2.5 flex animate-pulse items-center gap-1 border border-red-400 bg-gradient-to-r from-red-600 to-rose-600 text-[10px] font-black tracking-wider text-white shadow-lg shadow-red-500/40"
                         >
                             <Gamepad2 class="h-3.5 w-3.5" />
-                            <span>{{
-                                isRTL ? 'فيلم تفاعلي' : 'INTERACTIVE'
-                            }}</span>
+                            <span>{{ t('series.interactive_badge') }}</span>
                         </span>
                         <span
                             v-else
                             class="cinema-badge border-primary/40 text-primary absolute start-2.5 top-2.5 border bg-black/80 text-[10px] font-bold tabular-nums"
                         >
-                            EP {{ ep.episode_number }}
+                            {{
+                                t('series.ep_number', {
+                                    num: ep.episode_number,
+                                })
+                            }}
                         </span>
 
                         <!-- Resolution & Subtitles Badges -->
@@ -517,9 +480,7 @@ const playEpisode = (
                         >
                             <Gamepad2 class="h-3.5 w-3.5" />
                             <span>{{
-                                isRTL
-                                    ? 'تجربة تفاعلية (اختر مسارك)'
-                                    : 'Interactive Experience (Choose Your Path)'
+                                t('series.interactive_experience_desc')
                             }}</span>
                         </button>
                     </div>
@@ -553,5 +514,5 @@ const playEpisode = (
             @close="showFixMatch = false"
             @updated="handleMetadataUpdated"
         />
-    </AppLayout>
+    </div>
 </template>

@@ -90,7 +90,17 @@ export function getBrowserCodecCapabilities(): BrowserCodecCapabilities {
  * Determine whether a media item can stream via zero-server HTTP 206 byte-range direct playback
  * in the current browser without container remuxing or audio transcoding.
  */
-export function canDirectPlayMedia(mediaItem: any): boolean {
+/** The codec/container fields the engine selection inspects. */
+export interface CodecProbeItem {
+    file_path?: string | null;
+    video_codec?: string | null;
+    audio_codec?: string | null;
+    codec?: string | null;
+}
+
+export function canDirectPlayMedia(
+    mediaItem: CodecProbeItem | null | undefined,
+): boolean {
     if (!mediaItem) {
         return false;
     }
@@ -170,7 +180,7 @@ export function canDirectPlayMedia(mediaItem: any): boolean {
  *  3. 'remux'  -> Default server remux + LAV BS.775 stereo downmix for MKV/AVI/TS or surround audio.
  */
 export function selectOptimalEngineMode(
-    mediaItem: any,
+    mediaItem: CodecProbeItem | null | undefined,
 ): 'direct' | 'remux' | 'web' {
     if (canDirectPlayMedia(mediaItem)) {
         return 'direct';

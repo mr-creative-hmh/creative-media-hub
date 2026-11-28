@@ -3,6 +3,17 @@ import {
     openActivityCenter,
     closeActivityCenter,
 } from './useActivityCenterState';
+import { useBatchJob } from './useBatchJob';
+import { useI18n } from '@/i18n/useI18n';
+import { api, isHttpError } from '@/lib/http';
+import {
+    cancel as cancelRoute,
+    pause as pauseRoute,
+    processBatch,
+    resume as resumeRoute,
+    start as startRoute,
+    status as statusRoute,
+} from '@/routes/api/organizer/plan';
 import { ref, computed } from 'vue';
 
 export interface PlanJobLog {
@@ -30,10 +41,13 @@ export interface PlanJobStatus {
     updated_at: string | null;
 }
 
+interface PlanJobResponse {
+    status?: PlanJobStatus;
+    has_more?: boolean;
+    busy?: boolean;
+}
+
 const isPlanModalOpen = ref(false);
-const isWorkerRunning = ref(false);
-const isExplicitlyPaused = ref(false);
-const isExplicitlyCancelled = ref(false);
 
 const planJobStatus = ref<PlanJobStatus>({
     status: 'idle',
@@ -48,15 +62,66 @@ const planJobStatus = ref<PlanJobStatus>({
     updated_at: null,
 });
 
+const fetchPlanStatus = async (): Promise<void> => {
+    try {
+        const data = await api.get<PlanJobStatus>(statusRoute());
+        if (data && typeof data === 'object') {
+            if (planJob.isPaused.value) {
+                data.status = 'paused';
+            }
+            if (planJob.isCancelled.value) {
+                data.status = 'cancelled';
+            }
+            planJobStatus.value = data;
+            if (
+                (data.status === 'generating' || data.status === 'scanning') &&
+                !planJob.isRunning.value &&
+                !planJob.isPaused.value &&
+                !planJob.isCancelled.value
+            ) {
+                isPlanModalOpen.value = true;
+                void planJob.run();
+            }
+        }
+    } catch (e) {
+        console.error('Fetch plan status error:', e);
+    }
+};
+
+const planJob = useBatchJob<PlanJobResponse>({
+    request: () =>
+        api.post<PlanJobResponse>(processBatch(), { batch_size: 15 }),
+    shouldContinue: () => planJobStatus.value.status === 'generating',
+    isPausedRemotely: () => planJobStatus.value.status === 'paused',
+    maxConsecutiveFailures: 5,
+    onProgress: (data) => {
+        if (data.status && typeof data.status === 'object') {
+            if (planJob.isPaused.value) {
+                data.status.status = 'paused';
+            }
+            planJobStatus.value = data.status;
+        }
+    },
+    isFinished: () =>
+        planJobStatus.value.status === 'completed' ||
+        planJobStatus.value.status === 'cancelled',
+    onMaxFailures: async () => {
+        await fetchPlanStatus();
+
+        return planJobStatus.value.status === 'generating';
+    },
+});
+
 export function useOrganizerPlan() {
+    const { t } = useI18n();
+
     const isAnalyzing = computed(
         () =>
             planJobStatus.value.status === 'scanning' ||
             planJobStatus.value.status === 'generating',
     );
     const isPaused = computed(
-        () =>
-            planJobStatus.value.status === 'paused' || isExplicitlyPaused.value,
+        () => planJobStatus.value.status === 'paused' || planJob.isPaused.value,
     );
     const isCompleted = computed(
         () => planJobStatus.value.status === 'completed',
@@ -70,116 +135,6 @@ export function useOrganizerPlan() {
         closeActivityCenter();
     };
 
-    const getCsrfToken = () =>
-        (document.querySelector('meta[name="csrf-token"]') as any)?.content ||
-        '';
-
-    const fetchPlanStatus = async () => {
-        try {
-            const res = await fetch('/api/organizer/plan/status');
-            if (res.ok) {
-                const data = await res.json();
-                if (data && typeof data === 'object') {
-                    if (isExplicitlyPaused.value) {
-                        data.status = 'paused';
-                    }
-                    if (isExplicitlyCancelled.value) {
-                        data.status = 'cancelled';
-                    }
-                    planJobStatus.value = data;
-                    if (
-                        (data.status === 'generating' ||
-                            data.status === 'scanning') &&
-                        !isWorkerRunning.value &&
-                        !isExplicitlyPaused.value &&
-                        !isExplicitlyCancelled.value
-                    ) {
-                        isPlanModalOpen.value = true;
-                        void runBackgroundWorker();
-                    }
-                }
-            }
-        } catch (e) {
-            console.error('Fetch plan status error:', e);
-        }
-    };
-
-    const runBackgroundWorker = async () => {
-        if (isWorkerRunning.value) return;
-        isWorkerRunning.value = true;
-
-        let consecutiveErrors = 0;
-
-        while (
-            !isExplicitlyCancelled.value &&
-            (planJobStatus.value.status === 'generating' ||
-                planJobStatus.value.status === 'paused' ||
-                isExplicitlyPaused.value)
-        ) {
-            if (
-                isExplicitlyPaused.value ||
-                planJobStatus.value.status === 'paused'
-            ) {
-                await new Promise((r) => setTimeout(r, 400));
-                continue;
-            }
-
-            try {
-                const res = await fetch('/api/organizer/plan/process-batch', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': getCsrfToken(),
-                    },
-                    body: JSON.stringify({ batch_size: 15 }),
-                });
-
-                if (res.ok) {
-                    consecutiveErrors = 0;
-                    const data = await res.json();
-
-                    if (isExplicitlyCancelled.value) {
-                        planJobStatus.value.status = 'cancelled';
-                        break;
-                    }
-
-                    if (data.status && typeof data.status === 'object') {
-                        if (isExplicitlyPaused.value) {
-                            data.status.status = 'paused';
-                        }
-                        planJobStatus.value = data.status;
-                    }
-
-                    if (
-                        !data.has_more ||
-                        planJobStatus.value.status === 'completed' ||
-                        planJobStatus.value.status === 'cancelled'
-                    ) {
-                        break;
-                    }
-                } else {
-                    consecutiveErrors++;
-                    if (consecutiveErrors >= 5) {
-                        await fetchPlanStatus();
-                        if (planJobStatus.value.status !== 'generating') break;
-                    }
-                    await new Promise((r) => setTimeout(r, 1000));
-                }
-            } catch {
-                consecutiveErrors++;
-                if (consecutiveErrors >= 5) {
-                    await fetchPlanStatus();
-                    if (planJobStatus.value.status !== 'generating') break;
-                }
-                await new Promise((r) => setTimeout(r, 1000));
-            }
-
-            await new Promise((r) => setTimeout(r, 80));
-        }
-
-        isWorkerRunning.value = false;
-    };
-
     const startPlanJob = async (params: {
         source_path: string;
         target_root: string;
@@ -190,67 +145,45 @@ export function useOrganizerPlan() {
         title_language?: 'english' | 'arabic' | 'original';
         fetch_episode_titles?: boolean;
     }) => {
-        isExplicitlyCancelled.value = false;
-        isExplicitlyPaused.value = false;
+        planJob.reset();
         openPlanModal();
         planJobStatus.value.status = 'scanning';
         planJobStatus.value.logs = [
             {
                 time: new Date().toLocaleTimeString(),
                 level: 'info',
-                message: 'Initializing media discovery...',
+                message: t('organizer.plan_initializing'),
             },
         ];
 
         try {
-            const res = await fetch('/api/organizer/plan/start', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-                body: JSON.stringify(params),
-            });
-
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status && typeof data.status === 'object') {
-                    planJobStatus.value = data.status;
-                }
-                void runBackgroundWorker();
-            } else {
-                const errData = await res.json().catch(() => ({}));
-                planJobStatus.value.status = 'idle';
-                alert(
-                    errData.message ||
-                        'No media files found in the specified source.',
-                );
-                closePlanModal();
+            const data = await api.post<PlanJobResponse>(startRoute(), params);
+            if (data.status && typeof data.status === 'object') {
+                planJobStatus.value = data.status;
             }
+            void planJob.run();
         } catch (e) {
-            console.error('Start plan job error:', e);
             planJobStatus.value.status = 'idle';
+            if (isHttpError(e)) {
+                alert(
+                    (e.data as { message?: string } | null)?.message ||
+                        t('organizer.plan_no_media_found'),
+                );
+            } else {
+                console.error('Start plan job error:', e);
+            }
             closePlanModal();
         }
     };
 
     const pausePlanJob = async () => {
-        isExplicitlyPaused.value = true;
+        planJob.pause();
         planJobStatus.value.status = 'paused';
         try {
-            const res = await fetch('/api/organizer/plan/pause', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status) {
-                    planJobStatus.value = data.status;
-                    planJobStatus.value.status = 'paused';
-                }
+            const data = await api.post<PlanJobResponse>(pauseRoute());
+            if (data.status) {
+                planJobStatus.value = data.status;
+                planJobStatus.value.status = 'paused';
             }
         } catch (e) {
             console.error('Pause plan job error:', e);
@@ -258,45 +191,27 @@ export function useOrganizerPlan() {
     };
 
     const resumePlanJob = async () => {
-        isExplicitlyPaused.value = false;
+        planJob.resume();
         planJobStatus.value.status = 'generating';
         try {
-            const res = await fetch('/api/organizer/plan/resume', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status) planJobStatus.value = data.status;
-                void runBackgroundWorker();
+            const data = await api.post<PlanJobResponse>(resumeRoute());
+            if (data.status) {
+                planJobStatus.value = data.status;
             }
+            void planJob.run();
         } catch (e) {
             console.error('Resume plan job error:', e);
         }
     };
 
     const cancelPlanJob = async () => {
-        isExplicitlyCancelled.value = true;
-        isExplicitlyPaused.value = false;
-        isWorkerRunning.value = false;
+        planJob.cancel();
         planJobStatus.value.status = 'cancelled';
         try {
-            const res = await fetch('/api/organizer/plan/cancel', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-            });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.status) {
-                    planJobStatus.value = data.status;
-                    planJobStatus.value.status = 'cancelled';
-                }
+            const data = await api.post<PlanJobResponse>(cancelRoute());
+            if (data.status) {
+                planJobStatus.value = data.status;
+                planJobStatus.value.status = 'cancelled';
             }
         } catch (e) {
             console.error('Cancel plan job error:', e);
@@ -319,6 +234,6 @@ export function useOrganizerPlan() {
         pauseExecution: pausePlanJob,
         resumeExecution: resumePlanJob,
         cancelExecution: cancelPlanJob,
-        runBackgroundWorker,
+        runBackgroundWorker: planJob.run,
     };
 }

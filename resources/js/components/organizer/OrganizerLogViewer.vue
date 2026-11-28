@@ -13,7 +13,7 @@ const props = defineProps<{
     logs: OrganizerLogItem[];
 }>();
 
-const { isRTL } = useI18n();
+const { t } = useI18n();
 
 const isExpanded = ref(true);
 const logContainerRef = ref<HTMLDivElement | null>(null);
@@ -44,7 +44,9 @@ watch(
                 class="flex items-center gap-2.5 font-mono text-xs font-bold text-slate-300"
             >
                 <Terminal class="h-4 w-4 text-cyan-400" />
-                <span>Execution Logs ({{ logs.length }})</span>
+                <span>{{
+                    t('organizer.execution_logs_count', { count: logs.length })
+                }}</span>
             </div>
             <button class="text-slate-400 transition-colors hover:text-white">
                 <ChevronUp v-if="isExpanded" class="h-4 w-4" />
@@ -62,7 +64,7 @@ watch(
                 v-if="logs.length === 0"
                 class="py-4 text-center text-slate-500"
             >
-                Waiting for operation logs...
+                {{ t('organizer.waiting_for_operation_logs') }}
             </div>
             <div
                 v-for="(log, idx) in logs"

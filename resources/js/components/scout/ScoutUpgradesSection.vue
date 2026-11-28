@@ -1,21 +1,22 @@
 ﻿<script setup lang="ts">
+import type { ScoutItem } from './types';
 import { computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { Sparkles, AlertTriangle, Search, Film, Tv } from '@lucide/vue';
 
 const props = defineProps<{
-    lowResItems?: any[];
-    poorQualityItems?: any[];
+    lowResItems?: ScoutItem[];
+    poorQualityItems?: ScoutItem[];
     activeSubTab: 'low_resolution' | 'poor_quality';
     isLoading?: boolean;
 }>();
 
 const emit = defineEmits<{
-    (e: 'search-torrent', query: string, meta?: any): void;
+    (e: 'search-torrent', query: string, meta?: ScoutItem): void;
     (e: 'switch-tab', tab: 'low_resolution' | 'poor_quality'): void;
 }>();
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
 
 const items = computed(() => {
     if (props.activeSubTab === 'low_resolution') {
@@ -39,11 +40,7 @@ const items = computed(() => {
                 "
             >
                 <Sparkles class="h-3.5 w-3.5" />
-                {{
-                    isRTL
-                        ? 'ملفات منخفضة الدقة (<720p)'
-                        : 'Low Resolution (<720p)'
-                }}
+                {{ t('scout.low_resolution') }}
                 <span
                     class="rounded-full bg-black/30 px-1.5 py-0.5 text-[10px] text-white"
                 >
@@ -61,11 +58,7 @@ const items = computed(() => {
                 "
             >
                 <AlertTriangle class="h-3.5 w-3.5" />
-                {{
-                    isRTL
-                        ? 'نسخ السينما والترجمات الكورية (CAM)'
-                        : 'CAM & Hardcoded Subtitles'
-                }}
+                {{ t('scout.cam_hardcoded_subtitles') }}
                 <span
                     class="rounded-full bg-black/30 px-1.5 py-0.5 text-[10px] text-white"
                 >
@@ -81,18 +74,10 @@ const items = computed(() => {
         >
             <Sparkles class="mx-auto h-8 w-8 text-emerald-500" />
             <h4 class="text-sm font-bold text-white">
-                {{
-                    isRTL
-                        ? 'جودة المكتبة فائقة وممتازة!'
-                        : 'All media files are pristine quality!'
-                }}
+                {{ t('scout.all_media_files_are_pristine_quality') }}
             </h4>
             <p class="text-xs text-slate-500">
-                {{
-                    isRTL
-                        ? 'لا توجد ملفات بحاجة لترقية في هذا القسم'
-                        : 'No low quality files detected.'
-                }}
+                {{ t('scout.no_low_quality_files_detected') }}
             </p>
         </div>
 
@@ -137,13 +122,9 @@ const items = computed(() => {
                     </div>
 
                     <button
-                        @click="emit('search-torrent', item.title, item)"
+                        @click="emit('search-torrent', item.title ?? '', item)"
                         class="shrink-0 rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-2 text-cyan-300 transition-all hover:bg-cyan-500/20 active:scale-95"
-                        :title="
-                            isRTL
-                                ? 'بحث عن نسخة 1080p/4K أعلى جودة'
-                                : 'Search 1080p/4K upgrade'
-                        "
+                        :title="t('scout.search_1080p_4k_upgrade')"
                     >
                         <Search class="h-3.5 w-3.5" />
                     </button>

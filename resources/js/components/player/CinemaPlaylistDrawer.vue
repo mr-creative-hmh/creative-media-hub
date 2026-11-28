@@ -57,8 +57,8 @@ const formatDuration = (sec?: number) => {
                     <h3 class="text-base font-bold text-white">
                         {{
                             isEpisode
-                                ? t('player.episodes_list') || 'Episodes'
-                                : t('player.collection_items') || 'Playlist'
+                                ? t('player.episodes_list')
+                                : t('player.collection_items')
                         }}
                     </h3>
                 </div>
@@ -71,12 +71,12 @@ const formatDuration = (sec?: number) => {
             </div>
 
             <!-- List -->
-            <div class="flex-1 space-y-2 overflow-y-auto pr-1">
+            <div class="flex-1 space-y-2 overflow-y-auto pe-1">
                 <button
                     v-for="item in playlist"
                     :key="item.id"
                     @click="emit('select', item)"
-                    class="group flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-all"
+                    class="group flex w-full items-center gap-3 rounded-2xl border p-3 text-start transition-all"
                     :class="
                         String(item.id) === String(currentItemId)
                             ? 'border-cyan-500/40 bg-cyan-500/20 text-white shadow-md shadow-cyan-500/10'

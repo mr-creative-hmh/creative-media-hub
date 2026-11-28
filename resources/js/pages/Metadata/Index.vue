@@ -4,10 +4,20 @@ import { Head, router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
 import { formatBytes } from '@/lib/formatters';
-import AppLayout from '@/components/layout/AppLayout.vue';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import PageBanner from '@/components/common/PageBanner.vue';
+import { api, isHttpError } from '@/lib/http';
+import { index as metadataIndex } from '@/routes/metadata';
+import {
+    batchEnrich,
+    reparse,
+    convertType,
+    renameFile,
+    verifyFile,
+    relocateFile,
+    deleteItem,
+} from '@/routes/api/metadata';
 
 const FixMatchModal = defineAsyncComponent(
     () => import('@/components/media/FixMatchModal.vue'),
@@ -33,8 +43,48 @@ import {
     FileEdit,
 } from '@lucide/vue';
 
+/** A movie or series row as serialised by the Metadata Studio controller. */
+interface MetadataItem {
+    id: number;
+    type: 'movie' | 'series';
+    title: string;
+    title_ar?: string | null;
+    release_year?: number | null;
+    poster_path?: string | null;
+    file_path?: string | null;
+    folder_path?: string | null;
+    collection_name?: string | null;
+    is_matched?: boolean;
+    has_poster?: boolean;
+    has_arabic?: boolean;
+}
+
+interface VerifyFileResponse {
+    success: boolean;
+    exists?: boolean;
+    size_formatted?: string;
+    candidate_path?: string | null;
+}
+
+interface RelocateFileResponse {
+    success: boolean;
+    item?: {
+        file_path: string | null;
+        folder_path: string | null;
+        size?: number;
+    };
+    series?: { folder_path: string | null };
+}
+
+interface MediaActionResponse {
+    success: boolean;
+    message?: string;
+    media?: MetadataItem;
+    series?: MetadataItem;
+}
+
 const props = defineProps<{
-    items: Array<any>;
+    items: MetadataItem[];
     stats: {
         total_items: number;
         unmatched_count?: number;
@@ -58,10 +108,10 @@ const props = defineProps<{
     };
 }>();
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
 
 // Local reactive items array
-const localItems = ref<any[]>([...props.items]);
+const localItems = ref<MetadataItem[]>([...props.items]);
 watch(
     () => props.items,
     (newVal) => {
@@ -77,7 +127,7 @@ const globalToast = useToast();
 const copiedItemId = ref<number | string | null>(null);
 
 // Fix Match Modal State
-const selectedItemForFix = ref<any | null>(null);
+const selectedItemForFix = ref<MetadataItem | null>(null);
 const showFixModal = ref(false);
 
 const confirmModal = ref<{
@@ -113,7 +163,7 @@ const showToast = (
 const applyFilter = (filterKey: string) => {
     activeFilter.value = filterKey;
     router.get(
-        '/metadata',
+        metadataIndex.url(),
         {
             filter: filterKey,
             search: searchQuery.value || undefined,
@@ -127,7 +177,7 @@ const applyFilter = (filterKey: string) => {
 
 const handleSearch = () => {
     router.get(
-        '/metadata',
+        metadataIndex.url(),
         {
             filter: activeFilter.value,
             search: searchQuery.value || undefined,
@@ -141,7 +191,7 @@ const handleSearch = () => {
 
 const handlePageChange = (page: number) => {
     router.get(
-        '/metadata',
+        metadataIndex.url(),
         {
             filter: activeFilter.value,
             search: searchQuery.value || undefined,
@@ -155,7 +205,7 @@ const handlePageChange = (page: number) => {
 
 const handlePerPageChange = (perPage: number) => {
     router.get(
-        '/metadata',
+        metadataIndex.url(),
         {
             filter: activeFilter.value,
             search: searchQuery.value || undefined,
@@ -166,7 +216,7 @@ const handlePerPageChange = (perPage: number) => {
     );
 };
 
-const openFixMatch = (item: any) => {
+const openFixMatch = (item: MetadataItem) => {
     selectedItemForFix.value = item;
     showFixModal.value = true;
 };
@@ -183,26 +233,13 @@ const cardVerifications = ref<
     >
 >({});
 
-const verifyCardDisk = async (item: any) => {
+const verifyCardDisk = async (item: MetadataItem) => {
     const key = `${item.type}_${item.id}`;
     cardVerifications.value[key] = { checking: true };
     try {
-        const res = await fetch(
-            `/api/metadata/${item.type}/${item.id}/verify-file`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
-            },
+        const data = await api.post<VerifyFileResponse>(
+            verifyFile({ type: item.type, id: item.id }),
         );
-        const data = await res.json();
         if (data.success) {
             cardVerifications.value[key] = {
                 checking: false,
@@ -213,32 +250,19 @@ const verifyCardDisk = async (item: any) => {
         } else {
             cardVerifications.value[key] = { checking: false, exists: false };
         }
-    } catch (e) {
+    } catch {
         cardVerifications.value[key] = { checking: false, exists: false };
     }
 };
 
-const autoRelinkCard = async (item: any, newPath: string) => {
+const autoRelinkCard = async (item: MetadataItem, newPath: string) => {
     const key = `${item.type}_${item.id}`;
     cardVerifications.value[key] = { checking: true };
     try {
-        const res = await fetch(
-            `/api/metadata/${item.type}/${item.id}/relocate-file`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
-                body: JSON.stringify({ new_path: newPath }),
-            },
+        const data = await api.post<RelocateFileResponse>(
+            relocateFile({ type: item.type, id: item.id }),
+            { new_path: newPath },
         );
-        const data = await res.json();
         if (data.success) {
             if (item.type === 'movie' && data.item) {
                 item.file_path = data.item.file_path;
@@ -256,14 +280,16 @@ const autoRelinkCard = async (item: any, newPath: string) => {
         } else {
             cardVerifications.value[key] = { checking: false, exists: false };
         }
-    } catch (e) {
+    } catch {
         cardVerifications.value[key] = { checking: false, exists: false };
     }
 };
 
-const copyFilePath = async (item: any) => {
+const copyFilePath = async (item: MetadataItem) => {
     const textToCopy = item.file_path || item.folder_path || '';
-    if (!textToCopy) return;
+    if (!textToCopy) {
+        return;
+    }
     try {
         await navigator.clipboard.writeText(textToCopy);
         copiedItemId.value = item.id;
@@ -275,12 +301,10 @@ const copyFilePath = async (item: any) => {
     }
 };
 
-const handleItemUpdated = (updatedItem: any) => {
+const handleItemUpdated = (updatedItem: MetadataItem) => {
     showFixModal.value = false;
     showToast(
-        isRTL.value
-            ? `تم تحديث بيانات "${updatedItem.title}" بنجاح!`
-            : `Metadata updated for "${updatedItem.title}"!`,
+        t('metadata_view.updated_success', { title: updatedItem.title }),
         'success',
     );
 
@@ -303,74 +327,72 @@ const handleItemUpdated = (updatedItem: any) => {
     }
 
     // Refresh server state to update all stats and lists
-    router.reload();
+    router.reload({ only: ['items', 'pagination', 'stats'] });
 };
 
-const quickReparse = async (item: any) => {
+/** Server message for a failed request, or the given fallback. */
+const errorMessage = (error: unknown, fallback: string): string =>
+    isHttpError(error) ? (error.data?.message ?? fallback) : fallback;
+
+const quickReparse = async (item: MetadataItem) => {
     isOperating.value = true;
     try {
-        const res = await fetch(
-            `/api/metadata/${item.type}/${item.id}/reparse`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
-            },
+        const data = await api.post<MediaActionResponse>(
+            reparse({ type: item.type, id: item.id }),
         );
-        const data = await res.json();
         if (data.success) {
-            handleItemUpdated(data.media || data.series);
+            handleItemUpdated((data.media || data.series) as MetadataItem);
         } else {
-            showToast(data.message || 'Reparse failed.', 'danger');
+            showToast(
+                data.message || t('metadata_view.reparse_failed'),
+                'danger',
+            );
         }
     } catch (e) {
         console.error('Reparse error', e);
-        showToast('Reparse error occurred.', 'danger');
+        showToast(
+            isHttpError(e)
+                ? errorMessage(e, t('metadata_view.reparse_failed'))
+                : t('metadata_view.reparse_error'),
+            'danger',
+        );
     } finally {
         isOperating.value = false;
     }
 };
 
-const quickConvert = async (item: any) => {
+const quickConvert = async (item: MetadataItem) => {
     isOperating.value = true;
     try {
-        const res = await fetch(
-            `/api/metadata/${item.type}/${item.id}/convert-type`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
-            },
+        const data = await api.post<MediaActionResponse>(
+            convertType({ type: item.type, id: item.id }),
         );
-        const data = await res.json();
         if (data.success) {
-            showToast(data.message || 'Media type converted!', 'info');
-            router.reload();
+            showToast(
+                data.message || t('metadata_view.convert_success'),
+                'info',
+            );
+            router.reload({ only: ['items', 'pagination', 'stats'] });
         } else {
-            showToast(data.message || 'Conversion failed.', 'danger');
+            showToast(
+                data.message || t('metadata_view.convert_failed'),
+                'danger',
+            );
         }
     } catch (e) {
         console.error('Convert error', e);
+        if (isHttpError(e)) {
+            showToast(
+                errorMessage(e, t('metadata_view.convert_failed')),
+                'danger',
+            );
+        }
     } finally {
         isOperating.value = false;
     }
 };
 
-const confirmRenameFile = (item: any) => {
+const confirmRenameFile = (item: MetadataItem) => {
     const rawPath = item.file_path || item.folder_path || '';
     const oldName = rawPath.split(/[\\/]/).pop() || '';
     const ext = oldName.includes('.') ? '.' + oldName.split('.').pop() : '';
@@ -384,78 +406,44 @@ const confirmRenameFile = (item: any) => {
     confirmModal.value = {
         show: true,
         title: isSeries
-            ? isRTL.value
-                ? 'إعادة تسمية مجلد وحلقات المسلسل على القرص'
-                : 'Rename Series Folder & Episodes on Disk'
-            : isRTL.value
-              ? 'إعادة تسمية ملف الفيلم ومجلده على القرص'
-              : 'Rename Physical Movie File & Folder on Disk',
+            ? t('metadata_view.rename_series_title')
+            : t('metadata_view.rename_movie_title'),
         message: isSeries
-            ? isRTL.value
-                ? `هل تريد إعادة تسمية مجلد المسلسل (${oldName}) وجميع ملفات الحلقات لتطابق الاسم القياسي الجديد:
-"${newName}"؟`
-                : `Do you want to rename the series folder (${oldName}) and all physical episode files on disk to match:
-"${newName}"?`
-            : isRTL.value
-              ? `هل تريد إعادة تسمية الملف من:
-"${oldName}"
-
-إلى الاسم القياسي الجديد:
-"${newName}"؟`
-              : `Do you want to rename the physical file on disk from:
-"${oldName}"
-
-to the clean standard title:
-"${newName}"?`,
+            ? t('metadata_view.rename_series_message', { oldName, newName })
+            : t('metadata_view.rename_movie_message', { oldName, newName }),
         confirmText: isSeries
-            ? isRTL.value
-                ? 'تأكيد إعادة تسمية المسلسل والحلقات'
-                : 'Rename Series & Episodes Now'
-            : isRTL.value
-              ? 'تأكيد إعادة التسمية'
-              : 'Rename File Now',
+            ? t('metadata_view.rename_series_confirm')
+            : t('metadata_view.rename_movie_confirm'),
         type: 'info',
         action: async () => {
             confirmModal.value.show = false;
             isOperating.value = true;
             try {
-                const res = await fetch(
-                    `/api/metadata/${item.type}/${item.id}/rename-file`,
-                    {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN':
-                                (
-                                    document.querySelector(
-                                        'meta[name="csrf-token"]',
-                                    ) as any
-                                )?.content || '',
-                        },
-                    },
+                const data = await api.post<MediaActionResponse>(
+                    renameFile({ type: item.type, id: item.id }),
                 );
-                const data = await res.json();
                 if (data.success) {
                     showToast(
-                        data.message ||
-                            (isRTL.value
-                                ? 'تمت إعادة تسمية الملف بنجاح!'
-                                : 'File renamed successfully!'),
+                        data.message || t('metadata_view.rename_success'),
                         'success',
                     );
-                    handleItemUpdated(data.media || data.series);
+                    handleItemUpdated(
+                        (data.media || data.series) as MetadataItem,
+                    );
                 } else {
                     showToast(
-                        data.message ||
-                            (isRTL.value
-                                ? 'فشلت إعادة التسمية.'
-                                : 'Failed to rename file.'),
+                        data.message || t('metadata_view.rename_failed'),
                         'danger',
                     );
                 }
             } catch (e) {
                 console.error(e);
-                showToast('Error renaming file.', 'danger');
+                showToast(
+                    isHttpError(e)
+                        ? errorMessage(e, t('metadata_view.rename_failed'))
+                        : t('metadata_view.rename_error'),
+                    'danger',
+                );
             } finally {
                 isOperating.value = false;
             }
@@ -463,61 +451,44 @@ to the clean standard title:
     };
 };
 
-const confirmDeleteItem = (item: any) => {
+const confirmDeleteItem = (item: MetadataItem) => {
     confirmModal.value = {
         show: true,
-        title: isRTL.value
-            ? 'حذف من فهرس المكتبة'
-            : 'Remove from Library Index',
-        message: isRTL.value
-            ? `هل أنت متأكد من حذف "${item.title}" من فهرس المكتبة؟
-(ملاحظة: لن يتم حذف الملف الفعلي من القرص الصلب)`
-            : `Are you sure you want to remove "${item.title}" from the library index?
-(Note: The physical file on your disk will NOT be deleted).`,
-        confirmText: isRTL.value ? 'حذف من الفهرس' : 'Remove Index',
-        cancelText: isRTL.value ? 'إلغاء' : 'Cancel',
+        title: t('metadata_view.delete_title'),
+        message: t('metadata_view.delete_message', { title: item.title }),
+        confirmText: t('metadata_view.delete_confirm'),
+        cancelText: t('common.cancel'),
         type: 'danger',
         action: async () => {
             confirmModal.value.show = false;
             isOperating.value = true;
             try {
-                const res = await fetch(
-                    `/api/metadata/${item.type}/${item.id}`,
-                    {
-                        method: 'DELETE',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN':
-                                (
-                                    document.querySelector(
-                                        'meta[name="csrf-token"]',
-                                    ) as any
-                                )?.content || '',
-                        },
-                    },
+                const data = await api.delete<MediaActionResponse>(
+                    deleteItem({ type: item.type, id: item.id }),
                 );
-                const data = await res.json();
                 if (data.success) {
                     showToast(
-                        data.message ||
-                            (isRTL.value
-                                ? 'تم حذف العنصر من الفهرس!'
-                                : 'Item removed from library index!'),
+                        data.message || t('metadata_view.delete_success'),
                         'info',
                     );
                     localItems.value = localItems.value.filter(
                         (i) => !(i.id === item.id && i.type === item.type),
                     );
-                    router.reload();
+                    router.reload({ only: ['items', 'pagination', 'stats'] });
                 } else {
                     showToast(
-                        data.message || 'Failed to delete index.',
+                        data.message || t('metadata_view.delete_failed'),
                         'danger',
                     );
                 }
             } catch (e) {
                 console.error(e);
-                showToast('Error deleting index.', 'danger');
+                showToast(
+                    isHttpError(e)
+                        ? errorMessage(e, t('metadata_view.delete_failed'))
+                        : t('metadata_view.delete_error'),
+                    'danger',
+                );
             } finally {
                 isOperating.value = false;
             }
@@ -528,48 +499,26 @@ const confirmDeleteItem = (item: any) => {
 const triggerBatchEnrich = async () => {
     confirmModal.value = {
         show: true,
-        title: isRTL.value
-            ? 'بدء المعالجة الذكية الشاملة'
-            : 'Trigger Automated Batch Metadata Enrichment',
-        message: isRTL.value
-            ? 'سيقوم النظام بالبحث في قواعد بيانات TMDb و Wikipedia لجميع العناصر غير المطابقة وتحميل البوسترات وترجمة الملخصات تلقائياً في الخلفية. هل تريد المتابعة؟'
-            : 'The engine will query TMDb, Wikipedia, and subtitle databases for all pending and unmatched media items in the background. Do you want to proceed?',
-        confirmText: isRTL.value ? 'بدء الآن' : 'Start Auto-Enrich',
+        title: t('metadata_view.batch_enrich_title'),
+        message: t('metadata_view.batch_enrich_message'),
+        confirmText: t('metadata_view.batch_enrich_confirm'),
         type: 'info',
         action: async () => {
             confirmModal.value.show = false;
             isBatchEnriching.value = true;
-            showToast(
-                isRTL.value
-                    ? 'جارٍ تشغيل المعالجة الذكية في الخلفية...'
-                    : 'Batch enrichment running in background...',
-                'info',
-            );
+            showToast(t('metadata_view.batch_enrich_running'), 'info');
             try {
-                const res = await fetch('/api/metadata/batch-enrich', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN':
-                            (
-                                document.querySelector(
-                                    'meta[name="csrf-token"]',
-                                ) as any
-                            )?.content || '',
-                    },
-                });
-                const data = await res.json();
+                const data = await api.post<{ message?: string }>(
+                    batchEnrich(),
+                );
                 showToast(
-                    data.message ||
-                        (isRTL.value
-                            ? 'اكتملت المعالجة الذكية!'
-                            : 'Batch enrichment finished!'),
+                    data.message || t('metadata_view.batch_enrich_finished'),
                     'success',
                 );
-                router.reload();
+                router.reload({ only: ['items', 'pagination', 'stats'] });
             } catch (e) {
                 console.error(e);
-                showToast('Error running batch enrichment.', 'danger');
+                showToast(t('metadata_view.batch_enrich_error'), 'danger');
             } finally {
                 isBatchEnriching.value = false;
             }
@@ -579,34 +528,16 @@ const triggerBatchEnrich = async () => {
 </script>
 
 <template>
-    <AppLayout>
-        <Head
-            :title="
-                isRTL
-                    ? 'استوديو إصلاح وتصحيح البيانات'
-                    : 'Fix Match & Metadata Studio'
-            "
-        />
+    <div>
+        <Head :title="t('metadata_view.page_title')" />
 
         <div class="mx-auto max-w-7xl space-y-8 pb-24">
             <!-- Header Showcase Hero -->
             <PageBanner
                 :icon="Sparkles"
-                :title="
-                    isRTL
-                        ? 'إصلاح وتصحيح مكتبة الوسائط'
-                        : 'Fix Match & Error Resolution Studio'
-                "
-                :badge="
-                    isRTL
-                        ? 'استوديو تصحيح ومطابقة البيانات'
-                        : 'Metadata Correction & Triage Studio'
-                "
-                :description="
-                    isRTL
-                        ? 'استعراض المسار الفعلي للملفات، إصلاح التسميات غير المطابقة، إعادة تسمية الملفات على القرص، حذف العناصر غير المرغوبة من الفهرس، وجلب البوسترات بدقة.'
-                        : 'Inspect physical disk paths, fix unmatched titles, rename disk files to standard titles, remove obsolete indexes, and fetch pristine artwork.'
-                "
+                :title="t('metadata_view.banner_badge')"
+                :badge="t('metadata_view.banner_title')"
+                :description="t('metadata_view.banner_description')"
             >
                 <template #actions>
                     <button
@@ -620,11 +551,7 @@ const triggerBatchEnrich = async () => {
                             class="size-4 animate-spin"
                         />
                         <Wand2 v-else class="size-4" />
-                        <span>{{
-                            isRTL
-                                ? 'معالجة ومطابقة شاملة تلقائية'
-                                : 'Auto-Fix All Unmatched'
-                        }}</span>
+                        <span>{{ t('metadata_view.auto_fix_all') }}</span>
                     </button>
                 </template>
             </PageBanner>
@@ -635,7 +562,7 @@ const triggerBatchEnrich = async () => {
                     class="cf-glass border-border/80 rounded-2xl border p-3.5 tabular-nums"
                 >
                     <span class="text-muted-foreground block text-xs">{{
-                        isRTL ? 'إجمالي العناصر' : 'Total Items'
+                        t('metadata_view.stat_total')
                     }}</span>
                     <span
                         class="text-foreground mt-1 block text-xl font-black"
@@ -646,7 +573,7 @@ const triggerBatchEnrich = async () => {
                     class="cf-glass rounded-2xl border border-amber-500/25 bg-amber-500/5 p-3.5 tabular-nums"
                 >
                     <span class="block text-xs text-amber-300">{{
-                        isRTL ? 'غير مطابق' : 'Unmatched'
+                        t('metadata_view.unmatched')
                     }}</span>
                     <span
                         class="mt-1 block text-xl font-black text-amber-400"
@@ -657,7 +584,7 @@ const triggerBatchEnrich = async () => {
                     class="cf-glass rounded-2xl border border-rose-500/25 bg-rose-500/5 p-3.5 tabular-nums"
                 >
                     <span class="block text-xs text-rose-300">{{
-                        isRTL ? 'بدون بوستر' : 'Missing Posters'
+                        t('metadata_view.missing_posters')
                     }}</span>
                     <span class="mt-1 block text-xl font-black text-rose-400">{{
                         stats.missing_posters_count
@@ -667,7 +594,7 @@ const triggerBatchEnrich = async () => {
                     class="cf-glass border-primary/25 bg-primary/5 rounded-2xl border p-3.5 tabular-nums"
                 >
                     <span class="text-primary block text-xs">{{
-                        isRTL ? 'بدون عربي' : 'Missing Arabic'
+                        t('metadata_view.missing_arabic')
                     }}</span>
                     <span class="text-primary mt-1 block text-xl font-black">{{
                         stats.missing_arabic_count
@@ -677,7 +604,7 @@ const triggerBatchEnrich = async () => {
                     class="cf-glass border-border/80 rounded-2xl border p-3.5 tabular-nums"
                 >
                     <span class="text-muted-foreground block text-xs">{{
-                        isRTL ? 'أفلام' : 'Movies'
+                        t('metadata_view.stat_movies')
                     }}</span>
                     <span
                         class="text-foreground mt-1 block text-xl font-black"
@@ -688,7 +615,7 @@ const triggerBatchEnrich = async () => {
                     class="cf-glass border-border/80 rounded-2xl border p-3.5 tabular-nums"
                 >
                     <span class="text-muted-foreground block text-xs">{{
-                        isRTL ? 'مسلسلات' : 'Series'
+                        t('metadata_view.stat_series')
                     }}</span>
                     <span
                         class="text-foreground mt-1 block text-xl font-black"
@@ -715,7 +642,7 @@ const triggerBatchEnrich = async () => {
                                 : 'text-muted-foreground hover:text-foreground'
                         "
                     >
-                        {{ isRTL ? 'الكل' : 'All Media' }}
+                        {{ t('metadata_view.filter_all') }}
                     </button>
                     <button
                         type="button"
@@ -727,7 +654,7 @@ const triggerBatchEnrich = async () => {
                                 : 'text-muted-foreground hover:text-foreground'
                         "
                     >
-                        {{ isRTL ? 'غير مطابق' : 'Unmatched' }}
+                        {{ t('metadata_view.unmatched') }}
                         <span
                             v-if="stats.unmatched_count"
                             class="py-0.2 ms-1 rounded-full bg-black/25 px-1.5 text-[10px] tabular-nums"
@@ -745,7 +672,7 @@ const triggerBatchEnrich = async () => {
                                 : 'text-muted-foreground hover:text-foreground'
                         "
                     >
-                        {{ isRTL ? 'بدون بوستر' : 'Missing Posters' }}
+                        {{ t('metadata_view.missing_posters') }}
                     </button>
                     <button
                         type="button"
@@ -757,7 +684,7 @@ const triggerBatchEnrich = async () => {
                                 : 'text-muted-foreground hover:text-foreground'
                         "
                     >
-                        {{ isRTL ? 'بدون عربي' : 'Missing Arabic' }}
+                        {{ t('metadata_view.missing_arabic') }}
                     </button>
                     <button
                         type="button"
@@ -769,7 +696,7 @@ const triggerBatchEnrich = async () => {
                                 : 'text-muted-foreground hover:text-foreground'
                         "
                     >
-                        {{ isRTL ? 'أفلام فقط' : 'Movies Only' }}
+                        {{ t('metadata_view.filter_movies') }}
                     </button>
                     <button
                         type="button"
@@ -781,7 +708,7 @@ const triggerBatchEnrich = async () => {
                                 : 'text-muted-foreground hover:text-foreground'
                         "
                     >
-                        {{ isRTL ? 'مسلسلات فقط' : 'Series Only' }}
+                        {{ t('metadata_view.filter_series') }}
                     </button>
                 </div>
 
@@ -794,11 +721,7 @@ const triggerBatchEnrich = async () => {
                         v-model="searchQuery"
                         @keyup.enter="handleSearch"
                         type="text"
-                        :placeholder="
-                            isRTL
-                                ? 'ابحث بالاسم أو المسار...'
-                                : 'Search title or disk path...'
-                        "
+                        :placeholder="t('metadata_view.search_placeholder')"
                         class="cf-field w-full rounded-2xl py-2.5 ps-10 pe-4 font-mono text-xs"
                     />
                 </div>
@@ -844,7 +767,7 @@ const triggerBatchEnrich = async () => {
 
                                 <!-- Match Status Dot -->
                                 <div
-                                    class="absolute top-1 right-1 h-2.5 w-2.5 rounded-full border border-black/80 shadow-sm"
+                                    class="absolute end-1 top-1 h-2.5 w-2.5 rounded-full border border-black/80 shadow-sm"
                                     :class="
                                         item.is_matched
                                             ? 'bg-emerald-400 shadow-emerald-400/50'
@@ -852,8 +775,8 @@ const triggerBatchEnrich = async () => {
                                     "
                                     :title="
                                         item.is_matched
-                                            ? 'TMDb Matched'
-                                            : 'Unmatched / Pending Fix'
+                                            ? t('metadata_view.tmdb_matched')
+                                            : t('metadata_view.unmatched_pending')
                                     "
                                 ></div>
                             </div>
@@ -869,7 +792,11 @@ const triggerBatchEnrich = async () => {
                                                 : 'border border-cyan-500/30 bg-cyan-500/20 text-cyan-300'
                                         "
                                     >
-                                        {{ item.type }}
+                                        {{
+                                            item.type === 'series'
+                                                ? t('metadata_view.type_series')
+                                                : t('metadata_view.type_movie')
+                                        }}
                                     </span>
 
                                     <h3
@@ -911,10 +838,8 @@ const triggerBatchEnrich = async () => {
                                         <AlertTriangle v-else class="h-3 w-3" />
                                         <span>{{
                                             item.is_matched
-                                                ? 'TMDb Matched'
-                                                : isRTL
-                                                  ? 'غير مطابق'
-                                                  : 'Unmatched'
+                                                ? t('metadata_view.tmdb_matched')
+                                                : t('metadata_view.unmatched')
                                         }}</span>
                                     </span>
 
@@ -929,12 +854,10 @@ const triggerBatchEnrich = async () => {
                                         <Globe class="h-3 w-3" />
                                         <span>{{
                                             item.has_arabic
-                                                ? isRTL
-                                                    ? 'عربي متوفر'
-                                                    : 'Arabic Ready'
-                                                : isRTL
-                                                  ? 'بدون عربي'
-                                                  : 'No Arabic'
+                                                ? t(
+                                                      'metadata_view.arabic_ready',
+                                                  )
+                                                : t('metadata_view.no_arabic')
                                         }}</span>
                                     </span>
 
@@ -958,11 +881,7 @@ const triggerBatchEnrich = async () => {
                                 @click="confirmRenameFile(item)"
                                 :disabled="isOperating"
                                 class="cursor-pointer rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-xs font-bold text-emerald-300 transition-all hover:bg-emerald-500/20"
-                                :title="
-                                    isRTL
-                                        ? 'إعادة تسمية الملف الفعلي على القرص ليطابق العنوان النظيف'
-                                        : 'Rename physical file on disk to clean standard title'
-                                "
+                                :title="t('metadata_view.rename_hint')"
                             >
                                 <FileEdit class="h-4 w-4" />
                             </button>
@@ -972,11 +891,7 @@ const triggerBatchEnrich = async () => {
                                 @click="quickReparse(item)"
                                 :disabled="isOperating"
                                 class="cursor-pointer rounded-xl border border-white/10 bg-white/[0.05] p-2.5 text-xs font-bold text-slate-300 transition-all hover:bg-white/[0.1] hover:text-cyan-300"
-                                :title="
-                                    isRTL
-                                        ? 'إعادة تفكيك اسم الملف بالخوارزمية الذكية'
-                                        : 'Re-parse file with intelligent parser'
-                                "
+                                :title="t('metadata_view.reparse_hint')"
                             >
                                 <Repeat class="h-4 w-4" />
                             </button>
@@ -988,12 +903,8 @@ const triggerBatchEnrich = async () => {
                                 class="cursor-pointer rounded-xl border border-purple-500/20 bg-purple-500/10 p-2.5 text-xs font-bold text-purple-300 transition-all hover:bg-purple-500/20"
                                 :title="
                                     item.type === 'movie'
-                                        ? isRTL
-                                            ? 'تحويل لمسلسل'
-                                            : 'Convert to Series'
-                                        : isRTL
-                                          ? 'تحويل لفيلم'
-                                          : 'Convert to Movie'
+                                        ? t('metadata_view.convert_to_series')
+                                        : t('metadata_view.convert_to_movie')
                                 "
                             >
                                 <ArrowRightLeft class="h-4 w-4" />
@@ -1004,11 +915,7 @@ const triggerBatchEnrich = async () => {
                                 @click="confirmDeleteItem(item)"
                                 :disabled="isOperating"
                                 class="cursor-pointer rounded-xl border border-rose-500/20 bg-rose-500/10 p-2.5 text-xs font-bold text-rose-400 transition-all hover:bg-rose-500/20 hover:text-rose-300"
-                                :title="
-                                    isRTL
-                                        ? 'حذف من فهرس المكتبة'
-                                        : 'Remove item from library index'
-                                "
+                                :title="t('metadata_view.remove_hint')"
                             >
                                 <Trash2 class="h-4 w-4" />
                             </button>
@@ -1020,9 +927,7 @@ const triggerBatchEnrich = async () => {
                                 class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-black shadow-md transition-all hover:brightness-105 active:scale-95"
                             >
                                 <Wand2 class="size-3.5" />
-                                <span>{{
-                                    isRTL ? 'إصلاح ومطابقة' : 'Fix Match'
-                                }}</span>
+                                <span>{{ t('metadata_view.fix_match') }}</span>
                             </button>
                         </div>
                     </div>
@@ -1058,11 +963,7 @@ const triggerBatchEnrich = async () => {
                             @click="copyFilePath(item)"
                             type="button"
                             class="flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/5 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition-all hover:border-cyan-500/30 hover:bg-white/[0.12] active:scale-95"
-                            :title="
-                                isRTL
-                                    ? 'نسخ المسار بالكامل'
-                                    : 'Copy full file path'
-                            "
+                            :title="t('metadata_view.copy_path_hint')"
                         >
                             <Check
                                 v-if="copiedItemId === item.id"
@@ -1071,12 +972,8 @@ const triggerBatchEnrich = async () => {
                             <Copy v-else class="h-3 w-3 text-slate-400" />
                             <span>{{
                                 copiedItemId === item.id
-                                    ? isRTL
-                                        ? 'تم النسخ!'
-                                        : 'Copied!'
-                                    : isRTL
-                                      ? 'نسخ المسار'
-                                      : 'Copy'
+                                    ? t('metadata_view.copied')
+                                    : t('metadata_view.copy')
                             }}</span>
                         </button>
                     </div>
@@ -1104,18 +1001,10 @@ const triggerBatchEnrich = async () => {
                     <CheckCircle2 class="h-8 w-8 text-emerald-400" />
                 </div>
                 <h3 class="text-xl font-bold text-white">
-                    {{
-                        isRTL
-                            ? 'لا توجد عناصر بحاجة للإصلاح في هذا القسم'
-                            : 'All Media Clean & Matched!'
-                    }}
+                    {{ t('metadata_view.empty_title') }}
                 </h3>
                 <p class="mx-auto max-w-md text-sm text-slate-400">
-                    {{
-                        isRTL
-                            ? 'جميع ملفات الوسائط الخاصة بك تمت مطابقتها بنجاح مع البوسترات والعناوين.'
-                            : 'All media items in your library are properly indexed and matched with online metadata.'
-                    }}
+                    {{ t('metadata_view.empty_description') }}
                 </p>
             </div>
         </div>
@@ -1143,5 +1032,5 @@ const triggerBatchEnrich = async () => {
             @close="confirmModal.show = false"
             @cancel="confirmModal.show = false"
         />
-    </AppLayout>
+    </div>
 </template>

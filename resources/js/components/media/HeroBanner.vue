@@ -15,18 +15,23 @@ import {
     ChevronRight,
     Clock,
 } from '@lucide/vue';
+import type { MediaItem, Series } from '@/types';
+
+/** A spotlight slide: either a movie or a series (optionally tagged with `type`). */
+type HeroSlide = Partial<MediaItem> &
+    Partial<Series> & { id: number; title: string; type?: string };
 
 const props = defineProps<{
-    items?: any[];
-    item?: any;
-    featuredItems?: any[];
+    items?: HeroSlide[];
+    item?: HeroSlide | null;
+    featuredItems?: HeroSlide[];
 }>();
 
 const emit = defineEmits(['play', 'details', 'info']);
 
 const { t, isRTL } = useI18n();
 
-const slides = computed<any[]>(() => {
+const slides = computed<HeroSlide[]>(() => {
     if (props.items && Array.isArray(props.items) && props.items.length > 0) {
         return props.items;
     }
@@ -74,7 +79,7 @@ const toggleAutoplay = () => {
     isAutoplayStoppedByUser.value = !isAutoplayStoppedByUser.value;
 };
 
-let autoplayTimer: any = null;
+let autoplayTimer: ReturnType<typeof setInterval> | null = null;
 
 // Touch swipe handling
 let touchStartX = 0;
@@ -178,7 +183,9 @@ onUnmounted(() => {
                 <img
                     :key="`${currentSlide.type || (currentSlide.seasons ? 'series' : 'movie')}-${currentSlide.id}-${currentIndex}`"
                     :src="
-                        currentSlide.backdrop_path || currentSlide.poster_path
+                        currentSlide.backdrop_path ||
+                        currentSlide.poster_path ||
+                        undefined
                     "
                     :alt="currentSlide.title"
                     class="h-full w-full object-cover object-center opacity-85 transition-transform duration-1000 group-hover:scale-103"
@@ -211,7 +218,7 @@ onUnmounted(() => {
                     "
                     class="cinema-badge border-primary/50 bg-primary/25 text-primary border text-[11px] font-bold tracking-wider uppercase backdrop-blur-md"
                 >
-                    TV Series
+                    {{ t('series.title') }}
                 </span>
                 <span
                     class="cinema-badge border-primary/40 bg-primary/20 text-primary border font-mono text-[11px] font-bold tabular-nums backdrop-blur-md"
@@ -371,7 +378,7 @@ onUnmounted(() => {
                         ? 'bg-primary shadow-primary/50 w-8 shadow-md'
                         : 'w-2.5 bg-white/20 hover:bg-white/40'
                 "
-                :aria-label="`Slide ${idx + 1}`"
+                :aria-label="t('media.slide_number', { num: idx + 1 })"
             ></button>
         </div>
     </div>

@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
+import { api, isHttpError } from '@/lib/http';
+import {
+    download as scoutDownload,
+    torrents as scoutTorrents,
+} from '@/routes/api/scout';
+import type { DownloadStartedPayload, ScoutItem, TorrentResult } from './types';
 import {
     X,
     Download,
@@ -32,18 +38,18 @@ import {
 
 const props = defineProps<{
     isOpen: boolean;
-    gapItem: any | null;
+    gapItem: ScoutItem | null;
 }>();
 
 const emit = defineEmits<{
     (e: 'close'): void;
-    (e: 'downloadStarted', payload: any): void;
+    (e: 'downloadStarted', payload: DownloadStartedPayload): void;
 }>();
 
 const { t, isRTL } = useI18n();
 
 const loading = ref(false);
-const torrents = ref<any[]>([]);
+const torrents = ref<TorrentResult[]>([]);
 const selectedQuality = ref<string>('all');
 const hideZeroSeeds = ref<boolean>(true);
 const cleanOnly = ref<boolean>(true);
@@ -51,7 +57,7 @@ const autoOrganize = ref<boolean>(true);
 const downloadingHash = ref<string | null>(null);
 const downloadedHashes = ref<Record<string, boolean>>({});
 const errorMessage = ref<string | null>(null);
-const zeroSeedWarningTorrent = ref<any | null>(null);
+const zeroSeedWarningTorrent = ref<TorrentResult | null>(null);
 const copiedHash = ref<string | null>(null);
 const customQuery = ref<string>('');
 
@@ -68,7 +74,7 @@ const searchMode = ref<'episode' | 'season'>('episode');
 const currentSeason = ref<number>(1);
 const currentEpisode = ref<number>(1);
 
-const initModal = (item: any) => {
+const initModal = (item: ScoutItem) => {
     if (!item) return;
 
     if (
@@ -126,11 +132,11 @@ watch(
     { immediate: true },
 );
 
-const copyMagnet = async (torrent: any) => {
+const copyMagnet = async (torrent: TorrentResult) => {
     if (!torrent.magnet_url) return;
     try {
         await navigator.clipboard.writeText(torrent.magnet_url);
-        copiedHash.value = torrent.info_hash;
+        copiedHash.value = torrent.info_hash ?? null;
         setTimeout(() => {
             if (copiedHash.value === torrent.info_hash) {
                 copiedHash.value = null;
@@ -143,15 +149,15 @@ const copyMagnet = async (torrent: any) => {
 
 const qualities = ['all', '4K', '1080p', '720p'];
 
-const getSeeds = (t: any): number => {
+const getSeeds = (t: TorrentResult): number => {
     return Number(t.seeders ?? t.seeds ?? 0);
 };
 
-const getPeers = (t: any): number => {
+const getPeers = (t: TorrentResult): number => {
     return Number(t.leechers ?? t.peers ?? 0);
 };
 
-const getSource = (t: any): string => {
+const getSource = (t: TorrentResult): string => {
     return String(t.source ?? t.source_indexer ?? 'Web Tracker');
 };
 
@@ -183,7 +189,7 @@ const fetchTorrents = async () => {
             props.gapItem.series_title;
 
         const yearVal = props.gapItem.release_year || props.gapItem.year;
-        const params: Record<string, any> = {
+        const params: Record<string, string | number | undefined> = {
             type: effectiveType,
             title: effectiveTitle,
             imdb_id: props.gapItem.imdb_id,
@@ -218,25 +224,28 @@ const fetchTorrents = async () => {
             params.clean_only = 1;
         }
 
-        const queryParams = new URLSearchParams();
+        const query: Record<string, string | number> = {};
         Object.entries(params).forEach(([k, v]) => {
-            if (v !== null && v !== undefined && v !== '')
-                queryParams.append(k, String(v));
+            if (v !== null && v !== undefined && v !== '') {
+                query[k] = v;
+            }
         });
 
-        const res = await fetch(
-            `/api/scout/torrents?${queryParams.toString()}`,
-            {
-                headers: { Accept: 'application/json' },
-            },
+        const data = await api.get<{ torrents?: TorrentResult[] }>(
+            scoutTorrents(),
+            { query },
         );
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-            throw new Error(data?.message || 'Server error searching indexers');
-        }
         torrents.value = data.torrents || [];
-    } catch (err: any) {
-        errorMessage.value = err?.message || 'Failed to search torrents';
+    } catch (err) {
+        if (isHttpError(err)) {
+            errorMessage.value =
+                err.data?.message || t('scout.indexer_search_server_error');
+        } else {
+            errorMessage.value =
+                err instanceof Error && err.message
+                    ? err.message
+                    : t('scout.torrent_search_failed');
+        }
     } finally {
         loading.value = false;
     }
@@ -282,7 +291,7 @@ const filteredTorrents = computed(() => {
     return list;
 });
 
-const handleDownloadClick = (torrent: any) => {
+const handleDownloadClick = (torrent: TorrentResult) => {
     if (getSeeds(torrent) === 0) {
         zeroSeedWarningTorrent.value = torrent;
     } else {
@@ -298,14 +307,14 @@ const confirmZeroSeedDownload = () => {
     }
 };
 
-const startDownload = async (torrent: any) => {
+const startDownload = async (torrent: TorrentResult) => {
     if (!props.gapItem || !torrent.magnet_url) return;
-    downloadingHash.value = torrent.info_hash;
+    downloadingHash.value = torrent.info_hash ?? null;
     errorMessage.value = null;
 
     try {
         const mediaType = isSeriesLike.value ? 'series' : 'movie';
-        const metadata: Record<string, any> = {
+        const metadata: Record<string, unknown> = {
             gap_id: props.gapItem.id,
             auto_organize: autoOrganize.value,
         };
@@ -333,30 +342,22 @@ const startDownload = async (torrent: any) => {
             metadata.collection_id = props.gapItem.collection_id;
         }
 
-        const csrfToken =
-            document
-                .querySelector('meta[name="csrf-token"]')
-                ?.getAttribute('content') || '';
-        const res = await fetch('/api/scout/download', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-            body: JSON.stringify({
-                title: torrent.title,
-                magnet_url: torrent.magnet_url,
-                media_type: mediaType,
-                auto_organize: autoOrganize.value,
-                info_hash: torrent.info_hash,
-                metadata,
-            }),
+        const data = await api.post<{
+            success?: boolean;
+            download_id?: number | string;
+        }>(scoutDownload(), {
+            title: torrent.title,
+            magnet_url: torrent.magnet_url,
+            media_type: mediaType,
+            auto_organize: autoOrganize.value,
+            info_hash: torrent.info_hash,
+            metadata,
         });
 
-        const data = await res.json();
         if (data.success) {
-            downloadedHashes.value[torrent.info_hash] = true;
+            if (torrent.info_hash) {
+                downloadedHashes.value[torrent.info_hash] = true;
+            }
             if (typeof window !== 'undefined') {
                 window.dispatchEvent(new CustomEvent('downloads:refresh'));
             }
@@ -366,8 +367,11 @@ const startDownload = async (torrent: any) => {
                 title: torrent.title,
             });
         }
-    } catch (err: any) {
-        errorMessage.value = err?.message || 'Failed to queue download';
+    } catch (err) {
+        errorMessage.value =
+            err instanceof Error && err.message
+                ? err.message
+                : t('scout.queue_download_failed');
     } finally {
         downloadingHash.value = null;
     }
@@ -411,7 +415,11 @@ const startDownload = async (torrent: any) => {
                         class="h-24 w-16 shrink-0 rounded-2xl border border-white/10 object-cover shadow-lg"
                         alt="Poster"
                         loading="lazy"
-                        @error="(e: any) => (e.target.style.display = 'none')"
+                        @error="
+                            (e: Event) =>
+                                ((e.target as HTMLElement).style.display =
+                                    'none')
+                        "
                     />
                     <div
                         v-else
@@ -439,7 +447,7 @@ const startDownload = async (torrent: any) => {
                                             ? `S${String(currentSeason).padStart(2, '0')}E${String(currentEpisode).padStart(2, '0')}`
                                             : `Season ${currentSeason} Pack`
                                         : gapItem?.collection_name ||
-                                          (isRTL ? 'فيلم' : 'Movie')
+                                          t('scout.movie_2')
                                 }}</span>
                             </span>
                             <!-- Animated vs Live-Action Badge -->
@@ -447,21 +455,13 @@ const startDownload = async (torrent: any) => {
                                 v-if="gapItem?.is_animated"
                                 class="flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/20 px-2.5 py-0.5 text-xs font-black text-emerald-300"
                             >
-                                <span
-                                    >🎨
-                                    {{ isRTL ? 'أنيميشن' : 'Animated' }}</span
-                                >
+                                <span>🎨 {{ t('scout.animated_3') }}</span>
                             </span>
                             <span
                                 v-else-if="gapItem?.is_animated === false"
                                 class="flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/20 px-2.5 py-0.5 text-xs font-black text-amber-300"
                             >
-                                <span
-                                    >🎭
-                                    {{
-                                        isRTL ? 'عمل واقعي' : 'Live-Action'
-                                    }}</span
-                                >
+                                <span>🎭 {{ t('scout.live_action_3') }}</span>
                             </span>
                             <span
                                 v-if="
@@ -482,9 +482,9 @@ const startDownload = async (torrent: any) => {
                                 class="rounded-md border border-purple-500/30 bg-purple-500/20 px-2 py-0.5 text-xs font-bold text-purple-300"
                             >
                                 {{
-                                    isRTL
-                                        ? `الجزء ${gapItem.part_number}`
-                                        : `Part ${gapItem.part_number}`
+                                    t('scout.part_number', {
+                                        number: gapItem.part_number,
+                                    })
                                 }}
                             </span>
                         </div>
@@ -521,9 +521,9 @@ const startDownload = async (torrent: any) => {
                             class="text-xs text-slate-400"
                         >
                             {{
-                                isRTL
-                                    ? `ضمن سلسلة: ${gapItem.collection_name}`
-                                    : `Franchise: ${gapItem.collection_name}`
+                                t('scout.franchise_name', {
+                                    name: gapItem.collection_name,
+                                })
                             }}
                         </p>
 
@@ -548,9 +548,7 @@ const startDownload = async (torrent: any) => {
                                 >
                                     <Sparkles class="h-3 w-3" />
                                     <span>{{
-                                        isRTL
-                                            ? `حلقة محددة`
-                                            : `Specific Episode`
+                                        t('scout.specific_episode')
                                     }}</span>
                                 </button>
 
@@ -566,9 +564,7 @@ const startDownload = async (torrent: any) => {
                                 >
                                     <Layers class="h-3 w-3" />
                                     <span>{{
-                                        isRTL
-                                            ? `الموسم بالكامل (حزمة)`
-                                            : `Season Pack`
+                                        t('scout.season_pack_full')
                                     }}</span>
                                 </button>
                             </div>
@@ -579,7 +575,7 @@ const startDownload = async (torrent: any) => {
                             >
                                 <span
                                     class="text-[11px] font-semibold text-slate-400"
-                                    >{{ isRTL ? 'الموسم' : 'Season' }}:</span
+                                    >{{ t('scout.season') }}:</span
                                 >
                                 <button
                                     @click="adjustSeason(-1)"
@@ -606,7 +602,7 @@ const startDownload = async (torrent: any) => {
                             >
                                 <span
                                     class="text-[11px] font-semibold text-slate-400"
-                                    >{{ isRTL ? 'الحلقة' : 'Ep' }}:</span
+                                    >{{ t('scout.ep') }}:</span
                                 >
                                 <button
                                     @click="adjustEpisode(-1)"
@@ -660,23 +656,15 @@ const startDownload = async (torrent: any) => {
                             >
                                 {{
                                     gapItem?.upgrade_category === 'poor_quality'
-                                        ? isRTL
-                                            ? 'استبدال نسخة رديئة / مترجمة'
-                                            : 'Replace Low-Quality Rip'
-                                        : isRTL
-                                          ? 'ترقية جودة منخفضة (<720p)'
-                                          : 'Sub-720p Upgrade'
+                                        ? t('scout.replace_low_quality_rip')
+                                        : t('scout.sub_720p_upgrade')
                                 }}
                             </span>
                             <span
                                 v-if="gapItem?.current_resolution"
                                 class="text-[11px] font-bold text-slate-300"
                             >
-                                {{
-                                    isRTL
-                                        ? 'الجودة الحالية بالمكتبة:'
-                                        : 'Current in Library:'
-                                }}
+                                {{ t('scout.current_in_library') }}
                                 <span class="font-black text-amber-400">{{
                                     gapItem?.current_resolution
                                 }}</span>
@@ -694,19 +682,19 @@ const startDownload = async (torrent: any) => {
                         </div>
                         <p class="text-xs text-slate-300">
                             <span class="font-bold text-white">{{
-                                isRTL ? 'الهدف:' : 'Target:'
+                                t('scout.target')
                             }}</span>
                             {{
-                                isRTL
-                                    ? 'البحث عن نسخ فائقة النقاء 1080p أو 4K (WEB-DL / BluRay) واستبعاد أي تسجيلات سينمائية أو ترجمات كورية/صينية مدمجة.'
-                                    : 'Finding clean 1080p/4K WEB-DL or BluRay releases, strictly excluding CAM recordings or hardcoded foreign subtitles.'
+                                t(
+                                    'scout.finding_clean_1080p_4k_web_dl_or_bluray',
+                                )
                             }}
                         </p>
                         <p
                             v-if="gapItem?.evidence"
                             class="font-mono text-[11px] text-slate-400"
                         >
-                            {{ isRTL ? 'دليل الفحص:' : 'Forensic Note:' }}
+                            {{ t('scout.forensic_note') }}
                             {{ gapItem.evidence }}
                         </p>
                     </div>
@@ -728,33 +716,27 @@ const startDownload = async (torrent: any) => {
                             class="flex items-center gap-1.5 font-bold text-white"
                         >
                             <span>{{
-                                isRTL
-                                    ? 'إرشادات عدد الموزعين (Seeders)'
-                                    : 'Seeders & Download Speed Guide'
+                                t('scout.seeders_download_speed_guide')
                             }}</span>
                             <span
                                 class="rounded border border-cyan-500/20 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-normal text-cyan-400"
                             >
-                                {{
-                                    isRTL
-                                        ? 'الأولوية للأعلى سرعة ومطابقة'
-                                        : 'Sorted by highest seeds'
-                                }}
+                                {{ t('scout.sorted_by_highest_seeds') }}
                             </span>
                         </h4>
                         <p class="text-[11px] text-slate-400">
                             {{
                                 isSeriesLike
                                     ? searchMode === 'episode'
-                                        ? isRTL
-                                            ? 'يتم عرض نتائج الحلقة المحددة فقط بدقة وتفادي خلطها مع المواسم الكاملة.'
-                                            : `Strictly searching for Episode S${String(currentSeason).padStart(2, '0')}E${String(currentEpisode).padStart(2, '0')} without mixing season packs.`
-                                        : isRTL
-                                          ? 'يتم عرض حزم الموسم بالكامل فقط وتفادي الحلقات الفردية.'
-                                          : `Strictly searching for complete Season ${currentSeason} packs without individual episodes.`
-                                    : isRTL
-                                      ? 'اختر تورنت يحتوي على 5+ موزعين لبدء التحميل فوراً بأقصى سرعة.'
-                                      : 'Choose torrents with 5+ seeders for high speed and to avoid stalling at 0%.'
+                                        ? t('scout.strict_episode_search', {
+                                              code: `S${String(currentSeason).padStart(2, '0')}E${String(currentEpisode).padStart(2, '0')}`,
+                                          })
+                                        : t('scout.strict_season_search', {
+                                              season: currentSeason,
+                                          })
+                                    : t(
+                                          'scout.choose_torrents_with_5_seeders_for_high',
+                                      )
                             }}
                         </p>
                     </div>
@@ -768,14 +750,7 @@ const startDownload = async (torrent: any) => {
                         <span
                             class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400"
                         ></span>
-                        <span
-                            >5+
-                            {{
-                                isRTL
-                                    ? 'موزع: فائق السرعة'
-                                    : 'Seeds: High Speed'
-                            }}</span
-                        >
+                        <span>5+ {{ t('scout.seeds_high_speed') }}</span>
                     </span>
                     <span
                         class="flex items-center gap-1 rounded-lg border border-cyan-500/30 bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold text-cyan-300"
@@ -783,10 +758,7 @@ const startDownload = async (torrent: any) => {
                         <span
                             class="h-1.5 w-1.5 rounded-full bg-cyan-400"
                         ></span>
-                        <span
-                            >2–4
-                            {{ isRTL ? 'موزع: متوسط' : 'Seeds: Fair' }}</span
-                        >
+                        <span>2–4 {{ t('scout.seeds_fair') }}</span>
                     </span>
                     <span
                         class="flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300"
@@ -794,7 +766,7 @@ const startDownload = async (torrent: any) => {
                         <span
                             class="h-1.5 w-1.5 rounded-full bg-rose-400"
                         ></span>
-                        <span>0–1 {{ isRTL ? 'خامل' : 'Seeds: Stalled' }}</span>
+                        <span>0–1 {{ t('scout.seeds_stalled') }}</span>
                     </span>
                 </div>
             </div>
@@ -810,9 +782,7 @@ const startDownload = async (torrent: any) => {
                         @keydown.enter.prevent="fetchTorrents"
                         type="text"
                         :placeholder="
-                            isRTL
-                                ? 'تعديل عنوان البحث أو إضافة كلمات مفتاحية (مثل 1080p, Remux)...'
-                                : 'Override search query or add keywords (e.g. 1080p, Remux, 2024)...'
+                            t('scout.override_search_query_or_add_keywords_e')
                         "
                         class="text-foreground placeholder-muted-foreground flex-1 bg-transparent px-2 text-xs font-semibold focus:outline-none"
                     />
@@ -827,7 +797,7 @@ const startDownload = async (torrent: any) => {
                             class="size-3.5 animate-spin"
                         />
                         <Search v-else class="size-3.5" />
-                        <span>{{ isRTL ? 'بحث' : 'Search' }}</span>
+                        <span>{{ t('common.search') }}</span>
                     </button>
                 </div>
             </div>
@@ -853,13 +823,7 @@ const startDownload = async (torrent: any) => {
                                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                             ]"
                         >
-                            {{
-                                q === 'all'
-                                    ? isRTL
-                                        ? 'كافة الجودات'
-                                        : 'All Qualities'
-                                    : q
-                            }}
+                            {{ q === 'all' ? t('scout.quality_all') : q }}
                         </button>
                     </div>
 
@@ -874,11 +838,7 @@ const startDownload = async (torrent: any) => {
                             class="h-3.5 w-3.5 cursor-pointer rounded border-white/20 bg-black/60 text-emerald-500 focus:ring-emerald-500/40"
                         />
                         <ShieldCheck class="h-3.5 w-3.5 text-emerald-400" />
-                        <span>{{
-                            isRTL
-                                ? 'نسخ نظيفة فقط (استبعاد CAM / HC)'
-                                : 'Clean Only (No CAM/HC)'
-                        }}</span>
+                        <span>{{ t('scout.clean_only_no_cam_hc') }}</span>
                     </label>
 
                     <!-- Hide 0-seed dead torrents toggle -->
@@ -890,11 +850,7 @@ const startDownload = async (torrent: any) => {
                             v-model="hideZeroSeeds"
                             class="h-3.5 w-3.5 cursor-pointer rounded border-white/20 bg-black/60 text-cyan-500 focus:ring-cyan-500/40"
                         />
-                        <span>{{
-                            isRTL
-                                ? 'إخفاء التورنت المتوقف (0 موزع)'
-                                : 'Hide 0-Seed Dead Torrents'
-                        }}</span>
+                        <span>{{ t('scout.hide_0_seed_dead_torrents') }}</span>
                     </label>
                 </div>
 
@@ -909,9 +865,7 @@ const startDownload = async (torrent: any) => {
                     />
                     <FolderSync class="h-3.5 w-3.5 text-emerald-400" />
                     <span>{{
-                        isRTL
-                            ? 'تنظيم وإضافة للمكتبة في H:\\Entertainment'
-                            : 'Auto-organize into H:\\Entertainment'
+                        t('scout.auto_organize_into_h_entertainment')
                     }}</span>
                 </label>
             </div>
@@ -983,21 +937,17 @@ const startDownload = async (torrent: any) => {
                         <AlertCircle class="size-6" />
                     </div>
                     <p class="text-foreground text-sm font-bold">
-                        {{
-                            isRTL
-                                ? 'لم يتم العثور على تورنت نشط'
-                                : 'No Active Torrents Found'
-                        }}
+                        {{ t('scout.no_active_torrents_found') }}
                     </p>
                     <p class="text-muted-foreground mx-auto max-w-md text-xs">
                         {{
                             isSeriesLike && searchMode === 'episode'
-                                ? isRTL
-                                    ? 'جرّب التبديل إلى "الموسم بالكامل" للبحث عن حزمة الموسم كاملة.'
-                                    : 'Try switching to "Season Pack" mode to find a full season bundle.'
-                                : isRTL
-                                  ? 'جرّب تغيير فلتر الجودة أو إلغاء تحديد إخفاء الروابط الخاملة.'
-                                  : 'Try changing the resolution filter or unchecking the dead torrent filter.'
+                                ? t(
+                                      'scout.try_switching_to_season_pack_mode_to',
+                                  )
+                                : t(
+                                      'scout.try_changing_the_resolution_filter_or',
+                                  )
                         }}
                     </p>
                 </div>
@@ -1022,9 +972,7 @@ const startDownload = async (torrent: any) => {
                                 class="flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-300 shadow-sm"
                             >
                                 <Sparkles class="h-3 w-3 text-amber-400" />
-                                <span>{{
-                                    isRTL ? 'الأعلى جودة وتوزيعاً' : 'Top Choice'
-                                }}</span>
+                                <span>{{ t('scout.top_choice') }}</span>
                             </span>
 
                             <!-- Resolution Badge -->
@@ -1162,11 +1110,7 @@ const startDownload = async (torrent: any) => {
                                 ></span>
                                 <span
                                     >👤 {{ getSeeds(torrent) }}
-                                    {{
-                                        isRTL
-                                            ? 'موزع (فائق السرعة)'
-                                            : 'Seeds (Ultra Fast)'
-                                    }}</span
+                                    {{ t('scout.seeds_ultra_fast') }}</span
                                 >
                             </span>
                             <span
@@ -1178,9 +1122,7 @@ const startDownload = async (torrent: any) => {
                                 ></span>
                                 <span
                                     >👤 {{ getSeeds(torrent) }}
-                                    {{
-                                        isRTL ? 'موزعين (سريع)' : 'Seeds (Fast)'
-                                    }}</span
+                                    {{ t('scout.seeds_fast') }}</span
                                 >
                             </span>
                             <span
@@ -1192,11 +1134,7 @@ const startDownload = async (torrent: any) => {
                                 ></span>
                                 <span
                                     >👤 {{ getSeeds(torrent) }}
-                                    {{
-                                        isRTL
-                                            ? 'موزعين (مستقر)'
-                                            : 'Seeds (Stable)'
-                                    }}</span
+                                    {{ t('scout.seeds_stable') }}</span
                                 >
                             </span>
                             <span
@@ -1208,11 +1146,7 @@ const startDownload = async (torrent: any) => {
                                 ></span>
                                 <span
                                     >⚠️ {{ getSeeds(torrent) }}
-                                    {{
-                                        isRTL
-                                            ? 'موزع (سرعة بطيئة)'
-                                            : 'Seed (Slow)'
-                                    }}</span
+                                    {{ t('scout.seed_slow') }}</span
                                 >
                             </span>
                             <span
@@ -1224,11 +1158,7 @@ const startDownload = async (torrent: any) => {
                                 ></span>
                                 <span
                                     >🛑 0
-                                    {{
-                                        isRTL
-                                            ? 'موزع (متوقف عند 0%)'
-                                            : 'Seeds (Will Stall at 0%)'
-                                    }}</span
+                                    {{ t('scout.seeds_will_stall_at_0') }}</span
                                 >
                             </span>
 
@@ -1237,7 +1167,7 @@ const startDownload = async (torrent: any) => {
                                 class="text-[10px] text-slate-500"
                             >
                                 📥 {{ getPeers(torrent) }}
-                                {{ isRTL ? 'محمل' : 'peers' }}
+                                {{ t('scout.peers_2') }}
                             </span>
                         </div>
                     </div>
@@ -1250,9 +1180,9 @@ const startDownload = async (torrent: any) => {
                             :href="torrent.magnet_url"
                             class="flex cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-cyan-300"
                             :title="
-                                isRTL
-                                    ? 'فتح مباشرة في تطبيق التورنت (مثل qBittorrent)'
-                                    : 'Open in Torrent Client (e.g. qBittorrent)'
+                                t(
+                                    'scout.open_in_torrent_client_e_g_qbittorrent',
+                                )
                             "
                         >
                             <ExternalLink class="h-4 w-4" />
@@ -1266,12 +1196,8 @@ const startDownload = async (torrent: any) => {
                             class="flex cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-cyan-300"
                             :title="
                                 copiedHash === torrent.info_hash
-                                    ? isRTL
-                                        ? 'تم نسخ الرابط!'
-                                        : 'Magnet Copied!'
-                                    : isRTL
-                                      ? 'نسخ رابط Magnet'
-                                      : 'Copy Magnet Link'
+                                    ? t('scout.magnet_copied')
+                                    : t('scout.copy_magnet_link')
                             "
                         >
                             <Check
@@ -1282,14 +1208,12 @@ const startDownload = async (torrent: any) => {
                         </button>
 
                         <button
-                            v-if="downloadedHashes[torrent.info_hash]"
+                            v-if="downloadedHashes[torrent.info_hash ?? '']"
                             disabled
                             class="flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/20 px-4 py-2 text-xs font-bold text-emerald-300 shadow-sm"
                         >
                             <Check class="h-4 w-4 text-emerald-400" />
-                            <span>{{
-                                isRTL ? 'تمت الإضافة بنجاح' : 'Queued'
-                            }}</span>
+                            <span>{{ t('scout.queued_2') }}</span>
                         </button>
 
                         <button
@@ -1311,12 +1235,8 @@ const startDownload = async (torrent: any) => {
                             <Download v-else class="h-4 w-4" />
                             <span>{{
                                 downloadingHash === torrent.info_hash
-                                    ? isRTL
-                                        ? 'جارٍ الإضافة...'
-                                        : 'Queueing...'
-                                    : isRTL
-                                      ? 'تحميل للمكتبة'
-                                      : 'Download'
+                                    ? t('scout.queueing')
+                                    : t('common.download')
                             }}</span>
                         </button>
                     </div>
@@ -1338,17 +1258,11 @@ const startDownload = async (torrent: any) => {
                     </div>
                     <div class="space-y-1">
                         <h3 class="text-base font-black text-white">
-                            {{
-                                isRTL
-                                    ? 'تنبيه: لا يوجد موزعون (0 Seeds)!'
-                                    : 'Warning: 0 Active Seeders!'
-                            }}
+                            {{ t('scout.warning_0_active_seeders') }}
                         </h3>
                         <p class="text-xs leading-relaxed text-slate-300">
                             {{
-                                isRTL
-                                    ? 'هذا التورنت لا يحتوي على أي موزع نشط حالياً، وسيتوقف عند 0% ولن يكتمل التحميل. نوصي باختيار رابط يحتوي على موزعين نشطين.'
-                                    : 'This torrent has 0 active seeders and will likely stall at 0% without downloading. We strongly recommend choosing a release with active seeders.'
+                                t('scout.this_torrent_has_0_active_seeders_and')
                             }}
                         </p>
                     </div>
@@ -1357,19 +1271,13 @@ const startDownload = async (torrent: any) => {
                             @click="zeroSeedWarningTorrent = null"
                             class="cursor-pointer rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-cyan-400"
                         >
-                            {{
-                                isRTL
-                                    ? 'اختيار رابط نشط (موصى به)'
-                                    : 'Pick Active Release (Recommended)'
-                            }}
+                            {{ t('scout.pick_active_release_recommended') }}
                         </button>
                         <button
                             @click="confirmZeroSeedDownload"
                             class="cursor-pointer rounded-xl px-4 py-2 text-xs font-medium text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
                         >
-                            {{
-                                isRTL ? 'المتابعة على أي حال' : 'Proceed Anyway'
-                            }}
+                            {{ t('scout.proceed_anyway') }}
                         </button>
                     </div>
                 </div>
@@ -1382,11 +1290,7 @@ const startDownload = async (torrent: any) => {
                 <span class="flex items-center gap-1.5">
                     <HardDrive class="h-3.5 w-3.5 text-cyan-400" />
                     <span
-                        >{{
-                            isRTL
-                                ? 'القرص المستهدف للتنظيم:'
-                                : 'Target Media Drive:'
-                        }}
+                        >{{ t('scout.target_media_drive') }}
                         <strong class="text-white"
                             >H:\Entertainment</strong
                         ></span
@@ -1396,7 +1300,7 @@ const startDownload = async (torrent: any) => {
                     @click="emit('close')"
                     class="cursor-pointer rounded-lg px-3.5 py-1.5 text-slate-300 transition-colors hover:bg-white/10"
                 >
-                    {{ isRTL ? 'إغلاق' : 'Close' }}
+                    {{ t('common.close') }}
                 </button>
             </div>
         </div>

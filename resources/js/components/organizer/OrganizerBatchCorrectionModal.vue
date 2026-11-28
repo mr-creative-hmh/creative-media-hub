@@ -17,7 +17,7 @@ const emit = defineEmits<{
     (e: 'apply', updates: Partial<PlanItem>): void;
 }>();
 
-const { isRTL } = useI18n();
+const { t, isRTL } = useI18n();
 
 // Popular genres list
 const commonGenres = [
@@ -221,17 +221,13 @@ function handleApply() {
                     </div>
                     <div>
                         <h3 class="text-foreground text-base font-black">
-                            {{
-                                isRTL
-                                    ? 'تصحيح جماعي للملفات المحددة'
-                                    : 'Batch Metadata Correction'
-                            }}
+                            {{ t('organizer.batch_metadata_correction') }}
                         </h3>
                         <p class="text-muted-foreground text-xs tabular-nums">
                             {{
-                                isRTL
-                                    ? `سيتم تطبيق التعديلات المختارة على (${selectedItems.length}) ملف محدد`
-                                    : `Apply selected updates across (${selectedItems.length}) selected items`
+                                t('organizer.batch_apply_description', {
+                                    count: selectedItems.length,
+                                })
                             }}
                         </p>
                     </div>
@@ -251,11 +247,7 @@ function handleApply() {
                 class="custom-scrollbar max-h-[70vh] space-y-4 overflow-y-auto p-6"
             >
                 <p class="text-muted-foreground">
-                    {{
-                        isRTL
-                            ? 'اختر الحقول التي ترغب بتحديثها بشكل جماعي:'
-                            : 'Check the fields you wish to bulk update:'
-                    }}
+                    {{ t('organizer.check_the_fields_you_wish_to_bulk') }}
                 </p>
 
                 <!-- 1. Type -->
@@ -270,11 +262,7 @@ function handleApply() {
                             v-model="applyType"
                             class="border-border bg-card text-primary cursor-pointer rounded"
                         />
-                        <span>{{
-                            isRTL
-                                ? 'تعديل نوع الوسائط (Media Type)'
-                                : 'Change Media Type'
-                        }}</span>
+                        <span>{{ t('organizer.change_media_type') }}</span>
                     </label>
                     <div v-if="applyType" class="grid grid-cols-2 gap-2 pt-1">
                         <button
@@ -288,9 +276,7 @@ function handleApply() {
                             ]"
                         >
                             <Film class="h-4 w-4" />
-                            <span>{{
-                                isRTL ? 'أفلام (Movies)' : 'Movies'
-                            }}</span>
+                            <span>{{ t('organizer.movies') }}</span>
                         </button>
                         <button
                             type="button"
@@ -303,9 +289,7 @@ function handleApply() {
                             ]"
                         >
                             <Tv class="h-4 w-4" />
-                            <span>{{
-                                isRTL ? 'مسلسلات (TV Series)' : 'TV Series'
-                            }}</span>
+                            <span>{{ t('organizer.tv_series') }}</span>
                         </button>
                     </div>
                 </div>
@@ -323,9 +307,7 @@ function handleApply() {
                             class="border-border bg-card text-primary cursor-pointer rounded"
                         />
                         <span>{{
-                            isRTL
-                                ? 'تعديل اسم العنوان / المسلسل الموحد'
-                                : 'Set Unified Title / Show Name'
+                            t('organizer.set_unified_title_show_name')
                         }}</span>
                     </label>
                     <input
@@ -350,9 +332,7 @@ function handleApply() {
                             class="border-border bg-card text-primary cursor-pointer rounded"
                         />
                         <span>{{
-                            isRTL
-                                ? 'تعديل رقم الموسم الموحد (Season)'
-                                : 'Set Unified Season Number'
+                            t('organizer.set_unified_season_number')
                         }}</span>
                     </label>
                     <input
@@ -379,9 +359,7 @@ function handleApply() {
                             class="border-border bg-card text-primary cursor-pointer rounded"
                         />
                         <span>{{
-                            isRTL
-                                ? 'تعيين اسم السلسلة / المجموعة (Collection)'
-                                : 'Set Unified Collection / Franchise'
+                            t('organizer.set_unified_collection_franchise')
                         }}</span>
                     </label>
                     <input
@@ -406,11 +384,7 @@ function handleApply() {
                                 v-model="applyGenre"
                                 class="border-border bg-card text-primary cursor-pointer rounded"
                             />
-                            <span>{{
-                                isRTL
-                                    ? 'تعيين التصنيف الأساسي الموحد (Genre)'
-                                    : 'Set Unified Genre'
-                            }}</span>
+                            <span>{{ t('organizer.set_unified_genre') }}</span>
                         </label>
                         <button
                             v-if="applyGenre && genreVal"
@@ -418,7 +392,7 @@ function handleApply() {
                             @click="clearBatchGenre"
                             class="text-destructive cursor-pointer text-[10px] font-bold hover:brightness-110"
                         >
-                            {{ isRTL ? 'مسح' : 'Clear' }}
+                            {{ t('common.clear') }}
                         </button>
                     </div>
 
@@ -429,9 +403,9 @@ function handleApply() {
                             >
                                 <Tag class="text-primary h-3 w-3" />
                                 <span>{{
-                                    isRTL
-                                        ? 'انقر على التصنيف لاختياره مباشرة:'
-                                        : 'Click to select / toggle genre chip:'
+                                    t(
+                                        'organizer.click_to_select_toggle_genre_chip',
+                                    )
                                 }}</span>
                             </div>
                             <div class="flex flex-wrap gap-1.5">
@@ -485,9 +459,7 @@ function handleApply() {
                     >
                         <ArrowRight class="h-3 w-3 rtl:rotate-180" />
                         <span>{{
-                            isRTL
-                                ? 'معاينة النتيجة التقديرية لأول ملف محدد:'
-                                : 'Preview for 1st Selected Item:'
+                            t('organizer.preview_for_1st_selected_item')
                         }}</span>
                     </div>
                     <div
@@ -507,7 +479,7 @@ function handleApply() {
                     type="button"
                     class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground h-10 cursor-pointer rounded-xl border px-4 font-bold transition-colors"
                 >
-                    {{ isRTL ? 'إلغاء' : 'Cancel' }}
+                    {{ t('organizer.cancel') }}
                 </button>
 
                 <button
@@ -523,9 +495,7 @@ function handleApply() {
                     class="bg-primary text-primary-foreground shadow-primary/25 flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-5 font-black shadow-lg transition-all hover:brightness-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <Check class="h-4 w-4" />
-                    <span>{{
-                        isRTL ? 'تطبيق على المحددة' : 'Apply to Selected'
-                    }}</span>
+                    <span>{{ t('organizer.apply_to_selected') }}</span>
                 </button>
             </div>
         </div>
