@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
     ref,
-    computed,
     watch,
     onMounted,
     onUnmounted,
@@ -14,19 +13,11 @@ import OrganizerConfigStep, {
     type OrganizerStrategy,
 } from '@/components/organizer/OrganizerConfigStep.vue';
 import type { PlanItem } from '@/components/organizer/OrganizerItemCorrectionModal.vue';
-import type { OrganizerLogItem } from '@/components/organizer/OrganizerLogViewer.vue';
 import { useOrganizerPlan } from '@/composables/useOrganizerPlan';
 import type { PlanJobStatus } from '@/composables/useOrganizerPlan';
+import { useOrganizerExecution } from '@/composables/useOrganizerExecution';
 import { useToast } from '@/composables/useToast';
-import { useScanner } from '@/composables/useScanner';
-import { api, isHttpError } from '@/lib/http';
-import {
-    executeBatch,
-    executeCancel,
-    executeInit,
-    executePause,
-    executeResume,
-} from '@/routes/api/organizer';
+import { api } from '@/lib/http';
 import { status as planStatusRoute } from '@/routes/api/organizer/plan';
 import { HardDrive, Play, Check, X } from '@lucide/vue';
 
@@ -50,86 +41,36 @@ const props = defineProps<{
     watcherStatus?: Record<string, unknown> | null;
 }>();
 
-interface ExecutionStatusPayload {
-    processed_count?: number;
-    current_file?: string | null;
-    current_action?: string | null;
-    logs?: OrganizerLogItem[];
-    is_completed?: boolean;
-}
-
-interface ExecutionResponse {
-    status?: ExecutionStatusPayload;
-    has_more?: boolean;
-    busy?: boolean;
-}
-
 const { t, isRTL } = useI18n();
 const toast = useToast();
-const { scanOrganizedFiles, openScanModal } = useScanner();
 
-// "Add organized files to library" — state for the current run, and the remembered auto-scan choice.
-const AUTO_SCAN_STORAGE_KEY = 'cmh_organizer_auto_scan';
-const libraryScan = ref<'idle' | 'starting' | 'started' | 'failed'>('idle');
-const autoScanLibrary = ref(true);
-try {
-    autoScanLibrary.value =
-        window.localStorage.getItem(AUTO_SCAN_STORAGE_KEY) !== 'false';
-} catch {}
+// Moving files runs as an app-wide job (it keeps going on other pages and after a reload).
+const {
+    executionStatus,
+    totalItems: executionTotalItems,
+    processedCount,
+    currentFile: currentExecutionFile,
+    currentAction: currentExecutionAction,
+    logs: executionLogs,
+    progressPercent: executionProgressPercent,
+    libraryScan,
+    autoScanLibrary,
+    setAutoScanLibrary,
+    scanOrganizedIntoLibrary,
+    start: startExecution,
+    pause: pauseExecution,
+    resume: resumeExecution,
+    cancel: cancelExecution,
+    reset: resetExecution,
+} = useOrganizerExecution();
 
-const setAutoScanLibrary = (enabled: boolean) => {
-    autoScanLibrary.value = enabled;
-    try {
-        window.localStorage.setItem(AUTO_SCAN_STORAGE_KEY, String(enabled));
-    } catch {}
-};
-
-const scanOrganizedIntoLibrary = async () => {
-    if (libraryScan.value === 'starting' || libraryScan.value === 'started') {
-        return;
+// A run in progress (or just finished) opens straight on the execution step.
+const step = ref<1 | 2 | 3>(executionStatus.value === 'idle' ? 1 : 3);
+watch(executionStatus, (status) => {
+    if (status === 'running' || status === 'paused') {
+        step.value = 3;
     }
-
-    libraryScan.value = 'starting';
-    try {
-        const result = await scanOrganizedFiles();
-        const newFiles = result.init?.total_files ?? 0;
-        libraryScan.value = 'started';
-
-        if (newFiles > 0) {
-            toast.success(
-                t('organizer.library_scan_started_toast', {
-                    count: newFiles,
-                    folders: result.folders?.length ?? 0,
-                }),
-            );
-            openScanModal();
-        } else {
-            toast.info(t('organizer.library_scan_nothing_new'));
-        }
-
-        if (result.skipped_outside_library) {
-            toast.warning(
-                t('organizer.library_scan_outside_library', {
-                    count: result.skipped_outside_library,
-                }),
-            );
-        }
-        if (result.copy_duplicates) {
-            toast.warning(
-                t('organizer.library_scan_copy_duplicates', {
-                    count: result.copy_duplicates,
-                }),
-            );
-        }
-    } catch (e) {
-        libraryScan.value = 'failed';
-        toast.error(
-            isHttpError(e) ? e.message : t('organizer.library_scan_failed'),
-        );
-    }
-};
-
-const step = ref<1 | 2 | 3>(1);
+});
 const sourceMode = ref<'virtual' | 'folder'>('virtual');
 const sourceFolder = ref('D:/Downloads');
 const targetRoot = ref(props.defaultWorkingDir || 'H:/Entertainment');
@@ -224,37 +165,6 @@ const showExecutionConfirmModal = ref(false);
 const executeMode = ref<'move' | 'copy'>('move');
 const cleanupEmptyFolders = ref(true);
 
-// Execution state
-const executionStatus = ref<
-    'idle' | 'running' | 'paused' | 'completed' | 'cancelled' | 'error'
->('idle');
-
-// A new run resets the library-scan state; a finished run scans automatically when enabled.
-watch(executionStatus, (status, previous) => {
-    if (status === 'running' && previous !== 'paused') {
-        libraryScan.value = 'idle';
-    }
-    if (
-        status === 'completed' &&
-        previous !== 'completed' &&
-        autoScanLibrary.value
-    ) {
-        void scanOrganizedIntoLibrary();
-    }
-});
-const processedCount = ref(0);
-const currentExecutionFile = ref<string | null>(null);
-const currentExecutionAction = ref<string | null>(null);
-const executionLogs = ref<OrganizerLogItem[]>([]);
-
-const executionProgressPercent = computed(() => {
-    if (!localPlanItems.value.length) return 0;
-    return Math.min(
-        100,
-        (processedCount.value / localPlanItems.value.length) * 100,
-    );
-});
-
 // Watch plan job completion from background worker
 watch(
     () => planJobStatus.value.status,
@@ -290,7 +200,11 @@ onMounted(async () => {
         const data = await api.get<PlanJobStatus>(planStatusRoute());
         if (data.plan_items && data.plan_items.length > 0) {
             localPlanItems.value = data.plan_items;
-            if (requestedStep === '2' || data.status === 'completed') {
+            // Step 3 stays when a move is shown (running, paused or just finished).
+            if (
+                requestedStep === '2' ||
+                (data.status === 'completed' && step.value !== 3)
+            ) {
                 step.value = 2;
             }
         }
@@ -303,9 +217,6 @@ onMounted(async () => {
 onUnmounted(() => {
     window.removeEventListener('cmh:navigate-step', handleStepNav);
     window.removeEventListener('organizer:navigate-step', handleStepNav);
-    if (executionStatus.value === 'running') {
-        pauseExecution();
-    }
 });
 
 const startDryRun = async () => {
@@ -379,114 +290,24 @@ const openExecutionConfirmation = () => {
     showExecutionConfirmModal.value = true;
 };
 
-const runBatchStep = async () => {
-    if (executionStatus.value !== 'running') return;
-
-    try {
-        const data = await api.post<ExecutionResponse>(executeBatch(), {
-            batch_size: 1,
-        });
-
-        // Another batch is already running server-side: wait and ask again.
-        if (data.busy) {
-            setTimeout(runBatchStep, 1500);
-            return;
-        }
-
-        const status = data.status;
-
-        if (status) {
-            processedCount.value = status.processed_count || 0;
-            currentExecutionFile.value = status.current_file || null;
-            currentExecutionAction.value = status.current_action || null;
-            if (status.logs && status.logs.length > 0) {
-                executionLogs.value = status.logs;
-            }
-            if (status.is_completed) {
-                executionStatus.value = 'completed';
-                processedCount.value = localPlanItems.value.length;
-                toast.success(t('organizer.all_operations_completed_on_disk'));
-                return;
-            }
-        }
-
-        if (data.has_more && executionStatus.value === 'running') {
-            setTimeout(runBatchStep, 60);
-        } else {
-            executionStatus.value = 'completed';
-            processedCount.value = localPlanItems.value.length;
-            toast.success(t('organizer.all_operations_completed_on_disk'));
-        }
-    } catch (e) {
-        executionStatus.value = 'error';
-        toast.error(
-            isHttpError(e)
-                ? t('organizer.batch_execution_failed')
-                : t('organizer.batch_network_error'),
-        );
-    }
-};
-
 const confirmAndExecutePlan = async () => {
     showExecutionConfirmModal.value = false;
     step.value = 3;
-    executionStatus.value = 'running';
-    processedCount.value = 0;
-    executionLogs.value = [];
 
-    try {
-        const approvedItems = localPlanItems.value.filter(
-            (i) => i.status === 'ready' || i.selected !== false,
-        );
-        const data = await api.post<ExecutionResponse>(executeInit(), {
-            plan:
-                approvedItems.length > 0 ? approvedItems : localPlanItems.value,
-            mode: executeMode.value,
-            cleanup_empty_folders: cleanupEmptyFolders.value,
-        });
-        if (data.status?.logs) {
-            executionLogs.value = data.status.logs;
-        }
-
-        runBatchStep();
-    } catch (e) {
-        executionStatus.value = 'error';
-        toast.error(
-            isHttpError(e)
-                ? t('organizer.execution_init_failed')
-                : t('organizer.execution_request_failed'),
-        );
-    }
-};
-
-const pauseExecution = async () => {
-    executionStatus.value = 'paused';
-    try {
-        await api.post(executePause());
-    } catch {}
-};
-
-const resumeExecution = async () => {
-    executionStatus.value = 'running';
-    try {
-        await api.post(executeResume());
-        runBatchStep();
-    } catch {}
-};
-
-const cancelExecution = async () => {
-    executionStatus.value = 'cancelled';
-    try {
-        await api.post(executeCancel());
-    } catch {}
+    const approvedItems = localPlanItems.value.filter(
+        (i) => i.status === 'ready' || i.selected !== false,
+    );
+    await startExecution(
+        approvedItems.length > 0 ? approvedItems : localPlanItems.value,
+        executeMode.value,
+        cleanupEmptyFolders.value,
+    );
 };
 
 const resetWorkflow = () => {
     step.value = 1;
     localPlanItems.value = [];
-    executionStatus.value = 'idle';
-    processedCount.value = 0;
-    executionLogs.value = [];
+    resetExecution();
 };
 </script>
 
@@ -617,7 +438,7 @@ const resetWorkflow = () => {
                 @scan-library="scanOrganizedIntoLibrary"
                 :status="executionStatus"
                 :progress-percent="executionProgressPercent"
-                :total-files="localPlanItems.length"
+                :total-files="executionTotalItems"
                 :processed-count="processedCount"
                 :current-file="currentExecutionFile"
                 :current-action="currentExecutionAction"

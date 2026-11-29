@@ -20,6 +20,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { useScanner } from '@/composables/useScanner';
 import { useDownloader } from '@/composables/useDownloader';
 import { useActivityCenter } from '@/composables/useActivityCenter';
+import { useOrganizerExecution } from '@/composables/useOrganizerExecution';
 import { usePlayer } from '@/composables/usePlayer';
 
 const BandersnatchPlayer = defineAsyncComponent(
@@ -34,6 +35,7 @@ const { t, isRTL } = useI18n();
 const { fetchStatus } = useScanner();
 const { startBackgroundWorker } = useDownloader();
 const { isActivityCenterOpen } = useActivityCenter();
+const { resumeIfActive: resumeOrganizerRun } = useOrganizerExecution();
 
 const {
     activeBandersnatchEpisode,
@@ -81,6 +83,9 @@ onMounted(() => {
 
     // Initialize global background scanner worker
     fetchStatus();
+
+    // Pick up an organizer run (moving files) still active on the server
+    void resumeOrganizerRun();
 
     // Initialize global background downloader worker
     startBackgroundWorker();

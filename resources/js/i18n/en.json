@@ -1101,7 +1101,11 @@
         "organizer_page": "Organizer Page",
         "minimize": "Minimize",
         "cancel_engine_operation": "Cancel {engine} Operation",
-        "cancel_engine_operation_confirm": "Are you sure you want to stop and cancel the current {engine} operation?"
+        "cancel_engine_operation_confirm": "Are you sure you want to stop and cancel the current {engine} operation?",
+        "moving_files": "Moving files",
+        "files_moved": "Files done",
+        "active_downloads": "{count} active download(s)",
+        "downloader_page": "Downloads"
     },
     "movies": {
         "empty_title": "No Movies Found",

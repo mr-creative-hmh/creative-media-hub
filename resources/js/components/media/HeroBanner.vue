@@ -109,7 +109,8 @@ const startAutoplay = () => {
     stopAutoplay();
     if (slides.value.length > 1) {
         autoplayTimer = setInterval(() => {
-            if (!isPaused.value) {
+            // No slide changes (or backdrop downloads) while the tab is in the background.
+            if (!isPaused.value && !document.hidden) {
                 nextSlide();
             }
         }, 6000);

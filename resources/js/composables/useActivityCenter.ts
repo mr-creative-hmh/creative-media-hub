@@ -8,7 +8,9 @@ import {
 } from './useActivityCenterState';
 import { useScanner } from './useScanner';
 import { useOrganizerPlan } from './useOrganizerPlan';
+import { useOrganizerExecution } from './useOrganizerExecution';
 import { useSubtitleJob } from './useSubtitleJob';
+import { useDownloader } from './useDownloader';
 
 export function useActivityCenter() {
     const {
@@ -21,12 +23,19 @@ export function useActivityCenter() {
     } = useScanner();
     const {
         isAnalyzing,
-        isPaused: isOrgPaused,
+        isPaused: isPlanPaused,
         planJobStatus,
         pausePlanJob,
         resumePlanJob,
         cancelPlanJob,
     } = useOrganizerPlan();
+    const {
+        isMoving,
+        isMovePaused,
+        pause: pauseMove,
+        resume: resumeMove,
+        cancel: cancelMove,
+    } = useOrganizerExecution();
     const {
         isSubtitleRunning,
         isSubtitlePaused,
@@ -35,20 +44,42 @@ export function useActivityCenter() {
         resumeHealthJob,
         cancelHealthJob,
     } = useSubtitleJob();
+    const { activeDownloads } = useDownloader();
 
+    // The organizer tab covers both planning and moving files.
+    const isOrganizerRunning = computed(
+        () => isAnalyzing.value || isMoving.value,
+    );
+    const isOrganizerPaused = computed(
+        () => isPlanPaused.value || isMovePaused.value,
+    );
+
+    const activeDownloadsCount = computed(() => activeDownloads.value.length);
+
+    /** Background jobs plus active downloads: what the sidebar / nav badges count. */
     const activeJobsCount = computed(() => {
-        let count = 0;
+        let count = activeDownloadsCount.value;
         if (isScanning.value || isScanPaused.value) count++;
-        if (isAnalyzing.value || isOrgPaused.value) count++;
+        if (isOrganizerRunning.value || isOrganizerPaused.value) count++;
         if (isSubtitleRunning.value || isSubtitlePaused.value) count++;
         return count;
     });
 
+    /** A pausable background job is running (downloads excluded). */
+    const isAnyJobRunning = computed(
+        () =>
+            isScanning.value ||
+            isOrganizerRunning.value ||
+            isSubtitleRunning.value,
+    );
     const isAnyRunning = computed(
-        () => isScanning.value || isAnalyzing.value || isSubtitleRunning.value,
+        () => isAnyJobRunning.value || activeDownloadsCount.value > 0,
     );
     const isAnyPaused = computed(
-        () => isScanPaused.value || isOrgPaused.value || isSubtitlePaused.value,
+        () =>
+            isScanPaused.value ||
+            isOrganizerPaused.value ||
+            isSubtitlePaused.value,
     );
     const isAnyActive = computed(() => activeJobsCount.value > 0);
 
@@ -59,7 +90,7 @@ export function useActivityCenter() {
             // Auto-detect which tab is active
             if (isScanning.value || isScanPaused.value) {
                 rawOpen('scanner');
-            } else if (isAnalyzing.value || isOrgPaused.value) {
+            } else if (isOrganizerRunning.value || isOrganizerPaused.value) {
                 rawOpen('organizer');
             } else if (isSubtitleRunning.value || isSubtitlePaused.value) {
                 rawOpen('subtitles');
@@ -73,10 +104,12 @@ export function useActivityCenter() {
         rawClose();
     };
 
+    // Downloads have their own controls on the Downloader page; these act on the jobs only.
     const pauseAll = async () => {
         const promises: Promise<any>[] = [];
         if (isScanning.value) promises.push(pauseScan());
         if (isAnalyzing.value) promises.push(pausePlanJob());
+        if (isMoving.value) promises.push(pauseMove());
         if (isSubtitleRunning.value) promises.push(pauseHealthJob());
         await Promise.allSettled(promises);
     };
@@ -84,7 +117,8 @@ export function useActivityCenter() {
     const resumeAll = async () => {
         const promises: Promise<any>[] = [];
         if (isScanPaused.value) promises.push(resumeScan());
-        if (isOrgPaused.value) promises.push(resumePlanJob());
+        if (isPlanPaused.value) promises.push(resumePlanJob());
+        if (isMovePaused.value) promises.push(resumeMove());
         if (isSubtitlePaused.value) promises.push(resumeHealthJob());
         await Promise.allSettled(promises);
     };
@@ -92,8 +126,9 @@ export function useActivityCenter() {
     const cancelAll = async () => {
         const promises: Promise<any>[] = [];
         if (isScanning.value || isScanPaused.value) promises.push(cancelScan());
-        if (isAnalyzing.value || isOrgPaused.value)
+        if (isAnalyzing.value || isPlanPaused.value)
             promises.push(cancelPlanJob());
+        if (isMoving.value || isMovePaused.value) promises.push(cancelMove());
         if (isSubtitleRunning.value || isSubtitlePaused.value)
             promises.push(cancelHealthJob());
         await Promise.allSettled(promises);
@@ -103,6 +138,8 @@ export function useActivityCenter() {
         isActivityCenterOpen,
         activeTab: activeActivityTab,
         activeJobsCount,
+        activeDownloadsCount,
+        isAnyJobRunning,
         isAnyRunning,
         isAnyPaused,
         isAnyActive,

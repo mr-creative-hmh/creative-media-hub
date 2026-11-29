@@ -4,9 +4,11 @@ import { router } from '@inertiajs/vue3';
 import { useActivityCenter } from '@/composables/useActivityCenter';
 import { useScanner } from '@/composables/useScanner';
 import { useOrganizerPlan } from '@/composables/useOrganizerPlan';
+import { useOrganizerExecution } from '@/composables/useOrganizerExecution';
 import { useSubtitleJob } from '@/composables/useSubtitleJob';
 import { useI18n } from '@/i18n/useI18n';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
+import { index as downloadsRoute } from '@/routes/downloads';
 import {
     Activity,
     ScanLine,
@@ -21,12 +23,15 @@ import {
     Check,
     ArrowUpRight,
     Copy,
+    Download,
 } from '@lucide/vue';
 
 const {
     isActivityCenterOpen,
     activeTab,
     activeJobsCount,
+    activeDownloadsCount,
+    isAnyJobRunning,
     isAnyRunning,
     isAnyPaused,
     closeActivityCenter,
@@ -62,6 +67,42 @@ const {
     cancelHealthJob,
 } = useSubtitleJob();
 
+const {
+    executionStatus: moveStatus,
+    totalItems: moveTotal,
+    processedCount: moveProcessed,
+    currentFile: moveCurrentFile,
+    currentAction: moveCurrentAction,
+    logs: moveLogs,
+    progressPercent: moveProgressPercent,
+    isMoving,
+    isMovePaused,
+    pause: pauseMove,
+    resume: resumeMove,
+    cancel: cancelMove,
+} = useOrganizerExecution();
+
+/** The organizer tab shows the file move whenever one exists and no plan is being built. */
+const showMove = computed(
+    () =>
+        moveStatus.value !== 'idle' && !isAnalyzing.value && !isOrgPaused.value,
+);
+const organizerTabStatus = computed(() =>
+    showMove.value ? moveStatus.value : planJobStatus.value.status,
+);
+const organizerTabPercent = computed(() =>
+    showMove.value
+        ? Math.round(moveProgressPercent.value)
+        : planJobStatus.value.progress_percent,
+);
+const isOrganizerTabRunning = computed(
+    () => isAnalyzing.value || isMoving.value,
+);
+const isOrganizerTabPaused = computed(
+    () => isOrgPaused.value || isMovePaused.value,
+);
+const fileName = (path: string): string => path.split(/[\\/]/).pop() || path;
+
 const { t, isRTL } = useI18n();
 
 // Terminal filtering
@@ -96,7 +137,7 @@ const activeLogs = computed(() => {
     if (activeTab.value === 'scanner') {
         logs = scanStatus.value.logs || [];
     } else if (activeTab.value === 'organizer') {
-        logs = planJobStatus.value.logs || [];
+        logs = showMove.value ? moveLogs.value : planJobStatus.value.logs || [];
     } else if (activeTab.value === 'subtitles') {
         logs = subtitleStatus.value.logs || [];
     }
@@ -149,7 +190,7 @@ const handleCancelActiveJob = () => {
             if (activeTab.value === 'scanner') {
                 await cancelScan();
             } else if (activeTab.value === 'organizer') {
-                await cancelPlanJob();
+                await (showMove.value ? cancelMove() : cancelPlanJob());
             } else if (activeTab.value === 'subtitles') {
                 await cancelHealthJob();
             }
@@ -266,7 +307,7 @@ const navigateToEnginePage = (path: string) => {
                 <!-- Header Actions -->
                 <div class="flex items-center gap-2">
                     <button
-                        v-if="isAnyRunning"
+                        v-if="isAnyJobRunning"
                         type="button"
                         @click="pauseAll"
                         class="hidden cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 transition-all hover:bg-amber-500/25 sm:flex"
@@ -386,9 +427,9 @@ const navigateToEnginePage = (path: string) => {
                         <span
                             class="h-2 w-2 rounded-full"
                             :class="
-                                isAnalyzing
+                                isOrganizerTabRunning
                                     ? 'bg-primary animate-ping'
-                                    : isOrgPaused
+                                    : isOrganizerTabPaused
                                       ? 'bg-amber-400'
                                       : 'bg-slate-600'
                             "
@@ -399,17 +440,20 @@ const navigateToEnginePage = (path: string) => {
                     >
                         <span
                             :class="
-                                isAnalyzing
+                                isOrganizerTabRunning
                                     ? 'text-primary font-bold'
-                                    : isOrgPaused
+                                    : isOrganizerTabPaused
                                       ? 'font-bold text-amber-300'
                                       : 'text-muted-foreground'
                             "
                         >
-                            {{ planJobStatus.status }}
+                            <template v-if="showMove">
+                                {{ t('jobs.moving_files') }} ·
+                            </template>
+                            {{ organizerTabStatus }}
                         </span>
                         <span class="text-foreground font-bold">
-                            {{ planJobStatus.progress_percent }}%
+                            {{ organizerTabPercent }}%
                         </span>
                     </div>
                 </button>
@@ -472,6 +516,29 @@ const navigateToEnginePage = (path: string) => {
                     </div>
                 </button>
             </div>
+
+            <!-- Active downloads (managed on the Downloader page) -->
+            <button
+                v-if="activeDownloadsCount > 0"
+                type="button"
+                @click="navigateToEnginePage(downloadsRoute.url())"
+                class="cf-glass border-border/70 hover:border-primary/40 relative z-10 flex shrink-0 cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-start transition-colors"
+            >
+                <span class="flex items-center gap-2 text-xs font-bold">
+                    <Download class="text-primary h-4 w-4" />
+                    {{
+                        t('jobs.active_downloads', {
+                            count: activeDownloadsCount,
+                        })
+                    }}
+                </span>
+                <span
+                    class="text-muted-foreground flex items-center gap-1 text-xs font-bold"
+                >
+                    {{ t('jobs.downloader_page') }}
+                    <ArrowUpRight class="h-3 w-3" />
+                </span>
+            </button>
 
             <!-- Scrollable Content Area -->
             <div
@@ -547,6 +614,78 @@ const navigateToEnginePage = (path: string) => {
                             :style="{
                                 width: `${scanStatus.progress_percent || 0}%`,
                             }"
+                        ></div>
+                    </div>
+                </div>
+
+                <!-- ENGINE 2a: ORGANIZER - MOVING FILES -->
+                <div
+                    v-else-if="activeTab === 'organizer' && showMove"
+                    class="space-y-4"
+                >
+                    <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                        <div
+                            class="cf-glass border-border/70 rounded-2xl border p-3"
+                        >
+                            <span
+                                class="text-muted-foreground block text-[10px] font-bold uppercase"
+                                >{{ t('jobs.moving_files') }}</span
+                            >
+                            <span
+                                class="text-foreground mt-1 block text-xs font-black capitalize"
+                                >{{ moveStatus }}</span
+                            >
+                        </div>
+                        <div
+                            class="cf-glass border-border/70 rounded-2xl border p-3"
+                        >
+                            <span
+                                class="text-muted-foreground block text-[10px] font-bold uppercase"
+                                >{{ t('jobs.files_moved') }}</span
+                            >
+                            <span
+                                class="mt-1 block font-mono text-xs font-black text-emerald-400 tabular-nums"
+                                >{{ moveProcessed }} / {{ moveTotal }}</span
+                            >
+                        </div>
+                        <div
+                            class="cf-glass border-border/70 rounded-2xl border p-3"
+                        >
+                            <span
+                                class="text-muted-foreground block text-[10px] font-bold uppercase"
+                                >{{ t('jobs.completion') }}</span
+                            >
+                            <span
+                                class="text-primary mt-1 block font-mono text-xs font-black tabular-nums"
+                                >{{ Math.round(moveProgressPercent) }}%</span
+                            >
+                        </div>
+                        <div
+                            class="cf-glass border-border/70 rounded-2xl border p-3"
+                        >
+                            <span
+                                class="text-muted-foreground block text-[10px] font-bold uppercase"
+                                >{{ t('jobs.current_action') }}</span
+                            >
+                            <span
+                                class="text-foreground mt-1 block truncate font-mono text-[11px] font-bold"
+                                :title="moveCurrentFile || undefined"
+                            >
+                                {{
+                                    moveCurrentFile
+                                        ? fileName(moveCurrentFile)
+                                        : moveCurrentAction || '-'
+                                }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div
+                        class="border-border/70 bg-muted/50 h-2 w-full overflow-hidden rounded-full border"
+                    >
+                        <div
+                            class="bg-primary h-full transition-[width] duration-300"
+                            :style="{ width: `${moveProgressPercent}%` }"
                         ></div>
                     </div>
                 </div>
@@ -856,6 +995,29 @@ const navigateToEnginePage = (path: string) => {
                         </button>
                     </template>
 
+                    <!-- ORGANIZER CONTROLS: MOVING FILES -->
+                    <template v-else-if="activeTab === 'organizer' && showMove">
+                        <button
+                            v-if="isMoving"
+                            type="button"
+                            @click="pauseMove"
+                            class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/20 px-4 py-2 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-500/30"
+                        >
+                            <Pause class="h-3.5 w-3.5" />
+                            <span>{{ t('common.pause') }}</span>
+                        </button>
+
+                        <button
+                            v-if="isMovePaused"
+                            type="button"
+                            @click="resumeMove"
+                            class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition-[filter] hover:brightness-105"
+                        >
+                            <Play class="h-3.5 w-3.5 fill-current" />
+                            <span>{{ t('common.resume') }}</span>
+                        </button>
+                    </template>
+
                     <!-- ORGANIZER CONTROLS -->
                     <template v-else-if="activeTab === 'organizer'">
                         <button
@@ -918,7 +1080,8 @@ const navigateToEnginePage = (path: string) => {
                             (activeTab === 'scanner' &&
                                 (isScanning || isScanPaused)) ||
                             (activeTab === 'organizer' &&
-                                (isAnalyzing || isOrgPaused)) ||
+                                (isOrganizerTabRunning ||
+                                    isOrganizerTabPaused)) ||
                             (activeTab === 'subtitles' &&
                                 (isSubtitleRunning || isSubtitlePaused))
                         "

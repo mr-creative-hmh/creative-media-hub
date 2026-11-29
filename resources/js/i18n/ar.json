@@ -1101,7 +1101,11 @@
         "organizer_page": "صفحة المنظم",
         "minimize": "إخفاء بالخلفية",
         "cancel_engine_operation": "إلغاء عملية {engine}",
-        "cancel_engine_operation_confirm": "هل أنت متأكد من إيقاف وإلغاء العملية الحالية بشكل نهائي؟"
+        "cancel_engine_operation_confirm": "هل أنت متأكد من إيقاف وإلغاء العملية الحالية بشكل نهائي؟",
+        "moving_files": "نقل الملفات",
+        "files_moved": "الملفات المنجزة",
+        "active_downloads": "تنزيلات نشطة: {count}",
+        "downloader_page": "التنزيلات"
     },
     "movies": {
         "empty_title": "لم يتم العثور على أفلام",
