@@ -1,5 +1,12 @@
 ﻿<script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted, defineAsyncComponent } from 'vue';
+import {
+    ref,
+    computed,
+    watch,
+    onMounted,
+    onUnmounted,
+    defineAsyncComponent,
+} from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { usePlayer } from '@/composables/usePlayer';
@@ -10,7 +17,10 @@ import MediaCard from '@/components/media/MediaCard.vue';
 import MediaCardSkeleton from '@/components/common/skeletons/MediaCardSkeleton.vue';
 import Pagination from '@/components/common/Pagination.vue';
 import MotionList from '@/components/motion/MotionList.vue';
-import { Film, ScanLine, Plus } from '@lucide/vue';
+import EmptyState from '@/components/common/EmptyState.vue';
+import { useIsAdmin } from '@/composables/useIsAdmin';
+import { index as scannerRoute } from '@/routes/scanner';
+import { Film, ScanLine, Plus, SearchX, RotateCcw } from '@lucide/vue';
 import { api } from '@/lib/http';
 import { favorite } from '@/routes/movies';
 import type { Genre, MediaItem, Paginated } from '@/types';
@@ -32,6 +42,20 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+
+const isAdmin = useIsAdmin();
+
+/** Whether the list is narrowed by a search or filter (sorting alone does not count). */
+const isFiltered = computed(() =>
+    ['search', 'genre', 'vibe', 'origin', 'resolution', 'favorite_only'].some(
+        (key) => Boolean(props.filters?.[key]),
+    ),
+);
+
+/** Back to the unfiltered list (a fresh visit, so the filter bar resets too). */
+const clearFilters = () => {
+    router.get(window.location.pathname, {}, { preserveScroll: true });
+};
 
 const selectedDetailItem = ref<MediaItem | null>(
     props.activeMovie ? { ...props.activeMovie } : null,
@@ -216,7 +240,7 @@ const handleMediaUpdated = (updatedItem: Partial<MediaItem> | null) => {
         <!-- Movies Skeleton or Grid -->
         <div v-if="isNavigating" class="space-y-8">
             <div
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-6"
+                class="3xl:grid-cols-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-7"
             >
                 <MediaCardSkeleton :count="12" />
             </div>
@@ -224,7 +248,7 @@ const handleMediaUpdated = (updatedItem: Partial<MediaItem> | null) => {
 
         <div v-else-if="movieList.length > 0" class="space-y-8">
             <MotionList
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-6"
+                class="3xl:grid-cols-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-7"
             >
                 <MediaCard
                     v-for="movie in movieList"
@@ -248,32 +272,37 @@ const handleMediaUpdated = (updatedItem: Partial<MediaItem> | null) => {
             />
         </div>
 
-        <!-- Empty State -->
-        <div
-            v-else
-            class="cf-glass border-border/80 space-y-4 rounded-3xl border p-12 text-center"
+        <!-- Empty: filters match nothing, or the library has no movies yet -->
+        <EmptyState
+            v-else-if="isFiltered"
+            :icon="SearchX"
+            :title="t('common.no_matches_title')"
+            :description="t('common.no_matches_desc')"
         >
-            <div
-                class="bg-primary/10 text-primary ring-primary/20 mx-auto flex size-16 items-center justify-center rounded-3xl ring-1"
+            <button
+                type="button"
+                class="bg-primary text-primary-foreground shadow-primary/20 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold shadow-lg transition hover:brightness-105 active:scale-95"
+                @click="clearFilters"
             >
-                <ScanLine class="size-8" />
-            </div>
-            <h3 class="text-foreground text-lg font-extrabold">
-                {{ t('movies.empty_title') }}
-            </h3>
-            <p
-                class="text-muted-foreground mx-auto max-w-md text-xs leading-relaxed"
-            >
-                {{ t('movies.empty_desc') }}
-            </p>
+                <RotateCcw class="size-4" />
+                <span>{{ t('common.clear_filters') }}</span>
+            </button>
+        </EmptyState>
+        <EmptyState
+            v-else
+            :icon="ScanLine"
+            :title="t('movies.empty_title')"
+            :description="isAdmin ? t('movies.empty_desc') : null"
+        >
             <Link
-                href="/scanner"
-                class="bg-primary text-primary-foreground shadow-primary/20 inline-flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-extrabold shadow-lg transition-all hover:brightness-105 active:scale-95"
+                v-if="isAdmin"
+                :href="scannerRoute.url()"
+                class="bg-primary text-primary-foreground shadow-primary/20 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold shadow-lg transition hover:brightness-105 active:scale-95"
             >
                 <Plus class="size-4" />
                 <span>{{ t('movies.empty_action') }}</span>
             </Link>
-        </div>
+        </EmptyState>
 
         <!-- Detail Modal -->
         <MediaDetailModal

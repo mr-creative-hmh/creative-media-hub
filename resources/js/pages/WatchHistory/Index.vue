@@ -5,6 +5,7 @@ import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
 import { usePlayer } from '@/composables/usePlayer';
 import PageBanner from '@/components/common/PageBanner.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import FilterPills, {
     type FilterPillOption,
@@ -355,7 +356,7 @@ onMounted(() => {
                     <button
                         type="button"
                         @click="openClearModal('all')"
-                        class="border-destructive/35 bg-destructive/15 text-destructive hover:bg-destructive/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-sm transition-all active:scale-95"
+                        class="border-destructive/35 bg-destructive/15 text-destructive hover:bg-destructive/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-sm transition active:scale-95"
                     >
                         <Trash2 class="h-4 w-4" />
                         <span>{{ t('watch_history.clear_all') }}</span>
@@ -385,7 +386,7 @@ onMounted(() => {
                         type="text"
                         v-model="searchQuery"
                         :placeholder="t('watch_history.search_placeholder')"
-                        class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20 h-10 w-full rounded-2xl border ps-10 pe-9 font-sans text-xs transition-all focus:ring-2 focus:outline-none"
+                        class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20 h-10 w-full rounded-2xl border ps-10 pe-9 font-sans text-xs transition focus:ring-2 focus:outline-none"
                     />
                     <button
                         v-if="searchQuery"
@@ -402,7 +403,7 @@ onMounted(() => {
             <!-- Loading Skeleton -->
             <div
                 v-if="isLoading"
-                class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+                class="3xl:grid-cols-6 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
             >
                 <div
                     v-for="n in 6"
@@ -419,37 +420,26 @@ onMounted(() => {
             </div>
 
             <!-- Empty State -->
-            <div
+            <EmptyState
                 v-else-if="filteredItems.length === 0"
-                class="cf-glass border-border/80 mx-auto mt-8 max-w-lg space-y-4 rounded-3xl border p-12 text-center"
+                class="mt-8"
+                :icon="Clock"
+                :title="t('watch_history.empty_title')"
+                :description="
+                    searchQuery
+                        ? t('watch_history.empty_filter_desc')
+                        : t('watch_history.empty_desc')
+                "
             >
-                <div
-                    class="border-primary/25 bg-primary/10 text-primary mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border"
+                <button
+                    v-if="searchQuery"
+                    type="button"
+                    @click="searchQuery = ''"
+                    class="bg-primary text-primary-foreground shadow-primary/25 min-h-10 cursor-pointer rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition hover:brightness-105 active:scale-95"
                 >
-                    <Clock class="h-8 w-8" />
-                </div>
-                <h3 class="text-foreground text-lg font-extrabold">
-                    {{ t('watch_history.empty_title') }}
-                </h3>
-                <p
-                    class="text-muted-foreground mx-auto max-w-sm text-xs leading-relaxed"
-                >
-                    {{
-                        searchQuery
-                            ? t('watch_history.empty_filter_desc')
-                            : t('watch_history.empty_desc')
-                    }}
-                </p>
-                <div v-if="searchQuery" class="pt-2">
-                    <button
-                        type="button"
-                        @click="searchQuery = ''"
-                        class="bg-primary text-primary-foreground shadow-primary/25 min-h-10 cursor-pointer rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition-all hover:brightness-105 active:scale-95"
-                    >
-                        {{ t('common.clear_filters') }}
-                    </button>
-                </div>
-            </div>
+                    {{ t('common.clear_filters') }}
+                </button>
+            </EmptyState>
 
             <!-- 3. Categorized Sections (when activeTab is 'all' and no active search filter) -->
             <div
@@ -494,7 +484,7 @@ onMounted(() => {
                     </div>
 
                     <MotionList
-                        class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+                        class="3xl:grid-cols-6 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
                     >
                         <WatchHistoryCard
                             v-for="item in paginatedMoviesList"
@@ -521,7 +511,7 @@ onMounted(() => {
                     >
                         <div class="flex items-center gap-2.5">
                             <div
-                                class="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-500/25 bg-amber-500/10 text-amber-400"
+                                class="border-warning-500/25 bg-warning-500/10 text-warning-400 flex h-8 w-8 items-center justify-center rounded-xl border"
                             >
                                 <Layers class="h-4 w-4" />
                             </div>
@@ -531,7 +521,7 @@ onMounted(() => {
                                 {{ t('watch_history.collections_section') }}
                             </h2>
                             <span
-                                class="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 font-mono text-xs font-bold text-amber-400 tabular-nums"
+                                class="border-warning-500/25 bg-warning-500/10 text-warning-400 rounded-full border px-2 py-0.5 font-mono text-xs font-bold tabular-nums"
                             >
                                 {{ collectionsList.length }}
                             </span>
@@ -552,7 +542,7 @@ onMounted(() => {
                     </div>
 
                     <MotionList
-                        class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+                        class="3xl:grid-cols-6 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
                     >
                         <WatchHistoryCard
                             v-for="item in paginatedCollectionsList"
@@ -610,7 +600,7 @@ onMounted(() => {
                     </div>
 
                     <MotionList
-                        class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+                        class="3xl:grid-cols-6 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
                     >
                         <WatchHistoryCard
                             v-for="item in paginatedSeriesList"
@@ -672,7 +662,7 @@ onMounted(() => {
                 </div>
 
                 <MotionList
-                    class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+                    class="3xl:grid-cols-6 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
                 >
                     <WatchHistoryCard
                         v-for="item in paginatedFilteredItems"

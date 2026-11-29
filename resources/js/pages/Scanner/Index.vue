@@ -330,7 +330,7 @@ onUnmounted(() => {
                     type="button"
                     @click="startScan"
                     :disabled="isScanning"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-black shadow-lg transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
+                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-black shadow-lg transition hover:brightness-105 active:scale-95 disabled:opacity-50"
                 >
                     <Play class="h-4 w-4 fill-current" />
                     <span>{{ t('scanner_view.start_incremental_scan') }}</span>
@@ -340,7 +340,7 @@ onUnmounted(() => {
                     type="button"
                     @click="enrichMissingPosters"
                     :disabled="isBatchEnriching"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all active:scale-95 disabled:opacity-50"
+                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-95 disabled:opacity-50"
                 >
                     <RefreshCw
                         v-if="isBatchEnriching"
@@ -356,7 +356,7 @@ onUnmounted(() => {
                         @click.stop="isToolsMenuOpen = !isToolsMenuOpen"
                         :aria-expanded="isToolsMenuOpen"
                         aria-haspopup="menu"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all active:scale-95"
+                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-95"
                     >
                         <SlidersHorizontal class="text-primary h-4 w-4" />
                         <span>{{ t('scanner_view.tools') }}</span>
@@ -395,7 +395,7 @@ onUnmounted(() => {
                                 isToolsMenuOpen = false;
                                 promptRescanFresh();
                             "
-                            class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-start text-xs font-bold text-amber-300 transition-colors hover:bg-amber-500/15 disabled:opacity-50"
+                            class="text-warning-300 hover:bg-warning-500/15 flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-start text-xs font-bold transition-colors disabled:opacity-50"
                         >
                             <RotateCcw class="h-4 w-4 shrink-0" />
                             <span>{{
@@ -493,7 +493,7 @@ onUnmounted(() => {
                 class="cf-glass border-border/80 flex items-center gap-4 rounded-2xl border p-5"
             >
                 <div
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400"
+                    class="bg-warning-500/15 text-warning-400 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
                 >
                     <Layers class="h-5 w-5" />
                 </div>
@@ -513,7 +513,7 @@ onUnmounted(() => {
                 class="cf-glass border-border/80 flex items-center gap-4 rounded-2xl border p-5"
             >
                 <div
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400"
+                    class="bg-success-500/15 text-success-400 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
                 >
                     <HardDrive class="h-5 w-5" />
                 </div>
@@ -605,7 +605,7 @@ onUnmounted(() => {
                         v-if="isScanning"
                         type="button"
                         @click="pauseScan"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/20 px-3.5 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-500/30"
+                        class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold"
                     >
                         <Pause class="h-3.5 w-3.5" />
                         <span>{{ t('common.pause') }}</span>
@@ -679,7 +679,7 @@ onUnmounted(() => {
                 <div
                     v-for="(dir, idx) in monitoredDirs"
                     :key="dir.path"
-                    class="cf-glass group border-border/80 hover:border-primary/45 flex flex-col justify-between space-y-4 rounded-2xl border p-5 transition-all"
+                    class="cf-glass group border-border/80 hover:border-primary/45 flex flex-col justify-between space-y-4 rounded-2xl border p-5 transition"
                 >
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex min-w-0 items-start gap-3">
@@ -733,7 +733,7 @@ onUnmounted(() => {
                             class="text-muted-foreground flex items-center gap-1 text-[11px]"
                         >
                             <CheckCircle2
-                                class="h-3.5 w-3.5 text-emerald-400"
+                                class="text-success-400 h-3.5 w-3.5"
                             />
                             <span>{{ t('common.ready') }}</span>
                         </span>
@@ -743,7 +743,7 @@ onUnmounted(() => {
                                 type="button"
                                 @click="scanSingleFolder(dir)"
                                 :disabled="isScanning"
-                                class="border-primary/35 bg-primary/15 text-primary hover:bg-primary/25 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all active:scale-95 disabled:opacity-50"
+                                class="border-primary/35 bg-primary/15 text-primary hover:bg-primary/25 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition active:scale-95 disabled:opacity-50"
                             >
                                 <Play class="h-3 w-3 fill-current" />
                                 <span>{{ t('scanner_view.inc_scan') }}</span>
@@ -753,7 +753,7 @@ onUnmounted(() => {
                                 type="button"
                                 @click="promptFreshRescanFolder(dir)"
                                 :disabled="isScanning"
-                                class="cf-glass border-border/80 flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold text-amber-300 transition-all hover:border-amber-500/40 hover:bg-amber-500/15 active:scale-95 disabled:opacity-50"
+                                class="cf-glass border-border/80 text-warning-300 hover:border-warning-500/40 hover:bg-warning-500/15 flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition active:scale-95 disabled:opacity-50"
                                 :title="
                                     t(
                                         'scanner_view.wipe_previous_items_from_this_folder',
@@ -822,7 +822,7 @@ onUnmounted(() => {
                     <button
                         type="submit"
                         :disabled="isAddingDir || !newDirPath.trim()"
-                        class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap shadow-sm transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
+                        class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap shadow-sm transition hover:brightness-105 active:scale-95 disabled:opacity-50"
                     >
                         <FolderPlus class="h-4 w-4" />
                         <span>{{ t('scanner_view.add_folder_2') }}</span>
@@ -855,7 +855,7 @@ onUnmounted(() => {
                         :key="flt"
                         type="button"
                         @click="terminalFilter = flt"
-                        class="cursor-pointer rounded-lg px-2.5 py-1 font-bold uppercase transition-all"
+                        class="cursor-pointer rounded-lg px-2.5 py-1 font-bold uppercase transition"
                         :class="
                             terminalFilter === flt
                                 ? 'bg-primary text-primary-foreground font-black shadow-xs'
@@ -882,9 +882,9 @@ onUnmounted(() => {
                     >
                     <span
                         :class="{
-                            'text-emerald-400': log.level === 'success',
+                            'text-success-400': log.level === 'success',
                             'text-primary': log.level === 'info',
-                            'text-amber-400': log.level === 'warning',
+                            'text-warning-400': log.level === 'warning',
                             'text-destructive font-bold': log.level === 'error',
                         }"
                     >

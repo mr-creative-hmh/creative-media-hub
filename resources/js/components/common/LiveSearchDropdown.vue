@@ -326,7 +326,7 @@ onUnmounted(() => {
                     v-if="query"
                     type="button"
                     @click="clearQuery"
-                    class="cursor-pointer rounded-lg p-1 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                    class="text-muted-foreground cursor-pointer rounded-lg p-1 transition-colors hover:bg-white/10 hover:text-white"
                     :title="t('search.clear_search')"
                     :aria-label="t('search.clear_search')"
                 >
@@ -336,7 +336,7 @@ onUnmounted(() => {
                 <button
                     type="button"
                     @click="handleEnter"
-                    class="border-primary/30 bg-primary/20 text-primary hover:bg-primary/30 hidden cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold shadow-sm transition-all sm:flex"
+                    class="border-primary/30 bg-primary/20 text-primary hover:bg-primary/30 hidden cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold shadow-sm transition sm:flex"
                 >
                     <span>{{ t('common.search') }}</span>
                 </button>
@@ -403,7 +403,7 @@ onUnmounted(() => {
                                 v-for="movie in movies"
                                 :key="movie.id"
                                 @click="handleSelect(movie)"
-                                class="group flex cursor-pointer items-center gap-3 rounded-xl p-2 transition-all select-none"
+                                class="group flex cursor-pointer items-center gap-3 rounded-xl p-2 transition select-none"
                                 :class="
                                     allItems[selectedIndex]?.id === movie.id &&
                                     allItems[selectedIndex]?.type === 'movie'
@@ -461,10 +461,10 @@ onUnmounted(() => {
                                     <div class="mt-1.5 flex items-center gap-2">
                                         <div
                                             v-if="movie.rating"
-                                            class="flex items-center gap-1 rounded-md border border-amber-400/20 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-black text-amber-400"
+                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-black"
                                         >
                                             <Star
-                                                class="h-2.5 w-2.5 fill-amber-400"
+                                                class="fill-warning-400 h-2.5 w-2.5"
                                             />
                                             <span>{{ movie.rating }}</span>
                                         </div>
@@ -473,7 +473,7 @@ onUnmounted(() => {
                                             class="rounded-md border px-1.5 py-0.5 text-[10px] font-black tracking-wider uppercase"
                                             :class="
                                                 movie.quality === '4K'
-                                                    ? 'border-amber-500/30 bg-amber-500/20 text-amber-300'
+                                                    ? 'border-warning-500/30 bg-warning-500/20 text-warning-300'
                                                     : movie.quality === '1080p'
                                                       ? 'border-primary/30 bg-primary/20 text-primary'
                                                       : 'border-slate-600/40 bg-slate-700/40 text-slate-300'
@@ -510,7 +510,7 @@ onUnmounted(() => {
                     <!-- 2. Movie Collections Section -->
                     <div v-if="collections.length > 0" class="p-2">
                         <div
-                            class="flex items-center justify-between px-3 py-1.5 text-[10px] font-black tracking-wider text-amber-400 uppercase"
+                            class="text-warning-400 flex items-center justify-between px-3 py-1.5 text-[10px] font-black tracking-wider uppercase"
                         >
                             <span class="flex items-center gap-1.5">
                                 <Layers class="h-3 w-3" />
@@ -526,13 +526,13 @@ onUnmounted(() => {
                                 v-for="col in collections"
                                 :key="col.slug"
                                 @click="handleSelect(col)"
-                                class="group flex cursor-pointer items-center gap-3 rounded-xl p-2 transition-all select-none"
+                                class="group flex cursor-pointer items-center gap-3 rounded-xl p-2 transition select-none"
                                 :class="
                                     allItems[selectedIndex]?.slug ===
                                         col.slug &&
                                     allItems[selectedIndex]?.type ===
                                         'collection'
-                                        ? 'border border-amber-500/30 bg-amber-500/15'
+                                        ? 'border-warning-500/30 bg-warning-500/15 border'
                                         : 'border border-transparent hover:bg-white/5'
                                 "
                             >
@@ -559,7 +559,7 @@ onUnmounted(() => {
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-2">
                                         <h4
-                                            class="truncate text-xs font-bold text-white transition-colors group-hover:text-amber-400 sm:text-sm"
+                                            class="group-hover:text-warning-400 truncate text-xs font-bold text-white transition-colors sm:text-sm"
                                         >
                                             {{ col.title }}
                                         </h4>
@@ -575,16 +575,16 @@ onUnmounted(() => {
                                     <div class="mt-1.5 flex items-center gap-2">
                                         <div
                                             v-if="col.rating"
-                                            class="flex items-center gap-1 rounded-md border border-amber-400/20 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-black text-amber-400"
+                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-black"
                                         >
                                             <Star
-                                                class="h-2.5 w-2.5 fill-amber-400"
+                                                class="fill-warning-400 h-2.5 w-2.5"
                                             />
                                             <span>{{ col.rating }}</span>
                                         </div>
 
                                         <span
-                                            class="rounded-md border border-amber-500/30 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-black text-amber-300"
+                                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-md border px-1.5 py-0.5 text-[10px] font-black"
                                         >
                                             {{ col.quality }}
                                         </span>
@@ -599,7 +599,7 @@ onUnmounted(() => {
 
                                 <!-- Arrow indicator on hover -->
                                 <div
-                                    class="text-muted-foreground shrink-0 px-1 transition-colors group-hover:text-amber-400"
+                                    class="text-muted-foreground group-hover:text-warning-400 shrink-0 px-1 transition-colors"
                                 >
                                     <ArrowLeft
                                         v-if="isRTL"
@@ -633,7 +633,7 @@ onUnmounted(() => {
                                 v-for="show in series"
                                 :key="show.id"
                                 @click="handleSelect(show)"
-                                class="group flex cursor-pointer items-center gap-3 rounded-xl p-2 transition-all select-none"
+                                class="group flex cursor-pointer items-center gap-3 rounded-xl p-2 transition select-none"
                                 :class="
                                     allItems[selectedIndex]?.id === show.id &&
                                     allItems[selectedIndex]?.type === 'series'
@@ -691,10 +691,10 @@ onUnmounted(() => {
                                     <div class="mt-1.5 flex items-center gap-2">
                                         <div
                                             v-if="show.rating"
-                                            class="flex items-center gap-1 rounded-md border border-amber-400/20 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-black text-amber-400"
+                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-black"
                                         >
                                             <Star
-                                                class="h-2.5 w-2.5 fill-amber-400"
+                                                class="fill-warning-400 h-2.5 w-2.5"
                                             />
                                             <span>{{ show.rating }}</span>
                                         </div>
@@ -737,7 +737,7 @@ onUnmounted(() => {
                         <button
                             type="button"
                             @click="handleEnter"
-                            class="border-primary/25 bg-primary/10 text-primary hover:bg-primary/20 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-all"
+                            class="border-primary/25 bg-primary/10 text-primary hover:bg-primary/20 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition"
                         >
                             <Sparkles class="h-3.5 w-3.5" />
                             <span>{{

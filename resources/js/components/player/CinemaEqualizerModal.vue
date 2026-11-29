@@ -57,14 +57,14 @@ const handleSliderInput = (e: Event) => {
                         <h3 class="text-base font-bold text-white">
                             {{ t('player.audio_enhancements') }}
                         </h3>
-                        <p class="text-[11px] text-slate-400">
+                        <p class="text-muted-foreground text-[11px]">
                             {{ t('player.audio_studio_desc') }}
                         </p>
                     </div>
                 </div>
                 <button
                     @click="emit('close')"
-                    class="rounded-xl p-2 text-slate-400 transition-all hover:bg-white/10 hover:text-white"
+                    class="text-muted-foreground rounded-xl p-2 transition hover:bg-white/10 hover:text-white"
                 >
                     <X class="h-5 w-5" />
                 </button>
@@ -75,7 +75,7 @@ const handleSliderInput = (e: Event) => {
                 <!-- Vocal Boost -->
                 <button
                     @click="emit('toggle-vocal-boost')"
-                    class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-start transition-all"
+                    class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-start transition"
                     :class="
                         vocalBoost
                             ? 'border-purple-500/40 bg-purple-500/20 text-purple-200 shadow-lg shadow-purple-500/10'
@@ -88,7 +88,7 @@ const handleSliderInput = (e: Event) => {
                             :class="
                                 vocalBoost
                                     ? 'bg-purple-500 font-bold text-slate-950'
-                                    : 'bg-white/10 text-slate-400'
+                                    : 'text-muted-foreground bg-white/10'
                             "
                         >
                             <Sparkles class="h-4 w-4" />
@@ -97,7 +97,7 @@ const handleSliderInput = (e: Event) => {
                             <div class="text-xs font-bold text-white">
                                 {{ t('player.vocal_boost') }}
                             </div>
-                            <div class="text-[11px] text-slate-400">
+                            <div class="text-muted-foreground text-[11px]">
                                 {{ t('player.vocal_boost_desc') }}
                             </div>
                         </div>
@@ -116,10 +116,10 @@ const handleSliderInput = (e: Event) => {
                 <!-- Bass Boost -->
                 <button
                     @click="emit('toggle-bass-boost')"
-                    class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-start transition-all"
+                    class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-start transition"
                     :class="
                         bassBoost
-                            ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-200 shadow-lg shadow-cyan-500/10'
+                            ? 'border-accent-500/40 bg-accent-500/20 shadow-accent-500/10 text-cyan-200 shadow-lg'
                             : 'border-white/5 bg-white/5 text-slate-300 hover:bg-white/10'
                     "
                 >
@@ -128,8 +128,8 @@ const handleSliderInput = (e: Event) => {
                             class="flex h-8 w-8 items-center justify-center rounded-xl"
                             :class="
                                 bassBoost
-                                    ? 'bg-cyan-500 font-bold text-slate-950'
-                                    : 'bg-white/10 text-slate-400'
+                                    ? 'bg-accent-500 font-bold text-slate-950'
+                                    : 'text-muted-foreground bg-white/10'
                             "
                         >
                             <Volume2 class="h-4 w-4" />
@@ -138,14 +138,14 @@ const handleSliderInput = (e: Event) => {
                             <div class="text-xs font-bold text-white">
                                 {{ t('player.bass_boost') }}
                             </div>
-                            <div class="text-[11px] text-slate-400">
+                            <div class="text-muted-foreground text-[11px]">
                                 {{ t('player.bass_boost_desc') }}
                             </div>
                         </div>
                     </div>
                     <div
                         class="relative h-5 w-10 rounded-full transition-colors"
-                        :class="bassBoost ? 'bg-cyan-500' : 'bg-white/20'"
+                        :class="bassBoost ? 'bg-accent-500' : 'bg-white/20'"
                     >
                         <div
                             class="absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white transition-transform"
@@ -157,10 +157,10 @@ const handleSliderInput = (e: Event) => {
                 <!-- Night Mode -->
                 <button
                     @click="emit('toggle-night-mode')"
-                    class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-start transition-all"
+                    class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-start transition"
                     :class="
                         nightMode
-                            ? 'border-amber-500/40 bg-amber-500/20 text-amber-200 shadow-lg shadow-amber-500/10'
+                            ? 'border-warning-500/40 bg-warning-500/20 text-warning-200 shadow-warning-500/10 shadow-lg'
                             : 'border-white/5 bg-white/5 text-slate-300 hover:bg-white/10'
                     "
                 >
@@ -169,8 +169,8 @@ const handleSliderInput = (e: Event) => {
                             class="flex h-8 w-8 items-center justify-center rounded-xl"
                             :class="
                                 nightMode
-                                    ? 'bg-amber-500 font-bold text-slate-950'
-                                    : 'bg-white/10 text-slate-400'
+                                    ? 'bg-warning-500 font-bold text-slate-950'
+                                    : 'text-muted-foreground bg-white/10'
                             "
                         >
                             <Moon class="h-4 w-4" />
@@ -179,14 +179,14 @@ const handleSliderInput = (e: Event) => {
                             <div class="text-xs font-bold text-white">
                                 {{ t('player.night_mode') }}
                             </div>
-                            <div class="text-[11px] text-slate-400">
+                            <div class="text-muted-foreground text-[11px]">
                                 {{ t('player.night_mode_desc') }}
                             </div>
                         </div>
                     </div>
                     <div
                         class="relative h-5 w-10 rounded-full transition-colors"
-                        :class="nightMode ? 'bg-amber-500' : 'bg-white/20'"
+                        :class="nightMode ? 'bg-warning-500' : 'bg-white/20'"
                     >
                         <div
                             class="absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white transition-transform"
@@ -200,17 +200,17 @@ const handleSliderInput = (e: Event) => {
             <div class="space-y-3 border-t border-white/10 pt-3">
                 <div class="flex items-center justify-between text-xs">
                     <span
-                        class="flex items-center gap-1.5 font-semibold tracking-wider text-slate-400 uppercase"
+                        class="text-muted-foreground flex items-center gap-1.5 font-semibold tracking-wider uppercase"
                     >
-                        <Clock class="h-3.5 w-3.5 text-cyan-400" />
+                        <Clock class="text-accent-400 h-3.5 w-3.5" />
                         {{ t('player.audio_sync') }}
                     </span>
                     <span
                         class="font-mono font-bold"
                         :class="
                             audioDelayMs === 0
-                                ? 'text-slate-400'
-                                : 'text-cyan-400'
+                                ? 'text-muted-foreground'
+                                : 'text-accent-400'
                         "
                     >
                         {{
@@ -231,39 +231,39 @@ const handleSliderInput = (e: Event) => {
                     step="25"
                     :value="audioDelayMs"
                     @input="handleSliderInput"
-                    class="h-2 w-full cursor-pointer rounded-full bg-white/20 accent-cyan-400"
+                    class="accent-accent-400 h-2 w-full cursor-pointer rounded-full bg-white/20"
                 />
 
                 <!-- Quick Nudge Buttons -->
                 <div class="flex items-center gap-2">
                     <button
                         @click="emit('nudge-audio-delay', -100)"
-                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition-all hover:bg-white/10"
+                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-white/10"
                     >
                         -100ms
                     </button>
                     <button
                         @click="emit('nudge-audio-delay', -25)"
-                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition-all hover:bg-white/10"
+                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-white/10"
                     >
                         -25ms
                     </button>
                     <button
                         @click="emit('reset-audio-delay')"
-                        class="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs font-bold text-slate-400 transition-all hover:bg-white/10 hover:text-white"
+                        class="text-muted-foreground flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs font-bold transition hover:bg-white/10 hover:text-white"
                     >
                         <RotateCcw class="h-3 w-3" />
                         {{ t('player.reset') }}
                     </button>
                     <button
                         @click="emit('nudge-audio-delay', 25)"
-                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition-all hover:bg-white/10"
+                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-white/10"
                     >
                         +25ms
                     </button>
                     <button
                         @click="emit('nudge-audio-delay', 100)"
-                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition-all hover:bg-white/10"
+                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-white/10"
                     >
                         +100ms
                     </button>

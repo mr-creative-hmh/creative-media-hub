@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { usePlayer } from '@/composables/usePlayer';
@@ -9,7 +9,19 @@ import FilterBar from '@/components/media/FilterBar.vue';
 import Pagination from '@/components/common/Pagination.vue';
 import MediaCardSkeleton from '@/components/common/skeletons/MediaCardSkeleton.vue';
 import MotionList from '@/components/motion/MotionList.vue';
-import { Tv, Star, Layers, ScanLine, Plus, Heart } from '@lucide/vue';
+import EmptyState from '@/components/common/EmptyState.vue';
+import { useIsAdmin } from '@/composables/useIsAdmin';
+import { index as scannerRoute } from '@/routes/scanner';
+import {
+    Tv,
+    Star,
+    Layers,
+    ScanLine,
+    Plus,
+    Heart,
+    SearchX,
+    RotateCcw,
+} from '@lucide/vue';
 import { api } from '@/lib/http';
 import { favorite } from '@/routes/series';
 import type { Episode, Genre, Paginated, Series } from '@/types';
@@ -28,7 +40,7 @@ type PlayableEpisode = Episode & {
 
 const { play } = usePlayer();
 
-defineProps<{
+const props = defineProps<{
     seriesList: Paginated<SeriesListItem>;
     genres: Genre[];
     heroSeries?: SeriesListItem | null;
@@ -37,6 +49,20 @@ defineProps<{
 }>();
 
 const { t, isRTL } = useI18n();
+
+const isAdmin = useIsAdmin();
+
+/** Whether the list is narrowed by a search or filter (sorting alone does not count). */
+const isFiltered = computed(() =>
+    ['search', 'genre', 'vibe', 'origin', 'resolution', 'favorite_only'].some(
+        (key) => Boolean(props.filters?.[key]),
+    ),
+);
+
+/** Back to the unfiltered list (a fresh visit, so the filter bar resets too). */
+const clearFilters = () => {
+    router.get(window.location.pathname, {}, { preserveScroll: true });
+};
 
 const isNavigating = ref(false);
 let removeStartListener: (() => void) | null = null;
@@ -199,7 +225,7 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
         <!-- Series Skeleton or Grid -->
         <div v-if="isNavigating" class="space-y-8">
             <div
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+                class="3xl:grid-cols-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7"
             >
                 <MediaCardSkeleton :count="12" />
             </div>
@@ -207,13 +233,13 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
 
         <div v-else-if="seriesList.data.length > 0" class="space-y-8">
             <MotionList
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+                class="3xl:grid-cols-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7"
             >
                 <Link
                     v-for="s in seriesList.data"
                     :key="s.id"
                     :href="`/series/${s.slug || s.id}`"
-                    class="cf-glass border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl"
+                    class="cf-glass border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl"
                 >
                     <div
                         class="bg-muted/40 relative aspect-[2/3] w-full overflow-hidden"
@@ -244,7 +270,7 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
                             >
                                 <div
                                     v-if="s.rating"
-                                    class="flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 tabular-nums backdrop-blur-xs"
+                                    class="text-warning-300 flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold tabular-nums backdrop-blur-xs"
                                 >
                                     <Star class="size-3 fill-current" />
                                     <span>{{ s.rating }}</span>
@@ -254,7 +280,7 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
                                     @click.prevent.stop="
                                         handleToggleFavorite(s)
                                     "
-                                    class="z-40 flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-black/75 shadow-md backdrop-blur-xs transition-all hover:scale-115 hover:bg-black/90 active:scale-90"
+                                    class="z-40 flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-black/75 shadow-md backdrop-blur-xs transition hover:scale-115 hover:bg-black/90 active:scale-90"
                                     :title="
                                         s.is_favorite
                                             ? t('media.remove_from_favorites')
@@ -311,31 +337,36 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
             />
         </div>
 
-        <!-- Empty State -->
-        <div
-            v-else
-            class="cf-glass border-border/80 space-y-4 rounded-3xl border p-12 text-center"
+        <!-- Empty: filters match nothing, or the library has no series yet -->
+        <EmptyState
+            v-else-if="isFiltered"
+            :icon="SearchX"
+            :title="t('common.no_matches_title')"
+            :description="t('common.no_matches_desc')"
         >
-            <div
-                class="bg-primary/10 text-primary ring-primary/20 mx-auto flex size-16 items-center justify-center rounded-3xl ring-1"
+            <button
+                type="button"
+                class="bg-primary text-primary-foreground shadow-primary/20 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold shadow-lg transition hover:brightness-105 active:scale-95"
+                @click="clearFilters"
             >
-                <ScanLine class="size-8" />
-            </div>
-            <h3 class="text-foreground text-lg font-extrabold">
-                {{ t('series.empty_title') }}
-            </h3>
-            <p
-                class="text-muted-foreground mx-auto max-w-md text-xs leading-relaxed"
-            >
-                {{ t('series.empty_desc') }}
-            </p>
+                <RotateCcw class="size-4" />
+                <span>{{ t('common.clear_filters') }}</span>
+            </button>
+        </EmptyState>
+        <EmptyState
+            v-else
+            :icon="ScanLine"
+            :title="t('series.empty_title')"
+            :description="isAdmin ? t('series.empty_desc') : null"
+        >
             <Link
-                href="/scanner"
-                class="bg-primary text-primary-foreground shadow-primary/20 inline-flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-extrabold shadow-lg transition-all hover:brightness-105 active:scale-95"
+                v-if="isAdmin"
+                :href="scannerRoute.url()"
+                class="bg-primary text-primary-foreground shadow-primary/20 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold shadow-lg transition hover:brightness-105 active:scale-95"
             >
                 <Plus class="size-4" />
                 <span>{{ t('series.empty_action') }}</span>
             </Link>
-        </div>
+        </EmptyState>
     </div>
 </template>

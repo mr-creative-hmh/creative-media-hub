@@ -124,7 +124,9 @@
         "view_table": "Table",
         "view_cards": "Cards",
         "items_per_page": "Items per page",
-        "loading": "Loading…"
+        "loading": "Loading…",
+        "no_matches_title": "Nothing matches these filters",
+        "no_matches_desc": "Try another search or clear the filters to see everything again."
     },
     "media": {
         "continue_watching": "Continue Watching",

@@ -717,7 +717,7 @@ const handleSaveSettings = async () => {
                         "
                         type="button"
                         @click="stopDaemon"
-                        class="ms-1 cursor-pointer rounded-full border border-red-500/40 bg-red-500/20 px-2 py-0.5 text-[10px] font-bold text-red-300 transition-all hover:bg-red-500/30"
+                        class="ms-1 cursor-pointer rounded-full border border-red-500/40 bg-red-500/20 px-2 py-0.5 text-[10px] font-bold text-red-300 transition hover:bg-red-500/30"
                         :title="t('downloader.stop_engine_and_free_ram')"
                     >
                         {{ t('downloader.stop') }}
@@ -730,7 +730,7 @@ const handleSaveSettings = async () => {
                 <button
                     type="button"
                     @click="showAddModal = true"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-black shadow-lg transition-all hover:brightness-105 active:scale-95"
+                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-black shadow-lg transition hover:brightness-105 active:scale-95"
                 >
                     <Plus class="size-4" />
                     <span>{{ t('downloader.add_download') }}</span>
@@ -740,10 +740,10 @@ const handleSaveSettings = async () => {
                 <button
                     type="button"
                     @click="showFastOrganize = true"
-                    class="cf-glass flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-emerald-500/35 px-3.5 py-2.5 text-xs font-bold text-emerald-300 shadow-sm transition-all hover:border-emerald-400/60 hover:bg-emerald-500/15 active:scale-95"
+                    class="cf-glass border-success-500/35 text-success-300 hover:border-success-400/60 hover:bg-success-500/15 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold shadow-sm transition active:scale-95"
                     :title="t('scout.organize_and_scan_help')"
                 >
-                    <FolderSync class="size-4 text-emerald-400" />
+                    <FolderSync class="text-success-400 size-4" />
                     <span>{{ t('scout.organize_and_scan') }}</span>
                 </button>
 
@@ -751,7 +751,7 @@ const handleSaveSettings = async () => {
                 <button
                     type="button"
                     @click="showSettingsModal = true"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex size-10 cursor-pointer items-center justify-center rounded-xl border shadow-sm transition-all active:scale-95"
+                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex size-10 cursor-pointer items-center justify-center rounded-xl border shadow-sm transition active:scale-95"
                     :title="t('downloader.downloader_settings')"
                     :aria-label="t('downloader.downloader_settings')"
                 >
@@ -762,7 +762,7 @@ const handleSaveSettings = async () => {
                 <button
                     type="button"
                     @click="showExplainModal = true"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex size-10 cursor-pointer items-center justify-center rounded-xl border shadow-sm transition-all active:scale-95"
+                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex size-10 cursor-pointer items-center justify-center rounded-xl border shadow-sm transition active:scale-95"
                     :title="t('downloader.engine_guide')"
                     :aria-label="t('downloader.engine_guide')"
                 >
@@ -814,7 +814,7 @@ const handleSaveSettings = async () => {
             </div>
 
             <div
-                class="cf-glass flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 tabular-nums"
+                class="cf-glass border-success-500/30 bg-success-500/5 flex items-center justify-between rounded-2xl border p-4 tabular-nums"
             >
                 <div>
                     <span
@@ -822,12 +822,12 @@ const handleSaveSettings = async () => {
                         >{{ t('downloader.active_jobs') }}</span
                     >
                     <span
-                        class="mt-1 block font-mono text-xl font-black text-emerald-400"
+                        class="text-success-400 mt-1 block font-mono text-xl font-black"
                         >{{ activeDownloads.length }}</span
                     >
                 </div>
                 <div
-                    class="flex size-9 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400"
+                    class="bg-success-500/20 text-success-400 flex size-9 items-center justify-center rounded-xl"
                 >
                     <Radio class="size-4" />
                 </div>
@@ -861,7 +861,7 @@ const handleSaveSettings = async () => {
                 :key="filter.id"
                 type="button"
                 @click="activeFilter = filter.id"
-                class="min-h-10 shrink-0 cursor-pointer rounded-full border px-4 py-2 text-xs font-bold transition-all active:scale-95"
+                class="min-h-10 shrink-0 cursor-pointer rounded-full border px-4 py-2 text-xs font-bold transition active:scale-95"
                 :class="
                     activeFilter === filter.id
                         ? 'border-primary bg-primary text-primary-foreground shadow-primary/25 font-black shadow-md'
@@ -890,7 +890,7 @@ const handleSaveSettings = async () => {
             <div
                 v-for="item in paginatedDownloads"
                 :key="item.id"
-                class="cf-glass border-border/80 hover:border-primary/45 group relative space-y-4 overflow-hidden rounded-2xl border p-5 tabular-nums transition-all"
+                class="cf-glass border-border/80 hover:border-primary/45 group relative space-y-4 overflow-hidden rounded-2xl border p-5 tabular-nums transition"
             >
                 <!-- Top Row: Icon, Title, Status Badges & Action Buttons -->
                 <div
@@ -902,7 +902,7 @@ const handleSaveSettings = async () => {
                             :class="
                                 item.media_type === 'series'
                                     ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-400'
-                                    : 'border-cyan-500/30 bg-cyan-500/10 text-cyan-400'
+                                    : 'border-accent-500/30 bg-accent-500/10 text-accent-400'
                             "
                         >
                             <Magnet
@@ -927,19 +927,21 @@ const handleSaveSettings = async () => {
                                 <span
                                     class="rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase"
                                     :class="{
-                                        'border border-cyan-500/30 bg-cyan-500/20 text-cyan-300':
+                                        'border-accent-500/30 bg-accent-500/20 text-accent-300 border':
                                             item.status === 'downloading',
-                                        'border border-emerald-500/30 bg-emerald-500/20 text-emerald-300':
+                                        'border-success-500/30 bg-success-500/20 text-success-300 border':
                                             item.status === 'completed',
-                                        'border border-amber-500/30 bg-amber-500/20 text-amber-300':
+                                        'border-warning-500/30 bg-warning-500/20 text-warning-300 border':
                                             item.status === 'paused',
                                         'border border-blue-500/30 bg-blue-500/20 text-blue-300':
                                             item.status === 'queued',
-                                        'border border-rose-500/30 bg-rose-500/20 text-rose-300':
+                                        'border-danger-500/30 bg-danger-500/20 text-danger-300 border':
                                             item.status === 'failed',
                                     }"
                                 >
-                                    {{ translateOrRaw('statuses', item.status) }}
+                                    {{
+                                        translateOrRaw('statuses', item.status)
+                                    }}
                                 </span>
                                 <span
                                     v-if="item.download_type === 'torrent'"
@@ -958,15 +960,15 @@ const handleSaveSettings = async () => {
                                     class="flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold"
                                     :class="
                                         (item.num_seeders || 0) > 0
-                                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                                            : 'border-slate-700 bg-slate-800 text-slate-400'
+                                            ? 'border-success-500/30 bg-success-500/10 text-success-300'
+                                            : 'text-muted-foreground border-slate-700 bg-slate-800'
                                     "
                                 >
                                     <span
                                         class="h-1.5 w-1.5 rounded-full"
                                         :class="
                                             (item.num_seeders || 0) > 0
-                                                ? 'animate-pulse bg-emerald-400'
+                                                ? 'bg-success-400 animate-pulse'
                                                 : 'bg-slate-500'
                                         "
                                     ></span>
@@ -985,15 +987,15 @@ const handleSaveSettings = async () => {
                                     class="flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold"
                                     :class="
                                         (item.connections || 0) > 0
-                                            ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300'
-                                            : 'border-slate-700 bg-slate-800 text-slate-400'
+                                            ? 'border-accent-500/30 bg-accent-500/10 text-accent-300'
+                                            : 'text-muted-foreground border-slate-700 bg-slate-800'
                                     "
                                 >
                                     <span
                                         class="h-1.5 w-1.5 rounded-full"
                                         :class="
                                             (item.connections || 0) > 0
-                                                ? 'bg-cyan-400'
+                                                ? 'bg-accent-400'
                                                 : 'bg-slate-500'
                                         "
                                     ></span>
@@ -1013,7 +1015,7 @@ const handleSaveSettings = async () => {
                                         class="relative h-full rounded-full transition-all duration-300"
                                         :class="
                                             item.status === 'completed'
-                                                ? 'bg-emerald-400 shadow-sm shadow-emerald-400/50'
+                                                ? 'bg-success-400 shadow-success-400/50 shadow-sm'
                                                 : 'bg-primary'
                                         "
                                         :style="{
@@ -1023,7 +1025,7 @@ const handleSaveSettings = async () => {
                                 </div>
 
                                 <div
-                                    class="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-400"
+                                    class="text-muted-foreground flex flex-wrap items-center gap-3 font-mono text-[11px]"
                                 >
                                     <span
                                         >{{
@@ -1042,7 +1044,7 @@ const handleSaveSettings = async () => {
                                     <span>•</span>
                                     <span
                                         v-if="item.status === 'downloading'"
-                                        class="font-bold text-cyan-300"
+                                        class="text-accent-300 font-bold"
                                     >
                                         ⚡ ⬇
                                         {{ formatSpeed(item.speed_bytes_sec) }}
@@ -1101,7 +1103,7 @@ const handleSaveSettings = async () => {
                                 getItemWatchUrl(item)
                             "
                             :href="getItemWatchUrl(item)!"
-                            class="flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-black text-slate-950 shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-400"
+                            class="bg-success-500 shadow-success-500/20 hover:bg-success-400 flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black text-slate-950 shadow-lg transition"
                         >
                             <PlayCircle class="h-4 w-4" />
                             <span>{{ t('downloader.watch_now') }}</span>
@@ -1117,7 +1119,7 @@ const handleSaveSettings = async () => {
                             "
                             @click="handleOrganize(item)"
                             :disabled="organizingIds[item.id]"
-                            class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/20 px-3 py-1.5 text-xs font-bold text-cyan-300 transition-all hover:bg-cyan-500/30 disabled:opacity-50"
+                            class="border-accent-500/40 bg-accent-500/20 text-accent-300 hover:bg-accent-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition disabled:opacity-50"
                             :title="
                                 t(
                                     'downloader.organize_and_scan_into_library_now',
@@ -1140,7 +1142,7 @@ const handleSaveSettings = async () => {
                         <button
                             v-if="item.status === 'downloading'"
                             @click="pauseDownload(item.id)"
-                            class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition-all hover:border-amber-500/40 hover:bg-amber-500/20 hover:text-amber-300"
+                            class="hover:border-warning-500/40 hover:bg-warning-500/20 hover:text-warning-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition"
                             :title="t('common.pause')"
                         >
                             <Pause class="h-4 w-4" />
@@ -1152,7 +1154,7 @@ const handleSaveSettings = async () => {
                                 item.status === 'paused'
                             "
                             @click="handleStop(item)"
-                            class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition-all hover:border-rose-500/40 hover:bg-rose-500/20 hover:text-rose-300"
+                            class="hover:border-danger-500/40 hover:bg-danger-500/20 hover:text-danger-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition"
                             :title="t('downloader.stop')"
                         >
                             <Square class="h-4 w-4" />
@@ -1161,7 +1163,7 @@ const handleSaveSettings = async () => {
                         <button
                             v-if="item.status === 'paused'"
                             @click="resumeDownload(item.id)"
-                            class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition-all hover:border-cyan-500/40 hover:bg-cyan-500/20 hover:text-cyan-300"
+                            class="hover:border-accent-500/40 hover:bg-accent-500/20 hover:text-accent-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition"
                             :title="t('common.resume')"
                         >
                             <Play class="h-4 w-4" />
@@ -1170,7 +1172,7 @@ const handleSaveSettings = async () => {
                         <button
                             v-if="item.status === 'failed'"
                             @click="retryDownload(item.id)"
-                            class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition-all hover:border-cyan-500/40 hover:bg-cyan-500/20 hover:text-cyan-300"
+                            class="hover:border-accent-500/40 hover:bg-accent-500/20 hover:text-accent-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition"
                             :title="t('downloader.retry')"
                         >
                             <RotateCcw class="h-4 w-4" />
@@ -1179,28 +1181,28 @@ const handleSaveSettings = async () => {
                         <!-- Details Drawer Toggle -->
                         <button
                             @click="toggleDetails(item.id)"
-                            class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-slate-300 transition-all hover:bg-white/10"
+                            class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-slate-300 transition hover:bg-white/10"
                             :title="
                                 t('downloader.toggle_torrent_details_and_files')
                             "
                         >
-                            <Layers class="h-3.5 w-3.5 text-cyan-400" />
+                            <Layers class="text-accent-400 h-3.5 w-3.5" />
                             <span class="hidden sm:inline">{{
                                 t('common.details')
                             }}</span>
                             <ChevronDown
                                 v-if="!expandedDetails[item.id]"
-                                class="h-3.5 w-3.5 text-slate-400"
+                                class="text-muted-foreground h-3.5 w-3.5"
                             />
                             <ChevronUp
                                 v-else
-                                class="h-3.5 w-3.5 text-cyan-400"
+                                class="text-accent-400 h-3.5 w-3.5"
                             />
                         </button>
 
                         <button
                             @click="deleteDownload(item.id)"
-                            class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-400 transition-all hover:border-rose-500/40 hover:bg-rose-500/20 hover:text-rose-400"
+                            class="text-muted-foreground hover:border-danger-500/40 hover:bg-danger-500/20 hover:text-danger-400 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 transition"
                             :title="t('common.delete')"
                             :aria-label="t('common.delete')"
                         >
@@ -1222,18 +1224,18 @@ const handleSaveSettings = async () => {
                             <div class="flex flex-1 items-center gap-1.5">
                                 <!-- Stage Badge -->
                                 <div
-                                    class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold transition-all"
+                                    class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold transition"
                                     :class="{
-                                        'bg-emerald-500 text-slate-950 ring-2 ring-emerald-500/30':
+                                        'bg-success-500 ring-success-500/30 text-slate-950 ring-2':
                                             getStageState(item, stageKey) ===
                                             'completed',
-                                        'animate-pulse bg-cyan-500 text-slate-950 ring-2 ring-cyan-500/40':
+                                        'bg-accent-500 ring-accent-500/40 animate-pulse text-slate-950 ring-2':
                                             getStageState(item, stageKey) ===
                                             'active',
                                         'border border-slate-700 bg-slate-800 text-slate-500':
                                             getStageState(item, stageKey) ===
                                             'pending',
-                                        'bg-rose-500 text-white':
+                                        'bg-danger-500 text-white':
                                             getStageState(item, stageKey) ===
                                             'failed',
                                     }"
@@ -1252,12 +1254,12 @@ const handleSaveSettings = async () => {
                                     <span
                                         class="block truncate text-[11px] font-bold capitalize"
                                         :class="{
-                                            'text-emerald-300':
+                                            'text-success-300':
                                                 getStageState(
                                                     item,
                                                     stageKey,
                                                 ) === 'completed',
-                                            'font-black text-cyan-300':
+                                            'text-accent-300 font-black':
                                                 getStageState(
                                                     item,
                                                     stageKey,
@@ -1267,7 +1269,7 @@ const handleSaveSettings = async () => {
                                                     item,
                                                     stageKey,
                                                 ) === 'pending',
-                                            'text-rose-400':
+                                            'text-danger-400':
                                                 getStageState(
                                                     item,
                                                     stageKey,
@@ -1282,13 +1284,13 @@ const handleSaveSettings = async () => {
                             <!-- Connector Line (except for last step) -->
                             <div
                                 v-if="idx < STAGES.length - 1"
-                                class="h-0.5 w-3 shrink-0 rounded-full transition-all sm:w-6"
+                                class="h-0.5 w-3 shrink-0 rounded-full transition sm:w-6"
                                 :class="
                                     getStageState(item, STAGES[idx + 1]) ===
                                         'completed' ||
                                     getStageState(item, STAGES[idx]) ===
                                         'completed'
-                                        ? 'bg-emerald-500/50'
+                                        ? 'bg-success-500/50'
                                         : 'bg-slate-800'
                                 "
                             ></div>
@@ -1302,18 +1304,18 @@ const handleSaveSettings = async () => {
                         item.error_details &&
                         item.error_details.includes('Stalled')
                     "
-                    class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300"
+                    class="border-warning-500/30 bg-warning-500/10 text-warning-300 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-xs"
                 >
                     <div class="flex items-center gap-2">
                         <AlertTriangle
-                            class="h-4 w-4 shrink-0 text-amber-400"
+                            class="text-warning-400 h-4 w-4 shrink-0"
                         />
                         <span>{{ item.error_details }}</span>
                     </div>
                     <div class="flex items-center gap-2">
                         <button
                             @click="retryDownload(item.id)"
-                            class="cursor-pointer rounded-lg border border-amber-500/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-bold text-amber-200 transition-all hover:bg-amber-500/30"
+                            class="border-warning-500/40 bg-warning-500/20 text-warning-200 hover:bg-warning-500/30 cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-bold transition"
                         >
                             {{ t('downloader.force_re_check') }}
                         </button>
@@ -1324,7 +1326,7 @@ const handleSaveSettings = async () => {
                 <transition name="fade">
                     <div
                         v-if="expandedDetails[item.id]"
-                        class="glass-panel space-y-4 rounded-xl border border-cyan-500/20 bg-slate-950/60 p-4 font-mono text-xs"
+                        class="glass-panel border-accent-500/20 space-y-4 rounded-xl border bg-slate-950/60 p-4 font-mono text-xs"
                     >
                         <!-- Metadata Grid -->
                         <div
@@ -1335,7 +1337,7 @@ const handleSaveSettings = async () => {
                                 class="rounded-lg border border-white/10 bg-white/5 p-2.5"
                             >
                                 <span
-                                    class="mb-1 block font-sans text-[10px] font-bold text-slate-400 uppercase"
+                                    class="text-muted-foreground mb-1 block font-sans text-[10px] font-bold uppercase"
                                     >InfoHash</span
                                 >
                                 <div
@@ -1348,12 +1350,12 @@ const handleSaveSettings = async () => {
                                     >
                                     <button
                                         @click="copyInfoHash(item.info_hash)"
-                                        class="shrink-0 cursor-pointer rounded bg-white/10 p-1 text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-300"
+                                        class="hover:bg-accent-500/20 hover:text-accent-300 shrink-0 cursor-pointer rounded bg-white/10 p-1 text-slate-300"
                                         :title="t('downloader.copy_hash')"
                                     >
                                         <Check
                                             v-if="copiedHash === item.info_hash"
-                                            class="h-3.5 w-3.5 text-emerald-400"
+                                            class="text-success-400 h-3.5 w-3.5"
                                         />
                                         <Copy v-else class="h-3.5 w-3.5" />
                                     </button>
@@ -1365,10 +1367,10 @@ const handleSaveSettings = async () => {
                                 class="rounded-lg border border-white/10 bg-white/5 p-2.5"
                             >
                                 <span
-                                    class="mb-1 block font-sans text-[10px] font-bold text-slate-400 uppercase"
+                                    class="text-muted-foreground mb-1 block font-sans text-[10px] font-bold uppercase"
                                     >Aria2 GID</span
                                 >
-                                <span class="text-[11px] text-cyan-300">{{
+                                <span class="text-accent-300 text-[11px]">{{
                                     item.aria2_gid
                                 }}</span>
                             </div>
@@ -1378,7 +1380,7 @@ const handleSaveSettings = async () => {
                                 class="rounded-lg border border-white/10 bg-white/5 p-2.5"
                             >
                                 <span
-                                    class="mb-1 block font-sans text-[10px] font-bold text-slate-400 uppercase"
+                                    class="text-muted-foreground mb-1 block font-sans text-[10px] font-bold uppercase"
                                     >{{ t('downloader.piece_size') }}</span
                                 >
                                 <span class="text-[11px] text-slate-300">
@@ -1397,13 +1399,13 @@ const handleSaveSettings = async () => {
                                 class="rounded-lg border border-white/10 bg-white/5 p-2.5"
                             >
                                 <span
-                                    class="mb-1 block font-sans text-[10px] font-bold text-slate-400 uppercase"
+                                    class="text-muted-foreground mb-1 block font-sans text-[10px] font-bold uppercase"
                                     >{{
                                         t('downloader.organized_library_path')
                                     }}</span
                                 >
                                 <span
-                                    class="block truncate text-[11px] text-emerald-300"
+                                    class="text-success-300 block truncate text-[11px]"
                                     :title="item.organized_path"
                                 >
                                     {{ item.organized_path }}
@@ -1419,7 +1421,7 @@ const handleSaveSettings = async () => {
                             <span
                                 class="flex items-center gap-1.5 font-sans text-[11px] font-bold text-slate-300"
                             >
-                                <FileText class="h-3.5 w-3.5 text-cyan-400" />
+                                <FileText class="text-accent-400 h-3.5 w-3.5" />
                                 <span
                                     >{{
                                         t(
@@ -1451,14 +1453,14 @@ const handleSaveSettings = async () => {
                                                 class="h-1.5 w-28 overflow-hidden rounded-full bg-white/10"
                                             >
                                                 <div
-                                                    class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300"
+                                                    class="from-accent-500 to-success-400 h-full rounded-full bg-gradient-to-r transition-all duration-300"
                                                     :style="{
                                                         width: `${file.percent}%`,
                                                     }"
                                                 ></div>
                                             </div>
                                             <span
-                                                class="font-mono text-[10px] font-bold text-cyan-400"
+                                                class="text-accent-400 font-mono text-[10px] font-bold"
                                                 >{{ file.percent }}%</span
                                             >
                                         </div>
@@ -1473,7 +1475,7 @@ const handleSaveSettings = async () => {
                                             }}</span
                                         >
                                         <span class="text-slate-500"> / </span>
-                                        <span class="text-slate-400">{{
+                                        <span class="text-muted-foreground">{{
                                             formatBytes(file.length)
                                         }}</span>
                                     </div>
@@ -1488,7 +1490,7 @@ const handleSaveSettings = async () => {
                                     class="flex items-center gap-1.5 font-sans text-[11px] font-bold text-slate-300"
                                 >
                                     <Activity
-                                        class="h-3.5 w-3.5 text-emerald-400"
+                                        class="text-success-400 h-3.5 w-3.5"
                                     />
                                     <span>{{
                                         t(
@@ -1521,17 +1523,17 @@ const handleSaveSettings = async () => {
                                     <span
                                         class="py-0.2 shrink-0 rounded px-1.5 text-[9px] font-bold uppercase"
                                         :class="{
-                                            'border border-cyan-500/30 bg-cyan-500/20 text-cyan-300':
+                                            'border-accent-500/30 bg-accent-500/20 text-accent-300 border':
                                                 log.stage === 'download',
                                             'border border-purple-500/30 bg-purple-500/20 text-purple-300':
                                                 log.stage === 'verify',
                                             'border border-indigo-500/30 bg-indigo-500/20 text-indigo-300':
                                                 log.stage === 'organize',
-                                            'border border-amber-500/30 bg-amber-500/20 text-amber-300':
+                                            'border-warning-500/30 bg-warning-500/20 text-warning-300 border':
                                                 log.stage === 'scan',
-                                            'border border-emerald-500/30 bg-emerald-500/20 text-emerald-300':
+                                            'border-success-500/30 bg-success-500/20 text-success-300 border':
                                                 log.stage === 'ready',
-                                            'border border-rose-500/30 bg-rose-500/20 text-rose-300':
+                                            'border-danger-500/30 bg-danger-500/20 text-danger-300 border':
                                                 log.stage === 'error',
                                         }"
                                     >
@@ -1540,11 +1542,11 @@ const handleSaveSettings = async () => {
                                     <span
                                         class="min-w-0 flex-1 break-words"
                                         :class="{
-                                            'text-emerald-300':
+                                            'text-success-300':
                                                 log.level === 'success',
-                                            'text-rose-400':
+                                            'text-danger-400':
                                                 log.level === 'error',
-                                            'text-amber-300':
+                                            'text-warning-300':
                                                 log.level === 'warning',
                                             'text-slate-300':
                                                 !log.level ||
@@ -1613,18 +1615,18 @@ const handleSaveSettings = async () => {
                         <!-- Mode Selector: Direct vs Torrent -->
                         <div>
                             <label
-                                class="mb-1.5 block text-xs font-bold text-slate-400"
+                                class="text-muted-foreground mb-1.5 block text-xs font-bold"
                                 >{{ t('downloader.download_mode') }}</label
                             >
                             <div class="grid grid-cols-2 gap-2">
                                 <button
                                     type="button"
                                     @click="downloadMode = 'torrent'"
-                                    class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all"
+                                    class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition"
                                     :class="
                                         downloadMode === 'torrent'
                                             ? 'border-purple-400 bg-purple-600 text-white shadow-md shadow-purple-600/30'
-                                            : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                                            : 'text-muted-foreground border-white/10 bg-white/5 hover:text-white'
                                     "
                                 >
                                     <Magnet class="h-4 w-4" />
@@ -1638,11 +1640,11 @@ const handleSaveSettings = async () => {
                                 <button
                                     type="button"
                                     @click="downloadMode = 'direct'"
-                                    class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all"
+                                    class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition"
                                     :class="
                                         downloadMode === 'direct'
-                                            ? 'border-cyan-400 bg-cyan-500 font-black text-slate-950 shadow-md shadow-cyan-500/30'
-                                            : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                                            ? 'border-accent-400 bg-accent-500 shadow-accent-500/30 font-black text-slate-950 shadow-md'
+                                            : 'text-muted-foreground border-white/10 bg-white/5 hover:text-white'
                                     "
                                 >
                                     <Zap class="h-4 w-4" />
@@ -1659,7 +1661,9 @@ const handleSaveSettings = async () => {
                         <!-- URL or File Input -->
                         <div>
                             <div class="mb-1 flex items-center justify-between">
-                                <label class="text-xs font-bold text-slate-400">
+                                <label
+                                    class="text-muted-foreground text-xs font-bold"
+                                >
                                     {{
                                         downloadMode === 'torrent'
                                             ? t(
@@ -1670,7 +1674,7 @@ const handleSaveSettings = async () => {
                                 </label>
                                 <span
                                     v-if="isInspecting || isUploadingTorrent"
-                                    class="flex items-center gap-1 font-mono text-[11px] text-cyan-400"
+                                    class="text-accent-400 flex items-center gap-1 font-mono text-[11px]"
                                 >
                                     <Clock class="h-3 w-3 animate-spin" />
                                     {{ t('downloader.inspecting_files') }}
@@ -1697,14 +1701,14 @@ const handleSaveSettings = async () => {
                                             ? 'magnet:?xt=urn:btih:... or https://.../file.torrent'
                                             : 'https://example.com/movie.mp4'
                                     "
-                                    class="h-11 flex-1 rounded-xl border border-white/15 bg-white/[0.04] px-4 font-mono text-xs text-cyan-300 outline-none focus:border-cyan-500"
+                                    class="text-accent-300 focus:border-accent-500 h-11 flex-1 rounded-xl border border-white/15 bg-white/[0.04] px-4 font-mono text-xs outline-none"
                                 />
 
                                 <button
                                     type="button"
                                     @click="handleInspectUrl"
                                     :disabled="isInspecting || !newUrl.trim()"
-                                    class="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-white/10 px-3.5 text-xs font-bold text-white transition-all hover:bg-white/20 disabled:opacity-40"
+                                    class="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-white/10 px-3.5 text-xs font-bold text-white transition hover:bg-white/20 disabled:opacity-40"
                                     :title="
                                         t(
                                             'downloader.inspect_url_and_parse_files',
@@ -1712,7 +1716,7 @@ const handleSaveSettings = async () => {
                                     "
                                 >
                                     <Sparkles
-                                        class="h-3.5 w-3.5 text-cyan-400"
+                                        class="text-accent-400 h-3.5 w-3.5"
                                     />
                                     <span>{{ t('downloader.inspect') }}</span>
                                 </button>
@@ -1724,7 +1728,7 @@ const handleSaveSettings = async () => {
                                     :disabled="
                                         isUploadingTorrent || isInspecting
                                     "
-                                    class="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-600/25 px-3.5 text-xs font-bold text-purple-200 shadow-sm transition-all hover:bg-purple-600/40 hover:text-white disabled:opacity-40"
+                                    class="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-600/25 px-3.5 text-xs font-bold text-purple-200 shadow-sm transition hover:bg-purple-600/40 hover:text-white disabled:opacity-40"
                                     :title="
                                         t(
                                             'downloader.upload_local_torrent_file_directly',
@@ -1750,25 +1754,25 @@ const handleSaveSettings = async () => {
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                             <div class="sm:col-span-2">
                                 <label
-                                    class="mb-1 block text-xs font-bold text-slate-400"
+                                    class="text-muted-foreground mb-1 block text-xs font-bold"
                                     >{{ t('downloader.title_and_year') }}</label
                                 >
                                 <input
                                     type="text"
                                     v-model="newTitle"
                                     placeholder="e.g. Inception (2010)"
-                                    class="h-11 w-full rounded-xl border border-white/15 bg-white/[0.04] px-4 text-xs text-white outline-none focus:border-cyan-500"
+                                    class="focus:border-accent-500 h-11 w-full rounded-xl border border-white/15 bg-white/[0.04] px-4 text-xs text-white outline-none"
                                 />
                             </div>
 
                             <div>
                                 <label
-                                    class="mb-1 block text-xs font-bold text-slate-400"
+                                    class="text-muted-foreground mb-1 block text-xs font-bold"
                                     >{{ t('downloader.media_type') }}</label
                                 >
                                 <select
                                     v-model="newType"
-                                    class="h-11 w-full cursor-pointer rounded-xl border border-white/15 bg-slate-900 px-3 text-xs text-white outline-none focus:border-cyan-500"
+                                    class="focus:border-accent-500 h-11 w-full cursor-pointer rounded-xl border border-white/15 bg-slate-900 px-3 text-xs text-white outline-none"
                                 >
                                     <option value="movie">
                                         🎬 {{ t('downloader.movie') }}
@@ -1826,11 +1830,11 @@ const handleSaveSettings = async () => {
                                         <button
                                             type="button"
                                             @click="viewMode = 'tree'"
-                                            class="flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-all"
+                                            class="flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 font-medium transition"
                                             :class="
                                                 viewMode === 'tree'
                                                     ? 'bg-purple-600 text-white shadow-sm'
-                                                    : 'text-slate-400 hover:text-white'
+                                                    : 'text-muted-foreground hover:text-white'
                                             "
                                             :title="
                                                 t(
@@ -1846,11 +1850,11 @@ const handleSaveSettings = async () => {
                                         <button
                                             type="button"
                                             @click="viewMode = 'flat'"
-                                            class="flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-all"
+                                            class="flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 font-medium transition"
                                             :class="
                                                 viewMode === 'flat'
                                                     ? 'bg-purple-600 text-white shadow-sm'
-                                                    : 'text-slate-400 hover:text-white'
+                                                    : 'text-muted-foreground hover:text-white'
                                             "
                                             :title="
                                                 t(
@@ -1872,21 +1876,21 @@ const handleSaveSettings = async () => {
                                         <button
                                             @click="selectAllFiles"
                                             type="button"
-                                            class="cursor-pointer rounded-md bg-white/10 px-2 py-1 text-white transition-all hover:bg-white/20"
+                                            class="cursor-pointer rounded-md bg-white/10 px-2 py-1 text-white transition hover:bg-white/20"
                                         >
                                             {{ t('downloader.all') }}
                                         </button>
                                         <button
                                             @click="selectVideosOnly"
                                             type="button"
-                                            class="cursor-pointer rounded-md bg-purple-500/30 px-2 py-1 text-purple-200 transition-all hover:bg-purple-500/50"
+                                            class="cursor-pointer rounded-md bg-purple-500/30 px-2 py-1 text-purple-200 transition hover:bg-purple-500/50"
                                         >
                                             {{ t('downloader.videos') }}
                                         </button>
                                         <button
                                             @click="clearAllFiles"
                                             type="button"
-                                            class="cursor-pointer rounded-md bg-white/5 px-2 py-1 text-slate-400 transition-all hover:bg-white/15"
+                                            class="text-muted-foreground cursor-pointer rounded-md bg-white/5 px-2 py-1 transition hover:bg-white/15"
                                         >
                                             {{ t('common.clear') }}
                                         </button>
@@ -1923,18 +1927,18 @@ const handleSaveSettings = async () => {
                                     v-for="file in inspectionData.files"
                                     :key="file.index"
                                     @click="toggleFileSelection(file.index)"
-                                    class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border p-2 text-xs transition-all"
+                                    class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border p-2 text-xs transition"
                                     :class="
                                         selectedFileIndexes.includes(file.index)
                                             ? 'border-purple-500/40 bg-purple-500/20 text-white shadow-sm'
-                                            : 'border-transparent bg-black/20 text-slate-400 hover:bg-white/5'
+                                            : 'text-muted-foreground border-transparent bg-black/20 hover:bg-white/5'
                                     "
                                 >
                                     <div
                                         class="flex min-w-0 flex-1 items-center gap-2"
                                     >
                                         <div
-                                            class="flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-all"
+                                            class="flex h-4 w-4 shrink-0 items-center justify-center rounded border transition"
                                             :class="
                                                 selectedFileIndexes.includes(
                                                     file.index,
@@ -1955,11 +1959,11 @@ const handleSaveSettings = async () => {
 
                                         <Film
                                             v-if="file.is_video"
-                                            class="h-3.5 w-3.5 shrink-0 text-cyan-400"
+                                            class="text-accent-400 h-3.5 w-3.5 shrink-0"
                                         />
                                         <FileText
                                             v-else-if="file.is_subtitle"
-                                            class="h-3.5 w-3.5 shrink-0 text-emerald-400"
+                                            class="text-success-400 h-3.5 w-3.5 shrink-0"
                                         />
                                         <File
                                             v-else
@@ -1979,12 +1983,12 @@ const handleSaveSettings = async () => {
                                     >
                                         <span
                                             v-if="file.is_video"
-                                            class="py-0.2 rounded border border-cyan-500/30 bg-cyan-500/15 px-1.5 text-[9px] font-bold text-cyan-300 uppercase"
+                                            class="py-0.2 border-accent-500/30 bg-accent-500/15 text-accent-300 rounded border px-1.5 text-[9px] font-bold uppercase"
                                         >
                                             video
                                         </span>
                                         <span
-                                            class="font-mono text-[10px] text-slate-400"
+                                            class="text-muted-foreground font-mono text-[10px]"
                                             >{{ formatBytes(file.size) }}</span
                                         >
                                     </div>
@@ -2014,7 +2018,7 @@ const handleSaveSettings = async () => {
 
                                 <span
                                     v-if="inspectionData.folder_count"
-                                    class="text-[10px] text-slate-400"
+                                    class="text-muted-foreground text-[10px]"
                                 >
                                     {{ inspectionData.folder_count }}
                                     {{ t('downloader.folders') }}
@@ -2026,7 +2030,7 @@ const handleSaveSettings = async () => {
                         <div class="space-y-2 border-t border-white/10 pt-1">
                             <div class="flex items-center justify-between">
                                 <label
-                                    class="block text-xs font-bold text-slate-400"
+                                    class="text-muted-foreground block text-xs font-bold"
                                     >{{
                                         t(
                                             'downloader.destination_download_folder',
@@ -2046,11 +2050,11 @@ const handleSaveSettings = async () => {
                                 <button
                                     type="button"
                                     @click="destinationType = 'default'"
-                                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-start text-xs font-bold transition-all"
+                                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-start text-xs font-bold transition"
                                     :class="
                                         destinationType === 'default'
-                                            ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300'
-                                            : 'border-white/10 bg-white/5 text-slate-400'
+                                            ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
+                                            : 'text-muted-foreground border-white/10 bg-white/5'
                                     "
                                 >
                                     <Folder class="h-3.5 w-3.5 shrink-0" />
@@ -2061,7 +2065,7 @@ const handleSaveSettings = async () => {
                                             }}
                                         </div>
                                         <div
-                                            class="truncate text-[9px] text-slate-400"
+                                            class="text-muted-foreground truncate text-[9px]"
                                         >
                                             {{ defaultTargetFolder }}
                                         </div>
@@ -2071,11 +2075,11 @@ const handleSaveSettings = async () => {
                                 <button
                                     type="button"
                                     @click="destinationType = 'custom'"
-                                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-start text-xs font-bold transition-all"
+                                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-start text-xs font-bold transition"
                                     :class="
                                         destinationType === 'custom'
-                                            ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300'
-                                            : 'border-white/10 bg-white/5 text-slate-400'
+                                            ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
+                                            : 'text-muted-foreground border-white/10 bg-white/5'
                                     "
                                 >
                                     <HardDrive class="h-3.5 w-3.5 shrink-0" />
@@ -2083,7 +2087,9 @@ const handleSaveSettings = async () => {
                                         <div class="text-[11px] font-bold">
                                             {{ t('downloader.custom_folder') }}
                                         </div>
-                                        <div class="text-[9px] text-slate-400">
+                                        <div
+                                            class="text-muted-foreground text-[9px]"
+                                        >
                                             {{
                                                 t(
                                                     'downloader.select_custom_path',
@@ -2102,7 +2108,7 @@ const handleSaveSettings = async () => {
                                     type="text"
                                     v-model="customFolder"
                                     placeholder="e.g. D:\Downloads\Special"
-                                    class="h-10 w-full rounded-xl border border-cyan-500/40 bg-white/[0.04] px-3 font-mono text-xs text-cyan-200 outline-none focus:border-cyan-400"
+                                    class="border-accent-500/40 focus:border-accent-400 h-10 w-full rounded-xl border bg-white/[0.04] px-3 font-mono text-xs text-cyan-200 outline-none"
                                 />
                             </div>
                         </div>
@@ -2152,7 +2158,7 @@ const handleSaveSettings = async () => {
                         <h3
                             class="flex items-center gap-2 text-base font-extrabold text-white"
                         >
-                            <Settings class="h-5 w-5 text-cyan-400" />
+                            <Settings class="text-accent-400 h-5 w-5" />
                             <span>{{
                                 t(
                                     'downloader.downloader_and_destination_folders',
@@ -2172,7 +2178,7 @@ const handleSaveSettings = async () => {
                             <input
                                 type="text"
                                 v-model="settingsForm.movies_download_path"
-                                class="h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 font-mono text-xs text-cyan-300 outline-none focus:border-cyan-500"
+                                class="text-accent-300 focus:border-accent-500 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 font-mono text-xs outline-none"
                             />
                         </div>
 
@@ -2202,7 +2208,7 @@ const handleSaveSettings = async () => {
                             <input
                                 type="text"
                                 v-model="settingsForm.default_download_path"
-                                class="h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 font-mono text-xs text-slate-300 outline-none focus:border-cyan-500"
+                                class="focus:border-accent-500 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 font-mono text-xs text-slate-300 outline-none"
                             />
                         </div>
 
@@ -2219,7 +2225,7 @@ const handleSaveSettings = async () => {
                                     v-model.number="
                                         settingsForm.max_concurrent_downloads
                                     "
-                                    class="h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 font-mono text-xs text-white outline-none focus:border-cyan-500"
+                                    class="focus:border-accent-500 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 font-mono text-xs text-white outline-none"
                                 />
                             </div>
                             <div>
@@ -2235,7 +2241,7 @@ const handleSaveSettings = async () => {
                                     v-model.number="
                                         settingsForm.download_speed_limit_kb
                                     "
-                                    class="h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 font-mono text-xs text-white outline-none focus:border-cyan-500"
+                                    class="focus:border-accent-500 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 font-mono text-xs text-white outline-none"
                                 />
                             </div>
                         </div>
@@ -2255,7 +2261,7 @@ const handleSaveSettings = async () => {
                             type="button"
                             @click="handleSaveSettings"
                             :disabled="isSavingSettings"
-                            class="cursor-pointer rounded-xl bg-cyan-500 px-5 py-2.5 text-xs font-black text-slate-950 shadow-lg shadow-cyan-500/20 hover:bg-cyan-400"
+                            class="bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 cursor-pointer rounded-xl px-5 py-2.5 text-xs font-black text-slate-950 shadow-lg"
                         >
                             {{
                                 isSavingSettings
@@ -2276,7 +2282,7 @@ const handleSaveSettings = async () => {
                 @click.self="showExplainModal = false"
             >
                 <div
-                    class="glass-panel w-full max-w-lg space-y-5 rounded-3xl border border-cyan-500/30 p-6 shadow-2xl sm:p-8"
+                    class="glass-panel border-accent-500/30 w-full max-w-lg space-y-5 rounded-3xl border p-6 shadow-2xl sm:p-8"
                 >
                     <div
                         class="flex items-center justify-between border-b border-white/10 pb-3"
@@ -2284,7 +2290,7 @@ const handleSaveSettings = async () => {
                         <h3
                             class="flex items-center gap-2 text-base font-extrabold text-white"
                         >
-                            <Info class="h-5 w-5 text-cyan-400" />
+                            <Info class="text-accent-400 h-5 w-5" />
                             <span>{{
                                 t('downloader.downloader_engine_guide')
                             }}</span>
@@ -2297,7 +2303,7 @@ const handleSaveSettings = async () => {
                         <div
                             class="space-y-1 rounded-xl border border-white/10 bg-white/5 p-3"
                         >
-                            <span class="block font-bold text-cyan-400"
+                            <span class="text-accent-400 block font-bold"
                                 >1.
                                 {{
                                     t(
@@ -2305,7 +2311,7 @@ const handleSaveSettings = async () => {
                                     )
                                 }}</span
                             >
-                            <p class="text-slate-400">
+                            <p class="text-muted-foreground">
                                 {{
                                     t(
                                         'downloader.inspects_the_full_torrent_hierarchy_and',
@@ -2325,7 +2331,7 @@ const handleSaveSettings = async () => {
                                     )
                                 }}</span
                             >
-                            <p class="text-slate-400">
+                            <p class="text-muted-foreground">
                                 {{
                                     t(
                                         'downloader.downloads_real_files_with_genuine_chunk',
@@ -2337,13 +2343,13 @@ const handleSaveSettings = async () => {
                         <div
                             class="space-y-1 rounded-xl border border-white/10 bg-white/5 p-3"
                         >
-                            <span class="block font-bold text-emerald-400"
+                            <span class="text-success-400 block font-bold"
                                 >3.
                                 {{
                                     t('downloader.optional_disk_organizer')
                                 }}</span
                             >
-                            <p class="text-slate-400">
+                            <p class="text-muted-foreground">
                                 {{
                                     t(
                                         'downloader.your_files_stay_in_their_original',
@@ -2357,7 +2363,7 @@ const handleSaveSettings = async () => {
                         <button
                             type="button"
                             @click="showExplainModal = false"
-                            class="cursor-pointer rounded-xl bg-cyan-500 px-5 py-2.5 text-xs font-black text-slate-950 hover:bg-cyan-400"
+                            class="bg-accent-500 hover:bg-accent-400 cursor-pointer rounded-xl px-5 py-2.5 text-xs font-black text-slate-950"
                         >
                             {{ t('downloader.got_it') }}
                         </button>

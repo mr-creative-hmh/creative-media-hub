@@ -53,7 +53,7 @@ const formatDuration = (sec?: number) => {
             >
                 <div class="flex items-center gap-2">
                     <Tv v-if="isEpisode" class="h-5 w-5 text-purple-400" />
-                    <Film v-else class="h-5 w-5 text-cyan-400" />
+                    <Film v-else class="text-accent-400 h-5 w-5" />
                     <h3 class="text-base font-bold text-white">
                         {{
                             isEpisode
@@ -64,7 +64,7 @@ const formatDuration = (sec?: number) => {
                 </div>
                 <button
                     @click="emit('close')"
-                    class="rounded-xl p-2 text-slate-400 transition-all hover:bg-white/10 hover:text-white"
+                    class="text-muted-foreground rounded-xl p-2 transition hover:bg-white/10 hover:text-white"
                 >
                     <X class="h-5 w-5" />
                 </button>
@@ -76,10 +76,10 @@ const formatDuration = (sec?: number) => {
                     v-for="item in playlist"
                     :key="item.id"
                     @click="emit('select', item)"
-                    class="group flex w-full items-center gap-3 rounded-2xl border p-3 text-start transition-all"
+                    class="group flex w-full items-center gap-3 rounded-2xl border p-3 text-start transition"
                     :class="
                         String(item.id) === String(currentItemId)
-                            ? 'border-cyan-500/40 bg-cyan-500/20 text-white shadow-md shadow-cyan-500/10'
+                            ? 'border-accent-500/40 bg-accent-500/20 shadow-accent-500/10 text-white shadow-md'
                             : 'border-white/5 bg-white/5 text-slate-300 hover:bg-white/10'
                     "
                 >
@@ -108,7 +108,7 @@ const formatDuration = (sec?: number) => {
                         <!-- Active playing overlay -->
                         <div
                             v-if="String(item.id) === String(currentItemId)"
-                            class="absolute inset-0 flex items-center justify-center bg-cyan-500/40 backdrop-blur-[1px]"
+                            class="bg-accent-500/40 absolute inset-0 flex items-center justify-center backdrop-blur-[1px]"
                         >
                             <Play
                                 class="h-4 w-4 animate-pulse fill-current text-white"
@@ -119,12 +119,12 @@ const formatDuration = (sec?: number) => {
                     <!-- Meta -->
                     <div class="min-w-0 flex-1">
                         <div
-                            class="truncate text-xs font-bold text-white transition-colors group-hover:text-cyan-300"
+                            class="group-hover:text-accent-300 truncate text-xs font-bold text-white transition-colors"
                         >
                             {{ getTitle(item) }}
                         </div>
                         <div
-                            class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400"
+                            class="text-muted-foreground mt-0.5 flex items-center gap-2 text-[11px]"
                         >
                             <span
                                 v-if="item.duration_seconds"

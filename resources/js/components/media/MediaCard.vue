@@ -38,7 +38,7 @@ const favoriteLabel = computed<string>(() =>
         @click="emit('details', item)"
         @keydown.enter.self.prevent="emit('details', item)"
         @keydown.space.self.prevent="emit('details', item)"
-        class="bg-card border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl"
+        class="bg-card border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl"
     >
         <!-- Poster Container -->
         <div class="bg-muted/40 relative aspect-[2/3] w-full overflow-hidden">
@@ -73,7 +73,7 @@ const favoriteLabel = computed<string>(() =>
                     :aria-pressed="!!item.is_favorite"
                 >
                     <span
-                        class="flex size-7 items-center justify-center rounded-full border border-white/10 bg-black/75 shadow-md transition-all group-hover/fav:scale-115 group-hover/fav:bg-black/90 group-active/fav:scale-90"
+                        class="flex size-7 items-center justify-center rounded-full border border-white/10 bg-black/75 shadow-md transition group-hover/fav:scale-115 group-hover/fav:bg-black/90 group-active/fav:scale-90"
                     >
                         <Heart
                             class="size-3.5 transition-colors"
@@ -94,7 +94,7 @@ const favoriteLabel = computed<string>(() =>
                 <div class="pointer-events-auto flex items-center gap-1">
                     <span
                         v-if="hasArSub"
-                        class="rounded bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm"
+                        class="bg-success-500/90 rounded px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm"
                         :title="t('media.arabic_subtitles_available')"
                     >
                         AR
@@ -111,7 +111,7 @@ const favoriteLabel = computed<string>(() =>
                 <!-- Rating -->
                 <div
                     v-if="item.rating"
-                    class="pointer-events-auto flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 tabular-nums"
+                    class="text-warning-300 pointer-events-auto flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
                 >
                     <Star class="size-3 fill-current" />
                     <span>{{ item.rating }}</span>

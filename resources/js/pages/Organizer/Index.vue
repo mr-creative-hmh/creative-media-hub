@@ -1,11 +1,5 @@
 <script setup lang="ts">
-import {
-    ref,
-    watch,
-    onMounted,
-    onUnmounted,
-    defineAsyncComponent,
-} from 'vue';
+import { ref, watch, onMounted, onUnmounted, defineAsyncComponent } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import PageBanner from '@/components/common/PageBanner.vue';
@@ -334,7 +328,7 @@ const resetWorkflow = () => {
                             type="button"
                             @click="step = 1"
                             :disabled="step === 3"
-                            class="flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95"
+                            class="flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-bold transition active:scale-95"
                             :class="
                                 step === 1
                                     ? 'bg-primary text-primary-foreground shadow-primary/25 shadow-sm'
@@ -355,7 +349,7 @@ const resetWorkflow = () => {
                                 step === 3 ||
                                 localPlanItems.length === 0
                             "
-                            class="flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95"
+                            class="flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-bold transition active:scale-95"
                             :class="
                                 step === 2
                                     ? 'bg-primary text-primary-foreground shadow-primary/25 shadow-sm'
@@ -372,7 +366,7 @@ const resetWorkflow = () => {
                             type="button"
                             @click="step = 3"
                             :disabled="step !== 3"
-                            class="flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95"
+                            class="flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-bold transition active:scale-95"
                             :class="
                                 step === 3
                                     ? 'bg-primary text-primary-foreground shadow-primary/25 shadow-sm'
@@ -553,7 +547,7 @@ const resetWorkflow = () => {
                         <div class="grid grid-cols-2 gap-3">
                             <div
                                 @click="executeMode = 'move'"
-                                class="flex cursor-pointer flex-col gap-1.5 rounded-2xl border p-3.5 transition-all"
+                                class="flex cursor-pointer flex-col gap-1.5 rounded-2xl border p-3.5 transition"
                                 :class="
                                     executeMode === 'move'
                                         ? 'border-primary bg-primary/15 text-primary ring-primary/40 shadow-md ring-1'
@@ -578,7 +572,7 @@ const resetWorkflow = () => {
 
                             <div
                                 @click="executeMode = 'copy'"
-                                class="flex cursor-pointer flex-col gap-1.5 rounded-2xl border p-3.5 transition-all"
+                                class="flex cursor-pointer flex-col gap-1.5 rounded-2xl border p-3.5 transition"
                                 :class="
                                     executeMode === 'copy'
                                         ? 'border-primary bg-primary/15 text-primary ring-primary/40 shadow-md ring-1'
@@ -634,7 +628,7 @@ const resetWorkflow = () => {
                         <button
                             type="button"
                             @click="confirmAndExecutePlan"
-                            class="bg-primary text-primary-foreground shadow-primary/25 flex h-10 cursor-pointer items-center gap-2 rounded-xl px-6 font-black shadow-lg transition-all hover:brightness-105 active:scale-95"
+                            class="bg-primary text-primary-foreground shadow-primary/25 flex h-10 cursor-pointer items-center gap-2 rounded-xl px-6 font-black shadow-lg transition hover:brightness-105 active:scale-95"
                         >
                             <Play class="h-4 w-4 fill-current" />
                             <span>{{ t('organizer.confirm_btn') }}</span>

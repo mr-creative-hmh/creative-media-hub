@@ -181,7 +181,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
             <div>
                 <Link
                     :href="collectionsIndex.url()"
-                    class="cf-glass group border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-all active:scale-95"
+                    class="cf-glass group border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition active:scale-95"
                 >
                     <ArrowLeft
                         v-if="!isRTL"
@@ -247,7 +247,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                 </div>
                                 <div
                                     v-if="collection.is_complete"
-                                    class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300"
+                                    class="border-success-500/40 bg-success-500/20 text-success-300 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold"
                                 >
                                     <CheckCircle2 class="h-3.5 w-3.5" />
                                     <span>{{
@@ -256,7 +256,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                 </div>
                                 <div
                                     v-else
-                                    class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-300 tabular-nums"
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold tabular-nums"
                                 >
                                     <Clock class="h-3.5 w-3.5" />
                                     <span>{{
@@ -318,9 +318,11 @@ const handleToggleFavorite = async (item: MovieDetail) => {
 
                                 <div
                                     v-if="collection.avg_rating"
-                                    class="flex items-center gap-1.5 font-bold text-amber-400"
+                                    class="text-warning-400 flex items-center gap-1.5 font-bold"
                                 >
-                                    <Star class="h-3.5 w-3.5 fill-amber-400" />
+                                    <Star
+                                        class="fill-warning-400 h-3.5 w-3.5"
+                                    />
                                     <span
                                         >{{ collection.avg_rating }} / 10</span
                                     >
@@ -337,7 +339,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                             @click="
                                 playCollectionMovie(collection.movies[0], play)
                             "
-                            class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition-all hover:brightness-105 active:scale-95 sm:text-sm"
+                            class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition hover:brightness-105 active:scale-95 sm:text-sm"
                         >
                             <Play class="h-4 w-4 fill-current" />
                             <span>{{ t('collections.play_from_part_1') }}</span>
@@ -345,7 +347,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                         <button
                             type="button"
                             @click="showManagementModal = true"
-                            class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border px-4 py-3 text-xs font-bold transition-all active:scale-95 sm:text-sm"
+                            class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border px-4 py-3 text-xs font-bold transition active:scale-95 sm:text-sm"
                             :title="t('collections.manage_franchise')"
                         >
                             <SlidersHorizontal class="text-primary h-4 w-4" />
@@ -371,7 +373,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                     <button
                         type="button"
                         @click="showManagementModal = true"
-                        class="border-primary/35 bg-primary/15 text-primary hover:bg-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all active:scale-95"
+                        class="border-primary/35 bg-primary/15 text-primary hover:bg-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-95"
                     >
                         <Plus class="h-3.5 w-3.5" />
                         <span>{{ t('collections.add_movie') }}</span>
@@ -384,7 +386,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                     <div
                         v-for="(movie, idx) in collection.movies"
                         :key="movie.id"
-                        class="cf-glass group border-border/80 hover:border-primary/50 relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-200 hover:-translate-y-1 hover:shadow-2xl"
+                        class="cf-glass group border-border/80 hover:border-primary/50 relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition duration-200 hover:-translate-y-1 hover:shadow-2xl"
                         @click="openMovieDetails(movie)"
                     >
                         <!-- Poster Thumbnail -->
@@ -429,7 +431,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                     @click.stop="
                                         playCollectionMovie(movie, play)
                                     "
-                                    class="bg-primary text-primary-foreground shadow-primary/35 flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl shadow-xl transition-all hover:scale-110"
+                                    class="bg-primary text-primary-foreground shadow-primary/35 flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl shadow-xl transition hover:scale-110"
                                     :title="t('collections.play_now')"
                                 >
                                     <Play class="ms-0.5 h-5 w-5 fill-current" />
@@ -437,7 +439,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                 <button
                                     type="button"
                                     @click.stop="openMovieDetails(movie)"
-                                    class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white transition-all hover:scale-110 hover:bg-white/20"
+                                    class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white transition hover:scale-110 hover:bg-white/20"
                                     :title="t('common.details')"
                                 >
                                     <Info class="h-4 w-4" />
@@ -445,7 +447,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                 <button
                                     type="button"
                                     @click.stop="quickDetachMovie(movie)"
-                                    class="border-destructive/40 bg-destructive/20 text-destructive hover:bg-destructive/35 flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl border transition-all hover:scale-110"
+                                    class="border-destructive/40 bg-destructive/20 text-destructive hover:bg-destructive/35 flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl border transition hover:scale-110"
                                     :title="
                                         t('collections.remove_from_collection')
                                     "
@@ -486,9 +488,9 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                 }}</span>
                                 <div
                                     v-if="movie.rating"
-                                    class="flex items-center gap-1 font-bold text-amber-400"
+                                    class="text-warning-400 flex items-center gap-1 font-bold"
                                 >
-                                    <Star class="h-3 w-3 fill-amber-400" />
+                                    <Star class="fill-warning-400 h-3 w-3" />
                                     <span>{{ movie.rating }}</span>
                                 </div>
                             </div>
@@ -510,7 +512,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                 >
                     <div class="space-y-1">
                         <div
-                            class="inline-flex items-center gap-2 text-xs font-bold tracking-wider text-amber-400 uppercase"
+                            class="text-warning-400 inline-flex items-center gap-2 text-xs font-bold tracking-wider uppercase"
                         >
                             <Sparkles class="h-3.5 w-3.5" />
                             <span>{{ t('collections.expansion_title') }}</span>
@@ -532,7 +534,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                 },
                             })
                         "
-                        class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-300 transition-all hover:bg-amber-500/25 active:scale-95"
+                        class="border-warning-500/35 bg-warning-500/15 text-warning-300 hover:bg-warning-500/25 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition active:scale-95"
                     >
                         <Search class="h-3.5 w-3.5" />
                         <span>{{ t('collections.scout_franchise') }}</span>
@@ -545,7 +547,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                     <div
                         v-for="part in collection.missing_parts"
                         :key="part.tmdb_id || part.title"
-                        class="cf-glass group relative flex flex-col space-y-3 overflow-hidden rounded-2xl border border-amber-500/25 p-2.5"
+                        class="cf-glass group border-warning-500/25 relative flex flex-col space-y-3 overflow-hidden rounded-2xl border p-2.5"
                     >
                         <div
                             class="border-border/60 relative aspect-[2/3] w-full overflow-hidden rounded-xl border bg-slate-950"
@@ -564,7 +566,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                 <Film class="h-8 w-8" />
                             </div>
                             <div
-                                class="absolute end-2 top-2 rounded-md border border-amber-500/30 bg-black/80 px-2 py-0.5 text-[10px] font-black text-amber-300 tabular-nums"
+                                class="border-warning-500/30 text-warning-300 absolute end-2 top-2 rounded-md border bg-black/80 px-2 py-0.5 text-[10px] font-black tabular-nums"
                             >
                                 {{ part.release_year || t('collections.tba') }}
                             </div>
@@ -575,7 +577,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                         >
                             <div>
                                 <h4
-                                    class="text-foreground line-clamp-1 text-xs font-bold transition-colors group-hover:text-amber-400"
+                                    class="text-foreground group-hover:text-warning-400 line-clamp-1 text-xs font-bold transition-colors"
                                     :title="part.title"
                                 >
                                     {{
@@ -598,7 +600,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                         query: { query: part.title },
                                     })
                                 "
-                                class="mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg bg-amber-500 px-2 py-1.5 text-[11px] font-black text-slate-950 transition-all hover:bg-amber-400 active:scale-95"
+                                class="bg-warning-500 hover:bg-warning-400 mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-black text-slate-950 transition active:scale-95"
                             >
                                 <Search class="h-3 w-3" />
                                 <span>{{

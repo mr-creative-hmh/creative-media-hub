@@ -544,7 +544,7 @@ const triggerBatchEnrich = async () => {
                         type="button"
                         @click="triggerBatchEnrich"
                         :disabled="isBatchEnriching"
-                        class="bg-primary text-primary-foreground shadow-primary/25 flex shrink-0 cursor-pointer items-center gap-2.5 rounded-2xl px-6 py-3 text-sm font-black shadow-lg transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
+                        class="bg-primary text-primary-foreground shadow-primary/25 flex shrink-0 cursor-pointer items-center gap-2.5 rounded-2xl px-6 py-3 text-sm font-black shadow-lg transition hover:brightness-105 active:scale-95 disabled:opacity-50"
                     >
                         <RefreshCw
                             v-if="isBatchEnriching"
@@ -570,25 +570,26 @@ const triggerBatchEnrich = async () => {
                     >
                 </div>
                 <div
-                    class="cf-glass rounded-2xl border border-amber-500/25 bg-amber-500/5 p-3.5 tabular-nums"
+                    class="cf-glass border-warning-500/25 bg-warning-500/5 rounded-2xl border p-3.5 tabular-nums"
                 >
-                    <span class="block text-xs text-amber-300">{{
+                    <span class="text-warning-300 block text-xs">{{
                         t('metadata_view.unmatched')
                     }}</span>
                     <span
-                        class="mt-1 block text-xl font-black text-amber-400"
+                        class="text-warning-400 mt-1 block text-xl font-black"
                         >{{ stats.unmatched_count ?? 0 }}</span
                     >
                 </div>
                 <div
-                    class="cf-glass rounded-2xl border border-rose-500/25 bg-rose-500/5 p-3.5 tabular-nums"
+                    class="cf-glass border-danger-500/25 bg-danger-500/5 rounded-2xl border p-3.5 tabular-nums"
                 >
-                    <span class="block text-xs text-rose-300">{{
+                    <span class="text-danger-300 block text-xs">{{
                         t('metadata_view.missing_posters')
                     }}</span>
-                    <span class="mt-1 block text-xl font-black text-rose-400">{{
-                        stats.missing_posters_count
-                    }}</span>
+                    <span
+                        class="text-danger-400 mt-1 block text-xl font-black"
+                        >{{ stats.missing_posters_count }}</span
+                    >
                 </div>
                 <div
                     class="cf-glass border-primary/25 bg-primary/5 rounded-2xl border p-3.5 tabular-nums"
@@ -635,7 +636,7 @@ const triggerBatchEnrich = async () => {
                     <button
                         type="button"
                         @click="applyFilter('all')"
-                        class="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition-all"
+                        class="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition"
                         :class="
                             activeFilter === 'all'
                                 ? 'bg-primary text-primary-foreground shadow-primary/20 shadow-md'
@@ -647,7 +648,7 @@ const triggerBatchEnrich = async () => {
                     <button
                         type="button"
                         @click="applyFilter('unmatched')"
-                        class="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition-all"
+                        class="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition"
                         :class="
                             activeFilter === 'unmatched'
                                 ? 'bg-primary text-primary-foreground shadow-primary/20 shadow-md'
@@ -665,7 +666,7 @@ const triggerBatchEnrich = async () => {
                     <button
                         type="button"
                         @click="applyFilter('missing_posters')"
-                        class="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition-all"
+                        class="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition"
                         :class="
                             activeFilter === 'missing_posters'
                                 ? 'bg-primary text-primary-foreground shadow-primary/20 shadow-md'
@@ -677,7 +678,7 @@ const triggerBatchEnrich = async () => {
                     <button
                         type="button"
                         @click="applyFilter('missing_arabic')"
-                        class="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition-all"
+                        class="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition"
                         :class="
                             activeFilter === 'missing_arabic'
                                 ? 'bg-primary text-primary-foreground shadow-primary/20 shadow-md'
@@ -689,7 +690,7 @@ const triggerBatchEnrich = async () => {
                     <button
                         type="button"
                         @click="applyFilter('movies')"
-                        class="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition-all"
+                        class="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition"
                         :class="
                             activeFilter === 'movies'
                                 ? 'bg-primary text-primary-foreground shadow-primary/20 shadow-md'
@@ -701,7 +702,7 @@ const triggerBatchEnrich = async () => {
                     <button
                         type="button"
                         @click="applyFilter('series')"
-                        class="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition-all"
+                        class="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition"
                         :class="
                             activeFilter === 'series'
                                 ? 'bg-primary text-primary-foreground shadow-primary/20 shadow-md'
@@ -732,7 +733,7 @@ const triggerBatchEnrich = async () => {
                 <div
                     v-for="item in localItems"
                     :key="`${item.type}-${item.id}`"
-                    class="cf-glass border-border/80 hover:border-primary/45 group flex flex-col gap-3 rounded-3xl border p-4 transition-all"
+                    class="cf-glass border-border/80 hover:border-primary/45 group flex flex-col gap-3 rounded-3xl border p-4 transition"
                 >
                     <!-- Top Row: Poster, Title & Actions -->
                     <div
@@ -757,7 +758,7 @@ const triggerBatchEnrich = async () => {
                                 >
                                     <Film
                                         v-if="item.type === 'movie'"
-                                        class="h-5 w-5 text-cyan-400/50"
+                                        class="text-accent-400/50 h-5 w-5"
                                     />
                                     <Tv
                                         v-else
@@ -770,13 +771,15 @@ const triggerBatchEnrich = async () => {
                                     class="absolute end-1 top-1 h-2.5 w-2.5 rounded-full border border-black/80 shadow-sm"
                                     :class="
                                         item.is_matched
-                                            ? 'bg-emerald-400 shadow-emerald-400/50'
-                                            : 'animate-pulse bg-amber-400'
+                                            ? 'bg-success-400 shadow-success-400/50'
+                                            : 'bg-warning-400 animate-pulse'
                                     "
                                     :title="
                                         item.is_matched
                                             ? t('metadata_view.tmdb_matched')
-                                            : t('metadata_view.unmatched_pending')
+                                            : t(
+                                                  'metadata_view.unmatched_pending',
+                                              )
                                     "
                                 ></div>
                             </div>
@@ -789,7 +792,7 @@ const triggerBatchEnrich = async () => {
                                         :class="
                                             item.type === 'series'
                                                 ? 'border border-purple-500/30 bg-purple-500/20 text-purple-300'
-                                                : 'border border-cyan-500/30 bg-cyan-500/20 text-cyan-300'
+                                                : 'border-accent-500/30 bg-accent-500/20 text-accent-300 border'
                                         "
                                     >
                                         {{
@@ -800,14 +803,14 @@ const triggerBatchEnrich = async () => {
                                     </span>
 
                                     <h3
-                                        class="truncate text-sm font-bold text-white transition-colors group-hover:text-cyan-400"
+                                        class="group-hover:text-accent-400 truncate text-sm font-bold text-white transition-colors"
                                     >
                                         {{ item.title }}
                                     </h3>
 
                                     <span
                                         v-if="item.title_ar"
-                                        class="truncate text-xs font-medium text-cyan-300"
+                                        class="text-accent-300 truncate text-xs font-medium"
                                         dir="rtl"
                                     >
                                         ({{ item.title_ar }})
@@ -827,8 +830,8 @@ const triggerBatchEnrich = async () => {
                                         class="flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold"
                                         :class="
                                             item.is_matched
-                                                ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
-                                                : 'border border-amber-500/30 bg-amber-500/10 text-amber-300'
+                                                ? 'border-success-500/20 bg-success-500/10 text-success-400 border'
+                                                : 'border-warning-500/30 bg-warning-500/10 text-warning-300 border'
                                         "
                                     >
                                         <CheckCircle2
@@ -838,7 +841,9 @@ const triggerBatchEnrich = async () => {
                                         <AlertTriangle v-else class="h-3 w-3" />
                                         <span>{{
                                             item.is_matched
-                                                ? t('metadata_view.tmdb_matched')
+                                                ? t(
+                                                      'metadata_view.tmdb_matched',
+                                                  )
                                                 : t('metadata_view.unmatched')
                                         }}</span>
                                     </span>
@@ -848,7 +853,7 @@ const triggerBatchEnrich = async () => {
                                         :class="
                                             item.has_arabic
                                                 ? 'border border-purple-500/20 bg-purple-500/10 text-purple-300'
-                                                : 'border border-white/10 bg-white/[0.05] text-slate-400'
+                                                : 'text-muted-foreground border border-white/10 bg-white/[0.05]'
                                         "
                                     >
                                         <Globe class="h-3 w-3" />
@@ -863,7 +868,7 @@ const triggerBatchEnrich = async () => {
 
                                     <span
                                         v-if="item.collection_name"
-                                        class="inline-flex items-center gap-1 rounded border border-cyan-500/20 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-300"
+                                        class="border-accent-500/20 bg-accent-500/10 text-accent-300 inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-bold"
                                     >
                                         <Layers class="h-2.5 w-2.5" />
                                         <span>{{ item.collection_name }}</span>
@@ -880,7 +885,7 @@ const triggerBatchEnrich = async () => {
                             <button
                                 @click="confirmRenameFile(item)"
                                 :disabled="isOperating"
-                                class="cursor-pointer rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-xs font-bold text-emerald-300 transition-all hover:bg-emerald-500/20"
+                                class="border-success-500/20 bg-success-500/10 text-success-300 hover:bg-success-500/20 cursor-pointer rounded-xl border p-2.5 text-xs font-bold transition"
                                 :title="t('metadata_view.rename_hint')"
                             >
                                 <FileEdit class="h-4 w-4" />
@@ -890,7 +895,7 @@ const triggerBatchEnrich = async () => {
                             <button
                                 @click="quickReparse(item)"
                                 :disabled="isOperating"
-                                class="cursor-pointer rounded-xl border border-white/10 bg-white/[0.05] p-2.5 text-xs font-bold text-slate-300 transition-all hover:bg-white/[0.1] hover:text-cyan-300"
+                                class="hover:text-accent-300 cursor-pointer rounded-xl border border-white/10 bg-white/[0.05] p-2.5 text-xs font-bold text-slate-300 transition hover:bg-white/[0.1]"
                                 :title="t('metadata_view.reparse_hint')"
                             >
                                 <Repeat class="h-4 w-4" />
@@ -900,7 +905,7 @@ const triggerBatchEnrich = async () => {
                             <button
                                 @click="quickConvert(item)"
                                 :disabled="isOperating"
-                                class="cursor-pointer rounded-xl border border-purple-500/20 bg-purple-500/10 p-2.5 text-xs font-bold text-purple-300 transition-all hover:bg-purple-500/20"
+                                class="cursor-pointer rounded-xl border border-purple-500/20 bg-purple-500/10 p-2.5 text-xs font-bold text-purple-300 transition hover:bg-purple-500/20"
                                 :title="
                                     item.type === 'movie'
                                         ? t('metadata_view.convert_to_series')
@@ -914,7 +919,7 @@ const triggerBatchEnrich = async () => {
                             <button
                                 @click="confirmDeleteItem(item)"
                                 :disabled="isOperating"
-                                class="cursor-pointer rounded-xl border border-rose-500/20 bg-rose-500/10 p-2.5 text-xs font-bold text-rose-400 transition-all hover:bg-rose-500/20 hover:text-rose-300"
+                                class="border-danger-500/20 bg-danger-500/10 text-danger-400 hover:bg-danger-500/20 hover:text-danger-300 cursor-pointer rounded-xl border p-2.5 text-xs font-bold transition"
                                 :title="t('metadata_view.remove_hint')"
                             >
                                 <Trash2 class="h-4 w-4" />
@@ -924,7 +929,7 @@ const triggerBatchEnrich = async () => {
                             <button
                                 type="button"
                                 @click="openFixMatch(item)"
-                                class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-black shadow-md transition-all hover:brightness-105 active:scale-95"
+                                class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-black shadow-md transition hover:brightness-105 active:scale-95"
                             >
                                 <Wand2 class="size-3.5" />
                                 <span>{{ t('metadata_view.fix_match') }}</span>
@@ -941,7 +946,7 @@ const triggerBatchEnrich = async () => {
                         >
                             <FileVideo
                                 v-if="item.type === 'movie'"
-                                class="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400 sm:mt-0"
+                                class="text-accent-400 mt-0.5 h-3.5 w-3.5 shrink-0 sm:mt-0"
                             />
                             <Folder
                                 v-else
@@ -962,14 +967,17 @@ const triggerBatchEnrich = async () => {
                         <button
                             @click="copyFilePath(item)"
                             type="button"
-                            class="flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/5 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition-all hover:border-cyan-500/30 hover:bg-white/[0.12] active:scale-95"
+                            class="hover:border-accent-500/30 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/5 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:bg-white/[0.12] active:scale-95"
                             :title="t('metadata_view.copy_path_hint')"
                         >
                             <Check
                                 v-if="copiedItemId === item.id"
-                                class="h-3 w-3 text-emerald-400"
+                                class="text-success-400 h-3 w-3"
                             />
-                            <Copy v-else class="h-3 w-3 text-slate-400" />
+                            <Copy
+                                v-else
+                                class="text-muted-foreground h-3 w-3"
+                            />
                             <span>{{
                                 copiedItemId === item.id
                                     ? t('metadata_view.copied')
@@ -998,12 +1006,12 @@ const triggerBatchEnrich = async () => {
                 <div
                     class="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-slate-900 text-slate-600"
                 >
-                    <CheckCircle2 class="h-8 w-8 text-emerald-400" />
+                    <CheckCircle2 class="text-success-400 h-8 w-8" />
                 </div>
                 <h3 class="text-xl font-bold text-white">
                     {{ t('metadata_view.empty_title') }}
                 </h3>
-                <p class="mx-auto max-w-md text-sm text-slate-400">
+                <p class="text-muted-foreground mx-auto max-w-md text-sm">
                     {{ t('metadata_view.empty_description') }}
                 </p>
             </div>

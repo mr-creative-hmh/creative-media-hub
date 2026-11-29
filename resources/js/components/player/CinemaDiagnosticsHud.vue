@@ -28,19 +28,19 @@ const { t } = useI18n();
 <template>
     <div
         v-if="isOpen"
-        class="pointer-events-auto absolute top-20 right-4 z-40 w-80 space-y-3 rounded-2xl border border-cyan-500/30 bg-black/85 p-4 font-mono text-xs text-slate-300 shadow-2xl backdrop-blur-xl sm:right-6 sm:w-96"
+        class="border-accent-500/30 pointer-events-auto absolute top-20 right-4 z-40 w-80 space-y-3 rounded-2xl border bg-black/85 p-4 font-mono text-xs text-slate-300 shadow-2xl backdrop-blur-xl sm:right-6 sm:w-96"
     >
         <!-- Header -->
         <div
             class="flex items-center justify-between border-b border-white/10 pb-2"
         >
-            <div class="flex items-center gap-2 font-bold text-cyan-400">
+            <div class="text-accent-400 flex items-center gap-2 font-bold">
                 <Activity class="h-4 w-4" />
                 <span>{{ t('player.stream_diagnostics') }}</span>
             </div>
             <button
                 @click="emit('close')"
-                class="rounded-lg p-1 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                class="text-muted-foreground rounded-lg p-1 transition-colors hover:bg-white/10 hover:text-white"
             >
                 <X class="h-4 w-4" />
             </button>
@@ -53,8 +53,8 @@ const { t } = useI18n();
                 <span
                     :class="
                         isRemuxStream
-                            ? 'font-bold text-amber-400'
-                            : 'font-bold text-emerald-400'
+                            ? 'text-warning-400 font-bold'
+                            : 'text-success-400 font-bold'
                     "
                 >
                     {{
@@ -84,7 +84,7 @@ const { t } = useI18n();
 
             <div class="flex justify-between">
                 <span class="text-slate-500">Timeline PTS:</span>
-                <span class="font-bold text-cyan-300"
+                <span class="text-accent-300 font-bold"
                     >{{ currentTime.toFixed(2) }}s /
                     {{ duration.toFixed(2) }}s</span
                 >
@@ -92,7 +92,7 @@ const { t } = useI18n();
 
             <div v-if="isRemuxStream" class="flex justify-between">
                 <span class="text-slate-500">Remux Start Offset:</span>
-                <span class="font-bold text-amber-300"
+                <span class="text-warning-300 font-bold"
                     >{{ remuxStartOffset.toFixed(2) }}s</span
                 >
             </div>
@@ -102,8 +102,8 @@ const { t } = useI18n();
                 <span
                     :class="
                         audioDelayMs === 0
-                            ? 'text-slate-400'
-                            : 'font-bold text-cyan-300'
+                            ? 'text-muted-foreground'
+                            : 'text-accent-300 font-bold'
                     "
                 >
                     {{ audioDelayMs }}ms
@@ -112,7 +112,7 @@ const { t } = useI18n();
 
             <div class="flex justify-between">
                 <span class="text-slate-500">Buffer Progress:</span>
-                <span class="text-emerald-300"
+                <span class="text-success-300"
                     >{{ bufferedPercent.toFixed(1) }}%</span
                 >
             </div>
@@ -121,7 +121,7 @@ const { t } = useI18n();
                 class="truncate border-t border-white/10 pt-2 text-[10px] text-slate-500"
                 :title="streamUrl"
             >
-                <span class="block font-bold text-slate-400"
+                <span class="text-muted-foreground block font-bold"
                     >Stream Source URL:</span
                 >
                 {{ streamUrl }}

@@ -52,7 +52,7 @@ const { isRtl } = useLocale();
     >
         <template #success-icon>
             <div
-                class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 shadow-2xs ring-1 ring-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-400"
+                class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-success-500/12 text-success-600 shadow-2xs ring-1 ring-success-500/25 dark:bg-success-500/15 dark:text-success-400"
             >
                 <CircleCheck class="size-4 stroke-[2.25]" />
             </div>
@@ -66,14 +66,14 @@ const { isRtl } = useLocale();
         </template>
         <template #warning-icon>
             <div
-                class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 shadow-2xs ring-1 ring-amber-500/25 dark:bg-amber-500/15 dark:text-amber-400"
+                class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-warning-500/12 text-warning-600 shadow-2xs ring-1 ring-warning-500/25 dark:bg-warning-500/15 dark:text-warning-400"
             >
                 <AlertTriangle class="size-4 stroke-[2.25]" />
             </div>
         </template>
         <template #error-icon>
             <div
-                class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-rose-500/12 text-rose-600 shadow-2xs ring-1 ring-rose-500/25 dark:bg-rose-500/15 dark:text-rose-400"
+                class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-danger-500/12 text-danger-600 shadow-2xs ring-1 ring-danger-500/25 dark:bg-danger-500/15 dark:text-danger-400"
             >
                 <AlertOctagon class="size-4 stroke-[2.25]" />
             </div>

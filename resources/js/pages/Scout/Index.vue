@@ -821,7 +821,7 @@ onUnmounted(() => {
                     <button
                         type="button"
                         @click="isFastOrganizeOpen = true"
-                        class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black shadow-lg transition-all hover:brightness-105 active:scale-95"
+                        class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black shadow-lg transition hover:brightness-105 active:scale-95"
                         :title="t('scout.organize_and_add_to_library_scan')"
                     >
                         <FolderSync class="size-4" />
@@ -833,7 +833,7 @@ onUnmounted(() => {
                         type="button"
                         @click="refreshGaps"
                         :disabled="refreshing"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50"
+                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold shadow-sm transition active:scale-95 disabled:opacity-50"
                     >
                         <RefreshCw
                             class="text-primary size-4"
@@ -855,17 +855,17 @@ onUnmounted(() => {
                 <!-- Series Completion -->
                 <div
                     @click="activeTab = 'series'"
-                    class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition-all active:scale-95"
+                    class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
                     :title="t('scout.view_tv_series_gaps')"
                 >
                     <div
-                        class="shrink-0 rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3 text-emerald-400 transition-transform group-hover:scale-105"
+                        class="border-success-500/30 bg-success-500/15 text-success-400 shrink-0 rounded-xl border p-3 transition-transform group-hover:scale-105"
                     >
                         <Tv class="size-5" />
                     </div>
                     <div class="min-w-0">
                         <div
-                            class="text-2xl font-black tracking-tight text-emerald-400"
+                            class="text-success-400 text-2xl font-black tracking-tight"
                         >
                             {{ metrics.series_completion_rate || 100 }}%
                         </div>
@@ -880,7 +880,7 @@ onUnmounted(() => {
                 <!-- Franchise Completion -->
                 <div
                     @click="activeTab = 'collections'"
-                    class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition-all active:scale-95"
+                    class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
                     :title="t('scout.view_movie_franchise_gaps')"
                 >
                     <div
@@ -905,17 +905,17 @@ onUnmounted(() => {
                 <!-- Missing Episodes -->
                 <div
                     @click="activeTab = 'episodes'"
-                    class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition-all active:scale-95"
+                    class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
                     :title="t('scout.view_all_missing_episodes')"
                 >
                     <div
-                        class="shrink-0 rounded-xl border border-amber-500/30 bg-amber-500/15 p-3 text-amber-400 transition-transform group-hover:scale-105"
+                        class="border-warning-500/30 bg-warning-500/15 text-warning-400 shrink-0 rounded-xl border p-3 transition-transform group-hover:scale-105"
                     >
                         <Layers class="size-5" />
                     </div>
                     <div class="min-w-0">
                         <div
-                            class="text-2xl font-black tracking-tight text-amber-400"
+                            class="text-warning-400 text-2xl font-black tracking-tight"
                         >
                             {{ metrics.missing_episodes_count || 0 }}
                         </div>
@@ -930,7 +930,7 @@ onUnmounted(() => {
                 <!-- Missing Franchise Movies -->
                 <div
                     @click="activeTab = 'movies'"
-                    class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition-all active:scale-95"
+                    class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
                     :title="t('scout.view_all_missing_franchise_movies')"
                 >
                     <div
@@ -955,17 +955,17 @@ onUnmounted(() => {
                 <!-- Low Resolution Upgrades Card (<720p) -->
                 <div
                     @click="activeTab = 'low_resolution'"
-                    class="cf-glass group flex cursor-pointer items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] p-4 tabular-nums transition-all hover:border-amber-400/60 hover:bg-amber-500/10 active:scale-95"
+                    class="cf-glass group border-warning-500/30 bg-warning-500/[0.06] hover:border-warning-400/60 hover:bg-warning-500/10 flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
                     :title="t('scout.view_all_files_below_720p_for_instant')"
                 >
                     <div
-                        class="shrink-0 rounded-xl border border-amber-500/40 bg-amber-500/20 p-3 text-amber-300 transition-transform group-hover:scale-105"
+                        class="border-warning-500/40 bg-warning-500/20 text-warning-300 shrink-0 rounded-xl border p-3 transition-transform group-hover:scale-105"
                     >
                         <ArrowDownUp class="size-5" />
                     </div>
                     <div class="min-w-0">
                         <div
-                            class="flex items-center gap-1.5 text-2xl font-black tracking-tight text-amber-400"
+                            class="text-warning-400 flex items-center gap-1.5 text-2xl font-black tracking-tight"
                         >
                             <span>{{
                                 lowResData.total_count ||
@@ -973,7 +973,7 @@ onUnmounted(() => {
                                 0
                             }}</span>
                             <span
-                                class="rounded border border-amber-500/30 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300"
+                                class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded border px-1.5 py-0.5 text-[10px] font-bold"
                                 >&lt;720p</span
                             >
                         </div>
@@ -988,17 +988,17 @@ onUnmounted(() => {
                 <!-- CAM & Hardcoded Subs Card -->
                 <div
                     @click="activeTab = 'poor_quality'"
-                    class="cf-glass group flex cursor-pointer items-center gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/[0.06] p-4 tabular-nums transition-all hover:border-rose-400/60 hover:bg-rose-500/10 active:scale-95"
+                    class="cf-glass group border-danger-500/30 bg-danger-500/[0.06] hover:border-danger-400/60 hover:bg-danger-500/10 flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
                     :title="t('scout.view_forensically_detected_cam_hardcoded')"
                 >
                     <div
-                        class="shrink-0 rounded-xl border border-rose-500/40 bg-rose-500/20 p-3 text-rose-300 transition-transform group-hover:scale-105"
+                        class="border-danger-500/40 bg-danger-500/20 text-danger-300 shrink-0 rounded-xl border p-3 transition-transform group-hover:scale-105"
                     >
                         <AlertTriangle class="size-5" />
                     </div>
                     <div class="min-w-0">
                         <div
-                            class="flex items-center gap-1.5 text-2xl font-black tracking-tight text-rose-400"
+                            class="text-danger-400 flex items-center gap-1.5 text-2xl font-black tracking-tight"
                         >
                             <span>{{
                                 poorQualityData.total_count ||
@@ -1006,7 +1006,7 @@ onUnmounted(() => {
                                 0
                             }}</span>
                             <span
-                                class="rounded border border-rose-500/30 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300"
+                                class="border-danger-500/30 bg-danger-500/20 text-danger-300 rounded border px-1.5 py-0.5 text-[10px] font-bold"
                                 >{{ t('scout.cam_hc') }}</span
                             >
                         </div>
@@ -1034,7 +1034,7 @@ onUnmounted(() => {
                             type="button"
                             @click="navMode = 'gaps'"
                             :class="[
-                                'flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold whitespace-nowrap transition-all',
+                                'flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold whitespace-nowrap transition',
                                 navMode === 'gaps'
                                     ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-md'
                                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1062,7 +1062,7 @@ onUnmounted(() => {
                             type="button"
                             @click="navMode = 'upgrades'"
                             :class="[
-                                'flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold whitespace-nowrap transition-all',
+                                'flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold whitespace-nowrap transition',
                                 navMode === 'upgrades'
                                     ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-md'
                                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1075,7 +1075,7 @@ onUnmounted(() => {
                                 :class="
                                     navMode === 'upgrades'
                                         ? 'bg-primary-foreground/20 text-primary-foreground'
-                                        : 'bg-amber-500/20 text-amber-300'
+                                        : 'bg-warning-500/20 text-warning-300'
                                 "
                             >
                                 {{
@@ -1090,7 +1090,7 @@ onUnmounted(() => {
                             type="button"
                             @click="navMode = 'discover'"
                             :class="[
-                                'flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold whitespace-nowrap transition-all',
+                                'flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold whitespace-nowrap transition',
                                 navMode === 'discover'
                                     ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-md'
                                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1131,10 +1131,10 @@ onUnmounted(() => {
                     <button
                         @click="activeTab = 'all'"
                         :class="[
-                            'flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold whitespace-nowrap transition-all',
+                            'flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold whitespace-nowrap transition',
                             activeTab === 'all'
-                                ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300 shadow-sm'
-                                : 'border-transparent text-slate-400 hover:bg-white/5 hover:text-white',
+                                ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm'
+                                : 'text-muted-foreground border-transparent hover:bg-white/5 hover:text-white',
                         ]"
                     >
                         <Compass class="h-3.5 w-3.5" />
@@ -1144,16 +1144,16 @@ onUnmounted(() => {
                     <button
                         @click="activeTab = 'series'"
                         :class="[
-                            'flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold whitespace-nowrap transition-all',
+                            'flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold whitespace-nowrap transition',
                             activeTab === 'series'
-                                ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300 shadow-sm'
-                                : 'border-transparent text-slate-400 hover:bg-white/5 hover:text-white',
+                                ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm'
+                                : 'text-muted-foreground border-transparent hover:bg-white/5 hover:text-white',
                         ]"
                     >
                         <Tv class="h-3.5 w-3.5" />
                         <span>{{ t('scout.tab_series') }}</span>
                         <span
-                            class="rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-black text-cyan-300"
+                            class="bg-accent-500/20 text-accent-300 rounded-full px-1.5 py-0.5 text-[10px] font-black"
                         >
                             {{ seriesGaps.length }}
                         </span>
@@ -1162,16 +1162,16 @@ onUnmounted(() => {
                     <button
                         @click="activeTab = 'collections'"
                         :class="[
-                            'flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold whitespace-nowrap transition-all',
+                            'flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold whitespace-nowrap transition',
                             activeTab === 'collections'
-                                ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300 shadow-sm'
-                                : 'border-transparent text-slate-400 hover:bg-white/5 hover:text-white',
+                                ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm'
+                                : 'text-muted-foreground border-transparent hover:bg-white/5 hover:text-white',
                         ]"
                     >
                         <Film class="h-3.5 w-3.5" />
                         <span>{{ t('scout.tab_collections') }}</span>
                         <span
-                            class="rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-black text-cyan-300"
+                            class="bg-accent-500/20 text-accent-300 rounded-full px-1.5 py-0.5 text-[10px] font-black"
                         >
                             {{ collectionGaps.length }}
                         </span>
@@ -1180,16 +1180,16 @@ onUnmounted(() => {
                     <button
                         @click="activeTab = 'episodes'"
                         :class="[
-                            'flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold whitespace-nowrap transition-all',
+                            'flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold whitespace-nowrap transition',
                             activeTab === 'episodes'
-                                ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300 shadow-sm'
-                                : 'border-transparent text-slate-400 hover:bg-white/5 hover:text-white',
+                                ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm'
+                                : 'text-muted-foreground border-transparent hover:bg-white/5 hover:text-white',
                         ]"
                     >
                         <Clock class="h-3.5 w-3.5" />
                         <span>{{ t('scout.tab_episodes') }}</span>
                         <span
-                            class="rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-black text-cyan-300"
+                            class="bg-accent-500/20 text-accent-300 rounded-full px-1.5 py-0.5 text-[10px] font-black"
                         >
                             {{ metrics.missing_episodes_count || 0 }}
                         </span>
@@ -1198,16 +1198,16 @@ onUnmounted(() => {
                     <button
                         @click="activeTab = 'movies'"
                         :class="[
-                            'flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold whitespace-nowrap transition-all',
+                            'flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold whitespace-nowrap transition',
                             activeTab === 'movies'
-                                ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300 shadow-sm'
-                                : 'border-transparent text-slate-400 hover:bg-white/5 hover:text-white',
+                                ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm'
+                                : 'text-muted-foreground border-transparent hover:bg-white/5 hover:text-white',
                         ]"
                     >
                         <Award class="h-3.5 w-3.5" />
                         <span>{{ t('scout.missing_movies') }}</span>
                         <span
-                            class="rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-black text-cyan-300"
+                            class="bg-accent-500/20 text-accent-300 rounded-full px-1.5 py-0.5 text-[10px] font-black"
                         >
                             {{ metrics.missing_movies_count || 0 }}
                         </span>
@@ -1222,9 +1222,9 @@ onUnmounted(() => {
                     <button
                         @click="activeTab = 'all_upgrades'"
                         :class="[
-                            'flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition-all',
+                            'flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition',
                             activeTab === 'all_upgrades'
-                                ? 'border-amber-400/60 bg-gradient-to-r from-rose-500 to-amber-500 font-black text-white shadow-md shadow-amber-500/20'
+                                ? 'border-warning-400/60 from-danger-500 to-warning-500 shadow-warning-500/20 bg-gradient-to-r font-black text-white shadow-md'
                                 : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white',
                         ]"
                     >
@@ -1248,10 +1248,10 @@ onUnmounted(() => {
                     <button
                         @click="activeTab = 'poor_quality'"
                         :class="[
-                            'flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition-all',
+                            'flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition',
                             activeTab === 'poor_quality'
-                                ? 'border-rose-400 bg-rose-500 font-black text-white shadow-md shadow-rose-500/20'
-                                : 'border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 hover:text-white',
+                                ? 'border-danger-400 bg-danger-500 shadow-danger-500/20 font-black text-white shadow-md'
+                                : 'border-danger-500/30 bg-danger-500/10 text-danger-400 hover:bg-danger-500/20 hover:text-white',
                         ]"
                     >
                         <AlertTriangle class="h-3.5 w-3.5" />
@@ -1261,7 +1261,7 @@ onUnmounted(() => {
                             :class="
                                 activeTab === 'poor_quality'
                                     ? 'bg-black/30 text-white'
-                                    : 'bg-rose-500/20 text-rose-300'
+                                    : 'bg-danger-500/20 text-danger-300'
                             "
                         >
                             {{ poorQualityData.total_count || 0 }}
@@ -1271,10 +1271,10 @@ onUnmounted(() => {
                     <button
                         @click="activeTab = 'low_resolution'"
                         :class="[
-                            'flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition-all',
+                            'flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition',
                             activeTab === 'low_resolution'
-                                ? 'border-amber-400 bg-amber-500 font-black text-slate-950 shadow-md shadow-amber-500/20'
-                                : 'border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 hover:text-white',
+                                ? 'border-warning-400 bg-warning-500 shadow-warning-500/20 font-black text-slate-950 shadow-md'
+                                : 'border-warning-500/30 bg-warning-500/10 text-warning-400 hover:bg-warning-500/20 hover:text-white',
                         ]"
                     >
                         <ArrowDownUp class="h-3.5 w-3.5" />
@@ -1284,7 +1284,7 @@ onUnmounted(() => {
                             :class="
                                 activeTab === 'low_resolution'
                                     ? 'bg-black/20 text-slate-950'
-                                    : 'bg-amber-500/20 text-amber-300'
+                                    : 'bg-warning-500/20 text-warning-300'
                             "
                         >
                             {{ lowResData.total_count || 0 }}
@@ -1328,7 +1328,7 @@ onUnmounted(() => {
                                     type="button"
                                     @click="discoverType = 'all'"
                                     :class="[
-                                        'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition',
                                         discoverType === 'all'
                                             ? 'bg-primary text-primary-foreground shadow-primary/20 shadow-md'
                                             : 'text-muted-foreground hover:text-foreground',
@@ -1340,7 +1340,7 @@ onUnmounted(() => {
                                     type="button"
                                     @click="discoverType = 'movie'"
                                     :class="[
-                                        'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition',
                                         discoverType === 'movie'
                                             ? 'bg-primary text-primary-foreground shadow-primary/20 shadow-md'
                                             : 'text-muted-foreground hover:text-foreground',
@@ -1352,7 +1352,7 @@ onUnmounted(() => {
                                     type="button"
                                     @click="discoverType = 'tv'"
                                     :class="[
-                                        'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition',
                                         discoverType === 'tv'
                                             ? 'bg-primary text-primary-foreground shadow-primary/20 shadow-md'
                                             : 'text-muted-foreground hover:text-foreground',
@@ -1370,7 +1370,7 @@ onUnmounted(() => {
                                     type="button"
                                     @click="discoverStyle = 'all'"
                                     :class="[
-                                        'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition',
                                         discoverStyle === 'all'
                                             ? 'bg-primary text-primary-foreground shadow-primary/20 shadow-md'
                                             : 'text-muted-foreground hover:text-foreground',
@@ -1382,7 +1382,7 @@ onUnmounted(() => {
                                     type="button"
                                     @click="discoverStyle = 'animated'"
                                     :class="[
-                                        'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition',
                                         discoverStyle === 'animated'
                                             ? 'bg-primary text-primary-foreground shadow-primary/20 shadow-md'
                                             : 'text-muted-foreground hover:text-foreground',
@@ -1394,7 +1394,7 @@ onUnmounted(() => {
                                     type="button"
                                     @click="discoverStyle = 'live_action'"
                                     :class="[
-                                        'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold transition',
                                         discoverStyle === 'live_action'
                                             ? 'bg-primary text-primary-foreground shadow-primary/20 shadow-md'
                                             : 'text-muted-foreground hover:text-foreground',
@@ -1466,7 +1466,7 @@ onUnmounted(() => {
                     <div
                         v-for="item in paginatedDiscoverResults"
                         :key="`${item.media_type}_${item.tmdb_id}`"
-                        class="cf-glass border-border/80 hover:border-primary/45 group flex flex-col justify-between overflow-hidden rounded-3xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl"
+                        class="cf-glass border-border/80 hover:border-primary/45 group flex flex-col justify-between overflow-hidden rounded-3xl border transition duration-200 hover:-translate-y-0.5 hover:shadow-xl"
                     >
                         <!-- Poster Container -->
                         <div
@@ -1499,10 +1499,10 @@ onUnmounted(() => {
                             <!-- Rating Badge -->
                             <div
                                 v-if="item.rating"
-                                class="absolute start-2.5 top-2.5 flex items-center gap-1 rounded-lg border border-white/10 bg-black/80 px-2 py-0.5 text-[10px] font-black text-amber-400 shadow-md backdrop-blur-md"
+                                class="text-warning-400 absolute start-2.5 top-2.5 flex items-center gap-1 rounded-lg border border-white/10 bg-black/80 px-2 py-0.5 text-[10px] font-black shadow-md backdrop-blur-md"
                             >
                                 <Star
-                                    class="h-3 w-3 fill-amber-400 text-amber-400"
+                                    class="fill-warning-400 text-warning-400 h-3 w-3"
                                 />
                                 <span>{{ item.rating }}</span>
                             </div>
@@ -1516,8 +1516,8 @@ onUnmounted(() => {
                                     :class="[
                                         'rounded-lg border px-2 py-0.5 text-[10px] font-black shadow-md backdrop-blur-md',
                                         item.is_animated
-                                            ? 'border-emerald-400 bg-emerald-500/90 text-slate-950'
-                                            : 'border-amber-400 bg-amber-500/90 text-slate-950',
+                                            ? 'border-success-400 bg-success-500/90 text-slate-950'
+                                            : 'border-warning-400 bg-warning-500/90 text-slate-950',
                                     ]"
                                 >
                                     {{
@@ -1544,14 +1544,14 @@ onUnmounted(() => {
                             >
                                 <span
                                     v-if="item.in_library"
-                                    class="flex w-full items-center justify-center gap-1 rounded-xl bg-emerald-500/95 px-2 py-1 text-center text-[11px] font-black text-slate-950 shadow-md backdrop-blur-md"
+                                    class="bg-success-500/95 flex w-full items-center justify-center gap-1 rounded-xl px-2 py-1 text-center text-[11px] font-black text-slate-950 shadow-md backdrop-blur-md"
                                 >
                                     <CheckCircle2 class="h-3.5 w-3.5" />
                                     <span>{{ t('scout.in_library') }}</span>
                                 </span>
                                 <span
                                     v-else
-                                    class="flex w-full items-center justify-center gap-1 rounded-xl bg-cyan-500/95 px-2 py-1 text-center text-[11px] font-black text-slate-950 shadow-md backdrop-blur-md"
+                                    class="bg-accent-500/95 flex w-full items-center justify-center gap-1 rounded-xl px-2 py-1 text-center text-[11px] font-black text-slate-950 shadow-md backdrop-blur-md"
                                 >
                                     <Sparkles class="h-3.5 w-3.5" />
                                     <span>{{ t('scout.new_not_owned') }}</span>
@@ -1571,7 +1571,7 @@ onUnmounted(() => {
                                     {{ item.title }}
                                 </h4>
                                 <div
-                                    class="mt-0.5 flex items-center justify-between text-[11px] text-slate-400"
+                                    class="text-muted-foreground mt-0.5 flex items-center justify-between text-[11px]"
                                 >
                                     <span class="font-bold text-slate-300">
                                         {{
@@ -1586,20 +1586,20 @@ onUnmounted(() => {
                                                 undefined &&
                                             item.owned_episodes_count > 0
                                         "
-                                        class="font-bold text-emerald-400"
+                                        class="text-success-400 font-bold"
                                     >
                                         {{ item.owned_episodes_count }}
                                         {{ t('scout.eps') }}
                                     </span>
                                     <span
                                         v-else-if="item.is_animated"
-                                        class="text-[10px] font-semibold text-emerald-400/90"
+                                        class="text-success-400/90 text-[10px] font-semibold"
                                     >
                                         {{ t('scout.animated') }}
                                     </span>
                                     <span
                                         v-else
-                                        class="text-[10px] font-semibold text-amber-400/90"
+                                        class="text-warning-400/90 text-[10px] font-semibold"
                                     >
                                         {{ t('scout.live_action') }}
                                     </span>
@@ -1615,7 +1615,7 @@ onUnmounted(() => {
                                         item.media_type === 'tv'
                                     "
                                     @click="openSeriesInspector(item)"
-                                    class="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-white/10 py-1.5 text-xs font-bold text-white transition-all hover:bg-white/20"
+                                    class="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-white/10 py-1.5 text-xs font-bold text-white transition hover:bg-white/20"
                                 >
                                     <Eye class="h-3.5 w-3.5" />
                                     <span>{{
@@ -1626,7 +1626,7 @@ onUnmounted(() => {
                                 <!-- Direct Find Torrents Button -->
                                 <button
                                     @click="openDiscoverTorrentModal(item)"
-                                    class="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-cyan-500 py-1.5 text-xs font-black text-slate-950 shadow-md shadow-cyan-500/20 transition-all hover:bg-cyan-400 active:scale-95"
+                                    class="bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-black text-slate-950 shadow-md transition active:scale-95"
                                 >
                                     <Compass class="h-3.5 w-3.5" />
                                     <span>{{ t('scout.find_torrents') }}</span>
@@ -1653,7 +1653,7 @@ onUnmounted(() => {
                     <h3 class="text-base font-bold text-white">
                         {{ t('scout.no_results_found') }}
                     </h3>
-                    <p class="mx-auto max-w-sm text-xs text-slate-400">
+                    <p class="text-muted-foreground mx-auto max-w-sm text-xs">
                         {{
                             discoverResults.length > 0
                                 ? t(
@@ -1678,7 +1678,7 @@ onUnmounted(() => {
                 class="space-y-6 py-6"
             >
                 <div class="flex items-center justify-center gap-3 text-center">
-                    <Loader2 class="h-6 w-6 animate-spin text-cyan-400" />
+                    <Loader2 class="text-accent-400 h-6 w-6 animate-spin" />
                     <p class="text-xs font-semibold text-slate-300">
                         {{ t('scout.auditing_media_library_and_running_deep') }}
                     </p>
@@ -1718,14 +1718,14 @@ onUnmounted(() => {
                 >
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
-                            <Tv class="h-5 w-5 text-cyan-400" />
+                            <Tv class="text-accent-400 h-5 w-5" />
                             <h2
                                 class="text-xl font-black tracking-tight text-white"
                             >
                                 {{ t('scout.tv_series_with_missing_content') }}
                             </h2>
                         </div>
-                        <span class="text-xs font-bold text-slate-400">
+                        <span class="text-muted-foreground text-xs font-bold">
                             {{ seriesGaps.length }}
                             {{ t('scout.series_2') }}
                         </span>
@@ -1739,7 +1739,7 @@ onUnmounted(() => {
                         <div
                             v-for="sg in paginatedSeriesGaps"
                             :key="sg.series_id"
-                            class="glass-panel flex flex-col justify-between space-y-5 overflow-hidden rounded-3xl border border-white/10 bg-slate-900/40 p-6 transition-all hover:border-cyan-500/30"
+                            class="glass-panel hover:border-accent-500/30 flex flex-col justify-between space-y-5 overflow-hidden rounded-3xl border border-white/10 bg-slate-900/40 p-6 transition"
                         >
                             <!-- Show Header -->
                             <div class="flex items-start gap-4">
@@ -1773,14 +1773,14 @@ onUnmounted(() => {
                                             {{ sg.series_title }}
                                         </h3>
                                         <span
-                                            class="shrink-0 rounded-full border border-cyan-500/30 bg-cyan-500/20 px-2.5 py-0.5 text-xs font-black text-cyan-300"
+                                            class="border-accent-500/30 bg-accent-500/20 text-accent-300 shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-black"
                                         >
                                             {{ sg.completion_percent }}%
                                         </span>
                                     </div>
                                     <p
                                         v-if="sg.series_title_ar"
-                                        class="truncate text-xs text-slate-400"
+                                        class="text-muted-foreground truncate text-xs"
                                     >
                                         {{ sg.series_title_ar }}
                                     </p>
@@ -1794,8 +1794,8 @@ onUnmounted(() => {
                                                 class="h-full rounded-full transition-all duration-500"
                                                 :class="
                                                     sg.completion_percent >= 90
-                                                        ? 'bg-gradient-to-r from-cyan-500 to-emerald-400'
-                                                        : 'bg-gradient-to-r from-amber-500 to-cyan-400'
+                                                        ? 'from-accent-500 to-success-400 bg-gradient-to-r'
+                                                        : 'from-warning-500 to-accent-400 bg-gradient-to-r'
                                                 "
                                                 :style="{
                                                     width: `${sg.completion_percent}%`,
@@ -1803,7 +1803,7 @@ onUnmounted(() => {
                                             ></div>
                                         </div>
                                         <div
-                                            class="flex items-center justify-between text-[11px] font-semibold text-slate-400"
+                                            class="text-muted-foreground flex items-center justify-between text-[11px] font-semibold"
                                         >
                                             <span
                                                 >{{ sg.local_episodes_count }}
@@ -1812,7 +1812,7 @@ onUnmounted(() => {
                                                 }}</span
                                             >
                                             <span
-                                                class="font-bold text-amber-400"
+                                                class="text-warning-400 font-bold"
                                             >
                                                 {{ sg.missing_episodes_count }}
                                                 {{ t('scout.missing') }}
@@ -1849,7 +1849,7 @@ onUnmounted(() => {
                                         @click="
                                             toggleSeriesAccordion(sg.series_id)
                                         "
-                                        class="flex cursor-pointer items-center gap-1 text-[11px] text-cyan-400 hover:text-cyan-300"
+                                        class="text-accent-400 hover:text-accent-300 flex cursor-pointer items-center gap-1 text-[11px]"
                                     >
                                         <span>{{
                                             expandedSeries[sg.series_id]
@@ -1896,7 +1896,9 @@ onUnmounted(() => {
                                                 }}
                                             </span>
                                         </div>
-                                        <div class="text-[11px] text-slate-400">
+                                        <div
+                                            class="text-muted-foreground text-[11px]"
+                                        >
                                             {{ t('scout.aired') }}
                                             {{ sGap.air_date }}
                                         </div>
@@ -1909,7 +1911,7 @@ onUnmounted(() => {
                                                 type: 'season',
                                             })
                                         "
-                                        class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-purple-500 px-3.5 py-1.5 text-xs font-black text-white shadow-md shadow-purple-500/20 transition-all hover:bg-purple-400 active:scale-95"
+                                        class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-purple-500 px-3.5 py-1.5 text-xs font-black text-white shadow-md shadow-purple-500/20 transition hover:bg-purple-400 active:scale-95"
                                     >
                                         <Compass class="h-3.5 w-3.5" />
                                         <span>{{
@@ -1924,12 +1926,12 @@ onUnmounted(() => {
                                         ? sg.missing_episodes
                                         : sg.missing_episodes.slice(0, 2)"
                                     :key="ep.id"
-                                    class="flex items-center justify-between gap-3 rounded-2xl border border-white/5 bg-black/40 p-3 transition-all hover:border-cyan-500/30"
+                                    class="hover:border-accent-500/30 flex items-center justify-between gap-3 rounded-2xl border border-white/5 bg-black/40 p-3 transition"
                                 >
                                     <div class="min-w-0 space-y-0.5">
                                         <div class="flex items-center gap-2">
                                             <span
-                                                class="shrink-0 rounded-md border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-300"
+                                                class="border-warning-500/30 bg-warning-500/20 text-warning-300 shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-black"
                                             >
                                                 {{ ep.episode_code }}
                                             </span>
@@ -1944,7 +1946,7 @@ onUnmounted(() => {
                                             </span>
                                         </div>
                                         <div
-                                            class="flex items-center gap-3 text-[11px] text-slate-400"
+                                            class="text-muted-foreground flex items-center gap-3 text-[11px]"
                                         >
                                             <span
                                                 >{{ t('scout.aired') }}
@@ -1952,7 +1954,7 @@ onUnmounted(() => {
                                             >
                                             <span
                                                 v-if="ep.rating"
-                                                class="flex items-center gap-0.5 font-bold text-amber-400"
+                                                class="text-warning-400 flex items-center gap-0.5 font-bold"
                                             >
                                                 ★ {{ ep.rating }}
                                             </span>
@@ -1966,7 +1968,7 @@ onUnmounted(() => {
                                                 type: 'episode',
                                             })
                                         "
-                                        class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-md shadow-amber-500/20 transition-all hover:bg-amber-400 active:scale-95"
+                                        class="bg-warning-500 shadow-warning-500/20 hover:bg-warning-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-md transition active:scale-95"
                                     >
                                         <Compass class="h-3.5 w-3.5" />
                                         <span>{{
@@ -1992,12 +1994,12 @@ onUnmounted(() => {
                         class="glass-panel space-y-2 rounded-3xl border border-white/10 px-4 py-12 text-center"
                     >
                         <CheckCircle2
-                            class="mx-auto h-10 w-10 text-emerald-400"
+                            class="text-success-400 mx-auto h-10 w-10"
                         />
                         <h3 class="text-base font-bold text-white">
                             {{ t('scout.all_tv_series_are_100_complete') }}
                         </h3>
-                        <p class="text-xs text-slate-400">
+                        <p class="text-muted-foreground text-xs">
                             {{
                                 t('scout.no_missing_released_episodes_detected')
                             }}
@@ -2019,7 +2021,7 @@ onUnmounted(() => {
                                 {{ t('scout.incomplete_movie_franchises') }}
                             </h2>
                         </div>
-                        <span class="text-xs font-bold text-slate-400">
+                        <span class="text-muted-foreground text-xs font-bold">
                             {{ collectionGaps.length }}
                             {{ t('scout.franchises') }}
                         </span>
@@ -2038,7 +2040,7 @@ onUnmounted(() => {
                         <div
                             v-for="cg in paginatedCollectionGaps"
                             :key="cg.collection_id"
-                            class="glass-panel flex flex-col justify-between space-y-5 overflow-hidden rounded-3xl border border-white/10 bg-slate-900/40 p-6 transition-all hover:border-purple-500/30"
+                            class="glass-panel flex flex-col justify-between space-y-5 overflow-hidden rounded-3xl border border-white/10 bg-slate-900/40 p-6 transition hover:border-purple-500/30"
                         >
                             <!-- Collection Header -->
                             <div class="flex items-start gap-4">
@@ -2084,14 +2086,14 @@ onUnmounted(() => {
                                             class="h-2 w-full overflow-hidden rounded-full border border-white/5 bg-slate-950"
                                         >
                                             <div
-                                                class="h-full rounded-full bg-gradient-to-r from-purple-500 to-cyan-400 transition-all duration-500"
+                                                class="to-accent-400 h-full rounded-full bg-gradient-to-r from-purple-500 transition-all duration-500"
                                                 :style="{
                                                     width: `${cg.completion_percent}%`,
                                                 }"
                                             ></div>
                                         </div>
                                         <div
-                                            class="flex items-center justify-between text-[11px] font-semibold text-slate-400"
+                                            class="text-muted-foreground flex items-center justify-between text-[11px] font-semibold"
                                         >
                                             <span
                                                 >{{ cg.owned_count }}
@@ -2100,7 +2102,7 @@ onUnmounted(() => {
                                                 }}</span
                                             >
                                             <span
-                                                class="font-bold text-amber-400"
+                                                class="text-warning-400 font-bold"
                                             >
                                                 {{ cg.missing_count }}
                                                 {{ t('scout.missing_parts') }}
@@ -2126,11 +2128,11 @@ onUnmounted(() => {
                                     <div
                                         v-for="part in cg.parts"
                                         :key="part.id"
-                                        class="flex items-center justify-between gap-3 rounded-2xl p-3 transition-all"
+                                        class="flex items-center justify-between gap-3 rounded-2xl p-3 transition"
                                         :class="
                                             part.in_library
                                                 ? 'border border-white/5 bg-white/[0.02]'
-                                                : 'border border-amber-500/30 bg-amber-500/5 shadow-inner'
+                                                : 'border-warning-500/30 bg-warning-500/5 border shadow-inner'
                                         "
                                     >
                                         <div
@@ -2161,7 +2163,7 @@ onUnmounted(() => {
                                                     </h4>
                                                     <span
                                                         v-if="part.release_year"
-                                                        class="text-[10px] font-semibold text-slate-400"
+                                                        class="text-muted-foreground text-[10px] font-semibold"
                                                     >
                                                         ({{
                                                             part.release_year
@@ -2175,10 +2177,10 @@ onUnmounted(() => {
                                                 >
                                                     <span
                                                         v-if="part.in_library"
-                                                        class="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-400"
+                                                        class="border-success-500/20 bg-success-500/10 text-success-400 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold"
                                                     >
                                                         <CheckCircle2
-                                                            class="h-3 w-3 text-emerald-400"
+                                                            class="text-success-400 h-3 w-3"
                                                         />
                                                         <span>{{
                                                             t(
@@ -2188,10 +2190,10 @@ onUnmounted(() => {
                                                     </span>
                                                     <span
                                                         v-else
-                                                        class="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-400"
+                                                        class="border-warning-500/30 bg-warning-500/10 text-warning-400 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold"
                                                     >
                                                         <XCircle
-                                                            class="h-3 w-3 text-amber-400"
+                                                            class="text-warning-400 h-3 w-3"
                                                         />
                                                         <span>{{
                                                             t('scout.missing')
@@ -2210,7 +2212,7 @@ onUnmounted(() => {
                                                     type: 'collection_movie',
                                                 })
                                             "
-                                            class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md shadow-cyan-500/20 transition-all hover:bg-cyan-400 active:scale-95"
+                                            class="bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md transition active:scale-95"
                                         >
                                             <Compass class="h-3.5 w-3.5" />
                                             <span>{{
@@ -2237,14 +2239,14 @@ onUnmounted(() => {
                         class="glass-panel space-y-2 rounded-3xl border border-white/10 px-4 py-12 text-center"
                     >
                         <CheckCircle2
-                            class="mx-auto h-10 w-10 text-emerald-400"
+                            class="text-success-400 mx-auto h-10 w-10"
                         />
                         <h3 class="text-base font-bold text-white">
                             {{
                                 t('scout.all_movie_franchises_are_100_complete')
                             }}
                         </h3>
-                        <p class="text-xs text-slate-400">
+                        <p class="text-muted-foreground text-xs">
                             {{ t('scout.all_parts_of_your_movie_sagas_are') }}
                         </p>
                     </div>
@@ -2255,7 +2257,7 @@ onUnmounted(() => {
                     <h2
                         class="flex items-center gap-2 text-xl font-black tracking-tight text-white"
                     >
-                        <Clock class="h-5 w-5 text-amber-400" />
+                        <Clock class="text-warning-400 h-5 w-5" />
                         <span>{{ t('scout.all_missing_episodes') }}</span>
                     </h2>
 
@@ -2266,7 +2268,7 @@ onUnmounted(() => {
                         <div
                             v-for="ep in paginatedEpisodes"
                             :key="ep.id"
-                            class="glass-panel flex items-center justify-between gap-4 rounded-2xl border border-white/5 bg-slate-900/40 p-4 transition-all hover:border-cyan-500/30"
+                            class="glass-panel hover:border-accent-500/30 flex items-center justify-between gap-4 rounded-2xl border border-white/5 bg-slate-900/40 p-4 transition"
                         >
                             <div class="flex min-w-0 items-center gap-3.5">
                                 <img
@@ -2290,7 +2292,7 @@ onUnmounted(() => {
                                 </div>
                                 <div class="min-w-0 space-y-1">
                                     <span
-                                        class="rounded-md border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-300"
+                                        class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-md border px-2 py-0.5 text-[10px] font-black"
                                     >
                                         {{ ep.episode_code }}
                                     </span>
@@ -2299,7 +2301,9 @@ onUnmounted(() => {
                                     >
                                         {{ ep.series_title }}
                                     </h4>
-                                    <p class="truncate text-xs text-slate-400">
+                                    <p
+                                        class="text-muted-foreground truncate text-xs"
+                                    >
                                         {{
                                             isRTL && ep.episode_title_ar
                                                 ? ep.episode_title_ar
@@ -2319,7 +2323,7 @@ onUnmounted(() => {
                                 @click="
                                     openTorrentModal({ ...ep, type: 'episode' })
                                 "
-                                class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-md shadow-amber-500/20 transition-all hover:bg-amber-400 active:scale-95"
+                                class="bg-warning-500 shadow-warning-500/20 hover:bg-warning-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-md transition active:scale-95"
                             >
                                 <Compass class="h-3.5 w-3.5" />
                                 <span>{{ t('scout.torrents') }}</span>
@@ -2355,7 +2359,7 @@ onUnmounted(() => {
                         <div
                             v-for="m in paginatedMovies"
                             :key="m.id"
-                            class="glass-panel flex items-center justify-between gap-4 rounded-2xl border border-white/5 bg-slate-900/40 p-4 transition-all hover:border-purple-500/30"
+                            class="glass-panel flex items-center justify-between gap-4 rounded-2xl border border-white/5 bg-slate-900/40 p-4 transition hover:border-purple-500/30"
                         >
                             <div class="flex min-w-0 items-center gap-3.5">
                                 <img
@@ -2389,7 +2393,7 @@ onUnmounted(() => {
                                         {{ m.movie_title }}
                                     </h4>
                                     <span
-                                        class="block text-[11px] text-slate-400"
+                                        class="text-muted-foreground block text-[11px]"
                                     >
                                         {{ m.release_year }}
                                     </span>
@@ -2403,7 +2407,7 @@ onUnmounted(() => {
                                         type: 'collection_movie',
                                     })
                                 "
-                                class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-md shadow-cyan-500/20 transition-all hover:bg-cyan-400 active:scale-95"
+                                class="bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-md transition active:scale-95"
                             >
                                 <Compass class="h-3.5 w-3.5" />
                                 <span>{{ t('scout.torrents') }}</span>
@@ -2431,14 +2435,14 @@ onUnmounted(() => {
                 >
                     <!-- Forensic CAM / HC Header Card -->
                     <div
-                        class="glass-panel space-y-4 rounded-3xl border border-rose-500/30 bg-gradient-to-r from-rose-950/40 via-slate-900/60 to-slate-900/80 p-6"
+                        class="glass-panel border-danger-500/30 from-danger-950/40 space-y-4 rounded-3xl border bg-gradient-to-r via-slate-900/60 to-slate-900/80 p-6"
                     >
                         <div
                             class="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center"
                         >
                             <div class="flex items-start gap-4">
                                 <div
-                                    class="shrink-0 rounded-2xl border border-rose-500/30 bg-rose-500/20 p-3.5 text-rose-400"
+                                    class="border-danger-500/30 bg-danger-500/20 text-danger-400 shrink-0 rounded-2xl border p-3.5"
                                 >
                                     <ShieldAlert class="h-6 w-6" />
                                 </div>
@@ -2456,7 +2460,7 @@ onUnmounted(() => {
                                             }}
                                         </h2>
                                         <span
-                                            class="rounded-full border border-rose-500/30 bg-rose-500/20 px-2.5 py-0.5 text-xs font-black text-rose-300"
+                                            class="border-danger-500/30 bg-danger-500/20 text-danger-300 rounded-full border px-2.5 py-0.5 text-xs font-black"
                                         >
                                             {{
                                                 filteredPoorQualityItems.length
@@ -2479,7 +2483,7 @@ onUnmounted(() => {
                             <button
                                 @click="fetchUpgrades(true)"
                                 :disabled="upgradesLoading"
-                                class="flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/20 px-4 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/30 disabled:opacity-50"
+                                class="border-danger-500/40 bg-danger-500/20 text-danger-300 hover:bg-danger-500/30 flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold disabled:opacity-50"
                             >
                                 <RefreshCw
                                     class="h-3.5 w-3.5"
@@ -2500,10 +2504,10 @@ onUnmounted(() => {
                                 <button
                                     @click="poorQualityCategory = 'all'"
                                     :class="[
-                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition',
                                         poorQualityCategory === 'all'
-                                            ? 'bg-rose-500 font-black text-white shadow'
-                                            : 'text-slate-400 hover:text-white',
+                                            ? 'bg-danger-500 font-black text-white shadow'
+                                            : 'text-muted-foreground hover:text-white',
                                     ]"
                                 >
                                     {{ t('scout.all_issues') }} ({{
@@ -2515,10 +2519,10 @@ onUnmounted(() => {
                                         poorQualityCategory = 'hardcoded_subs'
                                     "
                                     :class="[
-                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition',
                                         poorQualityCategory === 'hardcoded_subs'
-                                            ? 'bg-rose-500 font-black text-white shadow'
-                                            : 'text-slate-400 hover:text-white',
+                                            ? 'bg-danger-500 font-black text-white shadow'
+                                            : 'text-muted-foreground hover:text-white',
                                     ]"
                                 >
                                     <Subtitles
@@ -2535,10 +2539,10 @@ onUnmounted(() => {
                                         poorQualityCategory = 'cam_recorded'
                                     "
                                     :class="[
-                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition',
                                         poorQualityCategory === 'cam_recorded'
-                                            ? 'bg-rose-500 font-black text-white shadow'
-                                            : 'text-slate-400 hover:text-white',
+                                            ? 'bg-danger-500 font-black text-white shadow'
+                                            : 'text-muted-foreground hover:text-white',
                                     ]"
                                 >
                                     🎥
@@ -2554,11 +2558,11 @@ onUnmounted(() => {
                                             'watermarked_or_low_audio'
                                     "
                                     :class="[
-                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition',
                                         poorQualityCategory ===
                                         'watermarked_or_low_audio'
-                                            ? 'bg-rose-500 font-black text-white shadow'
-                                            : 'text-slate-400 hover:text-white',
+                                            ? 'bg-danger-500 font-black text-white shadow'
+                                            : 'text-muted-foreground hover:text-white',
                                     ]"
                                 >
                                     <Volume2 class="me-1 inline h-3.5 w-3.5" />
@@ -2577,10 +2581,10 @@ onUnmounted(() => {
                                 <button
                                     @click="poorQualityMediaType = 'all'"
                                     :class="[
-                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition',
                                         poorQualityMediaType === 'all'
-                                            ? 'border border-rose-500/40 bg-rose-500/30 font-bold text-rose-300'
-                                            : 'text-slate-400 hover:text-white',
+                                            ? 'border-danger-500/40 bg-danger-500/30 text-danger-300 border font-bold'
+                                            : 'text-muted-foreground hover:text-white',
                                     ]"
                                 >
                                     {{ t('scout.all') }}
@@ -2588,10 +2592,10 @@ onUnmounted(() => {
                                 <button
                                     @click="poorQualityMediaType = 'movie'"
                                     :class="[
-                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition',
                                         poorQualityMediaType === 'movie'
-                                            ? 'border border-rose-500/40 bg-rose-500/30 font-bold text-rose-300'
-                                            : 'text-slate-400 hover:text-white',
+                                            ? 'border-danger-500/40 bg-danger-500/30 text-danger-300 border font-bold'
+                                            : 'text-muted-foreground hover:text-white',
                                     ]"
                                 >
                                     🎬 {{ t('scout.movies') }}
@@ -2599,10 +2603,10 @@ onUnmounted(() => {
                                 <button
                                     @click="poorQualityMediaType = 'episode'"
                                     :class="[
-                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition',
                                         poorQualityMediaType === 'episode'
-                                            ? 'border border-rose-500/40 bg-rose-500/30 font-bold text-rose-300'
-                                            : 'text-slate-400 hover:text-white',
+                                            ? 'border-danger-500/40 bg-danger-500/30 text-danger-300 border font-bold'
+                                            : 'text-muted-foreground hover:text-white',
                                     ]"
                                 >
                                     📺 {{ t('scout.series_2') }}
@@ -2619,7 +2623,7 @@ onUnmounted(() => {
                         <div
                             v-for="it in paginatedPoorQualityItems"
                             :key="`pq_${it.type}_${it.id}`"
-                            class="glass-panel group flex flex-col justify-between gap-4 rounded-3xl border border-rose-500/25 bg-slate-900/60 p-5 transition-all hover:border-rose-500/60 hover:shadow-xl hover:shadow-rose-500/10"
+                            class="glass-panel group border-danger-500/25 hover:border-danger-500/60 hover:shadow-danger-500/10 flex flex-col justify-between gap-4 rounded-3xl border bg-slate-900/60 p-5 transition hover:shadow-xl"
                         >
                             <div class="space-y-3">
                                 <!-- Top Row: Issue Badges -->
@@ -2633,8 +2637,8 @@ onUnmounted(() => {
                                                 ? 'border-red-500/30 bg-red-500/20 text-red-300'
                                                 : it.flag_category ===
                                                     'hardcoded_subs'
-                                                  ? 'border-amber-500/30 bg-amber-500/20 text-amber-300'
-                                                  : 'border-rose-500/30 bg-rose-500/20 text-rose-300'
+                                                  ? 'border-warning-500/30 bg-warning-500/20 text-warning-300'
+                                                  : 'border-danger-500/30 bg-danger-500/20 text-danger-300'
                                         "
                                     >
                                         <AlertCircle class="h-3 w-3" />
@@ -2650,7 +2654,7 @@ onUnmounted(() => {
                                         :class="
                                             it.severity === 'high'
                                                 ? 'border border-red-500/30 bg-red-500/20 text-red-400'
-                                                : 'border border-amber-500/30 bg-amber-500/20 text-amber-400'
+                                                : 'border-warning-500/30 bg-warning-500/20 text-warning-400 border'
                                         "
                                     >
                                         {{ it.severity }}
@@ -2686,7 +2690,7 @@ onUnmounted(() => {
                                         </div>
                                         <span
                                             v-if="it.current_resolution"
-                                            class="py-0.2 absolute -end-1.5 -bottom-1.5 rounded border border-white/10 bg-rose-600 px-1.5 text-[9px] font-black text-white shadow"
+                                            class="py-0.2 bg-danger-600 absolute -end-1.5 -bottom-1.5 rounded border border-white/10 px-1.5 text-[9px] font-black text-white shadow"
                                         >
                                             {{ it.current_resolution }}
                                         </span>
@@ -2709,7 +2713,7 @@ onUnmounted(() => {
                                             {{ it.series_title }}
                                         </p>
                                         <div
-                                            class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400"
+                                            class="text-muted-foreground flex flex-wrap items-center gap-1.5 text-[11px]"
                                         >
                                             <span v-if="it.release_year">{{
                                                 it.release_year
@@ -2718,7 +2722,7 @@ onUnmounted(() => {
                                                 >•</span
                                             >
                                             <span
-                                                class="font-semibold text-rose-300"
+                                                class="text-danger-300 font-semibold"
                                                 >{{
                                                     it.current_resolution
                                                 }}</span
@@ -2754,9 +2758,9 @@ onUnmounted(() => {
                                     class="space-y-1 rounded-xl border border-white/10 bg-black/50 p-2.5 font-mono text-[11px]"
                                 >
                                     <div
-                                        class="flex items-center gap-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase"
+                                        class="text-muted-foreground flex items-center gap-1 text-[10px] font-bold tracking-wider uppercase"
                                     >
-                                        <Eye class="h-3 w-3 text-rose-400" />
+                                        <Eye class="text-danger-400 h-3 w-3" />
                                         <span>{{
                                             t('scout.forensic_evidence')
                                         }}</span>
@@ -2774,7 +2778,7 @@ onUnmounted(() => {
                                 @click="
                                     openUpgradeTorrentModal(it, 'poor_quality')
                                 "
-                                class="mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 py-2.5 text-xs font-black text-white shadow-lg shadow-rose-500/20 transition-all hover:from-rose-400 hover:to-red-500 active:scale-95"
+                                class="from-danger-500 shadow-danger-500/20 hover:from-danger-400 mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r to-red-600 py-2.5 text-xs font-black text-white shadow-lg transition hover:to-red-500 active:scale-95"
                                 :title="
                                     t(
                                         'scout.find_clean_1080p_4k_web_dl_or_bluray',
@@ -2801,17 +2805,19 @@ onUnmounted(() => {
                     <!-- Empty State (Only in dedicated poor_quality tab or when all_upgrades has nothing) -->
                     <div
                         v-else-if="activeTab === 'poor_quality'"
-                        class="glass-panel space-y-3 rounded-3xl border border-emerald-500/20 bg-emerald-950/10 px-4 py-16 text-center"
+                        class="glass-panel border-success-500/20 bg-success-950/10 space-y-3 rounded-3xl border px-4 py-16 text-center"
                     >
                         <ShieldCheck
-                            class="mx-auto h-12 w-12 text-emerald-400"
+                            class="text-success-400 mx-auto h-12 w-12"
                         />
                         <h3 class="text-lg font-black text-white">
                             {{
                                 t('scout.pristine_library_no_cam_or_hardcoded')
                             }}
                         </h3>
-                        <p class="mx-auto max-w-md text-xs text-slate-400">
+                        <p
+                            class="text-muted-foreground mx-auto max-w-md text-xs"
+                        >
                             {{ t('scout.all_audited_files_in_your_organized') }}
                         </p>
                     </div>
@@ -2827,14 +2833,14 @@ onUnmounted(() => {
                 >
                     <!-- Header Card -->
                     <div
-                        class="glass-panel space-y-4 rounded-3xl border border-amber-500/30 bg-gradient-to-r from-amber-950/40 via-slate-900/60 to-slate-900/80 p-6"
+                        class="glass-panel border-warning-500/30 from-warning-950/40 space-y-4 rounded-3xl border bg-gradient-to-r via-slate-900/60 to-slate-900/80 p-6"
                     >
                         <div
                             class="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center"
                         >
                             <div class="flex items-start gap-4">
                                 <div
-                                    class="shrink-0 rounded-2xl border border-amber-500/30 bg-amber-500/20 p-3.5 text-amber-400"
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-400 shrink-0 rounded-2xl border p-3.5"
                                 >
                                     <ArrowDownUp class="h-6 w-6" />
                                 </div>
@@ -2852,7 +2858,7 @@ onUnmounted(() => {
                                             }}
                                         </h2>
                                         <span
-                                            class="rounded-full border border-amber-500/30 bg-amber-500/20 px-2.5 py-0.5 text-xs font-black text-amber-300"
+                                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-full border px-2.5 py-0.5 text-xs font-black"
                                         >
                                             {{
                                                 filteredLowResMovies.length +
@@ -2876,7 +2882,7 @@ onUnmounted(() => {
                             <button
                                 @click="fetchUpgrades(true)"
                                 :disabled="upgradesLoading"
-                                class="flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/20 px-4 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/30 disabled:opacity-50"
+                                class="border-warning-500/40 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold disabled:opacity-50"
                             >
                                 <RefreshCw
                                     class="h-3.5 w-3.5"
@@ -2897,10 +2903,10 @@ onUnmounted(() => {
                                 <button
                                     @click="lowResMediaType = 'all'"
                                     :class="[
-                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition',
                                         lowResMediaType === 'all'
-                                            ? 'bg-amber-500 font-black text-slate-950 shadow'
-                                            : 'text-slate-400 hover:text-white',
+                                            ? 'bg-warning-500 font-black text-slate-950 shadow'
+                                            : 'text-muted-foreground hover:text-white',
                                     ]"
                                 >
                                     {{ t('scout.all_media') }} ({{
@@ -2910,10 +2916,10 @@ onUnmounted(() => {
                                 <button
                                     @click="lowResMediaType = 'movie'"
                                     :class="[
-                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition',
                                         lowResMediaType === 'movie'
-                                            ? 'bg-amber-500 font-black text-slate-950 shadow'
-                                            : 'text-slate-400 hover:text-white',
+                                            ? 'bg-warning-500 font-black text-slate-950 shadow'
+                                            : 'text-muted-foreground hover:text-white',
                                     ]"
                                 >
                                     🎬 {{ t('scout.movies') }} ({{
@@ -2923,10 +2929,10 @@ onUnmounted(() => {
                                 <button
                                     @click="lowResMediaType = 'episode'"
                                     :class="[
-                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition',
                                         lowResMediaType === 'episode'
-                                            ? 'bg-amber-500 font-black text-slate-950 shadow'
-                                            : 'text-slate-400 hover:text-white',
+                                            ? 'bg-warning-500 font-black text-slate-950 shadow'
+                                            : 'text-muted-foreground hover:text-white',
                                     ]"
                                 >
                                     📺 {{ t('common.episodes') }} ({{
@@ -2938,7 +2944,7 @@ onUnmounted(() => {
                             <!-- Resolution Filter -->
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span
-                                    class="text-xs font-semibold text-slate-400"
+                                    class="text-muted-foreground text-xs font-semibold"
                                     >{{ t('scout.filter_res') }}</span
                                 >
                                 <button
@@ -2953,10 +2959,10 @@ onUnmounted(() => {
                                     :key="r"
                                     @click="lowResResolution = r"
                                     :class="[
-                                        'cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-bold transition-all',
+                                        'cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-bold transition',
                                         lowResResolution === r
-                                            ? 'border-amber-400 bg-amber-500/30 text-amber-300'
-                                            : 'border-white/10 bg-white/5 text-slate-400 hover:text-white',
+                                            ? 'border-warning-400 bg-warning-500/30 text-warning-300'
+                                            : 'text-muted-foreground border-white/10 bg-white/5 hover:text-white',
                                     ]"
                                 >
                                     {{
@@ -2979,14 +2985,14 @@ onUnmounted(() => {
                         class="space-y-3"
                     >
                         <h3
-                            class="flex items-center gap-2 text-sm font-black tracking-wider text-amber-400 uppercase"
+                            class="text-warning-400 flex items-center gap-2 text-sm font-black tracking-wider uppercase"
                         >
                             <Film class="h-4 w-4" />
                             <span>{{
                                 t('scout.library_movies_below_720p')
                             }}</span>
                             <span
-                                class="rounded-full border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[10px] text-amber-300"
+                                class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-full border px-2 py-0.5 text-[10px]"
                                 >{{ filteredLowResMovies.length }}</span
                             >
                         </h3>
@@ -2997,7 +3003,7 @@ onUnmounted(() => {
                             <div
                                 v-for="m in paginatedLowResMovies"
                                 :key="`lrm_${m.id}`"
-                                class="glass-panel group flex items-center justify-between gap-4 rounded-2xl border border-amber-500/20 bg-slate-900/50 p-4 transition-all hover:border-amber-500/50 hover:shadow-lg hover:shadow-amber-500/5"
+                                class="glass-panel group border-warning-500/20 hover:border-warning-500/50 hover:shadow-warning-500/5 flex items-center justify-between gap-4 rounded-2xl border bg-slate-900/50 p-4 transition hover:shadow-lg"
                             >
                                 <div
                                     class="flex min-w-0 flex-1 items-center gap-3.5"
@@ -3023,7 +3029,7 @@ onUnmounted(() => {
                                             <Film class="h-6 w-6" />
                                         </div>
                                         <span
-                                            class="py-0.2 absolute -end-1.5 -bottom-1.5 rounded bg-amber-500 px-1.5 text-[9px] font-black text-slate-950 shadow"
+                                            class="py-0.2 bg-warning-500 absolute -end-1.5 -bottom-1.5 rounded px-1.5 text-[9px] font-black text-slate-950 shadow"
                                         >
                                             {{ m.current_resolution }}
                                         </span>
@@ -3041,14 +3047,14 @@ onUnmounted(() => {
                                             }}
                                         </h4>
                                         <div
-                                            class="flex flex-wrap items-center gap-2 text-xs text-slate-400"
+                                            class="text-muted-foreground flex flex-wrap items-center gap-2 text-xs"
                                         >
                                             <span v-if="m.release_year">{{
                                                 m.release_year
                                             }}</span>
                                             <span v-if="m.release_year">•</span>
                                             <span
-                                                class="font-semibold text-amber-300"
+                                                class="text-warning-300 font-semibold"
                                                 >{{ m.file_size_human }}</span
                                             >
                                             <span
@@ -3078,7 +3084,7 @@ onUnmounted(() => {
                                             class="flex items-center gap-1.5 pt-0.5"
                                         >
                                             <span
-                                                class="rounded border border-cyan-500/30 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300"
+                                                class="border-accent-500/30 bg-accent-500/15 text-accent-300 rounded border px-1.5 py-0.5 text-[10px] font-bold"
                                             >
                                                 {{
                                                     t(
@@ -3097,7 +3103,7 @@ onUnmounted(() => {
                                             'low_resolution',
                                         )
                                     "
-                                    class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 px-3.5 py-2 text-xs font-black text-slate-950 shadow-md shadow-amber-500/20 transition-all hover:from-amber-400 hover:to-amber-300 active:scale-95"
+                                    class="from-warning-500 to-warning-400 shadow-warning-500/20 hover:from-warning-400 hover:to-warning-300 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-3.5 py-2 text-xs font-black text-slate-950 shadow-md transition active:scale-95"
                                     :title="
                                         t(
                                             'scout.search_1080p_4k_upgrade_torrents',
@@ -3132,14 +3138,14 @@ onUnmounted(() => {
                             class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"
                         >
                             <h3
-                                class="flex items-center gap-2 text-sm font-black tracking-wider text-amber-400 uppercase"
+                                class="text-warning-400 flex items-center gap-2 text-sm font-black tracking-wider uppercase"
                             >
                                 <Tv class="h-4 w-4" />
                                 <span>{{
                                     t('scout.tv_episodes_below_720p')
                                 }}</span>
                                 <span
-                                    class="rounded-full border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[10px] text-amber-300"
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-full border px-2 py-0.5 text-[10px]"
                                     >{{ filteredLowResEpisodes.length }}</span
                                 >
                             </h3>
@@ -3151,10 +3157,10 @@ onUnmounted(() => {
                                 <button
                                     @click="lowResEpisodeView = 'grouped'"
                                     :class="[
-                                        'flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition-all',
+                                        'flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition',
                                         lowResEpisodeView === 'grouped'
-                                            ? 'bg-amber-500 font-black text-slate-950 shadow'
-                                            : 'text-slate-400 hover:text-white',
+                                            ? 'bg-warning-500 font-black text-slate-950 shadow'
+                                            : 'text-muted-foreground hover:text-white',
                                     ]"
                                 >
                                     <Layers class="h-3.5 w-3.5" />
@@ -3167,10 +3173,10 @@ onUnmounted(() => {
                                 <button
                                     @click="lowResEpisodeView = 'individual'"
                                     :class="[
-                                        'flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition-all',
+                                        'flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition',
                                         lowResEpisodeView === 'individual'
-                                            ? 'bg-amber-500 font-black text-slate-950 shadow'
-                                            : 'text-slate-400 hover:text-white',
+                                            ? 'bg-warning-500 font-black text-slate-950 shadow'
+                                            : 'text-muted-foreground hover:text-white',
                                     ]"
                                 >
                                     <Tv class="h-3.5 w-3.5" />
@@ -3189,7 +3195,7 @@ onUnmounted(() => {
                             <div
                                 v-for="group in paginatedLowResSeriesGroups"
                                 :key="group.id"
-                                class="glass-panel overflow-hidden rounded-3xl border border-amber-500/25 bg-slate-900/60 transition-all hover:border-amber-500/50"
+                                class="glass-panel border-warning-500/25 hover:border-warning-500/50 overflow-hidden rounded-3xl border bg-slate-900/60 transition"
                             >
                                 <div
                                     class="flex items-center justify-between gap-4 p-4"
@@ -3219,7 +3225,7 @@ onUnmounted(() => {
                                                 <Tv class="h-6 w-6" />
                                             </div>
                                             <span
-                                                class="py-0.2 absolute -end-1.5 -bottom-1.5 rounded bg-amber-500 px-1.5 text-[9px] font-black text-slate-950 shadow"
+                                                class="py-0.2 bg-warning-500 absolute -end-1.5 -bottom-1.5 rounded px-1.5 text-[9px] font-black text-slate-950 shadow"
                                             >
                                                 {{ group.worst_resolution }}
                                             </span>
@@ -3233,10 +3239,10 @@ onUnmounted(() => {
                                                 {{ group.series_title }}
                                             </h4>
                                             <div
-                                                class="flex flex-wrap items-center gap-2 text-xs text-slate-400"
+                                                class="text-muted-foreground flex flex-wrap items-center gap-2 text-xs"
                                             >
                                                 <span
-                                                    class="rounded-md border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-300"
+                                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-md border px-2 py-0.5 text-[10px] font-black"
                                                 >
                                                     {{ group.episode_count }}
                                                     {{ t('scout.episodes') }}
@@ -3263,7 +3269,7 @@ onUnmounted(() => {
                                                     group,
                                                 )
                                             "
-                                            class="flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 px-3 py-2 text-xs font-black text-slate-950 shadow-md shadow-amber-500/20 transition-all hover:from-amber-400 hover:to-amber-300 active:scale-95"
+                                            class="from-warning-500 to-warning-400 shadow-warning-500/20 hover:from-warning-400 hover:to-warning-300 flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-3 py-2 text-xs font-black text-slate-950 shadow-md transition active:scale-95"
                                             :title="
                                                 t(
                                                     'scout.search_1080p_4k_season_pack',
@@ -3280,7 +3286,7 @@ onUnmounted(() => {
                                             @click="
                                                 toggleLowResSeries(group.id)
                                             "
-                                            class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition-all hover:bg-white/10"
+                                            class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10"
                                             :title="t('scout.toggle_episodes')"
                                         >
                                             <ChevronUp
@@ -3325,7 +3331,7 @@ onUnmounted(() => {
                                                     {{ ep.episode_title }}
                                                 </p>
                                                 <p
-                                                    class="truncate font-mono text-[10px] text-slate-400"
+                                                    class="text-muted-foreground truncate font-mono text-[10px]"
                                                     :title="ep.file_path"
                                                 >
                                                     {{ ep.current_resolution }}
@@ -3352,7 +3358,7 @@ onUnmounted(() => {
                                                     'low_resolution',
                                                 )
                                             "
-                                            class="shrink-0 cursor-pointer rounded-lg border border-amber-500/30 bg-amber-500/20 px-2.5 py-1 text-[11px] font-black text-amber-300 transition-all hover:bg-amber-500/30"
+                                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 shrink-0 cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-black transition"
                                         >
                                             {{ t('scout.upgrade_2') }}
                                         </button>
@@ -3377,7 +3383,7 @@ onUnmounted(() => {
                                 <div
                                     v-for="ep in visibleLowResEpisodes"
                                     :key="ep.id"
-                                    class="glass-panel group flex items-center justify-between gap-4 rounded-2xl border border-amber-500/20 bg-slate-900/50 p-4 transition-all hover:border-amber-500/50 hover:shadow-lg hover:shadow-amber-500/5"
+                                    class="glass-panel group border-warning-500/20 hover:border-warning-500/50 hover:shadow-warning-500/5 flex items-center justify-between gap-4 rounded-2xl border bg-slate-900/50 p-4 transition hover:shadow-lg"
                                 >
                                     <div
                                         class="flex min-w-0 flex-1 items-center gap-3.5"
@@ -3410,7 +3416,7 @@ onUnmounted(() => {
                                                 <Tv class="h-6 w-6" />
                                             </div>
                                             <span
-                                                class="py-0.2 absolute -end-1.5 -bottom-1.5 rounded bg-amber-500 px-1.5 text-[9px] font-black text-slate-950 shadow"
+                                                class="py-0.2 bg-warning-500 absolute -end-1.5 -bottom-1.5 rounded px-1.5 text-[9px] font-black text-slate-950 shadow"
                                             >
                                                 {{ ep.current_resolution }}
                                             </span>
@@ -3439,10 +3445,10 @@ onUnmounted(() => {
                                                 {{ ep.episode_title }}
                                             </h4>
                                             <div
-                                                class="flex items-center gap-2 text-xs text-slate-400"
+                                                class="text-muted-foreground flex items-center gap-2 text-xs"
                                             >
                                                 <span
-                                                    class="font-semibold text-amber-300"
+                                                    class="text-warning-300 font-semibold"
                                                     >{{
                                                         ep.file_size_human
                                                     }}</span
@@ -3475,7 +3481,7 @@ onUnmounted(() => {
                                                 'low_resolution',
                                             )
                                         "
-                                        class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 px-3.5 py-2 text-xs font-black text-slate-950 shadow-md shadow-amber-500/20 transition-all hover:from-amber-400 hover:to-amber-300 active:scale-95"
+                                        class="from-warning-500 to-warning-400 shadow-warning-500/20 hover:from-warning-400 hover:to-warning-300 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-3.5 py-2 text-xs font-black text-slate-950 shadow-md transition active:scale-95"
                                         :title="
                                             t(
                                                 'scout.search_1080p_upgrade_episode',
@@ -3508,10 +3514,10 @@ onUnmounted(() => {
                             (activeTab === 'low_resolution' ||
                                 filteredPoorQualityItems.length === 0)
                         "
-                        class="glass-panel space-y-3 rounded-3xl border border-emerald-500/20 bg-emerald-950/10 px-4 py-16 text-center"
+                        class="glass-panel border-success-500/20 bg-success-950/10 space-y-3 rounded-3xl border px-4 py-16 text-center"
                     >
                         <CheckCircle2
-                            class="mx-auto h-12 w-12 text-emerald-400"
+                            class="text-success-400 mx-auto h-12 w-12"
                         />
                         <h3 class="text-lg font-black text-white">
                             {{
@@ -3524,7 +3530,9 @@ onUnmounted(() => {
                                       )
                             }}
                         </h3>
-                        <p class="mx-auto max-w-md text-xs text-slate-400">
+                        <p
+                            class="text-muted-foreground mx-auto max-w-md text-xs"
+                        >
                             {{
                                 t(
                                     'scout.every_movie_and_episode_in_your_library',
@@ -3543,7 +3551,7 @@ onUnmounted(() => {
             :dir="isRTL ? 'rtl' : 'ltr'"
         >
             <div
-                class="glass-panel relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-cyan-500/20 bg-slate-900/95 shadow-2xl"
+                class="glass-panel border-accent-500/20 relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border bg-slate-900/95 shadow-2xl"
             >
                 <!-- Inspector Header -->
                 <div
@@ -3559,11 +3567,11 @@ onUnmounted(() => {
                         <div>
                             <div class="flex items-center gap-2">
                                 <span
-                                    class="rounded-md border border-cyan-500/30 bg-cyan-500/20 px-2 py-0.5 text-[10px] font-black text-cyan-300"
+                                    class="border-accent-500/30 bg-accent-500/20 text-accent-300 rounded-md border px-2 py-0.5 text-[10px] font-black"
                                 >
                                     {{ t('scout.series_seasons') }}
                                 </span>
-                                <span class="text-xs text-slate-400">{{
+                                <span class="text-muted-foreground text-xs">{{
                                     inspectingSeries?.year
                                 }}</span>
                             </div>
@@ -3575,7 +3583,7 @@ onUnmounted(() => {
 
                     <button
                         @click="isSeriesInspectorOpen = false"
-                        class="rounded-xl p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+                        class="text-muted-foreground rounded-xl p-2 hover:bg-white/10 hover:text-white"
                     >
                         <X class="h-5 w-5" />
                     </button>
@@ -3615,7 +3623,7 @@ onUnmounted(() => {
                         v-else
                         v-for="s in inspectingSeasons"
                         :key="s.season_number"
-                        class="glass-panel flex items-center justify-between gap-4 rounded-2xl border border-white/5 bg-slate-950/40 p-4 hover:border-cyan-500/30"
+                        class="glass-panel hover:border-accent-500/30 flex items-center justify-between gap-4 rounded-2xl border border-white/5 bg-slate-950/40 p-4"
                     >
                         <div class="flex items-center gap-3">
                             <span
@@ -3628,7 +3636,7 @@ onUnmounted(() => {
                                     {{ s.name }}
                                 </h4>
                                 <div
-                                    class="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400"
+                                    class="text-muted-foreground mt-0.5 flex items-center gap-2 text-[11px]"
                                 >
                                     <span
                                         >{{ s.episode_count }}
@@ -3643,7 +3651,7 @@ onUnmounted(() => {
                         <div class="flex items-center gap-2">
                             <span
                                 v-if="s.in_library"
-                                class="flex items-center gap-1 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-black text-emerald-400"
+                                class="border-success-500/20 bg-success-500/10 text-success-400 flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[10px] font-black"
                             >
                                 <CheckCircle2 class="h-3 w-3" />
                                 <span>{{ t('scout.owned') }}</span>
@@ -3656,7 +3664,7 @@ onUnmounted(() => {
                                         s.season_number,
                                     )
                                 "
-                                class="flex cursor-pointer items-center gap-1 rounded-xl bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md hover:bg-cyan-400"
+                                class="bg-accent-500 hover:bg-accent-400 flex cursor-pointer items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md"
                             >
                                 <Compass class="h-3.5 w-3.5" />
                                 <span>{{ t('scout.find_torrents') }}</span>

@@ -63,6 +63,16 @@ const toggleSidebar = () => {
     }
 };
 
+// Poster grids use the extra width of big screens / TVs; tool pages keep a readable width.
+const CATALOG_PAGES = [
+    'Dashboard/Index',
+    'Movies/Index',
+    'Series/Index',
+    'Collections/Index',
+    'WatchHistory/Index',
+];
+const isCatalogPage = computed(() => CATALOG_PAGES.includes(page.component));
+
 const pageTransitionKey = computed(
     () => `${page.component}:${page.url.split('?')[0]}`,
 );
@@ -128,6 +138,10 @@ onUnmounted(() => {
                 <!-- Main Content Area -->
                 <main
                     class="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 lg:p-6 lg:pb-8"
+                    :class="{
+                        '3xl:max-w-[1840px] 4xl:max-w-[2240px] 2xl:max-w-[1680px]':
+                            isCatalogPage,
+                    }"
                 >
                     <MotionPage :motion-key="pageTransitionKey">
                         <slot

@@ -30,7 +30,7 @@ const fontSizeClasses = computed(() => {
         :style="{ bottom: isControlsVisible ? '6.5rem' : '2.5rem' }"
     >
         <div
-            class="pointer-events-none max-w-4xl rounded-2xl border border-white/10 bg-black/60 px-4 py-2 text-center font-bold tracking-normal text-white shadow-2xl backdrop-blur-md transition-all duration-150 sm:px-6 sm:py-2.5"
+            class="pointer-events-none max-w-4xl rounded-2xl border border-white/10 bg-black/60 px-4 py-2 text-center font-bold tracking-normal text-white shadow-2xl backdrop-blur-md transition duration-150 sm:px-6 sm:py-2.5"
             dir="auto"
             :class="fontSizeClasses"
             :style="{

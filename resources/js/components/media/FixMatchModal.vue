@@ -929,12 +929,12 @@ const saveManualEdit = async () => {
                 <button
                     @click="copyFilePath(item?.file_path || item?.folder_path)"
                     type="button"
-                    class="border-border/80 bg-card text-foreground hover:border-primary/40 flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all active:scale-95"
+                    class="border-border/80 bg-card text-foreground hover:border-primary/40 flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95"
                     :title="t('media_detail.fix_match.copy_path_hint')"
                 >
                     <Check
                         v-if="copiedPath"
-                        class="size-3.5 text-emerald-400"
+                        class="text-success-400 size-3.5"
                     />
                     <Copy v-else class="text-primary size-3.5" />
                     <span>{{
@@ -955,7 +955,7 @@ const saveManualEdit = async () => {
                     <button
                         type="button"
                         @click="activeTab = 'search'"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all"
+                        class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition"
                         :class="
                             activeTab === 'search'
                                 ? 'bg-primary text-primary-foreground font-bold shadow-md'
@@ -970,7 +970,7 @@ const saveManualEdit = async () => {
                     <button
                         type="button"
                         @click="activeTab = 'direct_id'"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all"
+                        class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition"
                         :class="
                             activeTab === 'direct_id'
                                 ? 'bg-primary text-primary-foreground font-bold shadow-md'
@@ -985,7 +985,7 @@ const saveManualEdit = async () => {
                     <button
                         type="button"
                         @click="activeTab = 'manual'"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all"
+                        class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition"
                         :class="
                             activeTab === 'manual'
                                 ? 'bg-primary text-primary-foreground font-bold shadow-md'
@@ -1001,7 +1001,7 @@ const saveManualEdit = async () => {
                         v-if="!isSeriesType"
                         type="button"
                         @click="switchToCollectionTab"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all"
+                        class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition"
                         :class="
                             activeTab === 'collection'
                                 ? 'bg-primary text-primary-foreground font-bold shadow-md'
@@ -1021,7 +1021,7 @@ const saveManualEdit = async () => {
                     <button
                         @click="renamePhysicalFile"
                         :disabled="isRenaming"
-                        class="flex cursor-pointer items-center gap-1 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-bold text-emerald-300 transition-all hover:bg-emerald-500/20"
+                        class="border-success-500/20 bg-success-500/10 text-success-300 hover:bg-success-500/20 flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition"
                         :title="t('media_detail.fix_match.rename_hint')"
                     >
                         <RefreshCw
@@ -1038,10 +1038,10 @@ const saveManualEdit = async () => {
                     <button
                         @click="reparseFilename"
                         :disabled="isSearching"
-                        class="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-all hover:bg-slate-700"
+                        class="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700"
                         :title="t('media_detail.fix_match.reparse_hint')"
                     >
-                        <Repeat class="h-3.5 w-3.5 text-cyan-400" />
+                        <Repeat class="text-accent-400 h-3.5 w-3.5" />
                         <span>{{ t('media_detail.fix_match.reparse') }}</span>
                     </button>
 
@@ -1049,7 +1049,7 @@ const saveManualEdit = async () => {
                     <button
                         @click="convertMediaType"
                         :disabled="isSearching"
-                        class="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-all hover:bg-slate-700"
+                        class="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700"
                         :title="t('media_detail.fix_match.convert_hint')"
                     >
                         <ArrowRightLeft class="h-3.5 w-3.5 text-purple-400" />
@@ -1064,7 +1064,7 @@ const saveManualEdit = async () => {
                     <button
                         @click="triggerDeleteIndex"
                         type="button"
-                        class="flex cursor-pointer items-center gap-1 rounded-xl border border-rose-500/20 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-400 transition-all hover:bg-rose-500/20 hover:text-rose-300"
+                        class="border-danger-500/20 bg-danger-500/10 text-danger-400 hover:bg-danger-500/20 hover:text-danger-300 flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition"
                         :title="t('media_detail.fix_match.delete_hint')"
                     >
                         <Trash2 class="h-3.5 w-3.5" />
@@ -1078,28 +1078,30 @@ const saveManualEdit = async () => {
             <!-- Error and Success Banners -->
             <div
                 v-if="searchError"
-                class="flex shrink-0 items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300"
+                class="border-danger-500/30 bg-danger-500/10 text-danger-300 flex shrink-0 items-center gap-2 rounded-xl border p-3 text-xs"
             >
                 <AlertCircle class="h-4 w-4 shrink-0" />
                 <span>{{ searchError }}</span>
             </div>
             <div
                 v-if="successMessage"
-                class="flex shrink-0 items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300"
+                class="border-success-500/30 bg-success-500/10 text-success-300 flex shrink-0 items-center gap-2 rounded-xl border p-3 text-xs"
             >
                 <Check class="h-4 w-4 shrink-0" />
                 <span>{{ successMessage }}</span>
             </div>
 
             <!-- Optional: Auto-Rename Checkbox Option -->
-            <div class="flex items-center gap-2 px-1 text-xs text-slate-400">
+            <div
+                class="text-muted-foreground flex items-center gap-2 px-1 text-xs"
+            >
                 <label
                     class="flex cursor-pointer items-center gap-2 select-none"
                 >
                     <input
                         v-model="autoRenameFile"
                         type="checkbox"
-                        class="rounded border-white/20 bg-slate-900 text-cyan-500 focus:ring-cyan-500"
+                        class="text-accent-500 focus:ring-accent-500 rounded border-white/20 bg-slate-900"
                     />
                     <span>
                         {{
@@ -1153,7 +1155,7 @@ const saveManualEdit = async () => {
                     type="button"
                     @click="performSearch"
                     :disabled="isSearching"
-                    class="bg-primary text-primary-foreground shadow-primary/20 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold shadow-lg transition-all hover:brightness-105 disabled:opacity-50"
+                    class="bg-primary text-primary-foreground shadow-primary/20 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold shadow-lg transition hover:brightness-105 disabled:opacity-50"
                 >
                     <RefreshCw
                         v-if="isSearching"
@@ -1179,7 +1181,7 @@ const saveManualEdit = async () => {
                         <div
                             v-for="res in searchResults"
                             :key="res.id"
-                            class="cf-glass border-border/80 hover:border-primary/50 group flex items-center justify-between gap-3 rounded-2xl border p-3 transition-all"
+                            class="cf-glass border-border/80 hover:border-primary/50 group flex items-center justify-between gap-3 rounded-2xl border p-3 transition"
                         >
                             <div
                                 class="flex items-center gap-3 overflow-hidden"
@@ -1234,10 +1236,10 @@ const saveManualEdit = async () => {
                                         class="text-muted-foreground mt-1 flex items-center gap-3 text-[11px] tabular-nums"
                                     >
                                         <span
-                                            class="flex items-center gap-1 font-bold text-amber-400"
+                                            class="text-warning-400 flex items-center gap-1 font-bold"
                                         >
                                             <Star
-                                                class="size-3 fill-amber-400"
+                                                class="fill-warning-400 size-3"
                                             />
                                             {{
                                                 res.rating
@@ -1257,7 +1259,7 @@ const saveManualEdit = async () => {
                                 type="button"
                                 @click="applyMatch(res)"
                                 :disabled="isSaving"
-                                class="bg-primary text-primary-foreground shadow-primary/20 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-md transition-all hover:brightness-105"
+                                class="bg-primary text-primary-foreground shadow-primary/20 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-md transition hover:brightness-105"
                             >
                                 <Check class="size-3.5" />
                                 <span>{{
@@ -1272,9 +1274,9 @@ const saveManualEdit = async () => {
             <!-- Tab 2: Direct ID Lookup -->
             <div v-if="activeTab === 'direct_id'" class="space-y-4">
                 <div
-                    class="rounded-2xl border border-cyan-500/20 bg-cyan-500/5 p-4 text-xs leading-relaxed text-slate-300"
+                    class="border-accent-500/20 bg-accent-500/5 rounded-2xl border p-4 text-xs leading-relaxed text-slate-300"
                 >
-                    <p class="mb-1 font-semibold text-cyan-400">
+                    <p class="text-accent-400 mb-1 font-semibold">
                         {{ t('media_detail.fix_match.direct_id_title') }}
                     </p>
                     <p>
@@ -1301,7 +1303,7 @@ const saveManualEdit = async () => {
                             type="button"
                             @click="lookupAndApplyDirectId"
                             :disabled="isSearching"
-                            class="bg-primary text-primary-foreground flex cursor-pointer items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-bold transition-all hover:brightness-105 disabled:opacity-50"
+                            class="bg-primary text-primary-foreground flex cursor-pointer items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-bold transition hover:brightness-105 disabled:opacity-50"
                         >
                             <RefreshCw
                                 v-if="isSearching"
@@ -1324,30 +1326,30 @@ const saveManualEdit = async () => {
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div>
                         <label
-                            class="mb-1 block text-xs font-medium text-slate-400"
+                            class="text-muted-foreground mb-1 block text-xs font-medium"
                             >{{ t('media_detail.fix_match.title_en') }}</label
                         >
                         <input
                             v-model="form.title"
                             type="text"
-                            class="w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                            class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
                         />
                     </div>
                     <div>
                         <label
-                            class="mb-1 block text-xs font-medium text-slate-400"
+                            class="text-muted-foreground mb-1 block text-xs font-medium"
                             >{{ t('media_detail.fix_match.title_ar') }}</label
                         >
                         <input
                             v-model="form.title_ar"
                             type="text"
-                            class="w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                            class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
                             dir="rtl"
                         />
                     </div>
                     <div>
                         <label
-                            class="mb-1 block text-xs font-medium text-slate-400"
+                            class="text-muted-foreground mb-1 block text-xs font-medium"
                             >{{
                                 t('media_detail.fix_match.release_year')
                             }}</label
@@ -1355,23 +1357,23 @@ const saveManualEdit = async () => {
                         <input
                             v-model="form.release_year"
                             type="number"
-                            class="w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                            class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
                         />
                     </div>
                     <div>
                         <label
-                            class="mb-1 block text-xs font-medium text-slate-400"
+                            class="text-muted-foreground mb-1 block text-xs font-medium"
                             >{{ t('media_detail.fix_match.rating') }}</label
                         >
                         <input
                             v-model="form.rating"
                             type="text"
-                            class="w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                            class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
                         />
                     </div>
                     <div class="md:col-span-2">
                         <label
-                            class="mb-1 block text-xs font-medium text-slate-400"
+                            class="text-muted-foreground mb-1 block text-xs font-medium"
                             >{{
                                 t('media_detail.fix_match.collection_name')
                             }}</label
@@ -1380,10 +1382,10 @@ const saveManualEdit = async () => {
                             v-model="form.collection_name"
                             type="text"
                             placeholder="e.g. The Dark Knight Collection"
-                            class="w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                            class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
                         />
                         <div
-                            class="mt-1.5 flex items-center justify-between text-[11px] text-slate-400"
+                            class="text-muted-foreground mt-1.5 flex items-center justify-between text-[11px]"
                         >
                             <span>{{
                                 t('media_detail.fix_match.collection_tab_hint')
@@ -1391,7 +1393,7 @@ const saveManualEdit = async () => {
                             <button
                                 type="button"
                                 @click="switchToCollectionTab"
-                                class="flex cursor-pointer items-center gap-1 font-semibold text-cyan-400 hover:text-cyan-300"
+                                class="text-accent-400 hover:text-accent-300 flex cursor-pointer items-center gap-1 font-semibold"
                             >
                                 <Layers class="h-3 w-3" />
                                 <span
@@ -1407,18 +1409,18 @@ const saveManualEdit = async () => {
                     </div>
                     <div class="md:col-span-2">
                         <label
-                            class="mb-1 block text-xs font-medium text-slate-400"
+                            class="text-muted-foreground mb-1 block text-xs font-medium"
                             >{{ t('media_detail.fix_match.poster_url') }}</label
                         >
                         <input
                             v-model="form.poster_path"
                             type="text"
-                            class="w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 font-mono text-sm text-xs text-white focus:border-cyan-500 focus:outline-none"
+                            class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 font-mono text-sm text-xs text-white focus:outline-none"
                         />
                     </div>
                     <div class="md:col-span-2">
                         <label
-                            class="mb-1 block text-xs font-medium text-slate-400"
+                            class="text-muted-foreground mb-1 block text-xs font-medium"
                             >{{
                                 t('media_detail.fix_match.backdrop_url')
                             }}</label
@@ -1426,12 +1428,12 @@ const saveManualEdit = async () => {
                         <input
                             v-model="form.backdrop_path"
                             type="text"
-                            class="w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 font-mono text-sm text-xs text-white focus:border-cyan-500 focus:outline-none"
+                            class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 font-mono text-sm text-xs text-white focus:outline-none"
                         />
                     </div>
                     <div class="md:col-span-2">
                         <label
-                            class="mb-1 block text-xs font-medium text-slate-400"
+                            class="text-muted-foreground mb-1 block text-xs font-medium"
                             >{{
                                 t('media_detail.fix_match.overview_en')
                             }}</label
@@ -1439,12 +1441,12 @@ const saveManualEdit = async () => {
                         <textarea
                             v-model="form.overview"
                             rows="2"
-                            class="w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                            class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
                         ></textarea>
                     </div>
                     <div class="md:col-span-2">
                         <label
-                            class="mb-1 block text-xs font-medium text-slate-400"
+                            class="text-muted-foreground mb-1 block text-xs font-medium"
                             >{{
                                 t('media_detail.fix_match.overview_ar')
                             }}</label
@@ -1452,7 +1454,7 @@ const saveManualEdit = async () => {
                         <textarea
                             v-model="form.overview_ar"
                             rows="2"
-                            class="w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                            class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
                             dir="rtl"
                         ></textarea>
                     </div>
@@ -1463,7 +1465,7 @@ const saveManualEdit = async () => {
                         type="button"
                         @click="saveManualEdit"
                         :disabled="isSaving"
-                        class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold shadow-lg transition-all hover:brightness-105 disabled:opacity-50"
+                        class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold shadow-lg transition hover:brightness-105 disabled:opacity-50"
                     >
                         <Save class="size-4" />
                         <span>{{ t('common.save') }}</span>
@@ -1479,18 +1481,18 @@ const saveManualEdit = async () => {
                 <!-- Status Banner -->
                 <div
                     v-if="item?.collection_name"
-                    class="flex flex-col justify-between gap-4 rounded-2xl border border-cyan-500/30 bg-gradient-to-r from-cyan-950/40 via-slate-900 to-purple-950/30 p-4 shadow-lg shadow-cyan-950/20 sm:flex-row sm:items-center"
+                    class="border-accent-500/30 flex flex-col justify-between gap-4 rounded-2xl border bg-gradient-to-r from-cyan-950/40 via-slate-900 to-purple-950/30 p-4 shadow-lg shadow-cyan-950/20 sm:flex-row sm:items-center"
                 >
                     <div class="flex min-w-0 items-center gap-3">
                         <div
-                            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/20"
+                            class="border-accent-500/30 bg-accent-500/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
                         >
-                            <Layers class="h-5 w-5 text-cyan-400" />
+                            <Layers class="text-accent-400 h-5 w-5" />
                         </div>
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
                                 <span
-                                    class="text-[10px] font-extrabold tracking-wider text-cyan-400 uppercase"
+                                    class="text-accent-400 text-[10px] font-extrabold tracking-wider uppercase"
                                     >{{
                                         t(
                                             'media_detail.fix_match.linked_collection',
@@ -1498,7 +1500,7 @@ const saveManualEdit = async () => {
                                     }}</span
                                 >
                                 <span
-                                    class="rounded border border-emerald-500/30 bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300"
+                                    class="border-success-500/30 bg-success-500/20 text-success-300 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold"
                                 >
                                     {{
                                         item.collection_id_source
@@ -1514,10 +1516,10 @@ const saveManualEdit = async () => {
                             </h4>
                             <p
                                 v-if="item.collection_id"
-                                class="font-mono text-xs text-slate-400"
+                                class="text-muted-foreground font-mono text-xs"
                             >
                                 ID:
-                                <span class="text-cyan-300">{{
+                                <span class="text-accent-300">{{
                                     item.collection_id
                                 }}</span>
                             </p>
@@ -1527,7 +1529,7 @@ const saveManualEdit = async () => {
                         type="button"
                         @click="unlinkCollection"
                         :disabled="isSavingCollection"
-                        class="flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-bold text-rose-300 transition-all hover:bg-rose-500/20 hover:text-rose-200"
+                        class="border-danger-500/30 bg-danger-500/10 text-danger-300 hover:bg-danger-500/20 hover:text-danger-200 flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition"
                     >
                         <Unlink class="h-3.5 w-3.5" />
                         <span>{{
@@ -1539,12 +1541,12 @@ const saveManualEdit = async () => {
                     v-else
                     class="flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-900/80 p-4"
                 >
-                    <AlertCircle class="h-5 w-5 shrink-0 text-amber-400" />
+                    <AlertCircle class="text-warning-400 h-5 w-5 shrink-0" />
                     <div>
                         <h4 class="text-sm font-bold text-white">
                             {{ t('media_detail.fix_match.standalone') }}
                         </h4>
-                        <p class="text-xs text-slate-400">
+                        <p class="text-muted-foreground text-xs">
                             {{ t('media_detail.fix_match.standalone_hint') }}
                         </p>
                     </div>
@@ -1557,11 +1559,11 @@ const saveManualEdit = async () => {
                     <button
                         type="button"
                         @click="collectionMode = 'existing'"
-                        class="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all"
+                        class="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition"
                         :class="
                             collectionMode === 'existing'
-                                ? 'bg-cyan-500 text-slate-950 shadow-md'
-                                : 'text-slate-400 hover:text-white'
+                                ? 'bg-accent-500 text-slate-950 shadow-md'
+                                : 'text-muted-foreground hover:text-white'
                         "
                     >
                         <FolderSync class="h-3.5 w-3.5" />
@@ -1572,11 +1574,11 @@ const saveManualEdit = async () => {
                     <button
                         type="button"
                         @click="collectionMode = 'new'"
-                        class="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-all"
+                        class="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition"
                         :class="
                             collectionMode === 'new'
-                                ? 'bg-cyan-500 text-slate-950 shadow-md'
-                                : 'text-slate-400 hover:text-white'
+                                ? 'bg-accent-500 text-slate-950 shadow-md'
+                                : 'text-muted-foreground hover:text-white'
                         "
                     >
                         <Plus class="h-3.5 w-3.5" />
@@ -1591,7 +1593,7 @@ const saveManualEdit = async () => {
                     <div class="flex items-center gap-2">
                         <div class="relative flex-1">
                             <Search
-                                class="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                                class="text-muted-foreground absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2"
                             />
                             <input
                                 v-model="collectionSearchFilter"
@@ -1601,11 +1603,11 @@ const saveManualEdit = async () => {
                                         'media_detail.fix_match.search_collections',
                                     )
                                 "
-                                class="w-full rounded-xl border border-white/10 bg-slate-900/90 py-2 ps-9 pe-3 text-xs text-white focus:border-cyan-500 focus:outline-none"
+                                class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 py-2 ps-9 pe-3 text-xs text-white focus:outline-none"
                             />
                         </div>
                         <span
-                            class="shrink-0 rounded-xl border border-white/5 bg-slate-900/60 px-2.5 py-1.5 font-mono text-xs text-slate-400"
+                            class="text-muted-foreground shrink-0 rounded-xl border border-white/5 bg-slate-900/60 px-2.5 py-1.5 font-mono text-xs"
                         >
                             {{ filteredCollections.length }}
                             {{ t('media_detail.fix_match.collections_lower') }}
@@ -1614,9 +1616,11 @@ const saveManualEdit = async () => {
 
                     <div
                         v-if="isLoadingCollections"
-                        class="flex items-center justify-center gap-2 py-8 text-center text-xs text-slate-400"
+                        class="text-muted-foreground flex items-center justify-center gap-2 py-8 text-center text-xs"
                     >
-                        <RefreshCw class="h-4 w-4 animate-spin text-cyan-400" />
+                        <RefreshCw
+                            class="text-accent-400 h-4 w-4 animate-spin"
+                        />
                         <span>{{
                             t('media_detail.fix_match.loading_collections')
                         }}</span>
@@ -1635,10 +1639,10 @@ const saveManualEdit = async () => {
                             v-for="col in filteredCollections"
                             :key="col.name"
                             @click="selectExistingCollection(col)"
-                            class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-2.5 text-start transition-all"
+                            class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-2.5 text-start transition"
                             :class="
                                 selectedExistingCollection === col.name
-                                    ? 'border-cyan-500 bg-cyan-500/15 text-white shadow-sm'
+                                    ? 'border-accent-500 bg-accent-500/15 text-white shadow-sm'
                                     : 'border-white/5 bg-slate-900/50 text-slate-300 hover:bg-slate-900'
                             "
                         >
@@ -1647,7 +1651,7 @@ const saveManualEdit = async () => {
                                     class="h-4 w-4 shrink-0"
                                     :class="
                                         selectedExistingCollection === col.name
-                                            ? 'text-cyan-400'
+                                            ? 'text-accent-400'
                                             : 'text-slate-500'
                                     "
                                 />
@@ -1657,7 +1661,7 @@ const saveManualEdit = async () => {
                                         >{{ col.name }}</span
                                     >
                                     <div
-                                        class="flex items-center gap-2 font-mono text-[10px] text-slate-400"
+                                        class="text-muted-foreground flex items-center gap-2 font-mono text-[10px]"
                                     >
                                         <span v-if="col.id"
                                             >ID: {{ col.id }} ({{
@@ -1679,7 +1683,7 @@ const saveManualEdit = async () => {
                             </div>
                             <div
                                 v-if="selectedExistingCollection === col.name"
-                                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-500 text-slate-950"
+                                class="bg-accent-500 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-950"
                             >
                                 <Check class="h-3.5 w-3.5 stroke-[3]" />
                             </div>
@@ -1694,24 +1698,24 @@ const saveManualEdit = async () => {
                 >
                     <div>
                         <label
-                            class="mb-1 block text-xs font-medium text-slate-400"
+                            class="text-muted-foreground mb-1 block text-xs font-medium"
                         >
                             {{
                                 t('media_detail.fix_match.collection_name_new')
                             }}
-                            <span class="text-rose-400">*</span>
+                            <span class="text-danger-400">*</span>
                         </label>
                         <input
                             v-model="newCollectionName"
                             type="text"
                             placeholder="e.g. Bad Boys Collection"
-                            class="w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:border-cyan-500 focus:outline-none"
+                            class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
                         />
                     </div>
                     <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                         <div>
                             <label
-                                class="mb-1 block text-xs font-medium text-slate-400"
+                                class="text-muted-foreground mb-1 block text-xs font-medium"
                             >
                                 {{ t('media_detail.fix_match.external_id') }}
                             </label>
@@ -1719,18 +1723,18 @@ const saveManualEdit = async () => {
                                 v-model="collectionExternalId"
                                 type="text"
                                 placeholder="e.g. 14890"
-                                class="w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 font-mono text-xs text-white focus:border-cyan-500 focus:outline-none"
+                                class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 font-mono text-xs text-white focus:outline-none"
                             />
                         </div>
                         <div>
                             <label
-                                class="mb-1 block text-xs font-medium text-slate-400"
+                                class="text-muted-foreground mb-1 block text-xs font-medium"
                             >
                                 {{ t('media_detail.fix_match.id_source') }}
                             </label>
                             <select
                                 v-model="collectionSource"
-                                class="w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none"
+                                class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-xs text-white focus:outline-none"
                             >
                                 <option value="tmdb">TMDB</option>
                                 <option value="imdb">IMDb</option>
@@ -1749,7 +1753,7 @@ const saveManualEdit = async () => {
                         id="reorgCheck"
                         v-model="reorganizeDiskFolder"
                         type="checkbox"
-                        class="mt-0.5 h-4 w-4 cursor-pointer rounded border-white/20 bg-slate-950 text-cyan-500 focus:ring-cyan-500"
+                        class="text-accent-500 focus:ring-accent-500 mt-0.5 h-4 w-4 cursor-pointer rounded border-white/20 bg-slate-950"
                     />
                     <label
                         for="reorgCheck"
@@ -1758,7 +1762,9 @@ const saveManualEdit = async () => {
                         <span class="block font-bold text-white">{{
                             t('media_detail.fix_match.reorganize_folder')
                         }}</span>
-                        <span class="mt-0.5 block text-[11px] text-slate-400">
+                        <span
+                            class="text-muted-foreground mt-0.5 block text-[11px]"
+                        >
                             {{ t('media_detail.fix_match.reorganize_hint') }}
                         </span>
                     </label>
@@ -1776,7 +1782,7 @@ const saveManualEdit = async () => {
                             (collectionMode === 'new' &&
                                 !newCollectionName.trim())
                         "
-                        class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold shadow-lg transition-all hover:brightness-105 disabled:opacity-50"
+                        class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold shadow-lg transition hover:brightness-105 disabled:opacity-50"
                     >
                         <RefreshCw
                             v-if="isSavingCollection"

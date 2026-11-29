@@ -129,7 +129,7 @@ onMounted(() => {
                 <button
                     type="button"
                     @click="toggleLanguage"
-                    class="cf-glass-elevated border-border/80 text-muted-foreground hover:text-foreground inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition-all"
+                    class="cf-glass-elevated border-border/80 text-muted-foreground hover:text-foreground inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition"
                 >
                     <Globe class="text-primary size-3.5" />
                     <span>{{ locale === 'en' ? 'العربية' : 'English' }}</span>
@@ -201,16 +201,16 @@ onMounted(() => {
                             :key="profile.id"
                             type="button"
                             @click="handleSelectProfile(profile)"
-                            class="group flex cursor-pointer flex-col items-center rounded-3xl p-3 transition-all duration-300 hover:scale-105 focus:outline-none active:scale-95"
+                            class="group flex cursor-pointer flex-col items-center rounded-3xl p-3 transition duration-300 hover:scale-105 focus:outline-none active:scale-95"
                         >
                             <!-- Avatar Card with Dynamic Accent Glow -->
                             <div
-                                class="relative flex size-24 items-center justify-center rounded-3xl p-1.5 transition-all duration-300 group-hover:shadow-[0_0_35px_color-mix(in_oklab,var(--primary)_35%,transparent)] sm:size-28 md:size-32"
+                                class="relative flex size-24 items-center justify-center rounded-3xl p-1.5 transition duration-300 group-hover:shadow-[0_0_35px_color-mix(in_oklab,var(--primary)_35%,transparent)] sm:size-28 md:size-32"
                                 :class="[
                                     profile.role === 'admin'
                                         ? 'from-primary/30 via-card to-primary/15 border-primary/50 group-hover:border-primary border-2 bg-gradient-to-br'
                                         : profile.is_kids
-                                          ? 'via-card border-2 border-amber-500/50 bg-gradient-to-br from-amber-500/30 to-emerald-600/15 group-hover:border-amber-400'
+                                          ? 'via-card border-warning-500/50 from-warning-500/30 to-success-600/15 group-hover:border-warning-400 border-2 bg-gradient-to-br'
                                           : 'cf-glass-elevated border-border/80 group-hover:border-primary/70 border-2',
                                 ]"
                             >
@@ -242,7 +242,7 @@ onMounted(() => {
                                 </span>
                                 <span
                                     v-else-if="profile.is_kids"
-                                    class="absolute -top-2 rounded-full bg-amber-500 px-2.5 py-0.5 font-mono text-[10px] font-black tracking-wider text-slate-950 uppercase shadow-md"
+                                    class="bg-warning-500 absolute -top-2 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-black tracking-wider text-slate-950 uppercase shadow-md"
                                 >
                                     {{ t('auth.kids_badge') }}
                                 </span>

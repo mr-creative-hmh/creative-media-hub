@@ -67,7 +67,7 @@ const executeOrganizeAndScan = async () => {
                 class="bg-primary/10 pointer-events-none absolute -start-16 -top-16 size-72 rounded-full blur-3xl"
             ></div>
             <div
-                class="pointer-events-none absolute -end-16 -bottom-16 size-72 rounded-full bg-emerald-500/10 blur-3xl"
+                class="bg-success-500/10 pointer-events-none absolute -end-16 -bottom-16 size-72 rounded-full blur-3xl"
             ></div>
 
             <!-- Header -->
@@ -144,11 +144,11 @@ const executeOrganizeAndScan = async () => {
                 <!-- Result Message -->
                 <div
                     v-if="result"
-                    class="space-y-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-300 tabular-nums"
+                    class="border-success-500/30 bg-success-500/10 text-success-300 space-y-2 rounded-2xl border p-4 text-xs tabular-nums"
                 >
                     <div class="flex items-center gap-2 font-black">
                         <CheckCircle2
-                            class="size-4 shrink-0 text-emerald-400"
+                            class="text-success-400 size-4 shrink-0"
                         />
                         <span>{{
                             t('scout.organized_and_scanned_count', {
@@ -158,7 +158,7 @@ const executeOrganizeAndScan = async () => {
                     </div>
                     <div
                         v-if="result.items && result.items.length > 0"
-                        class="max-h-32 space-y-1 overflow-y-auto border-t border-emerald-500/20 pt-1 text-[11px]"
+                        class="border-success-500/20 max-h-32 space-y-1 overflow-y-auto border-t pt-1 text-[11px]"
                     >
                         <div
                             v-for="(item, idx) in result.items"
@@ -196,7 +196,7 @@ const executeOrganizeAndScan = async () => {
                     type="button"
                     @click="executeOrganizeAndScan"
                     :disabled="running"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-black shadow-lg transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
+                    class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-black shadow-lg transition hover:brightness-105 active:scale-95 disabled:opacity-50"
                 >
                     <Loader2 v-if="running" class="size-4 animate-spin" />
                     <Sparkles v-else class="size-4" />

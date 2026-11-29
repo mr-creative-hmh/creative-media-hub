@@ -309,7 +309,7 @@ const handleLogout = () => {
                                         <Link
                                             :href="item.href"
                                             prefetch
-                                            class="group relative flex size-11 w-full cursor-pointer items-center justify-center rounded-2xl transition-all"
+                                            class="group relative flex size-11 w-full cursor-pointer items-center justify-center rounded-2xl transition"
                                             :class="
                                                 isCurrentUrl(item.pattern)
                                                     ? 'bg-primary/15 text-primary border-primary/30 border font-bold shadow-xs'
@@ -349,7 +349,7 @@ const handleLogout = () => {
                                     v-else
                                     :href="item.href"
                                     prefetch
-                                    class="group flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-all"
+                                    class="group flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition"
                                     :class="
                                         isCurrentUrl(item.pattern)
                                             ? 'border-primary/35 bg-primary/15 text-primary border font-bold shadow-xs'
@@ -421,7 +421,7 @@ const handleLogout = () => {
                             <button
                                 type="button"
                                 @click="handleLogout"
-                                class="border-border/80 bg-card/60 hover:bg-muted mx-auto flex size-10.5 cursor-pointer items-center justify-center rounded-2xl border text-xl shadow-xs transition-all"
+                                class="border-border/80 bg-card/60 hover:bg-muted mx-auto flex size-10.5 cursor-pointer items-center justify-center rounded-2xl border text-xl shadow-xs transition"
                             >
                                 <span>
                                     {{
@@ -492,7 +492,7 @@ const handleLogout = () => {
                                 </span>
                                 <span
                                     v-if="user.is_kids"
-                                    class="py-0.2 rounded-full border border-amber-500/25 bg-amber-500/15 px-1.5 font-mono text-[9px] font-extrabold text-amber-400 uppercase"
+                                    class="py-0.2 border-warning-500/25 bg-warning-500/15 text-warning-400 rounded-full border px-1.5 font-mono text-[9px] font-extrabold uppercase"
                                 >
                                     {{ t('auth.kids_badge') }}
                                 </span>

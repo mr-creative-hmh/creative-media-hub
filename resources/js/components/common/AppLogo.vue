@@ -137,7 +137,7 @@ const { t, isRTL } = useI18n();
                     fill="#080C16"
                     stroke="url(#cmh-border-grad)"
                     stroke-width="2.5"
-                    class="transition-all duration-300 group-hover:stroke-[2.8px]"
+                    class="transition duration-300 group-hover:stroke-[2.8px]"
                 />
 
                 <!-- 3. Top Cinema Film Strip / Clapper Perforations -->

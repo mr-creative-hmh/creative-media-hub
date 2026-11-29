@@ -417,7 +417,7 @@ onMounted(() => {
                 <button
                     type="button"
                     @click="downloadAllMissing('ar')"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-lg transition-all hover:brightness-105 active:scale-95"
+                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-lg transition hover:brightness-105 active:scale-95"
                 >
                     <Download class="h-4 w-4" />
                     <span>{{ t('subtitles.download_all_arabic') }}</span>
@@ -425,7 +425,7 @@ onMounted(() => {
                 <button
                     type="button"
                     @click="downloadAllMissing('en')"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all active:scale-95"
+                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition active:scale-95"
                 >
                     <Download class="h-4 w-4" />
                     <span>{{ t('subtitles.download_all_english') }}</span>
@@ -440,7 +440,7 @@ onMounted(() => {
             <button
                 type="button"
                 @click="activeMainTab = 'checker'"
-                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition-all active:scale-95"
+                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition active:scale-95"
                 :class="
                     activeMainTab === 'checker'
                         ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-sm'
@@ -454,7 +454,7 @@ onMounted(() => {
             <button
                 type="button"
                 @click="activeMainTab = 'missing'"
-                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold tabular-nums transition-all active:scale-95"
+                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold tabular-nums transition active:scale-95"
                 :class="
                     activeMainTab === 'missing'
                         ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-sm'
@@ -472,7 +472,7 @@ onMounted(() => {
             <button
                 type="button"
                 @click="activeMainTab = 'cloud'"
-                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition-all active:scale-95"
+                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition active:scale-95"
                 :class="
                     activeMainTab === 'cloud'
                         ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-sm'
@@ -520,7 +520,7 @@ onMounted(() => {
                         type="button"
                         @click="runHealthCheck"
                         :disabled="isSubtitleRunning"
-                        class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition-all hover:brightness-105 active:scale-95 disabled:opacity-50 sm:text-sm"
+                        class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition hover:brightness-105 active:scale-95 disabled:opacity-50 sm:text-sm"
                     >
                         <RefreshCw
                             v-if="isSubtitleRunning"
@@ -540,7 +540,7 @@ onMounted(() => {
                     <!-- Dry-Run Toggle -->
                     <div
                         @click="checkerDryRun = !checkerDryRun"
-                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-all"
+                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition"
                         :class="
                             checkerDryRun
                                 ? 'border-primary/45 bg-primary/10 text-foreground'
@@ -576,7 +576,7 @@ onMounted(() => {
                     <!-- Delete Invalid Subtitles Toggle -->
                     <div
                         @click="checkerDeleteInvalid = !checkerDeleteInvalid"
-                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-all"
+                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition"
                         :class="
                             checkerDeleteInvalid
                                 ? 'border-destructive/45 bg-destructive/10 text-foreground'
@@ -617,7 +617,7 @@ onMounted(() => {
                     <!-- Auto-Rename Extension Toggle -->
                     <div
                         @click="checkerAutoRename = !checkerAutoRename"
-                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-all"
+                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition"
                         :class="
                             checkerAutoRename
                                 ? 'border-primary/45 bg-primary/10 text-foreground'
@@ -699,14 +699,14 @@ onMounted(() => {
                 </div>
 
                 <div
-                    class="cf-glass rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-center"
+                    class="cf-glass border-success-500/30 bg-success-500/5 rounded-2xl border p-4 text-center"
                 >
                     <span
                         class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
                         >{{ t('subtitles.valid_subtitles') }}</span
                     >
                     <span
-                        class="mt-1 block font-mono text-2xl font-black text-emerald-400 tabular-nums"
+                        class="text-success-400 mt-1 block font-mono text-2xl font-black tabular-nums"
                         >{{
                             healthResults.valid_count ??
                             healthResults.summary?.valid_count ??
@@ -811,7 +811,7 @@ onMounted(() => {
                                 checkerFilter = f.id;
                                 checkerCurrentPage = 1;
                             "
-                            class="min-h-9 shrink-0 cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95"
+                            class="min-h-9 shrink-0 cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-bold transition active:scale-95"
                             :class="
                                 checkerFilter === f.id
                                     ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-sm'
@@ -908,7 +908,7 @@ onMounted(() => {
                                             class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider uppercase"
                                             :class="
                                                 item.is_valid
-                                                    ? 'border border-emerald-500/30 bg-emerald-500/20 text-emerald-400'
+                                                    ? 'border-success-500/30 bg-success-500/20 text-success-400 border'
                                                     : 'border-destructive/30 bg-destructive/20 text-destructive border'
                                             "
                                         >
@@ -916,7 +916,7 @@ onMounted(() => {
                                                 class="h-1.5 w-1.5 rounded-full"
                                                 :class="
                                                     item.is_valid
-                                                        ? 'bg-emerald-400'
+                                                        ? 'bg-success-400'
                                                         : 'bg-destructive'
                                                 "
                                             ></span>
@@ -1015,7 +1015,7 @@ onMounted(() => {
                                                 }}</span>
                                             </div>
                                             <span
-                                                class="text-[10px] text-emerald-400"
+                                                class="text-success-400 text-[10px]"
                                                 >{{
                                                     t('subtitles.renamed')
                                                 }}</span
@@ -1051,7 +1051,7 @@ onMounted(() => {
                                                 item.action ===
                                                 'already_standard'
                                             "
-                                            class="flex items-center gap-1 text-xs font-bold text-emerald-400"
+                                            class="text-success-400 flex items-center gap-1 text-xs font-bold"
                                         >
                                             <CheckCircle2 class="h-3.5 w-3.5" />
                                             <span>{{
@@ -1183,7 +1183,7 @@ onMounted(() => {
                 <div
                     v-for="item in paginatedItems"
                     :key="`${item.type}-${item.id}`"
-                    class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition-all"
+                    class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition"
                 >
                     <div>
                         <div
@@ -1235,10 +1235,10 @@ onMounted(() => {
                                 type="button"
                                 @click="openPickerModal(item, 'ar')"
                                 :disabled="!item.missing_ar"
-                                class="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-all active:scale-95"
+                                class="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition active:scale-95"
                                 :class="
                                     !item.missing_ar
-                                        ? 'cursor-default border border-emerald-500/25 bg-emerald-500/10 text-emerald-400'
+                                        ? 'border-success-500/25 bg-success-500/10 text-success-400 cursor-default border'
                                         : 'bg-primary text-primary-foreground shadow-primary/25 shadow-sm hover:brightness-105'
                                 "
                             >
@@ -1259,10 +1259,10 @@ onMounted(() => {
                                 type="button"
                                 @click="openPickerModal(item, 'en')"
                                 :disabled="!item.missing_en"
-                                class="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-all active:scale-95"
+                                class="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition active:scale-95"
                                 :class="
                                     !item.missing_en
-                                        ? 'cursor-default border border-emerald-500/25 bg-emerald-500/10 text-emerald-400'
+                                        ? 'border-success-500/25 bg-success-500/10 text-success-400 cursor-default border'
                                         : 'cf-glass border-border/80 text-foreground hover:border-primary/40 border'
                                 "
                             >
@@ -1285,7 +1285,7 @@ onMounted(() => {
                             type="button"
                             @click="generateArabicFromEnglish(item)"
                             :disabled="isGeneratingArabicId === item.id"
-                            class="border-primary/35 bg-primary/10 text-primary hover:bg-primary/20 flex min-h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-all active:scale-95 disabled:opacity-50"
+                            class="border-primary/35 bg-primary/10 text-primary hover:bg-primary/20 flex min-h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition active:scale-95 disabled:opacity-50"
                         >
                             <RefreshCw
                                 v-if="isGeneratingArabicId === item.id"
@@ -1309,7 +1309,7 @@ onMounted(() => {
                 v-else
                 class="cf-glass border-border/80 text-muted-foreground rounded-3xl border p-12 text-center"
             >
-                <CheckCheck class="mx-auto mb-3 h-12 w-12 text-emerald-400" />
+                <CheckCheck class="text-success-400 mx-auto mb-3 h-12 w-12" />
                 <h3 class="text-foreground text-base font-bold">
                     {{ t('subtitles.all_media_subtitles_synchronized') }}
                 </h3>
@@ -1345,10 +1345,10 @@ onMounted(() => {
                     </h3>
                 </div>
                 <div
-                    class="flex items-center gap-2 font-mono text-xs font-bold text-emerald-400"
+                    class="text-success-400 flex items-center gap-2 font-mono text-xs font-bold"
                 >
                     <span
-                        class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"
+                        class="bg-success-400 h-2 w-2 animate-pulse rounded-full"
                     ></span>
                     <span>{{ t('subtitles.providers_live_active') }}</span>
                 </div>
@@ -1398,7 +1398,7 @@ onMounted(() => {
                     type="button"
                     @click="performSearch"
                     :disabled="isSearching"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-black shadow-lg transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
+                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-black shadow-lg transition hover:brightness-105 active:scale-95 disabled:opacity-50"
                 >
                     <RefreshCw
                         v-if="isSearching"
@@ -1450,7 +1450,7 @@ onMounted(() => {
                         </div>
                     </div>
                     <span
-                        class="cinema-badge shrink-0 border border-emerald-500/30 bg-emerald-500/20 text-xs font-bold text-emerald-400"
+                        class="cinema-badge border-success-500/30 bg-success-500/20 text-success-400 shrink-0 border text-xs font-bold"
                     >
                         {{ t('subtitles.100_synced') }}
                     </span>

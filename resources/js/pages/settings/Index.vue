@@ -708,7 +708,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                     type="button"
                     @click="saveSettings"
                     :disabled="isSaving"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-black shadow-lg transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
+                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-black shadow-lg transition hover:brightness-105 active:scale-95 disabled:opacity-50"
                 >
                     <RefreshCw v-if="isSaving" class="size-4 animate-spin" />
                     <Save v-else class="size-4" />
@@ -766,7 +766,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                         :key="palette.key"
                         type="button"
                         @click="setAccent(palette.key)"
-                        class="group relative flex cursor-pointer flex-col justify-between gap-3 overflow-hidden rounded-2xl border p-4 text-start transition-all"
+                        class="group relative flex cursor-pointer flex-col justify-between gap-3 overflow-hidden rounded-2xl border p-4 text-start transition"
                         :class="[
                             currentAccent === palette.key
                                 ? 'bg-card/85 shadow-xl ring-2 shadow-black/60'
@@ -853,7 +853,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                     <div
                         v-for="(prov, pIdx) in sortedProviders"
                         :key="prov.id"
-                        class="border-border/80 bg-card/50 hover:border-primary/45 group flex flex-col justify-between gap-4 rounded-2xl border p-4 transition-all sm:flex-row sm:items-center"
+                        class="border-border/80 bg-card/50 hover:border-primary/45 group flex flex-col justify-between gap-4 rounded-2xl border p-4 transition sm:flex-row sm:items-center"
                     >
                         <div class="flex min-w-0 items-center gap-3.5">
                             <!-- Priority Rank Badge -->
@@ -874,10 +874,10 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                                         class="cinema-badge text-[9px] font-bold"
                                         :class="
                                             prov.badgeColor === 'emerald'
-                                                ? 'border-emerald-500/30 bg-emerald-500/20 text-emerald-300'
+                                                ? 'border-success-500/30 bg-success-500/20 text-success-300'
                                                 : prov.badgeColor === 'cyan'
                                                   ? 'border-primary/30 bg-primary/15 text-primary'
-                                                  : 'border-amber-500/30 bg-amber-500/20 text-amber-300'
+                                                  : 'border-warning-500/30 bg-warning-500/20 text-warning-300'
                                         "
                                     >
                                         {{ prov.badge }}
@@ -889,7 +889,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                                         class="cinema-badge flex items-center gap-1 font-mono text-[9px] font-bold tabular-nums"
                                         :class="
                                             testResults[prov.id].success
-                                                ? 'border-emerald-500/30 bg-emerald-500/20 text-emerald-300'
+                                                ? 'border-success-500/30 bg-success-500/20 text-success-300'
                                                 : 'border-destructive/30 bg-destructive/20 text-destructive'
                                         "
                                     >
@@ -920,7 +920,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                                 type="button"
                                 @click="testSingleProvider(prov.id)"
                                 :disabled="testingProviderId === prov.id"
-                                class="border-border/80 bg-card/70 text-foreground/85 hover:border-primary/40 hover:text-primary flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-all"
+                                class="border-border/80 bg-card/70 text-foreground/85 hover:border-primary/40 hover:text-primary flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition"
                             >
                                 <RefreshCw
                                     v-if="testingProviderId === prov.id"
@@ -966,7 +966,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                 <div
                     class="border-border/70 flex items-center gap-2.5 border-b pb-4"
                 >
-                    <Key class="size-5 text-amber-400" />
+                    <Key class="text-warning-400 size-5" />
                     <div>
                         <h3 class="text-foreground text-base font-bold">
                             {{ t('settings_view.api_keys_title') }}
@@ -1141,7 +1141,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                     <button
                         type="button"
                         @click="refreshCacheStats"
-                        class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl p-2 transition-all"
+                        class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl p-2 transition"
                         :title="t('settings_view.refresh_cache_stats')"
                     >
                         <RefreshCw class="size-4" />
@@ -1194,7 +1194,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                                 isClearingCache ||
                                 mediaCacheStats.file_count === 0
                             "
-                            class="border-destructive/30 bg-destructive/15 text-destructive hover:bg-destructive mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold shadow-sm transition-all hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                            class="border-destructive/30 bg-destructive/15 text-destructive hover:bg-destructive mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold shadow-sm transition hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             <RefreshCw
                                 v-if="isClearingCache"
@@ -1212,9 +1212,9 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
 
                 <div
                     v-if="cacheSuccessMessage"
-                    class="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3 text-xs font-bold text-emerald-300"
+                    class="border-success-500/30 bg-success-500/15 text-success-300 flex items-center gap-2 rounded-xl border p-3 text-xs font-bold"
                 >
-                    <CheckCircle2 class="size-4 shrink-0 text-emerald-400" />
+                    <CheckCircle2 class="text-success-400 size-4 shrink-0" />
                     <span>{{ cacheSuccessMessage }}</span>
                 </div>
             </div>
@@ -1256,7 +1256,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                         <button
                             type="button"
                             @click="downloadDatabaseBackup"
-                            class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black shadow-lg transition-all hover:brightness-105"
+                            class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black shadow-lg transition hover:brightness-105"
                             :title="t('settings_view.download_backup_hint')"
                         >
                             <DownloadCloud class="size-4" />
@@ -1269,7 +1269,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                             type="button"
                             @click="createServerSnapshot"
                             :disabled="isCreatingBackup"
-                            class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-all disabled:opacity-50"
+                            class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition disabled:opacity-50"
                             :title="t('settings_view.save_snapshot_hint')"
                         >
                             <RefreshCw
@@ -1339,7 +1339,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                             >{{ t('settings_view.stat_snapshots') }}</span
                         >
                         <div
-                            class="mt-1 font-mono text-xl font-black text-emerald-400"
+                            class="text-success-400 mt-1 font-mono text-xl font-black"
                         >
                             {{ localBackups.length }}
                         </div>
@@ -1349,18 +1349,18 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                 <!-- Alerts -->
                 <div
                     v-if="backupSuccessMessage"
-                    class="flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/15 p-3.5 text-xs font-bold text-emerald-300"
+                    class="border-success-500/30 bg-success-500/15 text-success-300 flex items-center justify-between rounded-2xl border p-3.5 text-xs font-bold"
                 >
                     <div class="flex items-center gap-2">
                         <CheckCircle2
-                            class="size-4 shrink-0 text-emerald-400"
+                            class="text-success-400 size-4 shrink-0"
                         />
                         <span>{{ backupSuccessMessage }}</span>
                     </div>
                     <button
                         type="button"
                         @click="backupSuccessMessage = null"
-                        class="cursor-pointer text-emerald-400 hover:text-emerald-200"
+                        class="text-success-400 hover:text-success-200 cursor-pointer"
                     >
                         ✕
                     </button>
@@ -1420,7 +1420,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                             <button
                                 type="button"
                                 @click="selectAllSections"
-                                class="bg-card/70 text-foreground/85 hover:bg-muted flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all"
+                                class="bg-card/70 text-foreground/85 hover:bg-muted flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition"
                             >
                                 <CheckCheck class="text-primary size-3.5" />
                                 <span>{{ t('settings_view.select_all') }}</span>
@@ -1428,7 +1428,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                             <button
                                 type="button"
                                 @click="clearAllSections"
-                                class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all"
+                                class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition"
                             >
                                 <X class="size-3.5" />
                                 <span>{{ t('settings_view.clear_all') }}</span>
@@ -1444,7 +1444,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                             v-for="section in availableSections"
                             :key="section.id"
                             @click="toggleSection(section.id)"
-                            class="group relative flex cursor-pointer flex-col justify-between rounded-xl border p-3.5 transition-all select-none"
+                            class="group relative flex cursor-pointer flex-col justify-between rounded-xl border p-3.5 transition select-none"
                             :class="
                                 selectedSections.includes(section.id)
                                     ? 'border-primary/45 bg-primary/12 text-foreground ring-primary/30 shadow-sm ring-1'
@@ -1489,7 +1489,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                                     </div>
 
                                     <div
-                                        class="flex size-5 items-center justify-center rounded-md transition-all"
+                                        class="flex size-5 items-center justify-center rounded-md transition"
                                         :class="
                                             selectedSections.includes(
                                                 section.id,
@@ -1524,7 +1524,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                                     }}
                                 </h5>
                                 <p
-                                    class="mt-1 text-[10px] leading-snug text-slate-400"
+                                    class="text-muted-foreground mt-1 text-[10px] leading-snug"
                                 >
                                     {{
                                         isRTL ? section.descAr : section.descEn
@@ -1534,7 +1534,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
 
                             <div
                                 v-if="section.countKey && database_stats"
-                                class="mt-2 border-t border-white/5 pt-2 font-mono text-[10px] font-bold text-cyan-400/80"
+                                class="text-accent-400/80 mt-2 border-t border-white/5 pt-2 font-mono text-[10px] font-bold"
                             >
                                 {{
                                     database_stats[
@@ -1563,7 +1563,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                                 <button
                                     type="button"
                                     @click="restoreMode = 'overwrite'"
-                                    class="cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition-all"
+                                    class="cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition"
                                     :class="
                                         restoreMode === 'overwrite'
                                             ? 'bg-primary text-primary-foreground font-black shadow-sm'
@@ -1579,7 +1579,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                                 <button
                                     type="button"
                                     @click="restoreMode = 'merge'"
-                                    class="cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition-all"
+                                    class="cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition"
                                     :class="
                                         restoreMode === 'merge'
                                             ? 'bg-primary text-primary-foreground font-black shadow-sm'
@@ -1595,7 +1595,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                         <div
                             class="text-muted-foreground flex items-center gap-2 text-[11px]"
                         >
-                            <Shield class="size-4 shrink-0 text-emerald-400" />
+                            <Shield class="text-success-400 size-4 shrink-0" />
                             <span>{{
                                 t('settings_view.safety_snapshot_hint')
                             }}</span>
@@ -1681,7 +1681,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                                     <button
                                         type="button"
                                         @click="restoreMode = 'overwrite'"
-                                        class="cursor-pointer rounded-xl border p-2.5 text-start text-xs font-bold transition-all"
+                                        class="cursor-pointer rounded-xl border p-2.5 text-start text-xs font-bold transition"
                                         :class="
                                             restoreMode === 'overwrite'
                                                 ? 'border-primary/45 bg-primary/15 text-primary ring-primary/30 ring-1'
@@ -1708,7 +1708,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                                     <button
                                         type="button"
                                         @click="restoreMode = 'merge'"
-                                        class="cursor-pointer rounded-xl border p-2.5 text-start text-xs font-bold transition-all"
+                                        class="cursor-pointer rounded-xl border p-2.5 text-start text-xs font-bold transition"
                                         :class="
                                             restoreMode === 'merge'
                                                 ? 'border-primary/45 bg-primary/15 text-primary ring-primary/30 ring-1'
@@ -1743,7 +1743,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                                 isRestoring ||
                                 selectedSections.length === 0
                             "
-                            class="bg-primary text-primary-foreground shadow-primary/20 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black shadow-lg transition-all hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
+                            class="bg-primary text-primary-foreground shadow-primary/20 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black shadow-lg transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             <RefreshCw
                                 v-if="isRestoring"
@@ -1772,7 +1772,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                                 <div
                                     class="text-foreground flex items-center gap-2 text-sm font-bold"
                                 >
-                                    <Clock class="size-4 text-emerald-400" />
+                                    <Clock class="text-success-400 size-4" />
                                     <span>{{
                                         t('settings_view.snapshots_title')
                                     }}</span>
@@ -1802,7 +1802,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                                 <div
                                     v-for="backup in localBackups"
                                     :key="backup.filename"
-                                    class="border-border/70 bg-card/60 hover:border-primary/40 flex items-center justify-between gap-3 rounded-xl border p-3 transition-all"
+                                    class="border-border/70 bg-card/60 hover:border-primary/40 flex items-center justify-between gap-3 rounded-xl border p-3 transition"
                                 >
                                     <div class="min-w-0 flex-1">
                                         <div class="flex items-center gap-2">

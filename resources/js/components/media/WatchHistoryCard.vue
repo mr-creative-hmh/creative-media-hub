@@ -176,7 +176,7 @@ const subtitlesCount = computed(() => {
 <template>
     <div
         @click="emit('play', item, item.playlist)"
-        class="cf-glass border-border/80 hover:border-primary/45 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl"
+        class="cf-glass border-border/80 hover:border-primary/45 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition duration-200 hover:-translate-y-0.5 hover:shadow-xl"
     >
         <!-- Thumbnail Media Frame (16:9 Aspect Ratio) -->
         <div class="bg-background relative aspect-video w-full overflow-hidden">
@@ -212,7 +212,7 @@ const subtitlesCount = computed(() => {
                 <button
                     type="button"
                     @click.stop="(e) => emit('play-interactive', item, e)"
-                    class="flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-500 px-2.5 py-1.5 text-xs font-bold text-white shadow-xl shadow-rose-600/50 transition-transform hover:scale-105 hover:from-rose-500 hover:to-red-400 active:scale-95"
+                    class="from-danger-600 shadow-danger-600/50 hover:from-danger-500 flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r to-red-500 px-2.5 py-1.5 text-xs font-bold text-white shadow-xl transition-transform hover:scale-105 hover:to-red-400 active:scale-95"
                     :title="t('watch_history.launch_interactive')"
                 >
                     <Gamepad2 class="size-3.5" />
@@ -240,7 +240,7 @@ const subtitlesCount = computed(() => {
                 >
                     <span
                         v-if="isInteractive"
-                        class="pointer-events-auto flex animate-pulse items-center gap-1 rounded-md bg-gradient-to-r from-red-600 to-rose-500 px-2 py-0.5 text-[10px] font-black tracking-wider text-white uppercase shadow-lg shadow-rose-600/30 backdrop-blur-md"
+                        class="to-danger-500 shadow-danger-600/30 pointer-events-auto flex animate-pulse items-center gap-1 rounded-md bg-gradient-to-r from-red-600 px-2 py-0.5 text-[10px] font-black tracking-wider text-white uppercase shadow-lg backdrop-blur-md"
                     >
                         <Gamepad2 class="size-3" />
                         <span>{{ t('watch_history.interactive') }}</span>
@@ -256,7 +256,7 @@ const subtitlesCount = computed(() => {
 
                     <span
                         v-else-if="isCollection"
-                        class="pointer-events-auto flex items-center gap-1 rounded-md bg-amber-500/90 px-2 py-0.5 text-[10px] font-black tracking-wider text-slate-950 uppercase shadow-md backdrop-blur-md"
+                        class="bg-warning-500/90 pointer-events-auto flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-black tracking-wider text-slate-950 uppercase shadow-md backdrop-blur-md"
                     >
                         <Layers class="size-3" />
                         <span class="max-w-[120px] truncate">{{
@@ -280,7 +280,7 @@ const subtitlesCount = computed(() => {
                     @click.stop="(e) => emit('remove', item, e)"
                     :title="t('watch_history.remove_tooltip')"
                     :aria-label="t('watch_history.remove_tooltip')"
-                    class="pointer-events-auto z-40 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/80 text-slate-200 opacity-80 shadow-xl backdrop-blur-md transition-all group-hover:opacity-100 hover:border-rose-500 hover:bg-rose-600 hover:text-white active:scale-90 sm:opacity-0"
+                    class="hover:border-danger-500 hover:bg-danger-600 pointer-events-auto z-40 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/80 text-slate-200 opacity-80 shadow-xl backdrop-blur-md transition group-hover:opacity-100 hover:text-white active:scale-90 sm:opacity-0"
                 >
                     <X class="size-3.5" />
                 </button>
@@ -323,7 +323,7 @@ const subtitlesCount = computed(() => {
                 <div class="flex shrink-0 items-center gap-1">
                     <span
                         v-if="subtitlesCount > 0"
-                        class="flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-400 tabular-nums"
+                        class="border-success-500/30 bg-success-500/10 text-success-400 flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold tabular-nums"
                         :title="
                             t('watch_history.subtitles_available', {
                                 count: subtitlesCount,
@@ -362,7 +362,7 @@ const subtitlesCount = computed(() => {
 
             <div
                 v-else-if="isCollection"
-                class="flex min-w-0 items-center gap-1.5 text-xs font-medium text-amber-400"
+                class="text-warning-400 flex min-w-0 items-center gap-1.5 text-xs font-medium"
             >
                 <Layers class="size-3.5 shrink-0" />
                 <span class="truncate" :title="item.collection_name">

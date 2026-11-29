@@ -163,7 +163,7 @@ onUnmounted(() => {
                                     {{ currentItem.resolution || '4K UHD' }}
                                 </span>
                                 <span
-                                    class="cinema-badge flex items-center gap-1 border border-amber-500/30 bg-amber-500/20 text-amber-300 tabular-nums"
+                                    class="cinema-badge border-warning-500/30 bg-warning-500/20 text-warning-300 flex items-center gap-1 border tabular-nums"
                                 >
                                     <Star class="size-3.5 fill-current" />
                                     {{ currentItem.rating }}
@@ -198,7 +198,7 @@ onUnmounted(() => {
                                 <button
                                     type="button"
                                     @click="emit('play', currentItem)"
-                                    class="bg-primary text-primary-foreground shadow-primary/30 flex cursor-pointer items-center gap-2 rounded-xl px-6 py-3 text-xs font-extrabold shadow-lg transition-all hover:brightness-105 active:scale-95"
+                                    class="bg-primary text-primary-foreground shadow-primary/30 flex cursor-pointer items-center gap-2 rounded-xl px-6 py-3 text-xs font-extrabold shadow-lg transition hover:brightness-105 active:scale-95"
                                 >
                                     <Play class="size-4 fill-current" />
                                     <span>{{ t('common.play_now') }}</span>
@@ -207,7 +207,7 @@ onUnmounted(() => {
                                 <button
                                     type="button"
                                     @click="openFixMatchWithTab('search')"
-                                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-3 text-xs font-bold transition-all hover:bg-white/10 active:scale-95"
+                                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-3 text-xs font-bold transition hover:bg-white/10 active:scale-95"
                                 >
                                     <Sparkles class="text-primary size-4" />
                                     <span>{{
@@ -260,7 +260,7 @@ onUnmounted(() => {
                             <button
                                 type="button"
                                 @click="openFixMatchWithTab('collection')"
-                                class="border-border/80 bg-card/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all"
+                                class="border-border/80 bg-card/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition"
                                 :title="
                                     t('media_detail.edit_collection_or_detach')
                                 "
@@ -275,7 +275,7 @@ onUnmounted(() => {
                                     .toLowerCase()
                                     .replace(/[^a-z0-9]+/g, '-')
                                     .replace(/(^-|-$)/g, '')}`"
-                                class="border-primary/35 bg-primary/15 text-primary hover:bg-primary hover:text-primary-foreground rounded-xl border px-3 py-1.5 text-xs font-bold transition-all"
+                                class="border-primary/35 bg-primary/15 text-primary hover:bg-primary hover:text-primary-foreground rounded-xl border px-3 py-1.5 text-xs font-bold transition"
                             >
                                 {{ t('media_detail.view_full_saga') }}
                             </Link>
@@ -309,7 +309,7 @@ onUnmounted(() => {
                         <button
                             type="button"
                             @click="openFixMatchWithTab('collection')"
-                            class="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all"
+                            class="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition"
                         >
                             <Layers class="size-3.5" />
                             <span>{{ t('media_detail.link_to_saga') }}</span>

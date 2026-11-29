@@ -73,7 +73,7 @@ const handleLogout = () => {
 
 <template>
     <header
-        class="cf-glass-elevated border-border/80 sticky top-3 z-30 mx-3 mt-3 flex h-14 shrink-0 items-center justify-between gap-3 rounded-2xl border px-3.5 backdrop-blur-2xl transition-all lg:mx-6 lg:px-4"
+        class="cf-glass-elevated border-border/80 sticky top-3 z-30 mx-3 mt-3 flex h-14 shrink-0 items-center justify-between gap-3 rounded-2xl border px-3.5 backdrop-blur-2xl transition lg:mx-6 lg:px-4"
     >
         <!-- Left: Logo & Sidebar / Mobile Drawer Toggles -->
         <div class="flex shrink-0 items-center gap-2.5 sm:gap-3">
@@ -133,7 +133,7 @@ const handleLogout = () => {
                 v-if="isAdmin && activeDownloads.length > 0"
                 :href="downloadsRoute.url()"
                 prefetch
-                class="border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition-all active:scale-95"
+                class="border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition active:scale-95"
                 :title="t('nav.active_downloads')"
             >
                 <DownloadCloud
@@ -160,11 +160,11 @@ const handleLogout = () => {
                     v-if="isAnyRunning || isAnyPaused"
                     type="button"
                     @click="openActivityCenter()"
-                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all active:scale-95 sm:gap-2"
+                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition active:scale-95 sm:gap-2"
                     :class="
                         isAnyRunning
                             ? 'border-primary/40 bg-primary/15 text-primary shadow-xs'
-                            : 'border-amber-500/40 bg-amber-500/15 text-amber-400'
+                            : 'border-warning-500/40 bg-warning-500/15 text-warning-400'
                     "
                     :title="t('jobs.universal_job_center')"
                 >
@@ -172,7 +172,7 @@ const handleLogout = () => {
                         v-if="isAnyRunning"
                         class="text-primary size-3.5 animate-spin"
                     />
-                    <Pause v-else class="size-3.5 text-amber-400" />
+                    <Pause v-else class="text-warning-400 size-3.5" />
                     <span class="hidden font-bold sm:inline">
                         {{ t('nav.jobs') }}
                     </span>
@@ -187,7 +187,7 @@ const handleLogout = () => {
                     v-else
                     type="button"
                     @click="openActivityCenter()"
-                    class="border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground hidden cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition-all active:scale-95 sm:flex"
+                    class="border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground hidden cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition active:scale-95 sm:flex"
                     :title="t('jobs.universal_job_center')"
                 >
                     <Activity class="text-primary size-3.5" />
@@ -202,7 +202,7 @@ const handleLogout = () => {
             <button
                 type="button"
                 @click="toggleLanguage"
-                class="border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition-all active:scale-95"
+                class="border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition active:scale-95"
                 :title="locale === 'ar' ? 'English' : 'عربي'"
             >
                 <Globe class="text-primary size-3.5" />

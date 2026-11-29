@@ -348,7 +348,7 @@ watch(
                 >
                     <button
                         type="button"
-                        class="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-semibold transition-all duration-200"
+                        class="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-semibold transition duration-200"
                         :class="
                             targetLanguage === 'ar'
                                 ? 'bg-primary text-primary-foreground font-bold shadow-sm'
@@ -361,7 +361,7 @@ watch(
                     </button>
                     <button
                         type="button"
-                        class="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-semibold transition-all duration-200"
+                        class="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-semibold transition duration-200"
                         :class="
                             targetLanguage === 'en'
                                 ? 'bg-primary text-primary-foreground font-bold shadow-sm'
@@ -505,7 +505,7 @@ watch(
                             type="button"
                             :disabled="isTranslating"
                             @click="handleGenerateArabicFromEnglish"
-                            class="bg-primary text-primary-foreground shadow-primary/25 mt-1 flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
+                            class="bg-primary text-primary-foreground shadow-primary/25 mt-1 flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition hover:brightness-105 active:scale-95 disabled:opacity-50"
                         >
                             <Loader2
                                 v-if="isTranslating"
@@ -525,7 +525,7 @@ watch(
                 <div
                     v-for="sub in filteredResults"
                     :key="sub.subtitle_id"
-                    class="cf-glass group border-border/80 hover:border-primary/45 flex flex-col justify-between gap-4 rounded-2xl border p-4 transition-all sm:flex-row sm:items-center"
+                    class="cf-glass group border-border/80 hover:border-primary/45 flex flex-col justify-between gap-4 rounded-2xl border p-4 transition sm:flex-row sm:items-center"
                 >
                     <div class="min-w-0 flex-1 space-y-1.5">
                         <div class="flex flex-wrap items-center gap-2">
@@ -536,7 +536,7 @@ watch(
                                     'border-primary/30 bg-primary/10 text-primary':
                                         sub.provider.includes('SubSense') ||
                                         sub.provider.includes('OpenSubtitles'),
-                                    'border-emerald-500/30 bg-emerald-500/10 text-emerald-400':
+                                    'border-success-500/30 bg-success-500/10 text-success-400':
                                         sub.provider.includes('YTS'),
                                     'border-indigo-500/30 bg-indigo-500/10 text-indigo-400':
                                         sub.provider.includes('SubDL'),
@@ -571,10 +571,10 @@ watch(
                             <!-- Rating/Downloads if available -->
                             <span
                                 v-if="sub.rating && sub.rating > 0"
-                                class="flex items-center gap-1 text-[10px] font-bold text-amber-400 tabular-nums"
+                                class="text-warning-400 flex items-center gap-1 text-[10px] font-bold tabular-nums"
                             >
                                 <Star
-                                    class="h-3 w-3 fill-amber-400 text-amber-400"
+                                    class="fill-warning-400 text-warning-400 h-3 w-3"
                                 />
                                 <span>{{ sub.rating.toFixed(1) }}</span>
                             </span>
@@ -600,7 +600,7 @@ watch(
                         <button
                             type="button"
                             :disabled="isDownloadingId !== null"
-                            class="flex min-h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition-all sm:w-auto"
+                            class="flex min-h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition sm:w-auto"
                             :class="
                                 isDownloadingId === sub.subtitle_id
                                     ? 'bg-primary/80 text-primary-foreground cursor-wait'
@@ -629,7 +629,7 @@ watch(
             >
                 <div class="flex items-center gap-2">
                     <span
-                        class="inline-block h-2 w-2 rounded-full bg-emerald-400"
+                        class="bg-success-400 inline-block h-2 w-2 rounded-full"
                     ></span>
                     <span>{{
                         t(

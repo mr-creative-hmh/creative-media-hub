@@ -102,7 +102,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
             <!-- Virtual Library -->
             <div
                 @click="emit('update:sourceMode', 'virtual')"
-                class="group relative cursor-pointer rounded-3xl border p-6 backdrop-blur-xl transition-all"
+                class="group relative cursor-pointer rounded-3xl border p-6 backdrop-blur-xl transition"
                 :class="
                     sourceMode === 'virtual'
                         ? 'border-primary bg-primary/10 shadow-primary/10 shadow-xl'
@@ -148,7 +148,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
             <!-- Custom Raw Folder -->
             <div
                 @click="emit('update:sourceMode', 'folder')"
-                class="group relative cursor-pointer rounded-3xl border p-6 backdrop-blur-xl transition-all"
+                class="group relative cursor-pointer rounded-3xl border p-6 backdrop-blur-xl transition"
                 :class="
                     sourceMode === 'folder'
                         ? 'border-primary bg-primary/10 shadow-primary/10 shadow-xl'
@@ -256,7 +256,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                     v-for="strat in strategies"
                     :key="strat.id"
                     @click="handleSelectStrategy(strat)"
-                    class="relative cursor-pointer rounded-2xl border p-5 backdrop-blur-xl transition-all"
+                    class="relative cursor-pointer rounded-2xl border p-5 backdrop-blur-xl transition"
                     :class="
                         selectedStrategyId === strat.id
                             ? 'border-primary bg-primary/10 shadow-primary/10 shadow-lg'
@@ -474,7 +474,9 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
         <div
             v-if="
                 isGeneratingPlan ||
-                ['generating', 'scanning'].includes(planJobStatus?.status ?? '') ||
+                ['generating', 'scanning'].includes(
+                    planJobStatus?.status ?? '',
+                ) ||
                 planJobStatus?.status === 'paused'
             "
             class="cf-glass-elevated border-primary/35 bg-primary/10 space-y-3 rounded-3xl border p-5 backdrop-blur-xl"
@@ -488,7 +490,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                             class="h-2 w-2 animate-pulse rounded-full"
                             :class="
                                 planJobStatus?.status === 'paused'
-                                    ? 'bg-amber-400'
+                                    ? 'bg-warning-400'
                                     : 'bg-primary'
                             "
                         />
@@ -512,10 +514,14 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
 
                 <div class="flex items-center gap-2">
                     <button
-                        v-if="['generating', 'scanning'].includes(planJobStatus?.status ?? '')"
+                        v-if="
+                            ['generating', 'scanning'].includes(
+                                planJobStatus?.status ?? '',
+                            )
+                        "
                         type="button"
                         @click="emit('pause-plan')"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/20 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/30"
+                        class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold"
                     >
                         <Pause class="h-3.5 w-3.5" />
                         {{ t('common.pause') }}
@@ -524,7 +530,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                         v-else-if="planJobStatus?.status === 'paused'"
                         type="button"
                         @click="emit('resume-plan')"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/20 px-3.5 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/30"
+                        class="border-success-500/35 bg-success-500/20 text-success-300 hover:bg-success-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold"
                     >
                         <Play class="h-3.5 w-3.5" />
                         {{ t('common.resume') }}
@@ -576,10 +582,12 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                 @click="emit('start-dry-run')"
                 :disabled="
                     isGeneratingPlan ||
-                    ['generating', 'scanning'].includes(planJobStatus?.status ?? '') ||
+                    ['generating', 'scanning'].includes(
+                        planJobStatus?.status ?? '',
+                    ) ||
                     planJobStatus?.status === 'paused'
                 "
-                class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl px-8 py-3.5 text-sm font-black shadow-xl transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
+                class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl px-8 py-3.5 text-sm font-black shadow-xl transition hover:brightness-105 active:scale-95 disabled:opacity-50"
             >
                 <Sparkles class="h-4 w-4 fill-current" />
                 {{ t('organizer.start_safe_dry_run_simulation') }}

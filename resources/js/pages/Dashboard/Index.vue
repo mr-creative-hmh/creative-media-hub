@@ -180,7 +180,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
             <Link
                 href="/movies"
                 prefetch
-                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg"
             >
                 <div class="flex items-center justify-between">
                     <span
@@ -204,7 +204,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
             <Link
                 href="/series"
                 prefetch
-                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg"
             >
                 <div class="flex items-center justify-between">
                     <span
@@ -232,7 +232,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
             <Link
                 href="/metadata"
                 prefetch
-                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg"
             >
                 <div class="flex items-center justify-between">
                     <span
@@ -240,7 +240,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                         >{{ t('nav.metadata') }}</span
                     >
                     <div
-                        class="flex size-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400 ring-1 ring-amber-500/20 transition-transform group-hover:scale-110"
+                        class="bg-warning-500/10 text-warning-400 ring-warning-500/20 flex size-8 items-center justify-center rounded-xl ring-1 transition-transform group-hover:scale-110"
                     >
                         <Sparkles class="size-4" />
                     </div>
@@ -256,7 +256,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
             <Link
                 href="/analytics"
                 prefetch
-                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg"
             >
                 <div class="flex items-center justify-between">
                     <span
@@ -264,7 +264,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                         >{{ t('analytics_view.storage_used') }}</span
                     >
                     <div
-                        class="flex size-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/20 transition-transform group-hover:scale-110"
+                        class="bg-success-500/10 text-success-400 ring-success-500/20 flex size-8 items-center justify-center rounded-xl ring-1 transition-transform group-hover:scale-110"
                     >
                         <HardDrive class="size-4" />
                     </div>
@@ -340,7 +340,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                     :key="vibe.id"
                     type="button"
                     @click="activeVibeId = vibe.id"
-                    class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl border px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-all active:scale-95"
+                    class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl border px-4 py-2 text-xs font-extrabold whitespace-nowrap transition active:scale-95"
                     :class="
                         activeVibeId === vibe.id
                             ? 'border-primary bg-primary text-primary-foreground shadow-primary/25 font-black shadow-md'
@@ -385,7 +385,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                 <!-- Matches Grid -->
                 <div
                     v-if="activeVibe.matches && activeVibe.matches.length > 0"
-                    class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+                    class="3xl:grid-cols-8 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-7"
                 >
                     <div
                         v-for="item in activeVibe.matches"
@@ -397,7 +397,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                                   )
                                 : play(item)
                         "
-                        class="cf-glass border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl"
+                        class="cf-glass border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl"
                     >
                         <div
                             class="bg-muted/40 relative aspect-[2/3] w-full overflow-hidden"
@@ -458,7 +458,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                                 <span>{{ item.release_year }}</span>
                                 <span
                                     v-if="item.rating"
-                                    class="flex items-center gap-0.5 font-bold text-amber-400"
+                                    class="text-warning-400 flex items-center gap-0.5 font-bold"
                                 >
                                     ★ {{ item.rating }}
                                 </span>
@@ -487,7 +487,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                     <button
                         type="button"
                         @click="activeTab = 'movies'"
-                        class="cursor-pointer rounded-xl px-5 py-2 text-xs font-extrabold transition-all"
+                        class="cursor-pointer rounded-xl px-5 py-2 text-xs font-extrabold transition"
                         :class="
                             activeTab === 'movies'
                                 ? 'bg-primary text-primary-foreground shadow-primary/30 shadow-md'
@@ -499,7 +499,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                     <button
                         type="button"
                         @click="activeTab = 'series'"
-                        class="cursor-pointer rounded-xl px-5 py-2 text-xs font-extrabold transition-all"
+                        class="cursor-pointer rounded-xl px-5 py-2 text-xs font-extrabold transition"
                         :class="
                             activeTab === 'series'
                                 ? 'bg-primary text-primary-foreground shadow-primary/30 shadow-md'
@@ -526,7 +526,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
             <!-- Movies Grid Tab -->
             <div
                 v-if="activeTab === 'movies'"
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-6"
+                class="3xl:grid-cols-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-7"
             >
                 <MediaCard
                     v-for="item in recentlyAddedMovies"
@@ -541,13 +541,13 @@ const handleHeroDetails = (item: DashboardMedia) => {
             <!-- Series Grid Tab -->
             <div
                 v-if="activeTab === 'series'"
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-6"
+                class="3xl:grid-cols-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-7"
             >
                 <Link
                     v-for="s in popularSeries"
                     :key="`s-${s.id}`"
                     :href="`/series/${s.slug || s.id}`"
-                    class="cf-glass border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl"
+                    class="cf-glass border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl"
                 >
                     <div
                         class="bg-muted/40 relative aspect-[2/3] w-full overflow-hidden"
@@ -574,7 +574,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                             </span>
                             <div
                                 v-if="s.rating"
-                                class="flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 tabular-nums"
+                                class="text-warning-300 flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
                             >
                                 <Star class="size-3 fill-current" />
                                 <span>{{ s.rating }}</span>

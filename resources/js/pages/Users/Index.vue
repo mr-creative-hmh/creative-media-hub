@@ -365,7 +365,7 @@ const handleDeleteUser = async () => {
                 <div
                     v-for="user in users"
                     :key="user.id"
-                    class="group cf-glass-elevated border-border/80 hover:border-primary/40 relative flex flex-col justify-between rounded-3xl border p-5 shadow-xl transition-all duration-300"
+                    class="group cf-glass-elevated border-border/80 hover:border-primary/40 relative flex flex-col justify-between rounded-3xl border p-5 shadow-xl transition duration-300"
                 >
                     <!-- Top User Info -->
                     <div>
@@ -416,7 +416,7 @@ const handleDeleteUser = async () => {
 
                                 <span
                                     v-if="user.is_kids"
-                                    class="rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-400 uppercase"
+                                    class="border-warning-500/30 bg-warning-500/15 text-warning-400 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase"
                                 >
                                     {{
                                         t('users.kids_profile_badge') ||
@@ -469,13 +469,13 @@ const handleDeleteUser = async () => {
                                 <span
                                     class="text-muted-foreground flex items-center gap-1.5"
                                 >
-                                    <Shield class="size-3.5 text-amber-400" />
+                                    <Shield class="text-warning-400 size-3.5" />
                                     <span>{{
                                         t('users.max_rating_badge')
                                     }}</span>
                                 </span>
                                 <span
-                                    class="bg-muted rounded px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300"
+                                    class="bg-muted text-warning-300 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold"
                                 >
                                     {{ user.max_content_rating || 'ALL' }}
                                 </span>
@@ -529,7 +529,7 @@ const handleDeleteUser = async () => {
                             @click="openEditModal(user)"
                             :title="t('users.edit_profile')"
                         >
-                            <Pencil class="size-3.5 text-amber-400" />
+                            <Pencil class="text-warning-400 size-3.5" />
                             <span>{{ t('users.edit_profile') }}</span>
                         </Button>
 
@@ -588,7 +588,7 @@ const handleDeleteUser = async () => {
                                     :key="av.id"
                                     type="button"
                                     @click="form.avatar = av.id"
-                                    class="flex size-12 cursor-pointer items-center justify-center rounded-2xl border text-2xl transition-all"
+                                    class="flex size-12 cursor-pointer items-center justify-center rounded-2xl border text-2xl transition"
                                     :class="
                                         form.avatar === av.id
                                             ? 'bg-primary/20 border-primary scale-105 shadow-md'
@@ -676,7 +676,7 @@ const handleDeleteUser = async () => {
                             <div class="mb-3 flex items-center justify-between">
                                 <div>
                                     <span
-                                        class="flex items-center gap-1.5 text-xs font-bold tracking-wider text-amber-400 uppercase"
+                                        class="text-warning-400 flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase"
                                     >
                                         <Shield class="size-3.5" />
                                         <span>{{
@@ -751,7 +751,7 @@ const handleDeleteUser = async () => {
                                         :key="genre"
                                         type="button"
                                         @click="toggleGenre(genre)"
-                                        class="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
+                                        class="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition"
                                         :class="
                                             form.blocked_genres.includes(genre)
                                                 ? 'bg-destructive/15 text-destructive border-destructive/30 border'

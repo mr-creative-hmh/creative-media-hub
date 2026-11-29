@@ -270,7 +270,7 @@ async function handleClick(event: MouseEvent): Promise<void> {
                     'animate-shake ring-destructive/30 ring-2',
                 effectiveState === 'success' &&
                     variant !== 'destructive' &&
-                    'ring-2 ring-emerald-500/25',
+                    'ring-success-500/25 ring-2',
                 props.class,
             )
         "
@@ -282,7 +282,7 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 :aria-hidden="effectiveState !== 'idle' ? 'true' : undefined"
                 :class="
                     cn(
-                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-all duration-150',
+                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition duration-150',
                         effectiveState === 'idle'
                             ? 'scale-100 opacity-100'
                             : 'pointer-events-none scale-95 opacity-0 select-none',
@@ -312,7 +312,7 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 :aria-hidden="effectiveState !== 'loading' ? 'true' : undefined"
                 :class="
                     cn(
-                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-all duration-150',
+                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition duration-150',
                         effectiveState === 'loading'
                             ? 'scale-100 opacity-100'
                             : 'pointer-events-none scale-95 opacity-0 select-none',
@@ -330,7 +330,7 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 :aria-hidden="effectiveState !== 'success' ? 'true' : undefined"
                 :class="
                     cn(
-                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-all duration-150',
+                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition duration-150',
                         effectiveState === 'success'
                             ? 'scale-100 opacity-100'
                             : 'pointer-events-none scale-95 opacity-0 select-none',
@@ -346,7 +346,7 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 :aria-hidden="effectiveState !== 'error' ? 'true' : undefined"
                 :class="
                     cn(
-                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-all duration-150',
+                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition duration-150',
                         effectiveState === 'error'
                             ? 'scale-100 opacity-100'
                             : 'pointer-events-none scale-95 opacity-0 select-none',

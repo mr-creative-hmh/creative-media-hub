@@ -43,12 +43,14 @@ watch(
             <div
                 class="flex items-center gap-2.5 font-mono text-xs font-bold text-slate-300"
             >
-                <Terminal class="h-4 w-4 text-cyan-400" />
+                <Terminal class="text-accent-400 h-4 w-4" />
                 <span>{{
                     t('organizer.execution_logs_count', { count: logs.length })
                 }}</span>
             </div>
-            <button class="text-slate-400 transition-colors hover:text-white">
+            <button
+                class="text-muted-foreground transition-colors hover:text-white"
+            >
                 <ChevronUp v-if="isExpanded" class="h-4 w-4" />
                 <ChevronDown v-else class="h-4 w-4" />
             </button>
@@ -77,10 +79,12 @@ watch(
                 <span
                     class="shrink-0 rounded px-1 text-[9px] font-bold uppercase"
                     :class="{
-                        'bg-cyan-500/20 text-cyan-300': log.level === 'info',
-                        'bg-emerald-500/20 text-emerald-300':
+                        'bg-accent-500/20 text-accent-300':
+                            log.level === 'info',
+                        'bg-success-500/20 text-success-300':
                             log.level === 'success',
-                        'bg-rose-500/20 text-rose-300': log.level === 'error',
+                        'bg-danger-500/20 text-danger-300':
+                            log.level === 'error',
                     }"
                 >
                     {{ log.level }}
@@ -89,8 +93,8 @@ watch(
                     class="break-all"
                     :class="{
                         'text-slate-300': log.level === 'info',
-                        'text-emerald-200': log.level === 'success',
-                        'text-rose-200': log.level === 'error',
+                        'text-success-200': log.level === 'success',
+                        'text-danger-200': log.level === 'error',
                     }"
                 >
                     {{ log.message }}

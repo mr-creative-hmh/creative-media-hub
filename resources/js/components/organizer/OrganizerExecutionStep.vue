@@ -80,9 +80,9 @@ const isRunning = computed(() => props.status === 'running');
                     :class="{
                         'border-primary/40 bg-primary/20 text-primary':
                             isRunning,
-                        'border-amber-500/40 bg-amber-500/20 text-amber-300':
+                        'border-warning-500/40 bg-warning-500/20 text-warning-300':
                             isPaused,
-                        'border-emerald-500/40 bg-emerald-500/20 text-emerald-300':
+                        'border-success-500/40 bg-success-500/20 text-success-300':
                             isCompleted,
                         'border-destructive/40 bg-destructive/20 text-destructive':
                             props.status === 'error' ||
@@ -114,7 +114,7 @@ const isRunning = computed(() => props.status === 'running');
                 >
                     <div
                         class="h-full rounded-full transition-all duration-300 ease-out"
-                        :class="isCompleted ? 'bg-emerald-400' : 'bg-primary'"
+                        :class="isCompleted ? 'bg-success-400' : 'bg-primary'"
                         :style="{ width: `${progressPercent}%` }"
                     />
                 </div>
@@ -160,7 +160,7 @@ const isRunning = computed(() => props.status === 'running');
                         libraryScan === 'starting' || libraryScan === 'started'
                     "
                     @click="emit('scan-library')"
-                    class="border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all active:scale-95 disabled:cursor-default disabled:opacity-60"
+                    class="border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition active:scale-95 disabled:cursor-default disabled:opacity-60"
                 >
                     <LoaderCircle
                         v-if="libraryScan === 'starting'"
@@ -181,7 +181,7 @@ const isRunning = computed(() => props.status === 'running');
                     v-if="isCompleted"
                     type="button"
                     @click="emit('reset')"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition-all hover:brightness-105 active:scale-95"
+                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition hover:brightness-105 active:scale-95"
                 >
                     <RefreshCw class="h-4 w-4" />
                     {{ t('organizer.start_new_organizer_task') }}
@@ -192,7 +192,7 @@ const isRunning = computed(() => props.status === 'running');
                         v-if="isRunning"
                         type="button"
                         @click="emit('pause')"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all active:scale-95"
+                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition active:scale-95"
                     >
                         <Pause class="h-4 w-4" />
                         {{ t('common.pause') }}
@@ -201,7 +201,7 @@ const isRunning = computed(() => props.status === 'running');
                         v-else-if="isPaused"
                         type="button"
                         @click="emit('resume')"
-                        class="border-primary/40 bg-primary/20 text-primary hover:bg-primary/30 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all active:scale-95"
+                        class="border-primary/40 bg-primary/20 text-primary hover:bg-primary/30 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition active:scale-95"
                     >
                         <Play class="h-4 w-4" />
                         {{ t('common.resume') }}
@@ -209,7 +209,7 @@ const isRunning = computed(() => props.status === 'running');
                     <button
                         type="button"
                         @click="emit('cancel')"
-                        class="border-destructive/35 bg-destructive/15 text-destructive hover:bg-destructive/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all active:scale-95"
+                        class="border-destructive/35 bg-destructive/15 text-destructive hover:bg-destructive/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition active:scale-95"
                     >
                         <StopCircle class="h-4 w-4" />
                         {{ t('organizer.cancel') }}

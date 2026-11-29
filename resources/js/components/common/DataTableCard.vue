@@ -47,7 +47,7 @@ const emit = defineEmits<{
         v-else
         :class="
             cn(
-                'border-border/80 bg-card flex h-full flex-col justify-between gap-3.5 rounded-2xl border p-5 shadow-xs transition-all',
+                'border-border/80 bg-card flex h-full flex-col justify-between gap-3.5 rounded-2xl border p-5 shadow-xs transition',
                 clickable
                     ? 'hover:border-primary/40 cursor-pointer hover:shadow-sm active:scale-[0.99]'
                     : '',

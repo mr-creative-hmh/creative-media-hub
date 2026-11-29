@@ -139,7 +139,7 @@ const surroundPercent = computed(() => {
                 <div
                     v-for="drive in stats.host_drives"
                     :key="drive.drive"
-                    class="cf-glass border-border/80 hover:border-primary/45 group relative overflow-hidden rounded-3xl border p-5 shadow-sm transition-all"
+                    class="cf-glass border-border/80 hover:border-primary/45 group relative overflow-hidden rounded-3xl border p-5 shadow-sm transition"
                 >
                     <div class="mb-3 flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
@@ -171,9 +171,9 @@ const surroundPercent = computed(() => {
                         <span
                             class="rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase tabular-nums"
                             :class="{
-                                'border-emerald-500/30 bg-emerald-500/15 text-emerald-400':
+                                'border-success-500/30 bg-success-500/15 text-success-400':
                                     drive.status === 'normal',
-                                'border-amber-500/30 bg-amber-500/15 text-amber-400':
+                                'border-warning-500/30 bg-warning-500/15 text-warning-400':
                                     drive.status === 'warning',
                                 'border-destructive/30 bg-destructive/15 text-destructive animate-pulse':
                                     drive.status === 'critical',
@@ -193,7 +193,7 @@ const surroundPercent = computed(() => {
                                 class="h-full rounded-full transition-all duration-500"
                                 :class="{
                                     'bg-primary': drive.status === 'normal',
-                                    'bg-gradient-to-r from-amber-500 to-orange-500':
+                                    'from-warning-500 bg-gradient-to-r to-orange-500':
                                         drive.status === 'warning',
                                     'bg-destructive':
                                         drive.status === 'critical',
@@ -226,7 +226,7 @@ const surroundPercent = computed(() => {
         >
             <!-- Total Movies -->
             <div
-                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition-all"
+                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition"
             >
                 <div class="mb-4 flex items-center justify-between">
                     <span
@@ -255,7 +255,7 @@ const surroundPercent = computed(() => {
 
             <!-- TV Series & Episodes -->
             <div
-                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition-all"
+                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition"
             >
                 <div class="mb-4 flex items-center justify-between">
                     <span
@@ -288,14 +288,14 @@ const surroundPercent = computed(() => {
 
             <!-- Modern Codec Efficiency -->
             <div
-                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition-all"
+                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition"
             >
                 <div class="mb-4 flex items-center justify-between">
                     <span
                         class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
                         >{{ t('analytics.modern_codec_adoption') }}</span
                     >
-                    <Sparkles class="size-5 text-emerald-400" />
+                    <Sparkles class="text-success-400 size-5" />
                 </div>
                 <div>
                     <div
@@ -307,7 +307,7 @@ const surroundPercent = computed(() => {
                         class="text-muted-foreground mt-1 flex items-center justify-between text-xs"
                     >
                         <span>HEVC + AV1</span>
-                        <span class="font-mono font-bold text-emerald-400">{{
+                        <span class="text-success-400 font-mono font-bold">{{
                             t('analytics.high_efficiency')
                         }}</span>
                     </div>
@@ -316,14 +316,14 @@ const surroundPercent = computed(() => {
 
             <!-- Watch Time & Activity -->
             <div
-                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition-all"
+                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition"
             >
                 <div class="mb-4 flex items-center justify-between">
                     <span
                         class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
                         >{{ t('analytics.hours_watched') }}</span
                     >
-                    <Clock class="size-5 text-amber-400" />
+                    <Clock class="text-warning-400 size-5" />
                 </div>
                 <div>
                     <div
@@ -488,7 +488,7 @@ const surroundPercent = computed(() => {
                         </h3>
                     </div>
                     <span
-                        class="font-mono text-xs font-bold text-emerald-400 tabular-nums"
+                        class="text-success-400 font-mono text-xs font-bold tabular-nums"
                     >
                         {{ stats.modern_adoption_percent }}%
                         {{ t('analytics.modern') }}
@@ -508,8 +508,8 @@ const surroundPercent = computed(() => {
                                 <span
                                     class="size-2 rounded-full"
                                     :class="{
-                                        'bg-emerald-400': key === 'hevc',
-                                        'bg-amber-500': key === 'h264',
+                                        'bg-success-400': key === 'hevc',
+                                        'bg-warning-500': key === 'h264',
                                         'bg-violet-400': key === 'av1',
                                         'bg-muted-foreground': key === 'other',
                                     }"
@@ -533,8 +533,8 @@ const surroundPercent = computed(() => {
                             <div
                                 class="h-full rounded-full transition-all duration-500"
                                 :class="{
-                                    'bg-emerald-400': key === 'hevc',
-                                    'bg-amber-500': key === 'h264',
+                                    'bg-success-400': key === 'hevc',
+                                    'bg-warning-500': key === 'h264',
                                     'bg-violet-400': key === 'av1',
                                     'bg-muted-foreground': key === 'other',
                                 }"
@@ -555,12 +555,12 @@ const surroundPercent = computed(() => {
                     <span
                         class="text-muted-foreground flex items-center gap-1.5"
                     >
-                        <Zap class="size-3.5 text-amber-400" />
+                        <Zap class="text-warning-400 size-3.5" />
                         <span>{{
                             t('analytics.potential_reclaimable_space_via_hevc')
                         }}</span>
                     </span>
-                    <span class="font-mono font-bold text-emerald-400"
+                    <span class="text-success-400 font-mono font-bold"
                         >~{{ stats.potential_savings_formatted }}</span
                     >
                 </div>
@@ -623,7 +623,7 @@ const surroundPercent = computed(() => {
                             class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
                             >{{ t('analytics.recent_storage_inflow') }}</span
                         >
-                        <TrendingUp class="size-4 text-emerald-400" />
+                        <TrendingUp class="text-success-400 size-4" />
                     </div>
                     <div
                         class="text-foreground mb-1 text-2xl font-black tabular-nums"
@@ -638,7 +638,7 @@ const surroundPercent = computed(() => {
                     class="border-border/70 text-muted-foreground flex items-center justify-between border-t pt-2 text-xs tabular-nums"
                 >
                     <span>{{ t('analytics.last_30_days') }}</span>
-                    <span class="font-mono font-bold text-emerald-400">{{
+                    <span class="text-success-400 font-mono font-bold">{{
                         stats.recent_inflow?.days_30_formatted || '0 GB'
                     }}</span>
                 </div>

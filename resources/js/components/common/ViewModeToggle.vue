@@ -62,7 +62,7 @@ watch(
             :aria-pressed="modelValue === 'table'"
             :class="
                 cn(
-                    'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all duration-150 active:scale-95',
+                    'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition duration-150 active:scale-95',
                     modelValue === 'table'
                         ? 'bg-primary text-primary-foreground shadow-xs'
                         : 'text-muted-foreground hover:text-foreground',
@@ -79,7 +79,7 @@ watch(
             :aria-pressed="modelValue === 'cards'"
             :class="
                 cn(
-                    'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all duration-150 active:scale-95',
+                    'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition duration-150 active:scale-95',
                     modelValue === 'cards'
                         ? 'bg-primary text-primary-foreground shadow-xs'
                         : 'text-muted-foreground hover:text-foreground',

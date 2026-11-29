@@ -62,12 +62,12 @@ onBeforeUnmount(() => {
         >
             <!-- Ambient Glow -->
             <div
-                class="absolute -inset-1 animate-pulse rounded-full bg-gradient-to-r from-cyan-500/30 via-indigo-500/30 to-purple-500/30 blur-md"
+                class="from-accent-500/30 absolute -inset-1 animate-pulse rounded-full bg-gradient-to-r via-indigo-500/30 to-purple-500/30 blur-md"
             ></div>
 
             <!-- Island Capsule -->
             <div
-                class="relative flex items-center gap-2.5 rounded-full border border-cyan-500/40 bg-slate-950/90 px-3.5 py-1.5 shadow-[0_8px_32px_rgba(6,182,212,0.3)] backdrop-blur-2xl"
+                class="border-accent-500/40 relative flex items-center gap-2.5 rounded-full border bg-slate-950/90 px-3.5 py-1.5 shadow-[0_8px_32px_rgba(6,182,212,0.3)] backdrop-blur-2xl"
             >
                 <!-- Mini Holographic Orbit Spinner -->
                 <div
@@ -79,7 +79,7 @@ onBeforeUnmount(() => {
                     ></div>
                     <!-- Cyan Spinning Comet -->
                     <div
-                        class="border-1.5 absolute inset-0 animate-spin rounded-full border-transparent border-t-cyan-400 border-r-cyan-300"
+                        class="border-1.5 border-t-accent-400 border-r-accent-300 absolute inset-0 animate-spin rounded-full border-transparent"
                     ></div>
                     <!-- Violet Counter-Spinning Comet -->
                     <div
@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
                     ></div>
                     <!-- Core Glowing Dot -->
                     <div
-                        class="h-1 w-1 animate-pulse rounded-full bg-cyan-300 shadow-[0_0_6px_#22d3ee]"
+                        class="bg-accent-300 h-1 w-1 animate-pulse rounded-full shadow-[0_0_6px_#22d3ee]"
                     ></div>
                 </div>
 
@@ -101,19 +101,19 @@ onBeforeUnmount(() => {
                 <!-- Animated Equalizer Bars -->
                 <div class="flex h-3 items-center gap-0.5 px-0.5">
                     <span
-                        class="animate-bar-1 w-0.5 rounded-full bg-cyan-400"
+                        class="animate-bar-1 bg-accent-400 w-0.5 rounded-full"
                     ></span>
                     <span
                         class="animate-bar-2 w-0.5 rounded-full bg-purple-400"
                     ></span>
                     <span
-                        class="animate-bar-3 w-0.5 rounded-full bg-cyan-300"
+                        class="animate-bar-3 bg-accent-300 w-0.5 rounded-full"
                     ></span>
                 </div>
 
                 <!-- Subtle Sparkle Icon -->
                 <Sparkles
-                    class="h-3 w-3 shrink-0 animate-pulse text-cyan-300/80"
+                    class="text-accent-300/80 h-3 w-3 shrink-0 animate-pulse"
                 />
             </div>
         </div>

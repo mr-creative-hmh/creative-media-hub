@@ -186,14 +186,14 @@ onBeforeUnmount(() => clearTimeout(previewTimer));
                 :style="{ width: `${bufferedPercent}%` }"
             />
             <div
-                class="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-400"
+                class="from-accent-500 to-accent-400 absolute inset-y-0 left-0 rounded-full bg-gradient-to-r"
                 :style="{ width: `${displayedPercent}%` }"
             />
         </div>
 
         <!-- Thumb -->
         <div
-            class="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full border-2 border-cyan-400 bg-white shadow-lg shadow-cyan-500/50 transition-transform duration-150 group-hover:scale-100 group-focus-visible:scale-100 group-focus-visible:ring-2 group-focus-visible:ring-cyan-300 sm:h-4 sm:w-4 [@media(hover:none)]:scale-100"
+            class="border-accent-400 shadow-accent-500/50 group-focus-visible:ring-accent-300 pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full border-2 bg-white shadow-lg transition-transform duration-150 group-hover:scale-100 group-focus-visible:scale-100 group-focus-visible:ring-2 sm:h-4 sm:w-4 [@media(hover:none)]:scale-100"
             :class="{ 'scale-125!': isDragging }"
             :style="{ left: `${displayedPercent}%` }"
         />

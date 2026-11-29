@@ -345,7 +345,7 @@ onUnmounted(() => {
                                     </span>
                                     <span
                                         v-if="user.is_kids"
-                                        class="rounded-full border border-amber-500/25 bg-amber-500/15 px-2 py-0.5 font-mono text-[9px] font-extrabold text-amber-400 uppercase"
+                                        class="border-warning-500/25 bg-warning-500/15 text-warning-400 rounded-full border px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase"
                                     >
                                         {{ t('auth.kids_badge') }}
                                     </span>
@@ -402,7 +402,7 @@ onUnmounted(() => {
                                         v-if="!item.adminOnly || isAdmin"
                                         :href="item.href"
                                         prefetch
-                                        class="flex min-h-[44px] cursor-pointer items-center justify-between rounded-2xl border px-3 py-2 text-xs font-bold transition-all"
+                                        class="flex min-h-[44px] cursor-pointer items-center justify-between rounded-2xl border px-3 py-2 text-xs font-bold transition"
                                         :class="
                                             isCurrentUrl(item.pattern)
                                                 ? 'border-primary bg-primary text-primary-foreground shadow-primary/25 font-black shadow-sm'

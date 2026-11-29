@@ -33,7 +33,7 @@ const defaultTitle = computed(() => {
         <!-- Ambient Glow Aura behind the loader -->
         <div class="relative flex items-center justify-center">
             <div
-                class="absolute -inset-4 animate-pulse rounded-full bg-gradient-to-r from-cyan-500/20 via-purple-500/20 to-blue-500/20 blur-xl"
+                class="from-accent-500/20 absolute -inset-4 animate-pulse rounded-full bg-gradient-to-r via-purple-500/20 to-blue-500/20 blur-xl"
             ></div>
 
             <!-- Outer Orbital Track & Comet Ring -->
@@ -52,7 +52,7 @@ const defaultTitle = computed(() => {
 
                 <!-- Primary Rotating Cyan Comet Ring -->
                 <div
-                    class="animate-spin-glow absolute inset-0 rounded-full border-2 border-transparent border-t-cyan-400 border-r-cyan-500/50"
+                    class="animate-spin-glow border-t-accent-400 border-r-accent-500/50 absolute inset-0 rounded-full border-2 border-transparent"
                 ></div>
 
                 <!-- Secondary Counter-Rotating Purple Accent Ring -->
@@ -70,10 +70,10 @@ const defaultTitle = computed(() => {
                     }"
                 >
                     <div
-                        class="animate-core-breath absolute inset-0 rounded-full bg-gradient-to-tr from-cyan-500/20 to-purple-500/20"
+                        class="animate-core-breath from-accent-500/20 absolute inset-0 rounded-full bg-gradient-to-tr to-purple-500/20"
                     ></div>
                     <Film
-                        class="relative z-10 animate-pulse text-cyan-300"
+                        class="text-accent-300 relative z-10 animate-pulse"
                         :class="{
                             'h-3.5 w-3.5': size === 'sm',
                             'h-5 w-5': size === 'md',
@@ -87,7 +87,7 @@ const defaultTitle = computed(() => {
                     class="satellite-orbit pointer-events-none absolute inset-0"
                 >
                     <div
-                        class="satellite-bead h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_8px_#22d3ee]"
+                        class="satellite-bead bg-accent-300 h-2 w-2 rounded-full shadow-[0_0_8px_#22d3ee]"
                     ></div>
                 </div>
             </div>
@@ -105,13 +105,13 @@ const defaultTitle = computed(() => {
                     :title="t('player.buffering')"
                 >
                     <span
-                        class="eq-bar animate-eq-1 w-0.5 rounded-full bg-cyan-400"
+                        class="eq-bar animate-eq-1 bg-accent-400 w-0.5 rounded-full"
                     ></span>
                     <span
                         class="eq-bar animate-eq-2 w-0.5 rounded-full bg-purple-400"
                     ></span>
                     <span
-                        class="eq-bar animate-eq-3 w-0.5 rounded-full bg-cyan-300"
+                        class="eq-bar animate-eq-3 bg-accent-300 w-0.5 rounded-full"
                     ></span>
                     <span
                         class="eq-bar animate-eq-4 w-0.5 rounded-full bg-purple-300"
@@ -127,7 +127,7 @@ const defaultTitle = computed(() => {
                     </span>
                     <span
                         v-if="subText"
-                        class="font-mono text-[10px] font-semibold text-slate-400"
+                        class="text-muted-foreground font-mono text-[10px] font-semibold"
                     >
                         {{ subText }}
                     </span>
@@ -135,7 +135,7 @@ const defaultTitle = computed(() => {
 
                 <!-- Subtle Ambient Sparkle -->
                 <Sparkles
-                    class="hidden h-3.5 w-3.5 shrink-0 animate-pulse text-cyan-400/80 sm:block"
+                    class="text-accent-400/80 hidden h-3.5 w-3.5 shrink-0 animate-pulse sm:block"
                 />
             </div>
         </transition>

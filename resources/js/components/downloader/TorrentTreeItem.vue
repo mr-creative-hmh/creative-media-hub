@@ -97,7 +97,7 @@ const indentStyle = computed(() => {
         <div
             v-if="node.type === 'folder'"
             @click="toggleOpen"
-            class="hover:border-border/80 hover:bg-muted/50 group flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-transparent px-2.5 py-1.5 transition-all"
+            class="hover:border-border/80 hover:bg-muted/50 group flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-transparent px-2.5 py-1.5 transition"
             :style="indentStyle"
         >
             <div class="flex min-w-0 flex-1 items-center gap-2">
@@ -136,9 +136,9 @@ const indentStyle = computed(() => {
                 <!-- Folder Icon -->
                 <FolderOpen
                     v-if="isOpen"
-                    class="size-4 shrink-0 text-amber-400"
+                    class="text-warning-400 size-4 shrink-0"
                 />
-                <Folder v-else class="size-4 shrink-0 text-amber-500/80" />
+                <Folder v-else class="text-warning-500/80 size-4 shrink-0" />
 
                 <!-- Folder Name -->
                 <span
@@ -200,7 +200,7 @@ const indentStyle = computed(() => {
         <div
             v-else-if="node.type === 'file'"
             @click="handleFileClick"
-            class="group flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 transition-all"
+            class="group flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 transition"
             :class="
                 isFileSelected
                     ? 'border-primary/40 bg-primary/15 text-foreground shadow-xs'
@@ -211,7 +211,7 @@ const indentStyle = computed(() => {
             <div class="flex min-w-0 flex-1 items-center gap-2.5">
                 <!-- Checkbox -->
                 <div
-                    class="flex size-4 shrink-0 items-center justify-center rounded-md border transition-all"
+                    class="flex size-4 shrink-0 items-center justify-center rounded-md border transition"
                     :class="
                         isFileSelected
                             ? 'border-primary bg-primary text-primary-foreground shadow-primary/30 shadow-xs'
@@ -228,7 +228,7 @@ const indentStyle = computed(() => {
                 />
                 <FileText
                     v-else-if="node.is_subtitle"
-                    class="size-3.5 shrink-0 text-emerald-400"
+                    class="text-success-400 size-3.5 shrink-0"
                 />
                 <File v-else class="text-muted-foreground size-3.5 shrink-0" />
 
@@ -254,7 +254,7 @@ const indentStyle = computed(() => {
                 </span>
                 <span
                     v-else-if="node.is_subtitle"
-                    class="py-0.2 shrink-0 rounded border border-emerald-500/30 bg-emerald-500/15 px-1.5 font-sans text-[9px] font-bold text-emerald-300 uppercase"
+                    class="py-0.2 border-success-500/30 bg-success-500/15 text-success-300 shrink-0 rounded border px-1.5 font-sans text-[9px] font-bold uppercase"
                 >
                     SUB
                 </span>

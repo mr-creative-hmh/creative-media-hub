@@ -137,7 +137,7 @@ onBeforeUnmount(() => {
                 </span>
                 <span
                     v-else-if="profile.is_kids"
-                    class="absolute -right-1 -bottom-1 rounded-md bg-amber-500 px-1.5 py-0.5 font-mono text-[9px] font-black tracking-wider text-slate-950 uppercase shadow-md"
+                    class="bg-warning-500 absolute -right-1 -bottom-1 rounded-md px-1.5 py-0.5 font-mono text-[9px] font-black tracking-wider text-slate-950 uppercase shadow-md"
                 >
                     {{ t('auth.kids_badge') || 'Kids' }}
                 </span>
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
             <div
                 v-for="i in expectedLength"
                 :key="i"
-                class="size-4 rounded-full border-2 transition-all duration-200"
+                class="size-4 rounded-full border-2 transition duration-200"
                 :class="[
                     pin.length >= i
                         ? 'bg-primary border-primary scale-110 shadow-[0_0_14px_var(--primary)]'
@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
                 type="button"
                 @click="appendDigit(num)"
                 :disabled="loading"
-                class="bg-card/90 border-border/80 hover:border-primary/50 hover:bg-muted text-foreground flex h-14 cursor-pointer items-center justify-center rounded-2xl border font-mono text-xl font-bold shadow-md transition-all duration-150 active:scale-95 disabled:opacity-50"
+                class="bg-card/90 border-border/80 hover:border-primary/50 hover:bg-muted text-foreground flex h-14 cursor-pointer items-center justify-center rounded-2xl border font-mono text-xl font-bold shadow-md transition duration-150 active:scale-95 disabled:opacity-50"
             >
                 {{ num }}
             </button>
@@ -200,7 +200,7 @@ onBeforeUnmount(() => {
                 type="button"
                 @click="clear"
                 :disabled="loading || pin.length === 0"
-                class="bg-card/50 border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted flex h-14 cursor-pointer items-center justify-center rounded-2xl border text-xs font-bold uppercase transition-all duration-150 active:scale-95 disabled:opacity-30"
+                class="bg-card/50 border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted flex h-14 cursor-pointer items-center justify-center rounded-2xl border text-xs font-bold uppercase transition duration-150 active:scale-95 disabled:opacity-30"
             >
                 {{ t('common.clear') || 'Clear' }}
             </button>
@@ -209,7 +209,7 @@ onBeforeUnmount(() => {
                 type="button"
                 @click="appendDigit('0')"
                 :disabled="loading"
-                class="bg-card/90 border-border/80 hover:border-primary/50 hover:bg-muted text-foreground flex h-14 cursor-pointer items-center justify-center rounded-2xl border font-mono text-xl font-bold shadow-md transition-all duration-150 active:scale-95 disabled:opacity-50"
+                class="bg-card/90 border-border/80 hover:border-primary/50 hover:bg-muted text-foreground flex h-14 cursor-pointer items-center justify-center rounded-2xl border font-mono text-xl font-bold shadow-md transition duration-150 active:scale-95 disabled:opacity-50"
             >
                 0
             </button>
@@ -218,7 +218,7 @@ onBeforeUnmount(() => {
                 type="button"
                 @click="backspace"
                 :disabled="loading || pin.length === 0"
-                class="bg-card/50 border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted flex h-14 cursor-pointer items-center justify-center rounded-2xl border transition-all duration-150 active:scale-95 disabled:opacity-30"
+                class="bg-card/50 border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted flex h-14 cursor-pointer items-center justify-center rounded-2xl border transition duration-150 active:scale-95 disabled:opacity-30"
                 :aria-label="t('common.delete') || 'Backspace'"
             >
                 <Delete class="size-5" />
@@ -231,7 +231,7 @@ onBeforeUnmount(() => {
             type="button"
             @click="triggerSubmit"
             :disabled="loading"
-            class="bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90 mt-6 flex w-full max-w-[280px] cursor-pointer items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold shadow-lg transition-all active:scale-98"
+            class="bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90 mt-6 flex w-full max-w-[280px] cursor-pointer items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold shadow-lg transition active:scale-98"
         >
             <span>{{ t('common.continue') || 'Continue' }}</span>
         </button>

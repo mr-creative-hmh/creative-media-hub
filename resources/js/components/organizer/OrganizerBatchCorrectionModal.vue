@@ -269,7 +269,7 @@ function handleApply() {
                             type="button"
                             @click="typeVal = 'movie'"
                             :class="[
-                                'flex cursor-pointer items-center justify-center gap-2 rounded-xl border py-2.5 font-bold transition-all',
+                                'flex cursor-pointer items-center justify-center gap-2 rounded-xl border py-2.5 font-bold transition',
                                 typeVal === 'movie'
                                     ? 'border-primary bg-primary/20 text-primary ring-primary/50 shadow-md ring-1'
                                     : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/40 hover:text-foreground',
@@ -282,7 +282,7 @@ function handleApply() {
                             type="button"
                             @click="typeVal = 'series'"
                             :class="[
-                                'flex cursor-pointer items-center justify-center gap-2 rounded-xl border py-2.5 font-bold transition-all',
+                                'flex cursor-pointer items-center justify-center gap-2 rounded-xl border py-2.5 font-bold transition',
                                 typeVal === 'series'
                                     ? 'border-purple-400 bg-purple-500/20 text-purple-300 shadow-md ring-1 ring-purple-500/50'
                                     : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-purple-500/40',
@@ -415,7 +415,7 @@ function handleApply() {
                                     type="button"
                                     @click="selectBatchGenre(g)"
                                     :class="[
-                                        'flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-bold transition-all',
+                                        'flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-bold transition',
                                         isGenreActive(g)
                                             ? 'border-primary bg-primary/20 text-primary ring-primary/50 shadow-sm ring-1'
                                             : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/35 hover:text-foreground',
@@ -492,7 +492,7 @@ function handleApply() {
                         !applyCollection &&
                         !applyGenre
                     "
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-5 font-black shadow-lg transition-all hover:brightness-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                    class="bg-primary text-primary-foreground shadow-primary/25 flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-5 font-black shadow-lg transition hover:brightness-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <Check class="h-4 w-4" />
                     <span>{{ t('organizer.apply_to_selected') }}</span>

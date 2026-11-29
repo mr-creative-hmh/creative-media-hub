@@ -399,7 +399,7 @@ function handleReset() {
                             }}</span>
                             <span
                                 v-if="item.is_manually_edited"
-                                class="rounded-full border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300"
+                                class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-full border px-2 py-0.5 text-[10px] font-bold"
                             >
                                 {{ t('organizer.edited') }}
                             </span>
@@ -474,7 +474,7 @@ function handleReset() {
                             type="button"
                             @click="setCategoryPreset('movie')"
                             :class="[
-                                'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition-all',
+                                'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition',
                                 type === 'movie' && !customCategory
                                     ? 'border-primary bg-primary/20 text-primary ring-primary/50 shadow-md ring-1'
                                     : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/40 hover:text-foreground',
@@ -491,7 +491,7 @@ function handleReset() {
                             type="button"
                             @click="setCategoryPreset('series')"
                             :class="[
-                                'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition-all',
+                                'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition',
                                 type === 'series' && !customCategory
                                     ? 'border-purple-400 bg-purple-500/20 text-purple-300 shadow-md ring-1 ring-purple-500/50'
                                     : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-purple-500/40',
@@ -513,10 +513,10 @@ function handleReset() {
                                 )
                             "
                             :class="[
-                                'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition-all',
+                                'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition',
                                 customCategory === 'TV Shows/Arabic Series'
-                                    ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300 shadow-md ring-1 ring-emerald-500/50'
-                                    : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-emerald-500/40',
+                                    ? 'border-success-400 bg-success-500/20 text-success-300 ring-success-500/50 shadow-md ring-1'
+                                    : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-success-500/40',
                             ]"
                         >
                             <span class="text-sm">🕌</span>
@@ -530,10 +530,10 @@ function handleReset() {
                             type="button"
                             @click="setCategoryPreset('series', 'Anime')"
                             :class="[
-                                'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition-all',
+                                'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition',
                                 customCategory === 'Anime'
-                                    ? 'border-rose-400 bg-rose-500/20 text-rose-300 shadow-md ring-1 ring-rose-500/50'
-                                    : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-rose-500/40',
+                                    ? 'border-danger-400 bg-danger-500/20 text-danger-300 ring-danger-500/50 shadow-md ring-1'
+                                    : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-danger-500/40',
                             ]"
                         >
                             <span class="text-sm">🎌</span>
@@ -547,10 +547,10 @@ function handleReset() {
                             type="button"
                             @click="setCategoryPreset('movie', 'Documentaries')"
                             :class="[
-                                'col-span-2 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition-all sm:col-span-1',
+                                'col-span-2 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition sm:col-span-1',
                                 customCategory === 'Documentaries'
-                                    ? 'border-amber-400 bg-amber-500/20 text-amber-300 shadow-md ring-1 ring-amber-500/50'
-                                    : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-amber-500/40',
+                                    ? 'border-warning-400 bg-warning-500/20 text-warning-300 ring-warning-500/50 shadow-md ring-1'
+                                    : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-warning-500/40',
                             ]"
                         >
                             <span class="text-sm">📽️</span>
@@ -699,7 +699,7 @@ function handleReset() {
                                 type="button"
                                 @click="selectGenre(g)"
                                 :class="[
-                                    'flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-all',
+                                    'flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition',
                                     isGenreActive(g)
                                         ? 'border-primary bg-primary/20 text-primary ring-primary/40 scale-105 shadow-sm ring-1'
                                         : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/35 hover:text-foreground',
@@ -899,7 +899,7 @@ function handleReset() {
                         v-if="item.is_manually_edited"
                         @click="handleReset"
                         type="button"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 px-4 py-2 text-xs font-bold text-amber-400 transition-colors hover:bg-amber-500/15 hover:text-amber-300"
+                        class="border-warning-500/35 text-warning-400 hover:bg-warning-500/15 hover:text-warning-300 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-colors"
                     >
                         <RotateCcw class="h-3.5 w-3.5" />
                         <span>{{ t('organizer.reset_to_auto_proposal') }}</span>
@@ -918,7 +918,7 @@ function handleReset() {
                     <button
                         @click="handleSave"
                         type="button"
-                        class="bg-primary text-primary-foreground shadow-primary/25 flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-5 text-xs font-black shadow-lg transition-all hover:brightness-105 active:scale-95"
+                        class="bg-primary text-primary-foreground shadow-primary/25 flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-5 text-xs font-black shadow-lg transition hover:brightness-105 active:scale-95"
                     >
                         <Check class="h-4 w-4" />
                         <span>{{ t('organizer.apply_corrections') }}</span>

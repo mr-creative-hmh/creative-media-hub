@@ -179,7 +179,7 @@ const playEpisode = (
         <div class="mb-6 flex items-center justify-between gap-3">
             <Link
                 href="/series"
-                class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-all active:scale-95"
+                class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition active:scale-95"
             >
                 <ArrowLeft v-if="!isRTL" class="h-4 w-4" />
                 <ArrowRight v-else class="h-4 w-4" />
@@ -189,7 +189,7 @@ const playEpisode = (
             <button
                 type="button"
                 @click="showFixMatch = true"
-                class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all active:scale-95"
+                class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-95"
             >
                 <SlidersHorizontal class="text-primary h-3.5 w-3.5" />
                 <span>{{ t('series.fix_match') }}</span>
@@ -227,7 +227,7 @@ const playEpisode = (
                 <div class="flex-1 space-y-3">
                     <div class="flex flex-wrap items-center gap-2">
                         <span
-                            class="cinema-badge flex items-center gap-1 border border-amber-500/30 bg-black/70 font-bold text-amber-300 tabular-nums"
+                            class="cinema-badge border-warning-500/30 text-warning-300 flex items-center gap-1 border bg-black/70 font-bold tabular-nums"
                         >
                             <Star class="h-3.5 w-3.5 fill-current" />
                             {{ series.rating || '8.0' }}
@@ -297,7 +297,7 @@ const playEpisode = (
                     role="tab"
                     :aria-selected="selectedSeasonId === s.id"
                     @click="selectedSeasonId = s.id"
-                    class="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold whitespace-nowrap transition-all active:scale-95 sm:text-sm"
+                    class="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold whitespace-nowrap transition active:scale-95 sm:text-sm"
                     :class="
                         selectedSeasonId === s.id
                             ? 'border-primary bg-primary text-primary-foreground shadow-primary/25 shadow-sm'
@@ -333,7 +333,7 @@ const playEpisode = (
                     v-for="ep in paginatedEpisodes"
                     :key="ep.id"
                     @click="playEpisode(ep, play)"
-                    class="cf-glass group border-border/80 hover:border-primary/50 flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl"
+                    class="cf-glass group border-border/80 hover:border-primary/50 flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-xl"
                 >
                     <div
                         class="relative aspect-video w-full overflow-hidden bg-slate-950"
@@ -363,7 +363,7 @@ const playEpisode = (
                                 @click.stop="
                                     launchInteractiveBandersnatch(ep, $event)
                                 "
-                                class="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 px-3 py-2 text-xs font-black text-white shadow-xl shadow-rose-600/50 transition-all hover:scale-105 hover:from-rose-500 hover:to-red-500 active:scale-95"
+                                class="from-danger-600 shadow-danger-600/50 hover:from-danger-500 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r to-red-600 px-3 py-2 text-xs font-black text-white shadow-xl transition hover:scale-105 hover:to-red-500 active:scale-95"
                             >
                                 <Gamepad2 class="h-4 w-4" />
                                 <span>{{
@@ -393,7 +393,7 @@ const playEpisode = (
                         <!-- Episode Number / Interactive Badge -->
                         <span
                             v-if="isBandersnatch(ep)"
-                            class="cinema-badge absolute start-2.5 top-2.5 flex animate-pulse items-center gap-1 border border-red-400 bg-gradient-to-r from-red-600 to-rose-600 text-[10px] font-black tracking-wider text-white shadow-lg shadow-red-500/40"
+                            class="cinema-badge to-danger-600 absolute start-2.5 top-2.5 flex animate-pulse items-center gap-1 border border-red-400 bg-gradient-to-r from-red-600 text-[10px] font-black tracking-wider text-white shadow-lg shadow-red-500/40"
                         >
                             <Gamepad2 class="h-3.5 w-3.5" />
                             <span>{{ t('series.interactive_badge') }}</span>
@@ -415,7 +415,7 @@ const playEpisode = (
                         >
                             <span
                                 v-if="ep.subtitles && ep.subtitles.length > 0"
-                                class="cinema-badge flex items-center gap-0.5 border border-emerald-500/40 bg-black/80 text-[9px] text-emerald-400 tabular-nums"
+                                class="cinema-badge border-success-500/40 text-success-400 flex items-center gap-0.5 border bg-black/80 text-[9px] tabular-nums"
                             >
                                 <Subtitles class="h-2.5 w-2.5" />
                                 <span>{{ ep.subtitles.length }} CC</span>
@@ -476,7 +476,7 @@ const playEpisode = (
                             @click.stop="
                                 launchInteractiveBandersnatch(ep, $event)
                             "
-                            class="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-400 shadow-sm transition-all hover:border-rose-500/60 hover:bg-rose-500/20"
+                            class="border-danger-500/30 bg-danger-500/10 text-danger-400 hover:border-danger-500/60 hover:bg-danger-500/20 mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold shadow-sm transition"
                         >
                             <Gamepad2 class="h-3.5 w-3.5" />
                             <span>{{

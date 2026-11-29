@@ -4,6 +4,9 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { usePlayer } from '@/composables/usePlayer';
 import WatchHistoryBar from '@/components/layout/WatchHistoryBar.vue';
 import PageBanner from '@/components/common/PageBanner.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
+import { useIsAdmin } from '@/composables/useIsAdmin';
+import { index as scannerRoute } from '@/routes/scanner';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import FilterPills, {
     type FilterPillOption,
@@ -95,6 +98,7 @@ const props = defineProps<{
 }>();
 
 const { isRTL, t } = useI18n();
+const isAdmin = useIsAdmin();
 
 // Filter & Sort State
 const searchQuery = ref(props.filters.search || '');
@@ -421,7 +425,7 @@ const paginatedCollections = computed(() => {
                         <div class="relative min-w-[130px] sm:min-w-[145px]">
                             <select
                                 v-model="selectedGenre"
-                                class="cf-glass border-border/80 text-foreground hover:border-primary/40 focus:border-primary h-10 w-full cursor-pointer appearance-none rounded-2xl border px-3.5 ps-3.5 pe-8 text-xs font-bold transition-all focus:outline-none"
+                                class="cf-glass border-border/80 text-foreground hover:border-primary/40 focus:border-primary h-10 w-full cursor-pointer appearance-none rounded-2xl border px-3.5 ps-3.5 pe-8 text-xs font-bold transition focus:outline-none"
                             >
                                 <option
                                     value=""
@@ -451,7 +455,7 @@ const paginatedCollections = computed(() => {
                         <div class="relative min-w-[160px] sm:min-w-[185px]">
                             <select
                                 v-model="selectedSort"
-                                class="cf-glass border-border/80 text-foreground hover:border-primary/40 focus:border-primary h-10 w-full cursor-pointer appearance-none rounded-2xl border px-3.5 ps-3.5 pe-8 text-xs font-bold transition-all focus:outline-none"
+                                class="cf-glass border-border/80 text-foreground hover:border-primary/40 focus:border-primary h-10 w-full cursor-pointer appearance-none rounded-2xl border px-3.5 ps-3.5 pe-8 text-xs font-bold transition focus:outline-none"
                             >
                                 <option
                                     value="name"
@@ -493,7 +497,7 @@ const paginatedCollections = computed(() => {
                         <button
                             type="button"
                             @click="toggleSortDirection"
-                            class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground flex size-10 cursor-pointer items-center justify-center rounded-2xl border transition-all active:scale-95"
+                            class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground flex size-10 cursor-pointer items-center justify-center rounded-2xl border transition active:scale-95"
                             :title="
                                 sortDirection === 'asc'
                                     ? t('collections.sort_ascending_hint')
@@ -528,7 +532,7 @@ const paginatedCollections = computed(() => {
                         <button
                             type="button"
                             @click="showManagementModal = true"
-                            class="border-primary/35 bg-primary/15 text-primary hover:border-primary/50 hover:bg-primary/25 flex h-10 cursor-pointer items-center gap-1.5 rounded-2xl border px-3.5 text-xs font-bold transition-all active:scale-95"
+                            class="border-primary/35 bg-primary/15 text-primary hover:border-primary/50 hover:bg-primary/25 flex h-10 cursor-pointer items-center gap-1.5 rounded-2xl border px-3.5 text-xs font-bold transition active:scale-95"
                             :title="t('collections.manage_curate')"
                         >
                             <SlidersHorizontal class="h-3.5 w-3.5" />
@@ -542,7 +546,7 @@ const paginatedCollections = computed(() => {
                             type="button"
                             @click="refreshCollections"
                             :disabled="isRefreshing"
-                            class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-primary flex h-10 cursor-pointer items-center gap-1.5 rounded-2xl border px-3 text-xs font-semibold transition-all active:scale-95 disabled:opacity-50"
+                            class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-primary flex h-10 cursor-pointer items-center gap-1.5 rounded-2xl border px-3 text-xs font-semibold transition active:scale-95 disabled:opacity-50"
                             :title="t('collections.resync_status')"
                         >
                             <RefreshCw
@@ -603,13 +607,13 @@ const paginatedCollections = computed(() => {
                 class="space-y-6"
             >
                 <MotionList
-                    class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                    class="3xl:grid-cols-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
                 >
                     <Link
                         v-for="col in paginatedCollections"
                         :key="col.slug"
                         :href="showCollection.url(col.slug)"
-                        class="cf-glass group border-border/80 hover:border-primary/50 relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border transition-all duration-200 hover:-translate-y-1 hover:shadow-2xl"
+                        class="cf-glass group border-border/80 hover:border-primary/50 relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border transition duration-200 hover:-translate-y-1 hover:shadow-2xl"
                     >
                         <!-- Collection Backdrop / Cover -->
                         <div
@@ -638,16 +642,18 @@ const paginatedCollections = computed(() => {
                             >
                                 <div
                                     v-if="col.is_complete"
-                                    class="flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-950/85 px-3 py-1 text-xs font-black text-emerald-400 shadow-lg backdrop-blur-md"
+                                    class="border-success-500/40 bg-success-950/85 text-success-400 flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-black shadow-lg backdrop-blur-md"
                                 >
                                     <CheckCircle2 class="h-3.5 w-3.5" />
                                     <span>{{ t('collections.complete') }}</span>
                                 </div>
                                 <div
                                     v-else
-                                    class="flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-black/75 px-3 py-1 text-xs font-black text-amber-300 tabular-nums shadow-lg backdrop-blur-md"
+                                    class="border-warning-500/35 text-warning-300 flex items-center gap-1.5 rounded-full border bg-black/75 px-3 py-1 text-xs font-black tabular-nums shadow-lg backdrop-blur-md"
                                 >
-                                    <Film class="h-3.5 w-3.5 text-amber-400" />
+                                    <Film
+                                        class="text-warning-400 h-3.5 w-3.5"
+                                    />
                                     <span
                                         >{{ col.movies_count }} /
                                         {{
@@ -706,7 +712,7 @@ const paginatedCollections = computed(() => {
                                             col.missing_parts &&
                                             col.missing_parts.length > 0
                                         "
-                                        class="shrink-0 rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 tabular-nums"
+                                        class="border-warning-500/30 bg-warning-500/15 text-warning-300 shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-bold tabular-nums"
                                     >
                                         {{
                                             t('collections.missing_count', {
@@ -755,9 +761,11 @@ const paginatedCollections = computed(() => {
                                 class="border-border/60 text-muted-foreground flex items-center justify-between border-t pt-2.5 text-xs"
                             >
                                 <div
-                                    class="flex items-center gap-1 font-bold text-amber-400 tabular-nums"
+                                    class="text-warning-400 flex items-center gap-1 font-bold tabular-nums"
                                 >
-                                    <Star class="h-3.5 w-3.5 fill-amber-400" />
+                                    <Star
+                                        class="fill-warning-400 h-3.5 w-3.5"
+                                    />
                                     <span>{{ col.avg_rating || '7.5' }}</span>
                                 </div>
 
@@ -787,56 +795,39 @@ const paginatedCollections = computed(() => {
                 />
             </div>
 
-            <!-- Empty Filter State -->
-            <div
+            <!-- Filters match nothing -->
+            <EmptyState
                 v-else-if="collections.length > 0"
-                class="cf-glass border-border/80 mx-auto max-w-lg space-y-4 rounded-3xl border px-4 py-16 text-center"
+                :icon="Filter"
+                :title="t('collections.no_matches_title')"
+                :description="t('collections.no_matches_description')"
             >
-                <div
-                    class="border-primary/25 bg-primary/10 text-primary mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border"
-                >
-                    <Filter class="h-8 w-8" />
-                </div>
-                <h3 class="text-foreground text-lg font-bold">
-                    {{ t('collections.no_matches_title') }}
-                </h3>
-                <p class="text-muted-foreground text-xs leading-relaxed">
-                    {{ t('collections.no_matches_description') }}
-                </p>
                 <button
                     type="button"
                     @click="resetFilters"
-                    class="bg-primary text-primary-foreground shadow-primary/25 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-sm transition-all hover:brightness-105 active:scale-95"
+                    class="bg-primary text-primary-foreground shadow-primary/25 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-sm transition hover:brightness-105 active:scale-95"
                 >
                     <RotateCcw class="h-4 w-4" />
                     <span>{{ t('collections.reset_filters') }}</span>
                 </button>
-            </div>
+            </EmptyState>
 
-            <!-- Completely Empty Library State -->
-            <div
+            <!-- No collections in the library yet -->
+            <EmptyState
                 v-else
-                class="cf-glass border-border/80 mx-auto max-w-lg space-y-4 rounded-3xl border px-4 py-16 text-center"
+                :icon="Layers"
+                :title="t('collections.empty_title')"
+                :description="t('collections.empty_description')"
             >
-                <div
-                    class="border-primary/25 bg-primary/10 text-primary mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border"
-                >
-                    <Layers class="h-8 w-8" />
-                </div>
-                <h3 class="text-foreground text-lg font-bold">
-                    {{ t('collections.empty_title') }}
-                </h3>
-                <p class="text-muted-foreground text-xs leading-relaxed">
-                    {{ t('collections.empty_description') }}
-                </p>
                 <Link
-                    href="/scanner"
-                    class="bg-primary text-primary-foreground shadow-primary/25 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-sm transition-all hover:brightness-105 active:scale-95"
+                    v-if="isAdmin"
+                    :href="scannerRoute.url()"
+                    class="bg-primary text-primary-foreground shadow-primary/25 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-sm transition hover:brightness-105 active:scale-95"
                 >
                     <Sparkles class="h-4 w-4" />
                     <span>{{ t('collections.run_scanner') }}</span>
                 </Link>
-            </div>
+            </EmptyState>
         </div>
 
         <CollectionManagementModal

@@ -156,29 +156,29 @@ const handleBatchEdit = () => {
                     </div>
                 </div>
                 <div
-                    class="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4"
+                    class="border-success-500/25 bg-success-500/10 rounded-2xl border p-4"
                 >
                     <div
-                        class="text-xs font-semibold tracking-wider text-emerald-400 uppercase"
+                        class="text-success-400 text-xs font-semibold tracking-wider uppercase"
                     >
                         {{ t('common.ready') }}
                     </div>
                     <div
-                        class="mt-1 text-xl font-black text-emerald-300 tabular-nums"
+                        class="text-success-300 mt-1 text-xl font-black tabular-nums"
                     >
                         {{ readyCount }}
                     </div>
                 </div>
                 <div
-                    class="rounded-2xl border border-amber-500/25 bg-amber-500/10 p-4"
+                    class="border-warning-500/25 bg-warning-500/10 rounded-2xl border p-4"
                 >
                     <div
-                        class="text-xs font-semibold tracking-wider text-amber-400 uppercase"
+                        class="text-warning-400 text-xs font-semibold tracking-wider uppercase"
                     >
                         {{ t('organizer.conflicts') }}
                     </div>
                     <div
-                        class="mt-1 text-xl font-black text-amber-300 tabular-nums"
+                        class="text-warning-300 mt-1 text-xl font-black tabular-nums"
                     >
                         {{ conflictCount }}
                     </div>
@@ -202,7 +202,7 @@ const handleBatchEdit = () => {
                 <button
                     type="button"
                     @click="emit('back')"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border px-5 py-3 text-xs font-bold transition-all active:scale-95"
+                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border px-5 py-3 text-xs font-bold transition active:scale-95"
                 >
                     <ArrowLeft v-if="!isRTL" class="h-4 w-4" />
                     <ArrowRight v-else class="h-4 w-4" />
@@ -212,7 +212,7 @@ const handleBatchEdit = () => {
                     type="button"
                     @click="emit('execute')"
                     :disabled="readyCount === 0"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition-all hover:brightness-105 active:scale-95 disabled:opacity-40"
+                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition hover:brightness-105 active:scale-95 disabled:opacity-40"
                 >
                     <Play class="h-4 w-4 fill-current" />
                     {{ t('organizer.execute_plan_on_disk') }}
@@ -229,7 +229,7 @@ const handleBatchEdit = () => {
                 <button
                     type="button"
                     @click="statusFilter = 'all'"
-                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition-all active:scale-95"
+                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'all'
                             ? 'border-primary bg-primary text-primary-foreground shadow-xs'
@@ -241,11 +241,11 @@ const handleBatchEdit = () => {
                 <button
                     type="button"
                     @click="statusFilter = 'ready'"
-                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition-all active:scale-95"
+                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'ready'
-                            ? 'border-emerald-500 bg-emerald-500 text-slate-950 shadow-xs'
-                            : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-emerald-500/40'
+                            ? 'border-success-500 bg-success-500 text-slate-950 shadow-xs'
+                            : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-success-500/40'
                     "
                 >
                     {{ t('common.ready') }} ({{ readyCount }})
@@ -253,11 +253,11 @@ const handleBatchEdit = () => {
                 <button
                     type="button"
                     @click="statusFilter = 'conflict'"
-                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition-all active:scale-95"
+                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'conflict'
-                            ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-xs'
-                            : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-amber-500/40'
+                            ? 'border-warning-500 bg-warning-500 text-slate-950 shadow-xs'
+                            : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-warning-500/40'
                     "
                 >
                     {{ t('organizer.conflicts') }} ({{ conflictCount }})
@@ -265,7 +265,7 @@ const handleBatchEdit = () => {
                 <button
                     type="button"
                     @click="statusFilter = 'warning'"
-                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition-all active:scale-95"
+                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'warning'
                             ? 'border-orange-500 bg-orange-500 text-slate-950 shadow-xs'
@@ -277,7 +277,7 @@ const handleBatchEdit = () => {
                 <button
                     type="button"
                     @click="statusFilter = 'skipped'"
-                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition-all active:scale-95"
+                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'skipped'
                             ? 'border-primary bg-primary text-primary-foreground shadow-xs'
@@ -294,7 +294,7 @@ const handleBatchEdit = () => {
                     v-if="selectedPaths.size > 0"
                     type="button"
                     @click="handleBatchEdit"
-                    class="border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold tabular-nums transition-all active:scale-95"
+                    class="border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold tabular-nums transition active:scale-95"
                 >
                     <Edit3 class="h-3.5 w-3.5" />
                     {{
@@ -451,7 +451,7 @@ const handleBatchEdit = () => {
                             >
                                 <span
                                     v-if="item.is_manually_edited"
-                                    class="me-1 rounded border border-amber-500/30 bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300"
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 me-1 rounded border px-1.5 py-0.5 text-[9px] font-bold"
                                 >
                                     Edited
                                 </span>
@@ -462,14 +462,14 @@ const handleBatchEdit = () => {
                             <td class="p-3 text-center">
                                 <span
                                     v-if="item.status === 'ready'"
-                                    class="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/20 px-2 py-1 text-[10px] font-bold text-emerald-300"
+                                    class="border-success-500/30 bg-success-500/20 text-success-300 inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold"
                                 >
                                     <CheckCircle2 class="h-3 w-3" />
                                     Ready
                                 </span>
                                 <span
                                     v-else-if="item.status === 'conflict'"
-                                    class="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/20 px-2 py-1 text-[10px] font-bold text-amber-300"
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold"
                                 >
                                     <AlertTriangle class="h-3 w-3" />
                                     Conflict
@@ -507,8 +507,10 @@ const handleBatchEdit = () => {
                                         v-if="item.is_manually_edited"
                                         type="button"
                                         @click="emit('reset-item', item)"
-                                        class="bg-muted/50 text-muted-foreground cursor-pointer rounded-lg p-1.5 transition-colors hover:bg-amber-500/20 hover:text-amber-300"
-                                        :title="t('organizer.reset_to_original')"
+                                        class="bg-muted/50 text-muted-foreground hover:bg-warning-500/20 hover:text-warning-300 cursor-pointer rounded-lg p-1.5 transition-colors"
+                                        :title="
+                                            t('organizer.reset_to_original')
+                                        "
                                     >
                                         <RotateCcw class="h-3.5 w-3.5" />
                                     </button>

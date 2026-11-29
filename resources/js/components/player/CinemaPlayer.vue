@@ -585,7 +585,7 @@ onBeforeUnmount(() => {
                 class="pointer-events-none absolute left-16 z-30 flex animate-pulse items-center gap-2 rounded-full border border-white/20 bg-black/70 px-5 py-2.5 text-sm font-bold tracking-wide text-white shadow-2xl backdrop-blur-md"
             >
                 <svg
-                    class="h-5 w-5 text-amber-400"
+                    class="text-warning-400 h-5 w-5"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -615,7 +615,7 @@ onBeforeUnmount(() => {
             >
                 <span>+10s</span>
                 <svg
-                    class="h-5 w-5 text-amber-400"
+                    class="text-warning-400 h-5 w-5"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -634,7 +634,7 @@ onBeforeUnmount(() => {
         <Transition name="fade">
             <div
                 v-if="playback.isBuffering.value"
-                class="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/45 backdrop-blur-xs transition-all"
+                class="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/45 backdrop-blur-xs transition"
             >
                 <CinemaLoader
                     size="md"
@@ -690,7 +690,7 @@ onBeforeUnmount(() => {
 
         <!-- Bottom Controls Dock -->
         <div
-            class="pointer-events-auto absolute inset-x-0 bottom-0 z-30 space-y-2 bg-gradient-to-t from-black/95 via-black/60 to-transparent p-4 transition-all duration-300 sm:p-6"
+            class="pointer-events-auto absolute inset-x-0 bottom-0 z-30 space-y-2 bg-gradient-to-t from-black/95 via-black/60 to-transparent p-4 transition duration-300 sm:p-6"
             :class="{
                 'pointer-events-none translate-y-4 opacity-0':
                     !playback.isControlsVisible.value,
@@ -761,7 +761,7 @@ onBeforeUnmount(() => {
                 </span>
                 <button
                     type="button"
-                    class="min-h-9 rounded-full bg-white px-3.5 text-xs font-bold whitespace-nowrap text-black transition-colors hover:bg-cyan-300"
+                    class="hover:bg-accent-300 min-h-9 rounded-full bg-white px-3.5 text-xs font-bold whitespace-nowrap text-black transition-colors"
                     @click.stop="startOver"
                 >
                     {{ t('player.start_over') }}

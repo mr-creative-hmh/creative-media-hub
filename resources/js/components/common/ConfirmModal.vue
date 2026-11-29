@@ -47,7 +47,8 @@ const handleConfirm = () => {
             :class="{
                 'border-destructive/40 shadow-destructive/10':
                     type === 'danger',
-                'border-amber-500/40 shadow-amber-500/10': type === 'warning',
+                'border-warning-500/40 shadow-warning-500/10':
+                    type === 'warning',
                 'border-primary/40 shadow-primary/10': type === 'info',
             }"
             :show-close-button="true"
@@ -57,7 +58,7 @@ const handleConfirm = () => {
                 class="ambient-glow pointer-events-none absolute -end-20 -top-20 h-64 w-64 rounded-full blur-3xl"
                 :class="{
                     'bg-destructive/15': type === 'danger',
-                    'bg-amber-500/15': type === 'warning',
+                    'bg-warning-500/15': type === 'warning',
                     'bg-primary/15': type === 'info',
                 }"
             ></div>
@@ -69,7 +70,7 @@ const handleConfirm = () => {
                     :class="{
                         'border-destructive/30 bg-destructive/15 text-destructive':
                             type === 'danger',
-                        'border-amber-500/30 bg-amber-500/15 text-amber-400':
+                        'border-warning-500/30 bg-warning-500/15 text-warning-400':
                             type === 'warning',
                         'border-primary/30 bg-primary/15 text-primary':
                             type === 'info',
@@ -107,7 +108,7 @@ const handleConfirm = () => {
                 <button
                     type="button"
                     @click="handleClose"
-                    class="border-border/80 cf-glass text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:ring-primary/30 h-10 cursor-pointer rounded-xl border px-4 text-xs font-bold transition-all focus-visible:ring-2 focus-visible:outline-none active:scale-95"
+                    class="border-border/80 cf-glass text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:ring-primary/30 h-10 cursor-pointer rounded-xl border px-4 text-xs font-bold transition focus-visible:ring-2 focus-visible:outline-none active:scale-95"
                 >
                     {{ cancelText || t('common.cancel') }}
                 </button>
@@ -116,11 +117,11 @@ const handleConfirm = () => {
                     type="button"
                     @click="handleConfirm"
                     :disabled="loading"
-                    class="focus-visible:ring-primary/30 flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-5 text-xs font-extrabold shadow-lg transition-all focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-50"
+                    class="focus-visible:ring-primary/30 flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-5 text-xs font-extrabold shadow-lg transition focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-50"
                     :class="{
                         'bg-destructive text-destructive-foreground shadow-destructive/20 hover:bg-destructive/90':
                             type === 'danger',
-                        'bg-amber-500 text-slate-950 shadow-amber-500/20 hover:bg-amber-400':
+                        'bg-warning-500 shadow-warning-500/20 hover:bg-warning-400 text-slate-950':
                             type === 'warning',
                         'bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90':
                             type === 'info',

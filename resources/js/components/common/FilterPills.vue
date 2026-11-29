@@ -50,7 +50,7 @@ const formatNumber = (count: number): string => {
             :aria-selected="modelValue === option.value"
             :class="
                 cn(
-                    'inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all active:scale-95',
+                    'inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-95',
                     modelValue === option.value
                         ? 'border-primary bg-primary text-primary-foreground shadow-xs'
                         : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground',

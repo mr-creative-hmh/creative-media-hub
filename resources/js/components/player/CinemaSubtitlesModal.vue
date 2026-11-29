@@ -57,7 +57,7 @@ const { t } = useI18n();
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
                     <div
-                        class="flex h-8 w-8 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/20 text-cyan-400"
+                        class="border-accent-500/30 bg-accent-500/20 text-accent-400 flex h-8 w-8 items-center justify-center rounded-xl border"
                     >
                         <Type class="h-4 w-4" />
                     </div>
@@ -67,7 +67,7 @@ const { t } = useI18n();
                 </div>
                 <button
                     @click="emit('close')"
-                    class="rounded-xl p-2 text-slate-400 transition-all hover:bg-white/10 hover:text-white"
+                    class="text-muted-foreground rounded-xl p-2 transition hover:bg-white/10 hover:text-white"
                 >
                     <X class="h-5 w-5" />
                 </button>
@@ -76,7 +76,7 @@ const { t } = useI18n();
             <!-- Track Selection List -->
             <div class="space-y-2">
                 <label
-                    class="block text-xs font-semibold tracking-wider text-slate-400 uppercase"
+                    class="text-muted-foreground block text-xs font-semibold tracking-wider uppercase"
                 >
                     {{ t('player.select_track') }}
                 </label>
@@ -84,17 +84,17 @@ const { t } = useI18n();
                     <!-- Off Option -->
                     <button
                         @click="emit('select', 'off')"
-                        class="flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-start text-xs font-bold transition-all"
+                        class="flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-start text-xs font-bold transition"
                         :class="
                             selectedId === 'off'
-                                ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300 shadow-sm'
+                                ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm'
                                 : 'border-white/5 bg-white/5 text-slate-300 hover:bg-white/10'
                         "
                     >
                         <span>{{ t('player.subtitles_off') }}</span>
                         <Check
                             v-if="selectedId === 'off'"
-                            class="h-4 w-4 text-cyan-400"
+                            class="text-accent-400 h-4 w-4"
                         />
                     </button>
 
@@ -103,10 +103,10 @@ const { t } = useI18n();
                         v-for="sub in subtitles"
                         :key="sub.id"
                         @click="emit('select', sub.id)"
-                        class="flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-start text-xs font-bold transition-all"
+                        class="flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-start text-xs font-bold transition"
                         :class="
                             String(selectedId) === String(sub.id)
-                                ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300 shadow-sm'
+                                ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm'
                                 : 'border-white/5 bg-white/5 text-slate-300 hover:bg-white/10'
                         "
                     >
@@ -117,8 +117,8 @@ const { t } = useI18n();
                                     ['ar', 'ara', 'arabic'].includes(
                                         (sub.language || '').toLowerCase(),
                                     )
-                                        ? 'border-emerald-500/30 bg-emerald-500/20 text-emerald-300'
-                                        : 'border-sky-500/30 bg-sky-500/20 text-sky-300'
+                                        ? 'border-success-500/30 bg-success-500/20 text-success-300'
+                                        : 'border-info-500/30 bg-info-500/20 text-info-300'
                                 "
                             >
                                 {{ sub.language || 'sub' }}
@@ -128,7 +128,7 @@ const { t } = useI18n();
                             }}</span>
                             <span
                                 v-if="sub.source_type === 'ai_translated'"
-                                class="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-300"
+                                class="border-success-500/30 bg-success-500/20 text-success-300 shrink-0 rounded border px-1.5 py-0.5 text-[10px]"
                             >
                                 AI Arabic
                             </span>
@@ -143,7 +143,7 @@ const { t } = useI18n();
                             </span>
                             <span
                                 v-else
-                                class="shrink-0 rounded border border-cyan-500/30 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] text-cyan-300"
+                                class="border-accent-500/30 bg-accent-500/15 text-accent-300 shrink-0 rounded border px-1.5 py-0.5 text-[10px]"
                             >
                                 {{ t('player.downloaded') }}
                             </span>
@@ -156,7 +156,7 @@ const { t } = useI18n();
                         </div>
                         <Check
                             v-if="String(selectedId) === String(sub.id)"
-                            class="h-4 w-4 shrink-0 text-cyan-400"
+                            class="text-accent-400 h-4 w-4 shrink-0"
                         />
                     </button>
                 </div>
@@ -166,15 +166,17 @@ const { t } = useI18n();
             <div class="space-y-2 border-t border-white/10 pt-2">
                 <div class="flex items-center justify-between text-xs">
                     <span
-                        class="flex items-center gap-1.5 font-semibold tracking-wider text-slate-400 uppercase"
+                        class="text-muted-foreground flex items-center gap-1.5 font-semibold tracking-wider uppercase"
                     >
-                        <Clock class="h-3.5 w-3.5 text-cyan-400" />
+                        <Clock class="text-accent-400 h-3.5 w-3.5" />
                         {{ t('player.subtitle_delay') }}
                     </span>
                     <span
                         class="font-mono font-bold"
                         :class="
-                            delay === 0 ? 'text-slate-400' : 'text-cyan-400'
+                            delay === 0
+                                ? 'text-muted-foreground'
+                                : 'text-accent-400'
                         "
                     >
                         {{ delay > 0 ? `+${delay}s` : `${delay}s` }}
@@ -183,32 +185,32 @@ const { t } = useI18n();
                 <div class="flex items-center gap-2">
                     <button
                         @click="emit('adjust-delay', -0.5)"
-                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition-all hover:bg-white/10"
+                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-white/10"
                     >
                         -0.5s
                     </button>
                     <button
                         @click="emit('adjust-delay', -0.1)"
-                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition-all hover:bg-white/10"
+                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-white/10"
                     >
                         -0.1s
                     </button>
                     <button
                         @click="emit('reset-delay')"
-                        class="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs font-bold text-slate-400 transition-all hover:bg-white/10 hover:text-white"
+                        class="text-muted-foreground flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 py-1.5 text-xs font-bold transition hover:bg-white/10 hover:text-white"
                     >
                         <RotateCcw class="h-3 w-3" />
                         {{ t('player.reset') }}
                     </button>
                     <button
                         @click="emit('adjust-delay', 0.1)"
-                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition-all hover:bg-white/10"
+                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-white/10"
                     >
                         +0.1s
                     </button>
                     <button
                         @click="emit('adjust-delay', 0.5)"
-                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition-all hover:bg-white/10"
+                        class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-white/10"
                     >
                         +0.5s
                     </button>
@@ -220,7 +222,7 @@ const { t } = useI18n();
                 <!-- Font Family -->
                 <div class="space-y-2">
                     <label
-                        class="block text-xs font-semibold tracking-wider text-slate-400 uppercase"
+                        class="text-muted-foreground block text-xs font-semibold tracking-wider uppercase"
                     >
                         {{ t('player.font_family') }}
                     </label>
@@ -229,11 +231,11 @@ const { t } = useI18n();
                             v-for="f in ['cairo', 'jakarta', 'system'] as const"
                             :key="f"
                             @click="emit('set-font', f)"
-                            class="rounded-lg border py-1.5 text-xs font-bold capitalize transition-all"
+                            class="rounded-lg border py-1.5 text-xs font-bold capitalize transition"
                             :class="
                                 font === f
-                                    ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300 shadow-sm'
-                                    : 'border-white/5 bg-white/5 text-slate-400 hover:bg-white/10'
+                                    ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm'
+                                    : 'text-muted-foreground border-white/5 bg-white/5 hover:bg-white/10'
                             "
                         >
                             {{
@@ -250,7 +252,7 @@ const { t } = useI18n();
                 <!-- Font Size -->
                 <div class="space-y-2">
                     <label
-                        class="block text-xs font-semibold tracking-wider text-slate-400 uppercase"
+                        class="text-muted-foreground block text-xs font-semibold tracking-wider uppercase"
                     >
                         {{ t('player.font_size') }}
                     </label>
@@ -259,11 +261,11 @@ const { t } = useI18n();
                             v-for="s in ['sm', 'md', 'lg', 'xl'] as const"
                             :key="s"
                             @click="emit('set-size', s)"
-                            class="rounded-lg border py-1.5 text-xs font-bold uppercase transition-all"
+                            class="rounded-lg border py-1.5 text-xs font-bold uppercase transition"
                             :class="
                                 fontSize === s
-                                    ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300 shadow-sm'
-                                    : 'border-white/5 bg-white/5 text-slate-400 hover:bg-white/10'
+                                    ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm'
+                                    : 'text-muted-foreground border-white/5 bg-white/5 hover:bg-white/10'
                             "
                         >
                             {{ s }}
@@ -278,13 +280,13 @@ const { t } = useI18n();
                     type="button"
                     @click="emit('translate')"
                     :disabled="props.isTranslating"
-                    class="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-600/20 px-3 py-2.5 text-xs font-bold text-emerald-300 transition-all hover:bg-emerald-600/30 disabled:opacity-50"
+                    class="border-success-500/40 bg-success-600/20 text-success-300 hover:bg-success-600/30 flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition disabled:opacity-50"
                 >
                     <Loader2
                         v-if="props.isTranslating"
-                        class="h-4 w-4 animate-spin text-emerald-400"
+                        class="text-success-400 h-4 w-4 animate-spin"
                     />
-                    <Sparkles v-else class="h-4 w-4 text-emerald-400" />
+                    <Sparkles v-else class="text-success-400 h-4 w-4" />
                     <span>{{
                         props.isTranslating
                             ? t('player.translating')
@@ -294,7 +296,7 @@ const { t } = useI18n();
 
                 <button
                     @click="emit('open-search')"
-                    class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-2.5 text-xs font-bold text-cyan-300 transition-all hover:bg-cyan-500/20"
+                    class="border-accent-500/30 bg-accent-500/10 text-accent-300 hover:bg-accent-500/20 flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold transition"
                 >
                     <Search class="h-4 w-4" />
                     {{ t('player.search_online_subtitles') }}
@@ -307,9 +309,9 @@ const { t } = useI18n();
                 class="space-y-2 border-t border-white/10 pt-2"
             >
                 <label
-                    class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-slate-400 uppercase"
+                    class="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase"
                 >
-                    <Volume2 class="h-3.5 w-3.5 text-cyan-400" />
+                    <Volume2 class="text-accent-400 h-3.5 w-3.5" />
                     {{ t('player.audio_track') }}
                 </label>
                 <div class="max-h-28 space-y-1 overflow-y-auto pe-1">
@@ -317,17 +319,17 @@ const { t } = useI18n();
                         v-for="track in audioTracks"
                         :key="track.id"
                         @click="emit('select-audio', track.id)"
-                        class="flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-start text-xs font-bold transition-all"
+                        class="flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-start text-xs font-bold transition"
                         :class="
                             track.isSelected
-                                ? 'border-cyan-500/40 bg-cyan-500/20 text-cyan-300'
+                                ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
                                 : 'border-white/5 bg-white/5 text-slate-300 hover:bg-white/10'
                         "
                     >
                         <span>{{ track.name }}</span>
                         <Check
                             v-if="track.isSelected"
-                            class="h-3.5 w-3.5 text-cyan-400"
+                            class="text-accent-400 h-3.5 w-3.5"
                         />
                     </button>
                 </div>

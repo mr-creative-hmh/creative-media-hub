@@ -55,7 +55,7 @@ const nextLink = computed(
                 :href="prevLink"
                 preserve-scroll
                 preserve-state
-                class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:ring-primary/30 flex min-h-10 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold shadow-sm transition-all focus-visible:ring-2 focus-visible:outline-none active:scale-95"
+                class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:ring-primary/30 flex min-h-10 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold shadow-sm transition focus-visible:ring-2 focus-visible:outline-none active:scale-95"
                 :title="t('common.previous')"
             >
                 <component
@@ -82,7 +82,7 @@ const nextLink = computed(
                     :href="link.url"
                     preserve-scroll
                     preserve-state
-                    class="focus-visible:ring-primary/30 flex size-9 min-w-9 cursor-pointer items-center justify-center rounded-xl text-xs tabular-nums transition-all focus-visible:ring-2 focus-visible:outline-none active:scale-95"
+                    class="focus-visible:ring-primary/30 flex size-9 min-w-9 cursor-pointer items-center justify-center rounded-xl text-xs tabular-nums transition focus-visible:ring-2 focus-visible:outline-none active:scale-95"
                     :class="
                         link.active
                             ? 'bg-primary text-primary-foreground shadow-primary/25 font-bold shadow-sm'
@@ -105,7 +105,7 @@ const nextLink = computed(
                 :href="nextLink"
                 preserve-scroll
                 preserve-state
-                class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:ring-primary/30 flex min-h-10 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold shadow-sm transition-all focus-visible:ring-2 focus-visible:outline-none active:scale-95"
+                class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:ring-primary/30 flex min-h-10 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold shadow-sm transition focus-visible:ring-2 focus-visible:outline-none active:scale-95"
                 :title="t('common.next')"
             >
                 <span class="hidden sm:inline">{{ t('common.next') }}</span>

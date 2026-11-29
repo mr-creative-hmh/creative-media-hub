@@ -1193,7 +1193,7 @@ onBeforeUnmount(() => {
             >
                 {{ t('player.bandersnatch.loading_interactive') }}
             </h3>
-            <p class="mt-1 text-xs text-slate-400">
+            <p class="text-muted-foreground mt-1 text-xs">
                 Black Mirror: Bandersnatch
             </p>
         </div>
@@ -1211,7 +1211,9 @@ onBeforeUnmount(() => {
             <h3 class="mb-2 text-lg font-bold text-white">
                 {{ t('player.bandersnatch.playback_failed') }}
             </h3>
-            <p class="mb-6 max-w-md text-xs text-slate-400">{{ videoError }}</p>
+            <p class="text-muted-foreground mb-6 max-w-md text-xs">
+                {{ videoError }}
+            </p>
             <div class="flex items-center gap-3">
                 <button
                     @click="initEngine"
@@ -1248,7 +1250,7 @@ onBeforeUnmount(() => {
                 <div class="flex items-center gap-3">
                     <button
                         @click="emit('close')"
-                        class="flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition-all hover:bg-white/20 active:scale-95"
+                        class="flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/20 active:scale-95"
                     >
                         <ArrowLeft class="h-4 w-4" />
                         <span>{{
@@ -1279,7 +1281,7 @@ onBeforeUnmount(() => {
                     <!-- Reset Story (Instant, Reliable) -->
                     <button
                         @click="resetStory"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-slate-300 transition-all hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300"
+                        class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-slate-300 transition hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300"
                         :title="t('player.bandersnatch.reset_story_title')"
                     >
                         <RotateCcw class="h-3.5 w-3.5" />
@@ -1294,7 +1296,7 @@ onBeforeUnmount(() => {
                             showSettings = !showSettings;
                             showSubtitlesMenu = false;
                         "
-                        class="cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs text-slate-300 transition-all hover:bg-white/20 hover:text-white"
+                        class="cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs text-slate-300 transition hover:bg-white/20 hover:text-white"
                         :class="
                             showSettings
                                 ? 'border-red-500 bg-red-600 text-white'
@@ -1308,7 +1310,7 @@ onBeforeUnmount(() => {
                     <!-- Fullscreen -->
                     <button
                         @click="toggleFullscreen"
-                        class="cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs text-slate-300 transition-all hover:bg-white/20 hover:text-white"
+                        class="cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs text-slate-300 transition hover:bg-white/20 hover:text-white"
                         :title="
                             isFullscreen
                                 ? t('player.exit_fullscreen')
@@ -1322,7 +1324,7 @@ onBeforeUnmount(() => {
                     <!-- Close -->
                     <button
                         @click="emit('close')"
-                        class="cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs text-slate-300 transition-all hover:border-rose-500/50 hover:bg-rose-500/30 hover:text-rose-200"
+                        class="hover:border-danger-500/50 hover:bg-danger-500/30 hover:text-danger-200 cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs text-slate-300 transition"
                         :title="t('player.close_esc')"
                     >
                         <X class="h-4 w-4" />
@@ -1350,7 +1352,7 @@ onBeforeUnmount(() => {
                     </span>
                     <button
                         @click="showSettings = false"
-                        class="cursor-pointer text-slate-400 hover:text-white"
+                        class="text-muted-foreground cursor-pointer hover:text-white"
                     >
                         <X class="h-3.5 w-3.5" />
                     </button>
@@ -1360,7 +1362,7 @@ onBeforeUnmount(() => {
                     <div
                         class="mb-1 flex items-center justify-between font-mono text-[11px]"
                     >
-                        <span class="text-slate-400">{{
+                        <span class="text-muted-foreground">{{
                             t('player.bandersnatch.audio_delay_label')
                         }}</span>
                         <span class="font-bold text-red-400"
@@ -1414,13 +1416,13 @@ onBeforeUnmount(() => {
                         {{ t('player.subtitle_tracks') }}
                     </span>
                     <div class="flex items-center gap-2">
-                        <span class="text-[10px] text-slate-400"
+                        <span class="text-muted-foreground text-[10px]"
                             >{{ availableSubtitles.length }}
                             {{ t('player.bandersnatch.available') }}</span
                         >
                         <button
                             @click="showSubtitlesMenu = false"
-                            class="cursor-pointer text-slate-400 hover:text-white"
+                            class="text-muted-foreground cursor-pointer hover:text-white"
                         >
                             <X class="h-3.5 w-3.5" />
                         </button>
@@ -1433,7 +1435,7 @@ onBeforeUnmount(() => {
                 >
                     <button
                         @click="loadSubtitleTrack('off')"
-                        class="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-all"
+                        class="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition"
                         :class="
                             selectedSubtitleId === 'off'
                                 ? 'bg-purple-600 text-white'
@@ -1451,7 +1453,7 @@ onBeforeUnmount(() => {
                         v-for="sub in availableSubtitles"
                         :key="sub.id"
                         @click="loadSubtitleTrack(sub.id)"
-                        class="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-all"
+                        class="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition"
                         :class="
                             selectedSubtitleId === sub.id
                                 ? 'bg-purple-600 text-white'
@@ -1486,7 +1488,7 @@ onBeforeUnmount(() => {
                 >
                     <!-- Font Size -->
                     <div class="flex items-center justify-between">
-                        <span class="text-[11px] text-slate-400">{{
+                        <span class="text-muted-foreground text-[11px]">{{
                             t('player.font_size')
                         }}</span>
                         <div
@@ -1501,11 +1503,11 @@ onBeforeUnmount(() => {
                                 ] as const"
                                 :key="size"
                                 @click="setSubtitleFontSize(size)"
-                                class="cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold uppercase transition-all"
+                                class="cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold uppercase transition"
                                 :class="
                                     subtitleFontSize === size
                                         ? 'bg-purple-600 text-white'
-                                        : 'text-slate-400 hover:text-white'
+                                        : 'text-muted-foreground hover:text-white'
                                 "
                             >
                                 {{ size }}
@@ -1515,7 +1517,7 @@ onBeforeUnmount(() => {
 
                     <!-- Font Family / Style (Cairo, Jakarta, System) -->
                     <div class="flex items-center justify-between">
-                        <span class="text-[11px] text-slate-400">{{
+                        <span class="text-muted-foreground text-[11px]">{{
                             t('player.font_style')
                         }}</span>
                         <div
@@ -1529,11 +1531,11 @@ onBeforeUnmount(() => {
                                 ] as const"
                                 :key="font.id"
                                 @click="setSubtitleFont(font.id)"
-                                class="cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold transition-all"
+                                class="cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold transition"
                                 :class="
                                     subtitleFont === font.id
                                         ? 'bg-purple-600 text-white'
-                                        : 'text-slate-400 hover:text-white'
+                                        : 'text-muted-foreground hover:text-white'
                                 "
                             >
                                 {{ font.label }}
@@ -1543,7 +1545,7 @@ onBeforeUnmount(() => {
 
                     <!-- Subtitle Delay Sync -->
                     <div class="flex items-center justify-between">
-                        <span class="text-[11px] text-slate-400">{{
+                        <span class="text-muted-foreground text-[11px]">{{
                             t('player.timing_sync')
                         }}</span>
                         <div class="flex items-center gap-1.5 font-mono">
@@ -1571,7 +1573,7 @@ onBeforeUnmount(() => {
                             <button
                                 v-if="subtitleDelay !== 0"
                                 @click="adjustSubtitleDelay(-subtitleDelay)"
-                                class="ms-1 cursor-pointer text-[10px] text-slate-400 hover:text-white"
+                                class="text-muted-foreground ms-1 cursor-pointer text-[10px] hover:text-white"
                             >
                                 {{ t('player.bandersnatch.reset') }}
                             </button>
@@ -1622,7 +1624,7 @@ onBeforeUnmount(() => {
                 }"
             >
                 <div
-                    class="subtitle-pill pointer-events-none max-w-4xl rounded-xl border border-white/10 bg-black/45 px-3.5 py-1 text-center font-bold tracking-normal text-white shadow-lg transition-all duration-100 sm:px-5 sm:py-1.5"
+                    class="subtitle-pill pointer-events-none max-w-4xl rounded-xl border border-white/10 bg-black/45 px-3.5 py-1 text-center font-bold tracking-normal text-white shadow-lg transition duration-100 sm:px-5 sm:py-1.5"
                     dir="auto"
                     :class="{
                         'text-sm sm:text-base': subtitleFontSize === 'sm',
@@ -1648,7 +1650,7 @@ onBeforeUnmount(() => {
                     class="absolute inset-0 z-20 flex cursor-pointer flex-col items-center justify-center bg-black/40 backdrop-blur-xs"
                 >
                     <div
-                        class="flex h-22 w-22 items-center justify-center rounded-full bg-red-600/90 text-white shadow-2xl shadow-red-600/50 transition-all hover:scale-110 active:scale-95"
+                        class="flex h-22 w-22 items-center justify-center rounded-full bg-red-600/90 text-white shadow-2xl shadow-red-600/50 transition hover:scale-110 active:scale-95"
                     >
                         <Play class="ms-1 h-10 w-10 fill-current" />
                     </div>
@@ -1689,7 +1691,7 @@ onBeforeUnmount(() => {
                             :key="c.id || idx"
                             @click.stop="handleChoice(Number(idx))"
                             :disabled="isChoiceSelected"
-                            class="flex flex-1 cursor-pointer items-center justify-center rounded-2xl px-6 py-3.5 text-center text-sm font-extrabold tracking-wider uppercase shadow-2xl backdrop-blur-md transition-all duration-200 active:scale-95 sm:px-8 sm:py-5 sm:text-lg"
+                            class="flex flex-1 cursor-pointer items-center justify-center rounded-2xl px-6 py-3.5 text-center text-sm font-extrabold tracking-wider uppercase shadow-2xl backdrop-blur-md transition duration-200 active:scale-95 sm:px-8 sm:py-5 sm:text-lg"
                             :class="[
                                 highlightedChoiceIndex === Number(idx)
                                     ? 'scale-105 border-2 border-white bg-red-600 text-white ring-4 shadow-red-600/60 ring-red-500'
@@ -1748,14 +1750,14 @@ onBeforeUnmount(() => {
                                 :key="d"
                                 @click.stop="selectDigit(d)"
                                 :disabled="isChoiceSelected"
-                                class="flex h-10 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/10 font-mono text-base font-bold transition-all hover:border-red-500 hover:bg-red-600 active:scale-90"
+                                class="flex h-10 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/10 font-mono text-base font-bold transition hover:border-red-500 hover:bg-red-600 active:scale-90"
                             >
                                 {{ d }}
                             </button>
                         </div>
                         <button
                             @click.stop="backspaceDigit"
-                            class="mt-3 cursor-pointer text-[11px] text-slate-400 hover:text-white"
+                            class="text-muted-foreground mt-3 cursor-pointer text-[11px] hover:text-white"
                         >
                             {{ t('player.bandersnatch.backspace') }}
                         </button>
@@ -1766,7 +1768,7 @@ onBeforeUnmount(() => {
                         class="h-2 w-full max-w-xl overflow-hidden rounded-full bg-white/20 backdrop-blur-sm"
                     >
                         <div
-                            class="h-full rounded-full bg-gradient-to-r from-red-600 via-rose-500 to-white transition-all duration-100 ease-linear"
+                            class="via-danger-500 h-full rounded-full bg-gradient-to-r from-red-600 to-white transition-all duration-100 ease-linear"
                             :style="{ width: `${choiceProgress}%` }"
                         ></div>
                     </div>
@@ -1784,7 +1786,7 @@ onBeforeUnmount(() => {
                     <!-- Play / Pause -->
                     <button
                         @click="togglePlay"
-                        class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white/10 text-white transition-all hover:bg-white/20 active:scale-90"
+                        class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 active:scale-90"
                     >
                         <Pause v-if="isPlaying" class="h-5 w-5 fill-current" />
                         <Play v-else class="ms-0.5 h-5 w-5 fill-current" />
@@ -1793,7 +1795,7 @@ onBeforeUnmount(() => {
                     <!-- Jump Back (Previous Scene) -->
                     <button
                         @click="jumpBack"
-                        class="cursor-pointer rounded-xl bg-white/10 p-2.5 text-slate-300 transition-all hover:bg-white/20 hover:text-white active:scale-90"
+                        class="cursor-pointer rounded-xl bg-white/10 p-2.5 text-slate-300 transition hover:bg-white/20 hover:text-white active:scale-90"
                         :title="t('player.bandersnatch.prev_scene')"
                     >
                         <SkipBack class="h-4 w-4" />
@@ -1802,7 +1804,7 @@ onBeforeUnmount(() => {
                     <!-- Jump Forward (Next Scene) -->
                     <button
                         @click="jumpForward"
-                        class="cursor-pointer rounded-xl bg-white/10 p-2.5 text-slate-300 transition-all hover:bg-white/20 hover:text-white active:scale-90"
+                        class="cursor-pointer rounded-xl bg-white/10 p-2.5 text-slate-300 transition hover:bg-white/20 hover:text-white active:scale-90"
                         :title="t('player.bandersnatch.next_scene')"
                     >
                         <SkipForward class="h-4 w-4" />
@@ -1856,11 +1858,11 @@ onBeforeUnmount(() => {
                                 showSubtitlesMenu = !showSubtitlesMenu;
                                 showSettings = false;
                             "
-                            class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all"
+                            class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition"
                             :class="
                                 selectedSubtitleId !== 'off'
                                     ? 'border-purple-500 bg-purple-600/30 text-purple-200 shadow-lg shadow-purple-600/20'
-                                    : 'border-white/15 bg-white/10 text-slate-400 hover:text-white'
+                                    : 'text-muted-foreground border-white/15 bg-white/10 hover:text-white'
                             "
                             :title="t('player.subtitles_audio_shortcut')"
                         >

@@ -227,7 +227,7 @@ onUnmounted(() => {
                     {{ currentSlide.resolution || '4K UHD' }}
                 </span>
                 <span
-                    class="cinema-badge flex items-center gap-1 border border-amber-500/40 bg-amber-500/20 text-[11px] font-bold text-amber-300 tabular-nums backdrop-blur-md"
+                    class="cinema-badge border-warning-500/40 bg-warning-500/20 text-warning-300 flex items-center gap-1 border text-[11px] font-bold tabular-nums backdrop-blur-md"
                 >
                     <Star class="size-3 fill-current" />
                     {{ currentSlide.rating || '8.5' }}
@@ -281,7 +281,7 @@ onUnmounted(() => {
                 <button
                     type="button"
                     @click.stop="handlePlay"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-2.5 rounded-xl px-6 py-3 text-sm font-black shadow-lg transition-all hover:brightness-105 active:scale-[0.98]"
+                    class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-2.5 rounded-xl px-6 py-3 text-sm font-black shadow-lg transition hover:brightness-105 active:scale-[0.98]"
                 >
                     <Play class="size-4 fill-current" />
                     <span>{{ t('common.play_now') }}</span>
@@ -289,7 +289,7 @@ onUnmounted(() => {
                 <button
                     type="button"
                     @click.stop="handleDetails"
-                    class="cf-glass hover:border-primary/40 flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-sm font-bold text-white backdrop-blur-md transition-all hover:bg-white/15 active:scale-[0.98]"
+                    class="cf-glass hover:border-primary/40 flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-sm font-bold text-white backdrop-blur-md transition hover:bg-white/15 active:scale-[0.98]"
                 >
                     <Info class="text-primary size-4" />
                     <span>{{ t('common.details') }}</span>
@@ -342,7 +342,7 @@ onUnmounted(() => {
             <button
                 type="button"
                 @click.stop="prevSlide"
-                class="hover:bg-primary hover:text-primary-foreground pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-white opacity-0 shadow-lg backdrop-blur-md transition-all group-hover:opacity-100 hover:scale-110 focus-visible:opacity-100"
+                class="hover:bg-primary hover:text-primary-foreground pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-white opacity-0 shadow-lg backdrop-blur-md transition group-hover:opacity-100 hover:scale-110 focus-visible:opacity-100"
                 :title="t('common.previous')"
             >
                 <component
@@ -353,7 +353,7 @@ onUnmounted(() => {
             <button
                 type="button"
                 @click.stop="nextSlide"
-                class="hover:bg-primary hover:text-primary-foreground pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-white opacity-0 shadow-lg backdrop-blur-md transition-all group-hover:opacity-100 hover:scale-110 focus-visible:opacity-100"
+                class="hover:bg-primary hover:text-primary-foreground pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-white opacity-0 shadow-lg backdrop-blur-md transition group-hover:opacity-100 hover:scale-110 focus-visible:opacity-100"
                 :title="t('common.next')"
             >
                 <component

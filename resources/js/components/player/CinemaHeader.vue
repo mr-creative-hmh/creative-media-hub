@@ -50,7 +50,7 @@ const displayYear = computed(() => {
 
 <template>
     <div
-        class="pointer-events-auto absolute inset-x-0 top-0 z-30 flex items-center justify-between bg-gradient-to-b from-black/90 via-black/50 to-transparent p-4 transition-all duration-300 sm:p-6"
+        class="pointer-events-auto absolute inset-x-0 top-0 z-30 flex items-center justify-between bg-gradient-to-b from-black/90 via-black/50 to-transparent p-4 transition duration-300 sm:p-6"
         :class="{
             'pointer-events-none -translate-y-4 opacity-0': !isControlsVisible,
         }"
@@ -59,7 +59,7 @@ const displayYear = computed(() => {
         <div class="flex min-w-0 items-center gap-3 sm:gap-4">
             <button
                 @click="emit('close')"
-                class="rounded-full bg-white/10 p-2 text-white backdrop-blur-md transition-all hover:bg-white/20 active:scale-95 sm:p-2.5"
+                class="rounded-full bg-white/10 p-2 text-white backdrop-blur-md transition hover:bg-white/20 active:scale-95 sm:p-2.5"
                 :title="t('common.back')"
             >
                 <ArrowLeft class="h-5 w-5" />
@@ -75,14 +75,14 @@ const displayYear = computed(() => {
                     </span>
                     <span
                         v-else
-                        class="flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold text-cyan-300"
+                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold"
                     >
                         <Film class="h-2.5 w-2.5" />
                         {{ t('media.movie') }}
                     </span>
                     <span
                         v-if="displayYear"
-                        class="text-xs font-semibold text-slate-400"
+                        class="text-muted-foreground text-xs font-semibold"
                         >{{ displayYear }}</span
                     >
                 </div>
@@ -100,7 +100,7 @@ const displayYear = computed(() => {
             <!-- Resolution Badge -->
             <span
                 v-if="liveResolution || displayResolution"
-                class="rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2 py-1 text-[10px] font-bold text-cyan-400 shadow-sm sm:text-xs"
+                class="border-accent-500/30 bg-accent-500/10 text-accent-400 rounded-lg border px-2 py-1 text-[10px] font-bold shadow-sm sm:text-xs"
             >
                 {{ liveResolution || displayResolution }}
             </span>
@@ -108,7 +108,7 @@ const displayYear = computed(() => {
             <!-- K-Lite Shader Preset Toggle -->
             <button
                 @click="emit('toggle-shader')"
-                class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[10px] font-bold backdrop-blur-md transition-all sm:px-2.5 sm:py-1.5 sm:text-xs"
+                class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[10px] font-bold backdrop-blur-md transition sm:px-2.5 sm:py-1.5 sm:text-xs"
                 :class="
                     shaderPreset && shaderPreset !== 'standard'
                         ? 'border-purple-500/40 bg-purple-500/20 text-purple-300 shadow-md shadow-purple-500/10 hover:bg-purple-500/30'
@@ -133,13 +133,13 @@ const displayYear = computed(() => {
             <!-- Stream Engine Mode Toggle -->
             <button
                 @click="emit('toggle-stream')"
-                class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[10px] font-bold backdrop-blur-md transition-all sm:px-3 sm:py-1.5 sm:text-xs"
+                class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[10px] font-bold backdrop-blur-md transition sm:px-3 sm:py-1.5 sm:text-xs"
                 :class="{
-                    'border-cyan-500/40 bg-cyan-500/20 text-cyan-300 shadow-md shadow-cyan-500/10 hover:bg-cyan-500/30':
+                    'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-accent-500/10 hover:bg-accent-500/30 shadow-md':
                         engineMode === 'web' || (!engineMode && isRemuxStream),
-                    'border-amber-500/40 bg-amber-500/20 text-amber-300 shadow-md shadow-amber-500/10 hover:bg-amber-500/30':
+                    'border-warning-500/40 bg-warning-500/20 text-warning-300 shadow-warning-500/10 hover:bg-warning-500/30 shadow-md':
                         engineMode === 'remux',
-                    'border-emerald-500/40 bg-emerald-500/20 text-emerald-300 shadow-md shadow-emerald-500/10 hover:bg-emerald-500/30':
+                    'border-success-500/40 bg-success-500/20 text-success-300 shadow-success-500/10 hover:bg-success-500/30 shadow-md':
                         engineMode === 'direct' ||
                         (!engineMode && !isRemuxStream),
                 }"
@@ -151,7 +151,7 @@ const displayYear = computed(() => {
                           : 'Direct Native Stream (Hardware). Click to switch.'
                 "
             >
-                <Sparkles class="h-3 w-3 text-cyan-400" />
+                <Sparkles class="text-accent-400 h-3 w-3" />
                 <span class="hidden sm:inline">
                     {{
                         engineMode === 'web'
@@ -175,7 +175,7 @@ const displayYear = computed(() => {
             <!-- Close Button -->
             <button
                 @click="emit('close')"
-                class="rounded-full bg-white/10 p-2 text-white backdrop-blur-md transition-all hover:bg-red-500/20 hover:text-red-400 active:scale-95 sm:p-2.5"
+                class="rounded-full bg-white/10 p-2 text-white backdrop-blur-md transition hover:bg-red-500/20 hover:text-red-400 active:scale-95 sm:p-2.5"
                 :title="t('common.close')"
             >
                 <X class="h-5 w-5" />

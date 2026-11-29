@@ -1,9 +1,10 @@
 ﻿<script setup lang="ts">
 import { computed } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { useLocale } from '@/composables/useLocale';
 import { useActivityCenter } from '@/composables/useActivityCenter';
+import { useIsAdmin } from '@/composables/useIsAdmin';
 import { home } from '@/routes';
 import { index as moviesRoute } from '@/routes/movies';
 import { index as seriesRoute } from '@/routes/series';
@@ -25,15 +26,10 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const { isRtl } = useLocale();
-const page = usePage();
 const { activeJobsCount, isAnyRunning } = useActivityCenter();
 
 // Background work (scans, moves, downloads) is admin-only, like the navbar's Jobs pill.
-const isAdmin = computed(() => {
-    const user = page.props.auth?.user;
-
-    return Boolean(user?.is_admin || user?.role === 'admin');
-});
+const isAdmin = useIsAdmin();
 const jobsBadge = computed(() =>
     isAdmin.value && activeJobsCount.value > 0 ? activeJobsCount.value : 0,
 );
@@ -77,7 +73,7 @@ const isCurrentUrl = (pattern: string) => {
     <nav
         :aria-label="t('nav.mobile_navigation')"
         :dir="isRtl ? 'rtl' : 'ltr'"
-        class="border-border/80 cf-glass-elevated fixed inset-x-3 bottom-3 z-40 mx-auto mb-[env(safe-area-inset-bottom)] max-w-md rounded-3xl border px-2 py-1.5 shadow-2xl backdrop-blur-2xl transition-all select-none lg:hidden"
+        class="border-border/80 cf-glass-elevated fixed inset-x-3 bottom-3 z-40 mx-auto mb-[env(safe-area-inset-bottom)] max-w-md rounded-3xl border px-2 py-1.5 shadow-2xl backdrop-blur-2xl transition select-none lg:hidden"
     >
         <div class="grid grid-cols-5 items-center">
             <!-- Main 4 Cinema Links -->
@@ -86,7 +82,7 @@ const isCurrentUrl = (pattern: string) => {
                 :key="item.href"
                 :href="item.href"
                 prefetch
-                class="flex min-h-[48px] min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl px-1 py-1 transition-all duration-200 active:scale-90"
+                class="flex min-h-[48px] min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl px-1 py-1 transition duration-200 active:scale-90"
                 :class="
                     isCurrentUrl(item.pattern)
                         ? 'bg-primary/15 text-primary font-bold shadow-xs'
@@ -117,7 +113,7 @@ const isCurrentUrl = (pattern: string) => {
             <!-- 5. More Menu Trigger -->
             <button
                 type="button"
-                class="flex min-h-[48px] min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl px-1 py-1 transition-all duration-200 active:scale-90"
+                class="flex min-h-[48px] min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl px-1 py-1 transition duration-200 active:scale-90"
                 :class="
                     isMenuOpen
                         ? 'bg-primary/15 text-primary font-bold shadow-xs'
@@ -141,7 +137,7 @@ const isCurrentUrl = (pattern: string) => {
                         :class="
                             isAnyRunning
                                 ? 'bg-primary text-primary-foreground'
-                                : 'bg-amber-500 text-black'
+                                : 'bg-warning-500 text-black'
                         "
                         :aria-label="t('jobs.universal_job_center')"
                     >
