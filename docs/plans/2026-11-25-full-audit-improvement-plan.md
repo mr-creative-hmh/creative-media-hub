@@ -182,10 +182,58 @@ Any playback error steps down one row.
 1. **Player for every screen on the LAN** — ✅ done except the Bandersnatch rebuild: draggable seek bar (mouse + touch, keyboard slider with Home/End/PgUp/PgDn) with frame previews (ffmpeg, one cached frame per 10 s, behind the same parental/stream rules), `?` shortcut overlay + toolbar button, "Resumed at … · Start over" banner, G/H subtitle timing, −/+ subtitle size, N/P next/previous, Esc closes a panel, then leaves fullscreen, then exits. Also fixed: the watch page (Phase 7) had no toaster, so every player message was invisible. _Still open:_ rebuild `BandersnatchPlayer.vue` (1,955 lines, interactive episode only) on the shared `composables/player/*`.
 2. **Unified activity center** — ✅ done: moving files (organizer step 3) is now an app-wide job (`useOrganizerExecution`) instead of a loop inside the Organizer page — it keeps going on other pages, is picked back up after a reload, and auto-adds the files to the library from anywhere (before, leaving the page paused the move with no trace). The activity center's organizer tab shows the move with pause/resume/cancel and its log (log levels were missing); active downloads are counted in the badges with a link to Downloads; the phone bottom bar has a jobs badge; the hero carousel no longer advances in a hidden tab (the downloader already paused itself). The duplicate dashboard scan buttons were already gone (Phase 4).
 3. **Design-token & motion pass** — ✅ done (look-neutral, as decided): `success` / `warning` / `danger` / `info` colour scales (same values as emerald / amber / rose / sky) and 1,452 raw classes converted to them, to `accent-*` (cyan was already remapped to the accent) and to `muted-foreground`; `transition-all` 469 → 23 (kept only where size/position animates); shared `EmptyState` on Movies, Series, Collections and Watch History — Movies/Series now tell "no matches → Reset filters" apart from an empty library, and the "run a scan" link shows for admins only; catalog pages use the width of big screens (`3xl`/`4xl` breakpoints, up to 8 poster columns at 1920 px). _Left as is:_ ~550 slate greys, purple/indigo highlights (would be a visible restyle).
-4. **Split giant pages** per tab: Scout (3,918 lines), Downloader (2,466), Settings (2,024), FixMatchModal (1,928).
+4. **Split giant pages** — ✅ done, no visible change: Scout 3,694 → 585 lines (10 section/tab components, `useScoutDiscover`, `useScoutUpgrades`, `scoutHelpers`); Downloader 2,381 → 377 (metrics bar, download card, stage stepper, details drawer, add/settings/guide modals, file selector); Settings 1,946 → 194 (accent, providers, API keys, transcoder, cache, backup & restore sections); FixMatchModal 1,800 → 572 (header, location bar, toolbar, one component per tab) with the same props/events. Children never mutate props (`defineModel` / emits). Class attributes per page are identical before/after; all four checked in the browser.
 
 ---
 
+
+## Phase 11 — Remaining items: solutions & plan (proposed, not started)
+
+Order below is the recommended order: 11.1 and 11.2 change how well the app works for every device on the LAN; 11.3–11.6 are quality and polish.
+
+### 11.1 Streams no longer hold Herd's PHP workers (item 3)
+**Problem.** Herd on Windows runs a fixed pool of 5 `php-cgi` workers. Every playing video holds one worker for the whole time it plays, so 4–5 devices watching at once leave no worker for page loads, and the app looks frozen.
+**Solution.** Let nginx stream the file instead of PHP. Herd's site config already contains an internal file location (`/41c270e4-…/(DRIVE:)(path)`, used by Valet to serve static files). For a **direct** stream, Laravel checks access as today, then answers with only an `X-Accel-Redirect` header pointing at that location; nginx sends the file itself (with range requests and seeking) and the PHP worker is free within milliseconds. Remux/MSE streams (ffmpeg pipes) still need PHP; for those, cap them with the existing transcode slots so they can never take every worker.
+**Steps.**
+1. `config/media.php`: `stream_offload` (`x-accel` / `off`) and the internal prefix, read from `.env` (the prefix is specific to this Herd install, so it is detected/configurable, off by default until verified).
+2. `StreamRemuxService::streamFileRange` → when offload is on, return the `X-Accel-Redirect` response (with `Content-Type`, since nginx has no type for `.mkv`); otherwise today's PHP range streaming.
+3. Feature tests for both paths (header, access rules unchanged, missing file → 404).
+4. Browser check: play + seek on 3 devices at once while browsing pages.
+**Caveat.** Only works when requests go through Herd's nginx (the normal `https://creative-media-hub.test` and LAN access through Herd). If LAN devices reach the app another way (e.g. `php artisan serve`), that path keeps PHP streaming. Effort: small (½ day).
+
+### 11.2 Scans, organizing and the watcher run without an open browser tab (item 4)
+**Problem.** Library scans and organizer runs only advance while a browser tab is open and driving the batches; close the laptop lid or the last tab and they stop. The scheduled `organizer:watch` (every 5 min) never actually runs, because nothing runs Laravel's scheduler.
+**Solution.** Add one long-running worker process that the app starts itself (no Herd/queue setup needed), reusing the existing `BackgroundArtisan` launcher:
+- `php artisan jobs:work` — a small loop that (a) drives the active scan / organizer move / subtitle job batch by batch with the same services and locks the browser uses today, and (b) runs the scheduler once a minute (`schedule:run`), so the watcher works.
+- The app starts it (detached) when a job starts and when the dashboard loads, if it is not running (PID file + heartbeat); it exits after a few idle minutes.
+- The browser stops driving batches and only shows progress (the existing status endpoints), so pause/resume/cancel keep working from any device.
+**Steps.** 1) `jobs:work` command + heartbeat/PID lock; 2) start-if-needed from job start + layout; 3) switch `useScanner` / `useOrganizerExecution` / `useSubtitleJob` from "drive" to "watch" (keep driving as a fallback if the worker cannot start); 4) tests for the worker loop and the lock; 5) check: start a scan, close all tabs, reopen later → finished.
+**Alternative.** Herd Pro's managed queue worker + rewrite jobs as queued jobs. More moving parts and depends on Herd settings; the self-started worker is recommended. Effort: medium (1–2 days).
+
+### 11.3 Styled (ASS/SSA) subtitles rendered properly (item 5)
+**Problem.** ASS subtitles (anime, karaoke, signs) carry colours, fonts and positions; the player converts them to plain WebVTT text, so all styling is lost.
+**Solution.** Render `.ass`/`.ssa` tracks with **JASSUB** (libass compiled to WebAssembly, MIT licence), drawn on a canvas over the video. Plain SRT/VTT keep today's overlay.
+**Steps.** 1) endpoint returning the original ASS file (same access rules as subtitles today); 2) add the `jassub` package (needs your OK — new dependency, ~2 MB loaded only when an ASS track is chosen) and the Cairo font for Arabic; 3) in the player, pick the renderer by track format, pass the remux start offset (`timeOffset`) so timing stays right after seeking, keep the subtitle delay control working; 4) fallback to the text overlay if WebAssembly fails; 5) browser check on an anime episode and an Arabic ASS file. Effort: medium (1 day).
+
+### 11.4 Shrink the Larastan baseline (item 6)
+**Problem.** 656 old static-analysis findings sit in `phpstan-baseline.neon`; new code is checked, old code is not, and real bugs can hide in the baseline (Phase 9 found 4 there).
+**Solution.** Burn it down in small, safe batches, highest-value categories first, regenerating the baseline after each batch so it only shrinks:
+1. Likely-bug categories (~170): `property.notFound`, `argument.type`, `return.type`, `nullCoalesce.offset`, `method.notFound` — each fixed with a test when it is a real bug.
+2. `find($id)` union noise: type route/request ids as `int`.
+3. Array shapes (`missingType.iterableValue`, 324): add `@return array{...}` / `list<...>` to the most-used services first (scanner, organizer, metadata).
+4. Add `composer stan` and run it with the tests so the baseline can never grow.
+Effort: ongoing; ~½ day per batch.
+
+### 11.5 Optional visible restyle (item 7)
+**What it is.** The remaining ~550 slate greys and the purple/indigo highlights. Converting them is a visible change: purple/indigo highlights would follow your accent colour, and ~10 slightly different greys would collapse into 3–4 surface/text tokens.
+**Plan.** 1) Define `surface` / `ink` tokens (e.g. `text-ink-soft` for today's slate-300); 2) restyle 2 pages (Scout, Downloader) and send before/after screenshots; 3) only if you like them, apply to the rest page by page. Effort: 1 day after approval. Recommended only if the current look bothers you.
+
+### 11.6 Formatting clean-up (item 8)
+**Problem.** ~20 older files are not in the project's formatter style, so every edit to them also reformats unrelated lines and makes reviews noisy.
+**Solution.** One format-only commit (`npx vp check --fix`, Pint already clean), with its hash added to `.git-blame-ignore-revs` so `git blame` still shows the real authors of each line. Effort: 10 minutes.
+
+
+---
 
 ## Small follow-ups found during browser testing (fold into Phase 8/10) — ✅ done except the Herd worker count
 - Remove five unused Scout section components (`components/scout/Scout*Section.vue`) — nothing imports them.

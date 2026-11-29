@@ -1,0 +1,195 @@
+<script setup lang="ts">
+import {
+    AlertTriangle,
+    ArrowDownUp,
+    Award,
+    Film,
+    Layers,
+    Tv,
+} from '@lucide/vue';
+import type {
+    LowResData,
+    MetricData,
+    PoorQualityData,
+    ScoutTab,
+    UpgradeMetrics,
+} from '@/components/scout/types';
+import { useI18n } from '@/i18n/useI18n';
+
+defineProps<{
+    metrics: MetricData;
+    lowResData: LowResData;
+    poorQualityData: PoorQualityData;
+    upgradeMetrics: UpgradeMetrics;
+}>();
+
+const activeTab = defineModel<ScoutTab>('activeTab', { required: true });
+
+const { t } = useI18n();
+</script>
+
+<template>
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6 lg:gap-4">
+        <!-- Series Completion -->
+        <div
+            @click="activeTab = 'series'"
+            class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
+            :title="t('scout.view_tv_series_gaps')"
+        >
+            <div
+                class="border-success-500/30 bg-success-500/15 text-success-400 shrink-0 rounded-xl border p-3 transition-transform group-hover:scale-105"
+            >
+                <Tv class="size-5" />
+            </div>
+            <div class="min-w-0">
+                <div
+                    class="text-success-400 text-2xl font-black tracking-tight"
+                >
+                    {{ metrics.series_completion_rate || 100 }}%
+                </div>
+                <div
+                    class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
+                >
+                    {{ t('scout.series_completion') }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Franchise Completion -->
+        <div
+            @click="activeTab = 'collections'"
+            class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
+            :title="t('scout.view_movie_franchise_gaps')"
+        >
+            <div
+                class="border-primary/30 bg-primary/15 text-primary shrink-0 rounded-xl border p-3 transition-transform group-hover:scale-105"
+            >
+                <Film class="size-5" />
+            </div>
+            <div class="min-w-0">
+                <div class="text-primary text-2xl font-black tracking-tight">
+                    {{ metrics.collections_completion_rate || 100 }}%
+                </div>
+                <div
+                    class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
+                >
+                    {{ t('scout.collections_completion') }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Missing Episodes -->
+        <div
+            @click="activeTab = 'episodes'"
+            class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
+            :title="t('scout.view_all_missing_episodes')"
+        >
+            <div
+                class="border-warning-500/30 bg-warning-500/15 text-warning-400 shrink-0 rounded-xl border p-3 transition-transform group-hover:scale-105"
+            >
+                <Layers class="size-5" />
+            </div>
+            <div class="min-w-0">
+                <div
+                    class="text-warning-400 text-2xl font-black tracking-tight"
+                >
+                    {{ metrics.missing_episodes_count || 0 }}
+                </div>
+                <div
+                    class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
+                >
+                    {{ t('scout.tab_episodes') }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Missing Franchise Movies -->
+        <div
+            @click="activeTab = 'movies'"
+            class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
+            :title="t('scout.view_all_missing_franchise_movies')"
+        >
+            <div
+                class="border-primary/30 bg-primary/15 text-primary shrink-0 rounded-xl border p-3 transition-transform group-hover:scale-105"
+            >
+                <Award class="size-5" />
+            </div>
+            <div class="min-w-0">
+                <div class="text-foreground text-2xl font-black tracking-tight">
+                    {{ metrics.missing_movies_count || 0 }}
+                </div>
+                <div
+                    class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
+                >
+                    {{ t('scout.missing_movies') }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Low Resolution Upgrades Card (<720p) -->
+        <div
+            @click="activeTab = 'low_resolution'"
+            class="cf-glass group border-warning-500/30 bg-warning-500/[0.06] hover:border-warning-400/60 hover:bg-warning-500/10 flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
+            :title="t('scout.view_all_files_below_720p_for_instant')"
+        >
+            <div
+                class="border-warning-500/40 bg-warning-500/20 text-warning-300 shrink-0 rounded-xl border p-3 transition-transform group-hover:scale-105"
+            >
+                <ArrowDownUp class="size-5" />
+            </div>
+            <div class="min-w-0">
+                <div
+                    class="text-warning-400 flex items-center gap-1.5 text-2xl font-black tracking-tight"
+                >
+                    <span>{{
+                        lowResData.total_count ||
+                        upgradeMetrics.total_low_res ||
+                        0
+                    }}</span>
+                    <span
+                        class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded border px-1.5 py-0.5 text-[10px] font-bold"
+                        >&lt;720p</span
+                    >
+                </div>
+                <div
+                    class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
+                >
+                    {{ t('scout.low_resolution_2') }}
+                </div>
+            </div>
+        </div>
+
+        <!-- CAM & Hardcoded Subs Card -->
+        <div
+            @click="activeTab = 'poor_quality'"
+            class="cf-glass group border-danger-500/30 bg-danger-500/[0.06] hover:border-danger-400/60 hover:bg-danger-500/10 flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
+            :title="t('scout.view_forensically_detected_cam_hardcoded')"
+        >
+            <div
+                class="border-danger-500/40 bg-danger-500/20 text-danger-300 shrink-0 rounded-xl border p-3 transition-transform group-hover:scale-105"
+            >
+                <AlertTriangle class="size-5" />
+            </div>
+            <div class="min-w-0">
+                <div
+                    class="text-danger-400 flex items-center gap-1.5 text-2xl font-black tracking-tight"
+                >
+                    <span>{{
+                        poorQualityData.total_count ||
+                        upgradeMetrics.total_poor_quality ||
+                        0
+                    }}</span>
+                    <span
+                        class="border-danger-500/30 bg-danger-500/20 text-danger-300 rounded border px-1.5 py-0.5 text-[10px] font-bold"
+                        >{{ t('scout.cam_hc') }}</span
+                    >
+                </div>
+                <div
+                    class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
+                >
+                    {{ t('scout.cam_hc_subs_2') }}
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
