@@ -38,7 +38,7 @@ class WatchController extends Controller
 
     public function episode(Request $request, Episode $episode): Response
     {
-        $episode->load(['subtitles', 'series', 'season']);
+        $episode->load(['subtitles', 'series', 'season', 'segments']);
         $series = $episode->series;
 
         $item = array_merge($episode->toArray(), [
@@ -53,6 +53,7 @@ class WatchController extends Controller
             'season_number' => $episode->season_number,
             'poster_path' => $episode->still_path ?: $series?->poster_path,
             'backdrop_path' => $series?->backdrop_path,
+            'segments' => $episode->segmentsForPlayer(),
         ]);
 
         $fallback = $series ? route('series.show', $series) : route('series.index');

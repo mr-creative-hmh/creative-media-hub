@@ -16,6 +16,7 @@ export interface UseCinemaKeyboardShortcutsActions {
     onSubtitleDelay?: (deltaSeconds: number) => void;
     onSubtitleSize?: (direction: 1 | -1) => void;
     onToggleHelp?: () => void;
+    onSkipIntro?: () => void;
     isModalOpen?: () => boolean;
     closeTopModal?: () => boolean;
     /**
@@ -49,6 +50,7 @@ export const CINEMA_SHORTCUTS: CinemaShortcut[] = [
     { keys: ['-', '+'], labelKey: 'player.shortcut_subtitle_size' },
     { keys: ['C'], labelKey: 'player.shortcut_audio' },
     { keys: ['D'], labelKey: 'player.shortcut_diagnostics' },
+    { keys: ['I'], labelKey: 'player.shortcut_skip_intro' },
     { keys: ['?'], labelKey: 'player.shortcut_help' },
     { keys: ['Esc'], labelKey: 'player.shortcut_escape' },
 ];
@@ -206,6 +208,12 @@ export function useCinemaKeyboardShortcuts(
             case 'KeyD':
                 e.preventDefault();
                 actions.onToggleDiagnostics();
+                break;
+            case 'KeyI':
+                if (actions.onSkipIntro) {
+                    e.preventDefault();
+                    actions.onSkipIntro();
+                }
                 break;
             case 'Escape':
                 e.preventDefault();

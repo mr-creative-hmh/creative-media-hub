@@ -20,6 +20,7 @@ import CinemaEqualizerModal from '@/components/player/CinemaEqualizerModal.vue';
 import CinemaPlaylistDrawer from '@/components/player/CinemaPlaylistDrawer.vue';
 import CinemaDiagnosticsHud from '@/components/player/CinemaDiagnosticsHud.vue';
 import CinemaShortcutsOverlay from '@/components/player/CinemaShortcutsOverlay.vue';
+import CinemaSkipIntroButton from '@/components/player/CinemaSkipIntroButton.vue';
 import CinemaUpNextCard from '@/components/player/CinemaUpNextCard.vue';
 import {
     episode as previewEpisodeFrame,
@@ -27,6 +28,7 @@ import {
 } from '@/routes/stream/preview';
 
 import { useCinemaPlayback } from '@/composables/player/useCinemaPlayback';
+import { useSkipIntro } from '@/composables/player/useSkipIntro';
 import { useUpNextCountdown } from '@/composables/player/useUpNextCountdown';
 import { useCinemaAudioPipeline } from '@/composables/player/useCinemaAudioPipeline';
 import { useCinemaSubtitles } from '@/composables/player/useCinemaSubtitles';
@@ -386,6 +388,7 @@ useCinemaKeyboardShortcuts({
     onPrevious: () => playPrevious(),
     onSubtitleDelay: handleSubtitleDelay,
     onSubtitleSize: handleSubtitleSize,
+    onSkipIntro: () => skipIntro.skipIntro(),
     onToggleHelp: () => {
         showShortcutsOverlay.value = !showShortcutsOverlay.value;
     },
@@ -446,11 +449,18 @@ const handleSeek = (seconds: number) => {
     playback.executeSeek(seconds);
 };
 
+const skipIntro = useSkipIntro({
+    currentTime: playback.currentTime,
+    segments: computed(() => playback.activeItem.value?.segments),
+    onSeek: handleSeek,
+});
+
 const upNext = useUpNextCountdown({
     currentTime: playback.currentTime,
     duration: playback.duration,
     hasNext,
     itemKey: computed(() => playback.activeItem.value?.id),
+    creditsStart: skipIntro.creditsStart,
     onPlayNext: () => playNext(),
 });
 
@@ -898,6 +908,12 @@ onBeforeUnmount(() => {
             :autoplay-next="upNext.isEnabled.value"
             @close="showShortcutsOverlay = false"
             @update:autoplay-next="upNext.setEnabled"
+        />
+
+        <CinemaSkipIntroButton
+            v-if="skipIntro.isInIntro.value && !upNext.isVisible.value"
+            :is-controls-visible="playback.isControlsVisible.value"
+            @skip="skipIntro.skipIntro"
         />
 
         <CinemaUpNextCard

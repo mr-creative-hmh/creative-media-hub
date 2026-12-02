@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Media;
+
+use App\Models\Episode;
+use App\Models\MediaSegment;
+use App\Models\Season;
+
+/**
+ * Finds each episode's intro and end credits by comparing its audio with the next (or previous)
+ * episode of the same season: the theme song and the credits music are the parts they share.
+ */
+class IntroCreditsDetectionService
+{
+    /** Intros are searched in the first ten minutes (or 40% of a short episode). */
+    protected const INTRO_WINDOW_SECONDS = 600;
+
+    /** Credits are searched in the last five minutes. */
+    protected const CREDITS_WINDOW_SECONDS = 300;
+
+    /** A shared stretch longer than this at the start is a recap or a reused scene, not an intro. */
+    protected const MAX_INTRO_SECONDS = 180;
+
+    public function __construct(
+        protected AudioFingerprintService $fingerprints,
+        protected SharedAudioSegmentMatcher $matcher,
+    ) {}
+
+    /**
+     * @return array{episodes: int, intros: int, credits: int}
+     */
+    public function detectSeason(Season $season, bool $force = false): array
+    {
+        $episodes = $season->episodes()
+            ->with('segments')
+            ->orderBy('episode_number')
+            ->get()
+            ->filter(fn (Episode $episode): bool => $episode->file_path !== null
+                && (int) $episode->duration_seconds > 0
+                && is_file($episode->file_path))
+            ->values();
+
+        $summary = ['episodes' => $episodes->count(), 'intros' => 0, 'credits' => 0];
+        if ($episodes->count() < 2) {
+            return $summary;
+        }
+
+        /** @var array<int, array{intro: list<int>, credits: list<int>, credits_offset: float}> $prints */
+        $prints = [];
+        $printsFor = function (Episode $episode) use (&$prints): array {
+            if (! isset($prints[$episode->id])) {
+                $duration = (float) $episode->duration_seconds;
+                $introLength = min(self::INTRO_WINDOW_SECONDS, $duration * 0.4);
+                $creditsOffset = max(0.0, $duration - self::CREDITS_WINDOW_SECONDS);
+                $prints[$episode->id] = [
+                    'intro' => $this->fingerprints->fingerprint((string) $episode->file_path, 0, $introLength),
+                    'credits' => $this->fingerprints->fingerprint((string) $episode->file_path, $creditsOffset, self::CREDITS_WINDOW_SECONDS),
+                    'credits_offset' => $creditsOffset,
+                ];
+            }
+
+            return $prints[$episode->id];
+        };
+
+        foreach ($episodes as $index => $episode) {
+            $neighbours = array_filter([$episodes->get($index + 1), $episodes->get($index - 1)]);
+            $existing = $episode->segments->keyBy('type');
+            $own = $printsFor($episode);
+
+            foreach ([MediaSegment::TYPE_INTRO, MediaSegment::TYPE_CREDITS] as $type) {
+                $current = $existing->get($type);
+                if ($current && ($current->source === MediaSegment::SOURCE_MANUAL || ! $force)) {
+                    continue;
+                }
+
+                $found = null;
+                foreach ($neighbours as $neighbour) {
+                    $found = $this->matcher->findLongestSharedSegment($own[$type], $printsFor($neighbour)[$type]);
+                    if ($found !== null && ($type !== MediaSegment::TYPE_INTRO || $found['first_end'] - $found['first_start'] <= self::MAX_INTRO_SECONDS)) {
+                        break;
+                    }
+                    $found = null;
+                }
+
+                if ($found === null) {
+                    continue;
+                }
+
+                $offset = $type === MediaSegment::TYPE_CREDITS ? $own['credits_offset'] : 0.0;
+                MediaSegment::updateOrCreate(
+                    ['episode_id' => $episode->id, 'type' => $type],
+                    [
+                        'start_seconds' => $offset + $found['first_start'],
+                        'end_seconds' => $offset + $found['first_end'],
+                        'confidence' => $found['confidence'],
+                        'source' => MediaSegment::SOURCE_AUTO,
+                    ],
+                );
+                $summary[$type === MediaSegment::TYPE_INTRO ? 'intros' : 'credits']++;
+            }
+        }
+
+        return $summary;
+    }
+}

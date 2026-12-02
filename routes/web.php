@@ -13,6 +13,7 @@ use App\Http\Controllers\DownloadManagerController;
 use App\Http\Controllers\FixMatchCollectionController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\MediaScoutController;
+use App\Http\Controllers\MediaSegmentController;
 use App\Http\Controllers\MetadataManagementController;
 use App\Http\Controllers\ScannerController;
 use App\Http\Controllers\SearchController;
@@ -214,6 +215,9 @@ Route::middleware(['auth', 'admin', 'jobs.worker'])->group(function (): void {
     Route::get('/api/series/search-metadata', [SeriesController::class, 'searchMetadata'])->name('api.series.search-metadata');
     Route::post('/api/series/{series}/fix-match', [SeriesController::class, 'fixMatch'])->name('api.series.fix-match');
     Route::post('/api/series/{series}/update-metadata', [SeriesController::class, 'updateMetadata'])->name('api.series.update-metadata');
+    Route::post('/api/series/{series}/detect-segments', [MediaSegmentController::class, 'detect'])->name('api.series.detect-segments');
+    Route::put('/api/episodes/{episode}/segments/{type}', [MediaSegmentController::class, 'update'])->whereIn('type', ['intro', 'credits'])->name('api.episodes.segments.update');
+    Route::delete('/api/episodes/{episode}/segments/{type}', [MediaSegmentController::class, 'destroy'])->whereIn('type', ['intro', 'credits'])->name('api.episodes.segments.destroy');
     Route::get('/api/collections/management/overview', [CollectionManagementController::class, 'overview'])->name('api.collections.management.overview');
     Route::post('/api/collections/management/sync-tmdb', [CollectionManagementController::class, 'syncTmdb'])->name('api.collections.management.sync-tmdb');
     Route::post('/api/collections/management/detach-movie', [CollectionManagementController::class, 'detachMovie'])->name('api.collections.management.detach-movie');

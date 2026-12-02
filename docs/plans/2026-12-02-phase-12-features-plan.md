@@ -1,6 +1,6 @@
 # Phase 12 — New features and improvements (draft for review, v2)
 
-**Status:** approved (v2). Progress: 12.1 ✅
+**Status:** approved (v2). Progress: 12.1 ✅ · 12.2 ✅
 **Date:** 2026-12-02
 **Scope:** home/LAN media server (Laravel 13 + Inertia v3 + Vue 3, SQLite, ffmpeg, Herd on Windows).
 
@@ -22,7 +22,7 @@ Every step = code + tests + browser check + one commit.
 **Change.** Replace the toast with a "Next: S1·E5 — title — in 10 s" card (Play now / Cancel), per-profile on/off setting. Uses 12.2's credits start when known, else the last 30 s.
 **Tests.** Countdown starts at the right time, Cancel stops it, setting off = no countdown.
 
-### 12.2 Skip intro / skip credits — effort: 2–3 days
+### 12.2 Skip intro / skip credits — effort: 2–3 days — ✅ done
 **Problem.** Every episode makes you sit through the same intro; at the end you wait for credits to finish before "next episode".
 **Solution.**
 - Background job per season (existing `jobs:work` worker): extract the first 10 minutes of audio of each episode as a Chromaprint fingerprint (ffmpeg already has the `chromaprint` muxer on this machine), compare episodes of the same season to find the shared segment = the intro. Credits: `blackdetect` + `silencedetect` near the end, plus the shared-segment trick on the last 5 minutes.
@@ -30,6 +30,7 @@ Every step = code + tests + browser check + one commit.
 - Player: "Skip intro" button while inside the intro (a free key, checked against the existing shortcuts); at credits start, 12.1's countdown card appears.
 - Admin: per-episode manual fix (set start/end from the current player time).
 **Tests.** Segment finder unit tests on fixture fingerprints; feature test for the API; player shows/hides the button.
+**Result.** `media:detect-segments --series=|--season=` (also `POST /api/series/{id}/detect-segments`, runs in the background). Manual fix: `PUT/DELETE /api/episodes/{id}/segments/{intro|credits}` (never overwritten by detection). Skip intro button + key `I`. A 13-episode season takes ~22 s, so no Rust needed. Credits = shared end music only; `blackdetect` was not added (credits with a different song each episode are not found).
 
 ### 12.3 "Because you watched…" and "Recently added" rows — effort: 1–2 days
 **What.** Per-profile rows on Home: recently added (by `created_at`), because you watched X (same collection → same genres + TMDb "similar" ids already in metadata → same cast/director), top picks for this profile.

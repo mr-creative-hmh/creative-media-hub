@@ -391,14 +391,14 @@ class WatchHistoryService
                 ->orderBy('seasons.season_number', 'asc')
                 ->orderBy('episodes.episode_number', 'asc')
                 ->select('episodes.*', 'seasons.season_number as computed_season_number')
-                ->with('subtitles')
+                ->with(['subtitles', 'segments'])
                 ->get();
 
             if ($episodes->isEmpty()) {
                 $episodes = Episode::query()
                     ->where('season_id', $item->season_id)
                     ->orderBy('episode_number', 'asc')
-                    ->with('subtitles')
+                    ->with(['subtitles', 'segments'])
                     ->get();
             }
 
@@ -448,6 +448,7 @@ class WatchHistoryService
                     'series_id' => $e->series_id,
                     'subtitles' => $e->subtitles ?? [],
                     'type' => 'episode',
+                    'segments' => $e->segmentsForPlayer(),
                     ...$this->playbackFields($e),
                 ];
             })->values()->all();

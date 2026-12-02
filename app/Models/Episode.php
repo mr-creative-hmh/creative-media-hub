@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
@@ -47,6 +48,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property-read ?Season $season
  * @property-read Collection<int, Subtitle> $subtitles
  * @property-read Collection<int, WatchHistory> $watchHistories
+ * @property-read Collection<int, MediaSegment> $segments
  * @property-read int $season_number
  * @property-read ?string $clean_episode_title
  * @property-read ?string $clean_episode_title_ar
@@ -95,6 +97,32 @@ class Episode extends Model
     public function season(): BelongsTo
     {
         return $this->belongsTo(Season::class);
+    }
+
+    /**
+     * Detected or hand-set intro / credits ranges.
+     *
+     * @return HasMany<MediaSegment, $this>
+     */
+    public function segments(): HasMany
+    {
+        return $this->hasMany(MediaSegment::class);
+    }
+
+    /**
+     * Intro / credits ranges in the shape the player reads.
+     *
+     * @return list<array{type: string, start: float, end: float}>
+     */
+    public function segmentsForPlayer(): array
+    {
+        return array_values($this->segments
+            ->map(fn (MediaSegment $segment): array => [
+                'type' => $segment->type,
+                'start' => $segment->start_seconds,
+                'end' => $segment->end_seconds,
+            ])
+            ->all());
     }
 
     /**
