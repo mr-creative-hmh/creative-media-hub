@@ -166,12 +166,24 @@ type BodyOptions = Omit<HttpOptions, 'method'>;
 export const api = {
     get: <T = any>(target: HttpTarget, options: BodylessOptions = {}) =>
         http<T>(target, { ...options, method: 'get' }),
-    post: <T = any>(target: HttpTarget, data?: unknown, options: BodyOptions = {}) =>
-        http<T>(target, { ...options, data, method: 'post' }),
-    put: <T = any>(target: HttpTarget, data?: unknown, options: BodyOptions = {}) =>
-        http<T>(target, { ...options, data, method: 'put' }),
-    patch: <T = any>(target: HttpTarget, data?: unknown, options: BodyOptions = {}) =>
-        http<T>(target, { ...options, data, method: 'patch' }),
-    delete: <T = any>(target: HttpTarget, data?: unknown, options: BodyOptions = {}) =>
-        http<T>(target, { ...options, data, method: 'delete' }),
+    post: <T = any>(
+        target: HttpTarget,
+        data?: unknown,
+        options: BodyOptions = {},
+    ) => http<T>(target, { ...options, data, method: 'post' }),
+    put: <T = any>(
+        target: HttpTarget,
+        data?: unknown,
+        options: BodyOptions = {},
+    ) => http<T>(target, { ...options, data, method: 'put' }),
+    patch: <T = any>(
+        target: HttpTarget,
+        data?: unknown,
+        options: BodyOptions = {},
+    ) => http<T>(target, { ...options, data, method: 'patch' }),
+    delete: <T = any>(
+        target: HttpTarget,
+        data?: unknown,
+        options: BodyOptions = {},
+    ) => http<T>(target, { ...options, data, method: 'delete' }),
 };

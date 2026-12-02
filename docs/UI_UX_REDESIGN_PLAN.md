@@ -21,6 +21,7 @@
 ## Phase Execution Checklist
 
 ### [x] Phase 1: Dependencies, Design Tokens, Ambient Backdrops & HUD Toasts
+
 - [x] **1A. Dependencies:** Installed `reka-ui@^2.11.0`, `vue-sonner@^2.0.9`, `clsx@^2.1.1`, `tailwind-merge@^3.7.1`, and `class-variance-authority@^0.7.1`.
 - [x] **1A. Core Utilities:** Created `resources/js/lib/utils.ts` (`cn()`, `toUrl()`).
 - [x] **1A. Reactive Locale Adapter:** Created `resources/js/composables/useLocale.ts` wrapping `@/i18n/useI18n`.
@@ -31,6 +32,7 @@
 - [x] **1B. Toast Modernization:** Wire `resources/js/composables/useToast.ts` and `resources/js/components/common/GlobalToaster.vue` to `vue-sonner`.
 
 ### [x] Phase 2: Multi-Profile PIN Auth, Parental Controls & User Management
+
 - [x] **Database & Models:** Migrated `users` table with PIN authentication, avatar customization, role (`admin` / `user`), and parental rating limits (`G`, `PG`, `PG-13`, `R`, `NC-17`). Created `UserFavorite` model with polymorphic relations.
 - [x] **Authentication Backend:** Implemented `AuthController` (profile selection, PIN verification, session token, quick profile switch) and `EnsureAdmin` middleware. Fixed `config/auth.php` default guard/provider for `User` model.
 - [x] **User Management Backend:** Implemented `UserManagementController` (CRUD profiles, avatar selection, parental age limit controls, PIN reset, self-delete/last-admin safeguards).
@@ -39,12 +41,14 @@
 - [x] **Feature Tests & Static Analysis:** Full PHPUnit test suite passing: **205 / 205 tests passed** (1,519 assertions); `vendor/bin/phpstan analyse` passing with 0 errors at Level 7.
 
 ### [x] Phase 3: Application Shell & Navigation Redesign
+
 - [x] **Responsive Sidebar:** Full-height sticky aside (`h-screen`) with anchored top brand logo (`AppLogo`), collapsible grouped sidebar with icon-rail mode (`w-20` vs `w-64`), Reka UI tooltips (`:side="isRTL ? 'left' : 'right'"`), middle `min-h-0 flex-1` scroll area, admin-guarded Fast Scan CTA, and permanently pinned bottom User Profile Bento Card (aligned squircle avatar, name, role/kids badge, Switch Profile / Logout action).
 - [x] **Floating Glass Navbar:** Fixed floating glass navbar (`.cf-glass-elevated`) with live search dropdown (`Ctrl+K` / `⌘K` global shortcut), active profile indicator, accent color picker, quick downloads drawer pill, compact mobile language toggle, and desktop sidebar collapse button. Mobile logo icon-only rendering on `< lg`.
 - [x] **Mobile Bottom Navigation & Drawer:** Floating mobile bottom navigation dock + RTL-aware sliding menu drawer (`MobileMenuDrawer.vue`) with backdrop blur, accordion nav sections, and ESC/swipe dismiss.
 - [x] **AppLayout Shell:** Modern two-column desktop shell (full-height sticky sidebar + content column with floating navbar, main slot wrapped in `MotionPage`, and aligned footer) with `overflow-x-clip`, SSR-safe persisted sidebar collapse, and ambient backdrop.
 
 ### [x] Phase 4: Shared CreativeFlow UI Primitives
+
 - [x] **Page Header & Banner:** `PageBanner.vue` with hero `.cf-glass rounded-3xl` container, `-end-16 -top-16` glow orb, icon badge, title, pill badge indicators, description, and `#actions` slot.
 - [x] **Filter Controls:** `FilterPills.vue` with scrollable `role="tablist"` strip, `min-h-10` WCAG touch targets, locale-formatted `Intl.NumberFormat` count chips (`tabular-nums`), and active primary accent pill.
 - [x] **Base & Confirm Modals:** `BaseModal.vue` built on `reka-ui` Dialog (`sm`–`4xl`, icon badge header, scrollable `max-h-[90dvh]` body, `#header`/`#footer` slots) and `ConfirmModal.vue` migrated from raw overlay div to accessible `reka-ui` Dialog (`sm` size, semantic `danger`/`warning`/`info` rings, 100% backward-compatible props/events/slots).
@@ -53,6 +57,7 @@
 - [x] **RTL Shimmer Skeletons & Floating Glass Sidebar Polish:** `CinemaSkeleton.vue` upgraded to GPU-composited RTL-aware `.cf-shimmer` (`MediaCardSkeleton`, `HeroBannerSkeleton`, `TableRowSkeleton`, `ScoutFranchiseSkeleton`, `ScoutMetricSkeleton` aligned to `.cf-glass` and logical `end-2.5`); desktop `Sidebar.vue` converted to a floating rounded glass card (`rounded-3xl .cf-glass-elevated`); `AppLogo.vue` English subtitle truncation overflow fixed.
 
 ### [x] Phase 5: Cinema Catalog & Discovery Pages
+
 - [x] **Dashboard (`Dashboard/Index.vue`):** Hero spotlight carousel (`HeroBanner.vue`), continue watching shelf (`WatchHistoryBar.vue`), recent additions, Vibe selector strip, and quick media stats upgraded to semantic Cinema Dark tokens (`.cf-glass`, `bg-primary`, `tabular-nums`).
 - [x] **Movies (`Movies/Index.vue`):** High-density poster grid wrapped in `MotionList`, `FilterBar.vue` (`.cf-glass`, `.cf-field`, active primary pills), sort dropdown, and skeleton loading states.
 - [x] **Series (`Series/Index.vue` & `Series/Show.vue`):** Show catalog unified with `MediaCard.vue` and `MotionList`; season/episode inspector upgraded with `.cf-glass`, `FilterPills`, `tabular-nums`, and Bandersnatch interactive launch.
@@ -61,6 +66,7 @@
 - [x] **Media Cards & Modals:** Modernized `MediaCard.vue`, `HeroBanner.vue`, `FilterBar.vue`, `WatchHistoryCard.vue`, and `MediaDetailModal.vue` (accessible dialog with Escape guard for nested `FixMatchModal`, `.cf-glass-elevated`, and `tabular-nums` technical specs).
 
 ### [x] Phase 6: Acquisition & Studio Workspaces
+
 - [x] **Scout (`Scout/Index.vue`):** Studio intelligence workspace with `PageBanner`, mode/provider pills, `.cf-glass` metric and franchise gap cards, `bg-primary` completion progress fill, `TorrentSuggestionsModal.vue`, and `FastOrganizeModal.vue` upgraded to `.cf-glass-elevated`, `.cf-field`, `.cf-shimmer`, and `tabular-nums`.
 - [x] **Downloader (`Downloader/Index.vue`):** Torrent client manager with `PageBanner`, connection badge, global transfer speed cards, `TorrentTreeItem.vue`, `FilterPills`, `.cf-field` Add Torrent modal, and `tabular-nums` on speeds, sizes, seeds/peers, ETA, and percentages.
 - [x] **Metadata Manager (`Metadata/Index.vue`):** Library enrichment workspace with `PageBanner`, health metrics (`tabular-nums`), Batch Enrich CTA, filter tabs, `.cf-field` search, and `.cf-glass` / `.cf-table-wrapper` table & cards.
@@ -71,6 +77,7 @@
 - [x] **Unified Job Center (`UnifiedJobCenterModal.vue`):** Real-time background job monitor upgraded to `.cf-glass-elevated border-border/80 rounded-3xl`, active job cards (`border-primary/35`, `bg-primary` progress bar), and `tabular-nums` terminal logs.
 
 ### [x] Phase 7: System Pages, Audits, Verification & Documentation
+
 - [x] **System Analytics (`Analytics/Index.vue`):** Storage consumption cards, drive capacity metrics (`tabular-nums`), stream metrics, and `.cf-table-wrapper` Storage Heavyweights breakdown upgraded with `<PageBanner>` and `.cf-glass`.
 - [x] **Settings (`Settings/Index.vue`):** `<PageBanner>` with primary Save CTA, `.cf-glass` grouped sections (API Keys, Metadata Providers priority list with live test state, Transcode Cache Manager, Selective Database Backup & Disaster Recovery), `.cf-field` inputs, and `tabular-nums`.
 - [x] **Documentation (`Docs/Index.vue`):** `<PageBanner>`, `.cf-glass` sticky chapter sidebar with live `.cf-field` chapter filter, `bg-primary text-primary-foreground` active tabs, logical RTL spacing (`text-start`, `ps-*`, `pe-*`), and Cinema Dark code blocks.
