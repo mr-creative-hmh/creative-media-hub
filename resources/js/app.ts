@@ -33,3 +33,11 @@ void createInertiaApp({
 });
 
 initializeThemeAccent();
+
+// Installable app: register the service worker from the production build only (in dev the
+// Vite server serves the assets, so there is nothing stable to cache).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    void import('virtual:pwa-register').then(({ registerSW }) =>
+        registerSW({ immediate: true }),
+    );
+}

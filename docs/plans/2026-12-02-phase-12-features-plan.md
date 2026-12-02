@@ -1,6 +1,6 @@
 # Phase 12 — New features and improvements (draft for review, v2)
 
-**Status:** approved (v2). Progress: 12.1 ✅ · 12.2 ✅ · 12.3 ✅ · 12.5 ✅ · B.3 ✅ · B.2 ✅ · B.1 ✅
+**Status:** approved (v2). Progress: 12.1 ✅ · 12.2 ✅ · 12.3 ✅ · 12.5 ✅ · B.3 ✅ · B.2 ✅ · B.1 ✅ · 12.4 ✅
 **Date:** 2026-12-02
 **Scope:** home/LAN media server (Laravel 13 + Inertia v3 + Vue 3, SQLite, ffmpeg, Herd on Windows).
 
@@ -38,7 +38,7 @@ Every step = code + tests + browser check + one commit.
 **Tests.** Scoring tests on factory data; parental scope never leaks restricted titles.
 **Result.** "Because you watched X" (shared genres ×2, same collection +5) and "Top picks for you" (genres of the last 30 watches, recent ones weigh more), 12 cards each, deferred prop with a skeleton, cached 1 h per profile + parental tier and refreshed on a new watch. "Recently added" already existed. TMDb similar ids are not stored, and the cast table holds only 7 people, so neither is used yet. ~0.17 s on 746 movies + 146 series.
 
-### 12.4 Install as an app (PWA) — effort: 1 day
+### 12.4 Install as an app (PWA) — effort: 1 day — ✅ done with `vite-plugin-pwa` (static manifest, offline page, video never cached). Note: the service worker only runs over HTTPS or localhost; LAN devices on plain http get the manifest/home-screen icon but not the offline page.
 **What.** Web app manifest + service worker so phones/tablets/TVs can "Add to home screen", open full-screen, with the app icon and an offline "server not reachable" page. Video is never cached.
 **How.** `vite-plugin-pwa` (**new dependency**) or a hand-written 40-line service worker — recommend the plugin.
 
