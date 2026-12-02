@@ -46,9 +46,8 @@ export function useAssRenderer(
             const created = new JASSUB({
                 video: videoRef.value,
                 subContent: script,
-                // Arabic glyphs for scripts whose fonts are not available.
+                // The bundled default font covers Latin; Cairo is a fallback for Arabic glyphs.
                 fonts: [cairoArabicUrl],
-                defaultFont: 'cairo',
                 queryFonts: false,
                 timeOffset: timeOffset.value,
             }) as unknown as JassubInstance;

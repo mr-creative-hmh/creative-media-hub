@@ -114,6 +114,9 @@ class SubtitleStreamService
             $script = $this->subLanguageDetector->sanitizeToUtf8(File::get($path));
         }
 
+        // Track headers copied out of MKV files can carry NUL bytes; libass stops reading at the first one.
+        $script = $script === null ? null : str_replace("\0", '', $script);
+
         abort_unless(
             $script !== null && str_contains(substr(ltrim($script, "\u{FEFF} \r\n\t"), 0, 200), '[Script Info]'),
             404,

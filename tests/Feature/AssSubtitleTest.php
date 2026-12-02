@@ -56,7 +56,7 @@ class AssSubtitleTest extends TestCase
 
     public function test_an_embedded_ass_track_is_extracted_without_conversion(): void
     {
-        Process::fake(['*' => Process::result(self::SCRIPT)]);
+        Process::fake(['*' => Process::result(str_replace("\n[Events]", "\0\n[Events]", self::SCRIPT))]);
         $video = $this->sandbox.'/Movie.mkv';
         File::put($video, 'video');
         $movie = MediaItem::create(['title' => 'Styled', 'file_path' => $video]);
@@ -71,7 +71,8 @@ class AssSubtitleTest extends TestCase
 
         $this->get(route('stream.subtitle.ass', $subtitle))
             ->assertOk()
-            ->assertSee('[Script Info]', false);
+            ->assertSee('[Script Info]', false)
+            ->assertDontSee("\0", false);
 
         Process::assertRan(fn ($process): bool => in_array('0:s:2', $process->command, true)
             && in_array('copy', $process->command, true));
