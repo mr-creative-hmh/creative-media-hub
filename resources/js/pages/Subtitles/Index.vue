@@ -750,14 +750,14 @@ onMounted(() => {
                 </div>
 
                 <div
-                    class="cf-glass rounded-2xl border border-indigo-500/30 bg-indigo-500/5 p-4 text-center"
+                    class="cf-glass rounded-2xl border border-accent-500/30 bg-accent-500/5 p-4 text-center"
                 >
                     <span
                         class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
                         >{{ t('subtitles.already_standard') }}</span
                     >
                     <span
-                        class="mt-1 block font-mono text-2xl font-black text-indigo-400 tabular-nums"
+                        class="mt-1 block font-mono text-2xl font-black text-accent-400 tabular-nums"
                         >{{
                             healthResults.already_standard_count ??
                             healthResults.summary?.already_standard_count ??
@@ -1025,13 +1025,13 @@ onMounted(() => {
                                             v-else-if="
                                                 item.action === 'would_rename'
                                             "
-                                            class="text-xs font-bold text-indigo-400"
+                                            class="text-xs font-bold text-accent-400"
                                         >
                                             <div
                                                 class="flex items-center gap-1"
                                             >
                                                 <Tag
-                                                    class="h-3.5 w-3.5 shrink-0 text-indigo-400"
+                                                    class="h-3.5 w-3.5 shrink-0 text-accent-400"
                                                 />
                                                 <span class="truncate">{{
                                                     item.target_filename
@@ -1194,7 +1194,7 @@ onMounted(() => {
                                 :class="
                                     item.type === 'movie'
                                         ? 'border-primary/30 bg-primary/15 text-primary border'
-                                        : 'border border-purple-500/30 bg-purple-500/15 text-purple-300'
+                                        : 'border border-accent-500/30 bg-accent-500/15 text-accent-300'
                                 "
                             >
                                 {{

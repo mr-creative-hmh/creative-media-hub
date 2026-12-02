@@ -98,7 +98,7 @@ const handleVolumeInput = (e: Event) => {
             <!-- Main Play / Pause -->
             <button
                 @click="emit('play-pause')"
-                class="bg-accent-500 shadow-accent-500/25 hover:bg-accent-400 rounded-2xl p-2.5 font-bold text-slate-950 shadow-lg transition active:scale-90 sm:p-3"
+                class="bg-accent-500 shadow-accent-500/25 hover:bg-accent-400 rounded-2xl p-2.5 font-bold text-surface shadow-lg transition active:scale-90 sm:p-3"
                 :title="isPlaying ? t('player.pause') : t('player.play')"
                 :aria-label="isPlaying ? t('player.pause') : t('player.play')"
             >
@@ -251,7 +251,7 @@ const handleVolumeInput = (e: Event) => {
                 <transition name="fade">
                     <div
                         v-if="showSpeedMenu"
-                        class="absolute right-0 bottom-12 z-50 flex w-28 flex-col gap-0.5 rounded-2xl border border-white/10 bg-slate-950/95 p-1 shadow-2xl backdrop-blur-xl"
+                        class="absolute right-0 bottom-12 z-50 flex w-28 flex-col gap-0.5 rounded-2xl border border-white/10 bg-surface/95 p-1 shadow-2xl backdrop-blur-xl"
                     >
                         <button
                             v-for="rate in [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]"
@@ -263,8 +263,8 @@ const handleVolumeInput = (e: Event) => {
                             class="flex items-center justify-between rounded-xl px-3 py-1.5 font-mono text-xs font-bold transition"
                             :class="
                                 playbackRate === rate
-                                    ? 'bg-accent-500 font-black text-slate-950'
-                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                                    ? 'bg-accent-500 font-black text-surface'
+                                    : 'text-ink-soft hover:bg-white/10 hover:text-white'
                             "
                         >
                             <span>{{ rate }}x</span>

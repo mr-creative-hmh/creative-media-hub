@@ -73,13 +73,13 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                     class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border shadow-inner"
                     :class="
                         item.media_type === 'series'
-                            ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-400'
+                            ? 'border-accent-500/30 bg-accent-500/10 text-accent-400'
                             : 'border-accent-500/30 bg-accent-500/10 text-accent-400'
                     "
                 >
                     <Magnet
                         v-if="item.download_type === 'torrent'"
-                        class="h-5 w-5 text-purple-400"
+                        class="h-5 w-5 text-accent-400"
                     />
                     <Tv
                         v-else-if="item.media_type === 'series'"
@@ -115,7 +115,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                         </span>
                         <span
                             v-if="item.download_type === 'torrent'"
-                            class="rounded-md border border-purple-500/30 bg-purple-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-purple-300"
+                            class="rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-accent-300"
                         >
                             🧲 Torrent
                         </span>
@@ -131,7 +131,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                             :class="
                                 (item.num_seeders || 0) > 0
                                     ? 'border-success-500/30 bg-success-500/10 text-success-300'
-                                    : 'text-muted-foreground border-slate-700 bg-slate-800'
+                                    : 'text-muted-foreground border-ink-faint bg-surface-overlay'
                             "
                         >
                             <span
@@ -139,7 +139,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                                 :class="
                                     (item.num_seeders || 0) > 0
                                         ? 'bg-success-400 animate-pulse'
-                                        : 'bg-slate-500'
+                                        : 'bg-ink-muted'
                                 "
                             ></span>
                             <span
@@ -158,7 +158,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                             :class="
                                 (item.connections || 0) > 0
                                     ? 'border-accent-500/30 bg-accent-500/10 text-accent-300'
-                                    : 'text-muted-foreground border-slate-700 bg-slate-800'
+                                    : 'text-muted-foreground border-ink-faint bg-surface-overlay'
                             "
                         >
                             <span
@@ -166,7 +166,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                                 :class="
                                     (item.connections || 0) > 0
                                         ? 'bg-accent-400'
-                                        : 'bg-slate-500'
+                                        : 'bg-ink-muted'
                                 "
                             ></span>
                             <span
@@ -224,7 +224,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                                     item.status === 'downloading' &&
                                     (item.upload_speed_bytes_sec || 0) > 0
                                 "
-                                class="text-indigo-300"
+                                class="text-accent-300"
                             >
                                 ⬆
                                 {{
@@ -235,7 +235,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                             </span>
                             <span
                                 v-if="item.status === 'downloading'"
-                                class="text-slate-300"
+                                class="text-ink-soft"
                                 >ETA: {{ getETA(item) }}</span
                             >
                             <span
@@ -243,7 +243,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                                     item.destination_folder ||
                                     item.destination_path
                                 "
-                                class="max-w-xs truncate text-[10px] text-slate-500"
+                                class="max-w-xs truncate text-[10px] text-ink-muted"
                                 :title="
                                     item.destination_folder ||
                                     item.destination_path
@@ -271,7 +271,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                         getItemWatchUrl(item)
                     "
                     :href="getItemWatchUrl(item)!"
-                    class="tap-area-y bg-success-500 shadow-success-500/20 hover:bg-success-400 flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black text-slate-950 shadow-lg transition"
+                    class="tap-area-y bg-success-500 shadow-success-500/20 hover:bg-success-400 flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black text-surface shadow-lg transition"
                 >
                     <PlayCircle class="h-4 w-4" />
                     <span>{{ t('downloader.watch_now') }}</span>
@@ -306,7 +306,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                 <button
                     v-if="item.status === 'downloading'"
                     @click="pauseDownload(item.id)"
-                    class="hover:border-warning-500/40 hover:bg-warning-500/20 hover:text-warning-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition"
+                    class="hover:border-warning-500/40 hover:bg-warning-500/20 hover:text-warning-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-ink-soft transition"
                     :title="t('common.pause')"
                 >
                     <Pause class="h-4 w-4" />
@@ -318,7 +318,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                         item.status === 'paused'
                     "
                     @click="emit('stop', item)"
-                    class="hover:border-danger-500/40 hover:bg-danger-500/20 hover:text-danger-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition"
+                    class="hover:border-danger-500/40 hover:bg-danger-500/20 hover:text-danger-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-ink-soft transition"
                     :title="t('downloader.stop')"
                 >
                     <Square class="h-4 w-4" />
@@ -327,7 +327,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                 <button
                     v-if="item.status === 'paused'"
                     @click="resumeDownload(item.id)"
-                    class="hover:border-accent-500/40 hover:bg-accent-500/20 hover:text-accent-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition"
+                    class="hover:border-accent-500/40 hover:bg-accent-500/20 hover:text-accent-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-ink-soft transition"
                     :title="t('common.resume')"
                 >
                     <Play class="h-4 w-4" />
@@ -336,7 +336,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                 <button
                     v-if="item.status === 'failed'"
                     @click="retryDownload(item.id)"
-                    class="hover:border-accent-500/40 hover:bg-accent-500/20 hover:text-accent-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition"
+                    class="hover:border-accent-500/40 hover:bg-accent-500/20 hover:text-accent-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-ink-soft transition"
                     :title="t('downloader.retry')"
                 >
                     <RotateCcw class="h-4 w-4" />
@@ -345,7 +345,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                 <!-- Details Drawer Toggle -->
                 <button
                     @click="emit('toggleDetails', item.id)"
-                    class="tap-area-y flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-slate-300 transition hover:bg-white/10"
+                    class="tap-area-y flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-ink-soft transition hover:bg-white/10"
                     :title="t('downloader.toggle_torrent_details_and_files')"
                 >
                     <Layers class="text-accent-400 h-3.5 w-3.5" />

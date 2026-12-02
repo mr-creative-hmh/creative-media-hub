@@ -41,7 +41,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
             <div
                 v-for="ep in paginatedEpisodes"
                 :key="ep.id"
-                class="glass-panel hover:border-accent-500/30 flex items-center justify-between gap-4 rounded-2xl border border-white/5 bg-slate-900/40 p-4 transition"
+                class="glass-panel hover:border-accent-500/30 flex items-center justify-between gap-4 rounded-2xl border border-white/5 bg-surface-raised/40 p-4 transition"
             >
                 <div class="flex min-w-0 items-center gap-3.5">
                     <img
@@ -58,7 +58,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                     />
                     <div
                         v-else
-                        class="flex h-16 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-slate-950 text-slate-600"
+                        class="flex h-16 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-surface text-ink-faint"
                     >
                         <Tv class="h-5 w-5" />
                     </div>
@@ -78,7 +78,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                     : ep.episode_title
                             }}
                         </p>
-                        <span class="block text-[11px] text-slate-500">
+                        <span class="block text-[11px] text-ink-muted">
                             {{ t('scout.aired_2') }}
                             {{ ep.air_date }}
                         </span>
@@ -87,7 +87,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
 
                 <button
                     @click="openTorrentModal({ ...ep, type: 'episode' })"
-                    class="bg-warning-500 shadow-warning-500/20 hover:bg-warning-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-md transition active:scale-95"
+                    class="bg-warning-500 shadow-warning-500/20 hover:bg-warning-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-surface shadow-md transition active:scale-95"
                 >
                     <Compass class="h-3.5 w-3.5" />
                     <span>{{ t('scout.torrents') }}</span>

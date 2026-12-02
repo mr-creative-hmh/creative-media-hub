@@ -52,7 +52,7 @@ const backdropPath = formField('backdrop_path');
                 <input
                     v-model="title"
                     type="text"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
                 />
             </div>
             <div>
@@ -63,7 +63,7 @@ const backdropPath = formField('backdrop_path');
                 <input
                     v-model="titleAr"
                     type="text"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
                     dir="rtl"
                 />
             </div>
@@ -75,7 +75,7 @@ const backdropPath = formField('backdrop_path');
                 <input
                     v-model="releaseYear"
                     type="number"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
                 />
             </div>
             <div>
@@ -86,7 +86,7 @@ const backdropPath = formField('backdrop_path');
                 <input
                     v-model="rating"
                     type="text"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
                 />
             </div>
             <div class="md:col-span-2">
@@ -98,7 +98,7 @@ const backdropPath = formField('backdrop_path');
                     v-model="collectionName"
                     type="text"
                     placeholder="e.g. The Dark Knight Collection"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
                 />
                 <div
                     class="text-muted-foreground mt-1.5 flex items-center justify-between text-[11px]"
@@ -129,7 +129,7 @@ const backdropPath = formField('backdrop_path');
                 <input
                     v-model="posterPath"
                     type="text"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 font-mono text-sm text-xs text-white focus:outline-none"
+                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 font-mono text-sm text-xs text-white focus:outline-none"
                 />
             </div>
             <div class="md:col-span-2">
@@ -140,7 +140,7 @@ const backdropPath = formField('backdrop_path');
                 <input
                     v-model="backdropPath"
                     type="text"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 font-mono text-sm text-xs text-white focus:outline-none"
+                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 font-mono text-sm text-xs text-white focus:outline-none"
                 />
             </div>
             <div class="md:col-span-2">
@@ -151,7 +151,7 @@ const backdropPath = formField('backdrop_path');
                 <textarea
                     v-model="overview"
                     rows="2"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
                 ></textarea>
             </div>
             <div class="md:col-span-2">
@@ -162,7 +162,7 @@ const backdropPath = formField('backdrop_path');
                 <textarea
                     v-model="overviewAr"
                     rows="2"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
                     dir="rtl"
                 ></textarea>
             </div>

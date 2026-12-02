@@ -264,10 +264,10 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
     if (provider.includes('yts'))
         return 'bg-success-500/15 text-success-300 border-success-500/30';
     if (provider.includes('subdl'))
-        return 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30';
+        return 'bg-accent-500/15 text-accent-300 border-accent-500/30';
     if (provider.includes('subsense'))
         return 'bg-accent-500/15 text-accent-300 border-accent-500/30';
-    return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+    return 'bg-accent-500/15 text-accent-300 border-accent-500/30';
 };
 </script>
 
@@ -278,7 +278,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
         @click.self="emit('close')"
     >
         <div
-            class="w-full max-w-2xl space-y-4 rounded-3xl border border-white/10 bg-slate-900/95 p-6 shadow-2xl"
+            class="w-full max-w-2xl space-y-4 rounded-3xl border border-white/10 bg-surface-raised/95 p-6 shadow-2xl"
         >
             <!-- Header -->
             <div
@@ -345,12 +345,12 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                     v-model="searchQuery"
                     type="text"
                     :placeholder="t('player.search_subtitles_placeholder')"
-                    class="focus:border-accent-400 flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none"
+                    class="focus:border-accent-400 flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs text-white placeholder-ink-muted focus:outline-none"
                 />
                 <button
                     type="submit"
                     :disabled="isSearching"
-                    class="bg-accent-500 hover:bg-accent-400 flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-950 transition disabled:opacity-50"
+                    class="bg-accent-500 hover:bg-accent-400 flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-surface transition disabled:opacity-50"
                 >
                     <Loader2 v-if="isSearching" class="h-4 w-4 animate-spin" />
                     <Search v-else class="h-4 w-4" />
@@ -372,8 +372,8 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                         class="cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition"
                         :class="
                             selectedLangFilter === 'ar,en'
-                                ? 'bg-success-500 text-slate-950 shadow-sm'
-                                : 'text-slate-300 hover:text-white'
+                                ? 'bg-success-500 text-surface shadow-sm'
+                                : 'text-ink-soft hover:text-white'
                         "
                     >
                         {{ t('player.all_ar_first') }}
@@ -384,8 +384,8 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                         class="cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition"
                         :class="
                             selectedLangFilter === 'ar'
-                                ? 'bg-success-500 text-slate-950 shadow-sm'
-                                : 'text-slate-300 hover:text-white'
+                                ? 'bg-success-500 text-surface shadow-sm'
+                                : 'text-ink-soft hover:text-white'
                         "
                     >
                         {{ t('player.arabic_ar') }}
@@ -396,8 +396,8 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                         class="cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition"
                         :class="
                             selectedLangFilter === 'en'
-                                ? 'bg-accent-500 text-slate-950 shadow-sm'
-                                : 'text-slate-300 hover:text-white'
+                                ? 'bg-accent-500 text-surface shadow-sm'
+                                : 'text-ink-soft hover:text-white'
                         "
                     >
                         {{ t('player.english_en') }}
@@ -438,7 +438,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                         class="cursor-pointer rounded-lg border px-2 py-1 text-[10px] font-bold transition"
                         :class="
                             selectedSourceFilter === 'opensubtitles'
-                                ? 'border-purple-500/40 bg-purple-500/20 text-purple-300'
+                                ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
                                 : 'text-muted-foreground border-white/10 bg-white/5 hover:text-white'
                         "
                     >
@@ -451,7 +451,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                         class="cursor-pointer rounded-lg border px-2 py-1 text-[10px] font-bold transition"
                         :class="
                             selectedSourceFilter === 'subdl'
-                                ? 'border-indigo-500/40 bg-indigo-500/20 text-indigo-300'
+                                ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
                                 : 'text-muted-foreground border-white/10 bg-white/5 hover:text-white'
                         "
                     >
@@ -485,7 +485,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
 
                 <div
                     v-else-if="filteredResults.length === 0"
-                    class="flex flex-col items-center gap-2.5 py-8 text-center text-xs text-slate-500"
+                    class="flex flex-col items-center gap-2.5 py-8 text-center text-xs text-ink-muted"
                 >
                     <span>{{ t('player.no_subtitles_found') }}</span>
                     <button
@@ -540,7 +540,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
 
                             <!-- Format Badge -->
                             <span
-                                class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-300 uppercase"
+                                class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink-soft uppercase"
                             >
                                 {{ res.format || 'srt' }}
                             </span>

@@ -357,7 +357,7 @@ onMounted(() => {
         @click.self="emit('close')"
     >
         <div
-            class="glass-panel border-accent-500/20 relative flex h-[92vh] max-h-[900px] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border bg-gradient-to-br from-slate-950 via-slate-900/95 to-slate-950 shadow-2xl"
+            class="glass-panel border-accent-500/20 relative flex h-[92vh] max-h-[900px] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border bg-gradient-to-br from-surface via-surface-raised/95 to-surface shadow-2xl"
         >
             <!-- Modal Header -->
             <div
@@ -393,7 +393,7 @@ onMounted(() => {
                     <button
                         @click="syncAllWithTmdb"
                         :disabled="isSyncingTmdb"
-                        class="bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-black text-slate-950 shadow-lg transition disabled:opacity-50"
+                        class="bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-black text-surface shadow-lg transition disabled:opacity-50"
                         :title="t('collections.sync_all_hint')"
                     >
                         <RefreshCw
@@ -410,7 +410,7 @@ onMounted(() => {
                     <!-- Close Button -->
                     <button
                         @click="emit('close')"
-                        class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white/10 text-slate-300 transition hover:bg-white/20 hover:text-white"
+                        class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white/10 text-ink-soft transition hover:bg-white/20 hover:text-white"
                     >
                         <X class="h-4 w-4" />
                     </button>
@@ -447,7 +447,7 @@ onMounted(() => {
             <div class="flex flex-1 flex-col overflow-hidden md:flex-row">
                 <!-- LEFT PANEL: Collections List -->
                 <div
-                    class="flex w-full shrink-0 flex-col border-b border-white/10 bg-slate-950/40 md:w-80 md:border-e md:border-b-0 lg:w-96"
+                    class="flex w-full shrink-0 flex-col border-b border-white/10 bg-surface/40 md:w-80 md:border-e md:border-b-0 lg:w-96"
                 >
                     <!-- Search & Filter Controls -->
                     <div class="space-y-2.5 border-b border-white/10 p-3.5">
@@ -461,7 +461,7 @@ onMounted(() => {
                                 :placeholder="
                                     t('collections.search_collections')
                                 "
-                                class="focus:border-accent-400 w-full rounded-xl border border-white/10 bg-black/40 py-1.5 ps-8 pe-3 text-xs text-white placeholder-slate-400 focus:outline-none"
+                                class="focus:border-accent-400 w-full rounded-xl border border-white/10 bg-black/40 py-1.5 ps-8 pe-3 text-xs text-white placeholder-ink-soft focus:outline-none"
                             />
                         </div>
 
@@ -524,7 +524,7 @@ onMounted(() => {
                         >
                             <!-- Mini Poster -->
                             <div
-                                class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-slate-900"
+                                class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-surface-raised"
                             >
                                 <img
                                     v-if="col.poster_path"
@@ -535,7 +535,7 @@ onMounted(() => {
                                 />
                                 <div
                                     v-else
-                                    class="flex h-full w-full items-center justify-center text-slate-700"
+                                    class="flex h-full w-full items-center justify-center text-ink-faint"
                                 >
                                     <Film class="h-4 w-4" />
                                 </div>
@@ -575,7 +575,7 @@ onMounted(() => {
 
                         <div
                             v-if="filteredCollections.length === 0"
-                            class="p-8 text-center text-xs text-slate-500"
+                            class="p-8 text-center text-xs text-ink-muted"
                         >
                             {{ t('collections.no_matches') }}
                         </div>
@@ -593,7 +593,7 @@ onMounted(() => {
                     >
                         <div class="flex items-center gap-4">
                             <div
-                                class="h-24 w-16 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-slate-900 shadow-lg"
+                                class="h-24 w-16 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-surface-raised shadow-lg"
                             >
                                 <img
                                     v-if="selectedCollection.poster_path"
@@ -603,7 +603,7 @@ onMounted(() => {
                                 />
                                 <div
                                     v-else
-                                    class="flex h-full w-full items-center justify-center text-slate-700"
+                                    class="flex h-full w-full items-center justify-center text-ink-faint"
                                 >
                                     <Film class="h-6 w-6" />
                                 </div>
@@ -625,17 +625,17 @@ onMounted(() => {
                                 </div>
 
                                 <div
-                                    class="flex items-center gap-3 text-xs text-slate-300"
+                                    class="flex items-center gap-3 text-xs text-ink-soft"
                                 >
                                     <span class="text-accent-400 font-bold"
                                         >{{ selectedCollection.movies_count }}
                                         {{ t('collections.owned') }}</span
                                     >
-                                    <span class="text-slate-500">•</span>
+                                    <span class="text-ink-muted">•</span>
                                     <span v-if="selectedCollection.year_span">{{
                                         selectedCollection.year_span
                                     }}</span>
-                                    <span class="text-slate-500">•</span>
+                                    <span class="text-ink-muted">•</span>
                                     <span
                                         :class="
                                             selectedCollection.is_complete
@@ -660,7 +660,7 @@ onMounted(() => {
                             <a
                                 :href="`/collections/${selectedCollection.slug}`"
                                 target="_blank"
-                                class="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold text-slate-300 transition hover:bg-white/10"
+                                class="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold text-ink-soft transition hover:bg-white/10"
                             >
                                 <span>{{ t('collections.view_page') }}</span>
                                 <ExternalLink class="h-3 w-3" />
@@ -720,14 +720,14 @@ onMounted(() => {
                         <div class="flex items-center justify-end gap-2 pt-2">
                             <button
                                 @click="isEditingMetadata = false"
-                                class="cursor-pointer rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-slate-300 transition hover:bg-white/20"
+                                class="cursor-pointer rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-ink-soft transition hover:bg-white/20"
                             >
                                 {{ t('common.cancel') }}
                             </button>
                             <button
                                 @click="saveCollectionMetadata"
                                 :disabled="isSavingMetadata"
-                                class="bg-accent-500 hover:bg-accent-400 cursor-pointer rounded-xl px-4 py-1.5 text-xs font-black text-slate-950 transition disabled:opacity-50"
+                                class="bg-accent-500 hover:bg-accent-400 cursor-pointer rounded-xl px-4 py-1.5 text-xs font-black text-surface transition disabled:opacity-50"
                             >
                                 {{
                                     isSavingMetadata
@@ -749,7 +749,7 @@ onMounted(() => {
                                     t('collections.assigned_movies_title')
                                 }}</span>
                                 <span
-                                    class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-xs text-slate-300"
+                                    class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-xs text-ink-soft"
                                 >
                                     {{ selectedCollection.movies.length }}
                                 </span>
@@ -768,7 +768,7 @@ onMounted(() => {
                             >
                                 <div class="flex min-w-0 items-center gap-3">
                                     <div
-                                        class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-slate-900"
+                                        class="h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-surface-raised"
                                     >
                                         <img
                                             v-if="movie.poster_path"
@@ -779,7 +779,7 @@ onMounted(() => {
                                         />
                                         <div
                                             v-else
-                                            class="flex h-full w-full items-center justify-center text-slate-700"
+                                            class="flex h-full w-full items-center justify-center text-ink-faint"
                                         >
                                             <Film class="h-4 w-4" />
                                         </div>
@@ -827,7 +827,7 @@ onMounted(() => {
 
                         <div
                             v-if="selectedCollection.movies.length === 0"
-                            class="rounded-2xl border border-dashed border-white/10 p-6 text-center text-xs text-slate-500"
+                            class="rounded-2xl border border-dashed border-white/10 p-6 text-center text-xs text-ink-muted"
                         >
                             {{ t('collections.no_assigned_movies') }}
                         </div>
@@ -858,14 +858,14 @@ onMounted(() => {
                                 :placeholder="
                                     t('collections.search_movie_placeholder')
                                 "
-                                class="focus:border-accent-400 w-full rounded-xl border border-white/10 bg-black/40 py-2 ps-9 pe-3 text-xs text-white placeholder-slate-400 focus:outline-none"
+                                class="focus:border-accent-400 w-full rounded-xl border border-white/10 bg-black/40 py-2 ps-9 pe-3 text-xs text-white placeholder-ink-soft focus:outline-none"
                             />
                         </div>
 
                         <!-- Search Dropdown Results -->
                         <div
                             v-if="movieSearchResults.length > 0"
-                            class="max-h-48 space-y-1.5 overflow-y-auto rounded-xl border border-white/10 bg-slate-950/80 p-2"
+                            class="max-h-48 space-y-1.5 overflow-y-auto rounded-xl border border-white/10 bg-surface/80 p-2"
                         >
                             <div
                                 v-for="resMovie in movieSearchResults"
@@ -874,7 +874,7 @@ onMounted(() => {
                             >
                                 <div class="flex min-w-0 items-center gap-2.5">
                                     <div
-                                        class="h-10 w-7 shrink-0 overflow-hidden rounded bg-slate-900"
+                                        class="h-10 w-7 shrink-0 overflow-hidden rounded bg-surface-raised"
                                     >
                                         <img
                                             v-if="resMovie.poster_path"
@@ -898,7 +898,7 @@ onMounted(() => {
                                         </span>
                                         <span
                                             v-else
-                                            class="block text-[10px] text-slate-500"
+                                            class="block text-[10px] text-ink-muted"
                                         >
                                             {{
                                                 t('collections.standalone_film')
@@ -910,7 +910,7 @@ onMounted(() => {
                                 <button
                                     @click="assignMovieToCollection(resMovie)"
                                     :disabled="isAddingMovie"
-                                    class="bg-accent-500 hover:bg-accent-400 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold text-slate-950 transition disabled:opacity-50"
+                                    class="bg-accent-500 hover:bg-accent-400 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold text-surface transition disabled:opacity-50"
                                 >
                                     <Plus class="h-3 w-3" />
                                     <span>{{ t('collections.assign') }}</span>

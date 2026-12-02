@@ -244,7 +244,7 @@ const handleBatchEdit = () => {
                     class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'ready'
-                            ? 'border-success-500 bg-success-500 text-slate-950 shadow-xs'
+                            ? 'border-success-500 bg-success-500 text-surface shadow-xs'
                             : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-success-500/40'
                     "
                 >
@@ -256,7 +256,7 @@ const handleBatchEdit = () => {
                     class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'conflict'
-                            ? 'border-warning-500 bg-warning-500 text-slate-950 shadow-xs'
+                            ? 'border-warning-500 bg-warning-500 text-surface shadow-xs'
                             : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-warning-500/40'
                     "
                 >
@@ -268,7 +268,7 @@ const handleBatchEdit = () => {
                     class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'warning'
-                            ? 'border-orange-500 bg-orange-500 text-slate-950 shadow-xs'
+                            ? 'border-orange-500 bg-orange-500 text-surface shadow-xs'
                             : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-orange-500/40'
                     "
                 >
@@ -409,7 +409,7 @@ const handleBatchEdit = () => {
                                     </span>
                                     <span
                                         v-else
-                                        class="rounded border border-purple-500/30 bg-purple-500/15 px-1.5 py-0.5 text-[10px] font-bold text-purple-300"
+                                        class="rounded border border-accent-500/30 bg-accent-500/15 px-1.5 py-0.5 text-[10px] font-bold text-accent-300"
                                     >
                                         TV
                                     </span>

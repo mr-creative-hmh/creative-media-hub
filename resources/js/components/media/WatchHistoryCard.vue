@@ -256,7 +256,7 @@ const subtitlesCount = computed(() => {
 
                     <span
                         v-else-if="isCollection"
-                        class="bg-warning-500/90 pointer-events-auto flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-black tracking-wider text-slate-950 uppercase shadow-md backdrop-blur-md"
+                        class="bg-warning-500/90 pointer-events-auto flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-black tracking-wider text-surface uppercase shadow-md backdrop-blur-md"
                     >
                         <Layers class="size-3" />
                         <span class="max-w-[120px] truncate">{{
@@ -280,7 +280,7 @@ const subtitlesCount = computed(() => {
                     @click.stop="(e) => emit('remove', item, e)"
                     :title="t('watch_history.remove_tooltip')"
                     :aria-label="t('watch_history.remove_tooltip')"
-                    class="tap-area hover:border-danger-500 hover:bg-danger-600 pointer-events-auto z-40 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/80 text-slate-200 opacity-80 shadow-xl backdrop-blur-md transition group-hover:opacity-100 hover:text-white active:scale-90 [@media(hover:hover)]:sm:opacity-0"
+                    class="tap-area hover:border-danger-500 hover:bg-danger-600 pointer-events-auto z-40 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/80 text-ink opacity-80 shadow-xl backdrop-blur-md transition group-hover:opacity-100 hover:text-white active:scale-90 [@media(hover:hover)]:sm:opacity-0"
                 >
                     <X class="size-3.5" />
                 </button>
@@ -292,7 +292,7 @@ const subtitlesCount = computed(() => {
                 class="pointer-events-none absolute end-2.5 bottom-2.5 z-30"
             >
                 <span
-                    class="flex items-center gap-1 rounded-md border border-white/10 bg-black/80 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-200 tabular-nums shadow-sm backdrop-blur-md"
+                    class="flex items-center gap-1 rounded-md border border-white/10 bg-black/80 px-2 py-0.5 font-mono text-[10px] font-bold text-ink tabular-nums shadow-sm backdrop-blur-md"
                 >
                     <Clock class="text-primary size-2.5" />
                     <span>{{ remainingText }}</span>

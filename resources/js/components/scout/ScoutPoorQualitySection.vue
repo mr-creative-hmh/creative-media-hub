@@ -65,7 +65,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
     <div class="space-y-6">
         <!-- Forensic CAM / HC Header Card -->
         <div
-            class="glass-panel border-danger-500/30 from-danger-950/40 space-y-4 rounded-3xl border bg-gradient-to-r via-slate-900/60 to-slate-900/80 p-6"
+            class="glass-panel border-danger-500/30 from-danger-950/40 space-y-4 rounded-3xl border bg-gradient-to-r via-surface-raised/60 to-surface-raised/80 p-6"
         >
             <div
                 class="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center"
@@ -95,7 +95,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                             </span>
                         </div>
                         <p
-                            class="max-w-3xl text-xs leading-relaxed text-slate-300"
+                            class="max-w-3xl text-xs leading-relaxed text-ink-soft"
                         >
                             {{
                                 t('scout.multi_layer_forensic_engine_detecting')
@@ -233,7 +233,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
             <div
                 v-for="it in paginatedPoorQualityItems"
                 :key="`pq_${it.type}_${it.id}`"
-                class="glass-panel group border-danger-500/25 hover:border-danger-500/60 hover:shadow-danger-500/10 flex flex-col justify-between gap-4 rounded-3xl border bg-slate-900/60 p-5 transition hover:shadow-xl"
+                class="glass-panel group border-danger-500/25 hover:border-danger-500/60 hover:shadow-danger-500/10 flex flex-col justify-between gap-4 rounded-3xl border bg-surface-raised/60 p-5 transition hover:shadow-xl"
             >
                 <div class="space-y-3">
                     <!-- Top Row: Issue Badges -->
@@ -287,7 +287,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                             />
                             <div
                                 v-else
-                                class="flex h-20 w-14 items-center justify-center rounded-xl border border-white/10 bg-slate-950 text-slate-600"
+                                class="flex h-20 w-14 items-center justify-center rounded-xl border border-white/10 bg-surface text-ink-faint"
                             >
                                 <Film
                                     v-if="it.type === 'movie'"
@@ -312,7 +312,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                             </h4>
                             <p
                                 v-if="it.series_title && it.type === 'episode'"
-                                class="truncate text-xs font-semibold text-purple-300"
+                                class="truncate text-xs font-semibold text-accent-300"
                             >
                                 {{ it.series_title }}
                             </p>
@@ -335,14 +335,14 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                                         it.video_codec &&
                                         it.video_codec !== 'Unknown'
                                     "
-                                    class="py-0.2 rounded border border-white/10 bg-white/5 px-1.5 font-mono text-[10px] text-slate-300"
+                                    class="py-0.2 rounded border border-white/10 bg-white/5 px-1.5 font-mono text-[10px] text-ink-soft"
                                 >
                                     {{ it.video_codec }}
                                 </span>
                             </div>
                             <p
                                 v-if="it.file_path"
-                                class="truncate font-mono text-[10px] text-slate-500"
+                                class="truncate font-mono text-[10px] text-ink-muted"
                                 :title="it.file_path"
                             >
                                 {{ it.file_path }}
@@ -361,7 +361,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                             <span>{{ t('scout.forensic_evidence') }}</span>
                         </div>
                         <p
-                            class="text-xs leading-snug break-words text-slate-200"
+                            class="text-xs leading-snug break-words text-ink"
                         >
                             {{ it.evidence }}
                         </p>

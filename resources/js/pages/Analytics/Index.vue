@@ -372,7 +372,7 @@ const surroundPercent = computed(() => {
                     :title="`Movies: ${stats.movie_storage_formatted} (${stats.movie_storage_percent}%)`"
                 ></div>
                 <div
-                    class="relative h-full rounded-e-full bg-indigo-500 transition-all duration-500"
+                    class="relative h-full rounded-e-full bg-accent-500 transition-all duration-500"
                     :style="{ width: `${stats.episode_storage_percent}%` }"
                     :title="`Series: ${stats.episode_storage_formatted} (${stats.episode_storage_percent}%)`"
                 ></div>
@@ -391,11 +391,11 @@ const surroundPercent = computed(() => {
                     >
                 </div>
                 <div class="flex items-center justify-end gap-2">
-                    <div class="size-3 rounded-md bg-indigo-500"></div>
+                    <div class="size-3 rounded-md bg-accent-500"></div>
                     <span class="text-foreground/85 font-semibold"
                         >{{ t('analytics.tv_series') }}:</span
                     >
-                    <span class="font-mono font-bold text-indigo-400"
+                    <span class="font-mono font-bold text-accent-400"
                         >{{ stats.episode_storage_formatted }} ({{
                             stats.episode_storage_percent
                         }}%)</span
@@ -439,7 +439,7 @@ const surroundPercent = computed(() => {
                                     :class="{
                                         'bg-primary': key === '4k',
                                         'bg-blue-500': key === '1080p',
-                                        'bg-indigo-500': key === '720p',
+                                        'bg-accent-500': key === '720p',
                                         'bg-muted-foreground': key === 'sd',
                                     }"
                                 ></span>
@@ -464,7 +464,7 @@ const surroundPercent = computed(() => {
                                 :class="{
                                     'bg-primary': key === '4k',
                                     'bg-blue-500': key === '1080p',
-                                    'bg-indigo-500': key === '720p',
+                                    'bg-accent-500': key === '720p',
                                     'bg-muted-foreground': key === 'sd',
                                 }"
                                 :style="{ width: `${item.percent}%` }"
@@ -510,7 +510,7 @@ const surroundPercent = computed(() => {
                                     :class="{
                                         'bg-success-400': key === 'hevc',
                                         'bg-warning-500': key === 'h264',
-                                        'bg-violet-400': key === 'av1',
+                                        'bg-accent-400': key === 'av1',
                                         'bg-muted-foreground': key === 'other',
                                     }"
                                 ></span>
@@ -535,7 +535,7 @@ const surroundPercent = computed(() => {
                                 :class="{
                                     'bg-success-400': key === 'hevc',
                                     'bg-warning-500': key === 'h264',
-                                    'bg-violet-400': key === 'av1',
+                                    'bg-accent-400': key === 'av1',
                                     'bg-muted-foreground': key === 'other',
                                 }"
                                 :style="{ width: `${item.percent}%` }"
@@ -772,7 +772,7 @@ const surroundPercent = computed(() => {
                                     :class="
                                         item.type === 'movie'
                                             ? 'bg-primary/15 text-primary'
-                                            : 'bg-indigo-500/15 text-indigo-400'
+                                            : 'bg-accent-500/15 text-accent-400'
                                     "
                                 >
                                     {{

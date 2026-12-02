@@ -114,7 +114,7 @@ const { t } = useI18n();
             <button
                 @click="emit('reparse')"
                 :disabled="isSearching"
-                class="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700"
+                class="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-surface-overlay/80 px-2.5 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-ink-faint"
                 :title="t('media_detail.fix_match.reparse_hint')"
             >
                 <Repeat class="text-accent-400 h-3.5 w-3.5" />
@@ -125,10 +125,10 @@ const { t } = useI18n();
             <button
                 @click="emit('convert')"
                 :disabled="isSearching"
-                class="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700"
+                class="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-surface-overlay/80 px-2.5 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-ink-faint"
                 :title="t('media_detail.fix_match.convert_hint')"
             >
-                <ArrowRightLeft class="h-3.5 w-3.5 text-purple-400" />
+                <ArrowRightLeft class="h-3.5 w-3.5 text-accent-400" />
                 <span>{{
                     isSeriesType
                         ? t('media_detail.fix_match.to_movie')

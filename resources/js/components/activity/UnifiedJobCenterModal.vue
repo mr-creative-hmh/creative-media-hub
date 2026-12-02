@@ -243,7 +243,7 @@ const navigateToEnginePage = (path: string) => {
                 class="ambient-glow bg-primary/15 pointer-events-none absolute -end-28 -top-28 h-96 w-96"
             ></div>
             <div
-                class="ambient-glow pointer-events-none absolute -start-28 -bottom-28 h-96 w-96 bg-indigo-500/10"
+                class="ambient-glow pointer-events-none absolute -start-28 -bottom-28 h-96 w-96 bg-accent-500/10"
             ></div>
 
             <!-- Master Header -->
@@ -282,7 +282,7 @@ const navigateToEnginePage = (path: string) => {
                                             ? 'bg-primary animate-ping'
                                             : isAnyPaused
                                               ? 'bg-warning-400'
-                                              : 'bg-slate-500'
+                                              : 'bg-ink-muted'
                                     "
                                 ></span>
                                 {{
@@ -373,7 +373,7 @@ const navigateToEnginePage = (path: string) => {
                                     ? 'bg-primary animate-ping'
                                     : isScanPaused
                                       ? 'bg-warning-400'
-                                      : 'bg-slate-600'
+                                      : 'bg-ink-faint'
                             "
                         ></span>
                     </div>
@@ -431,7 +431,7 @@ const navigateToEnginePage = (path: string) => {
                                     ? 'bg-primary animate-ping'
                                     : isOrganizerTabPaused
                                       ? 'bg-warning-400'
-                                      : 'bg-slate-600'
+                                      : 'bg-ink-faint'
                             "
                         ></span>
                     </div>
@@ -492,7 +492,7 @@ const navigateToEnginePage = (path: string) => {
                                     ? 'bg-primary animate-ping'
                                     : isSubtitlePaused
                                       ? 'bg-warning-400'
-                                      : 'bg-slate-600'
+                                      : 'bg-ink-faint'
                             "
                         ></span>
                     </div>
@@ -923,7 +923,7 @@ const navigateToEnginePage = (path: string) => {
                             :key="idx"
                             class="flex items-start gap-2 leading-relaxed"
                         >
-                            <span class="shrink-0 text-slate-500 select-none"
+                            <span class="shrink-0 text-ink-muted select-none"
                                 >[{{ log.time }}]</span
                             >
                             <span

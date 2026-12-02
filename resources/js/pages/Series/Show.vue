@@ -234,7 +234,7 @@ const playEpisode = (
                         </span>
                         <span
                             v-if="series.release_year"
-                            class="cinema-badge border border-white/15 bg-black/70 font-mono text-slate-200 tabular-nums"
+                            class="cinema-badge border border-white/15 bg-black/70 font-mono text-ink tabular-nums"
                         >
                             {{ series.release_year
                             }}<template
@@ -255,7 +255,7 @@ const playEpisode = (
                         <span
                             v-for="g in series.genres?.slice(0, 4)"
                             :key="g.id"
-                            class="cinema-badge border border-white/15 bg-black/70 text-slate-200"
+                            class="cinema-badge border border-white/15 bg-black/70 text-ink"
                         >
                             {{ isRTL && g.name_ar ? g.name_ar : g.name_en }}
                         </span>
@@ -272,7 +272,7 @@ const playEpisode = (
                     </h1>
 
                     <p
-                        class="line-clamp-3 max-w-3xl text-xs leading-relaxed text-slate-200 drop-shadow sm:text-sm"
+                        class="line-clamp-3 max-w-3xl text-xs leading-relaxed text-ink drop-shadow sm:text-sm"
                     >
                         {{
                             isRTL && series.overview_ar
@@ -336,7 +336,7 @@ const playEpisode = (
                     class="cf-glass group border-border/80 hover:border-primary/50 flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-xl"
                 >
                     <div
-                        class="relative aspect-video w-full overflow-hidden bg-slate-950"
+                        class="relative aspect-video w-full overflow-hidden bg-surface"
                     >
                         <img
                             :src="
@@ -373,7 +373,7 @@ const playEpisode = (
                             <button
                                 type="button"
                                 @click.stop="playEpisode(ep, play)"
-                                class="flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-white/10 px-3 py-1 text-[10px] font-medium text-slate-200 transition-colors hover:bg-white/20 hover:text-white"
+                                class="flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-white/10 px-3 py-1 text-[10px] font-medium text-ink transition-colors hover:bg-white/20 hover:text-white"
                             >
                                 <Play class="h-3 w-3 fill-current" />
                                 <span>{{ t('series.normal_playback') }}</span>

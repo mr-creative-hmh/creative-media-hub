@@ -33,7 +33,7 @@ const defaultTitle = computed(() => {
         <!-- Ambient Glow Aura behind the loader -->
         <div class="relative flex items-center justify-center">
             <div
-                class="from-accent-500/20 absolute -inset-4 animate-pulse rounded-full bg-gradient-to-r via-purple-500/20 to-blue-500/20 blur-xl"
+                class="from-accent-500/20 absolute -inset-4 animate-pulse rounded-full bg-gradient-to-r via-accent-500/20 to-blue-500/20 blur-xl"
             ></div>
 
             <!-- Outer Orbital Track & Comet Ring -->
@@ -57,12 +57,12 @@ const defaultTitle = computed(() => {
 
                 <!-- Secondary Counter-Rotating Purple Accent Ring -->
                 <div
-                    class="animate-spin-reverse-glow absolute inset-1.5 rounded-full border-2 border-transparent border-b-purple-400 border-l-fuchsia-500/40"
+                    class="animate-spin-reverse-glow absolute inset-1.5 rounded-full border-2 border-transparent border-b-accent-400 border-l-fuchsia-500/40"
                 ></div>
 
                 <!-- Inner Ambient Pulse Core with Film Icon -->
                 <div
-                    class="relative flex items-center justify-center rounded-full border border-white/15 bg-slate-950/90 shadow-2xl backdrop-blur-md"
+                    class="relative flex items-center justify-center rounded-full border border-white/15 bg-surface/90 shadow-2xl backdrop-blur-md"
                     :class="{
                         'h-8 w-8': size === 'sm',
                         'h-12 w-12': size === 'md',
@@ -70,7 +70,7 @@ const defaultTitle = computed(() => {
                     }"
                 >
                     <div
-                        class="animate-core-breath from-accent-500/20 absolute inset-0 rounded-full bg-gradient-to-tr to-purple-500/20"
+                        class="animate-core-breath from-accent-500/20 absolute inset-0 rounded-full bg-gradient-to-tr to-accent-500/20"
                     ></div>
                     <Film
                         class="text-accent-300 relative z-10 animate-pulse"
@@ -97,7 +97,7 @@ const defaultTitle = computed(() => {
         <transition name="fade">
             <div
                 v-if="showStatus"
-                class="status-pill flex items-center gap-3 rounded-2xl border border-white/15 bg-slate-950/85 px-4 py-2 shadow-2xl shadow-cyan-950/50 backdrop-blur-xl sm:px-5 sm:py-2.5"
+                class="status-pill flex items-center gap-3 rounded-2xl border border-white/15 bg-surface/85 px-4 py-2 shadow-2xl shadow-cyan-950/50 backdrop-blur-xl sm:px-5 sm:py-2.5"
             >
                 <!-- Mini Animated Equalizer Soundwaves -->
                 <div
@@ -108,20 +108,20 @@ const defaultTitle = computed(() => {
                         class="eq-bar animate-eq-1 bg-accent-400 w-0.5 rounded-full"
                     ></span>
                     <span
-                        class="eq-bar animate-eq-2 w-0.5 rounded-full bg-purple-400"
+                        class="eq-bar animate-eq-2 w-0.5 rounded-full bg-accent-400"
                     ></span>
                     <span
                         class="eq-bar animate-eq-3 bg-accent-300 w-0.5 rounded-full"
                     ></span>
                     <span
-                        class="eq-bar animate-eq-4 w-0.5 rounded-full bg-purple-300"
+                        class="eq-bar animate-eq-4 w-0.5 rounded-full bg-accent-300"
                     ></span>
                 </div>
 
                 <!-- Main Status Text & Optional Subtext -->
                 <div class="flex flex-col text-center sm:text-start">
                     <span
-                        class="flex items-center gap-1.5 font-sans text-xs font-black tracking-wide text-slate-100"
+                        class="flex items-center gap-1.5 font-sans text-xs font-black tracking-wide text-ink"
                     >
                         <span>{{ defaultTitle }}</span>
                     </span>

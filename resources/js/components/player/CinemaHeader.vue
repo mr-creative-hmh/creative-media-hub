@@ -68,7 +68,7 @@ const displayYear = computed(() => {
                 <div class="flex items-center gap-2">
                     <span
                         v-if="isEpisode"
-                        class="flex items-center gap-1 rounded-md border border-purple-500/30 bg-purple-500/20 px-2 py-0.5 text-[10px] font-bold text-purple-300"
+                        class="flex items-center gap-1 rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 text-[10px] font-bold text-accent-300"
                     >
                         <Tv class="h-2.5 w-2.5" />
                         {{ t('media.tv_show') }}
@@ -111,8 +111,8 @@ const displayYear = computed(() => {
                 class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[10px] font-bold backdrop-blur-md transition sm:px-2.5 sm:py-1.5 sm:text-xs"
                 :class="
                     shaderPreset && shaderPreset !== 'standard'
-                        ? 'border-purple-500/40 bg-purple-500/20 text-purple-300 shadow-md shadow-purple-500/10 hover:bg-purple-500/30'
-                        : 'border-white/15 bg-white/10 text-slate-300 hover:bg-white/20'
+                        ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-md shadow-accent-500/10 hover:bg-accent-500/30'
+                        : 'border-white/15 bg-white/10 text-ink-soft hover:bg-white/20'
                 "
                 :title="t('player.shader_preset_cycle')"
             >

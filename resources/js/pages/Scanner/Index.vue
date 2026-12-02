@@ -469,7 +469,7 @@ onUnmounted(() => {
                 class="cf-glass border-border/80 flex items-center gap-4 rounded-2xl border p-5"
             >
                 <div
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-400"
+                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-500/15 text-accent-400"
                 >
                     <Tv class="h-5 w-5" />
                 </div>
@@ -533,7 +533,7 @@ onUnmounted(() => {
                 class="cf-glass border-border/80 col-span-2 flex items-center gap-4 rounded-2xl border p-5 sm:col-span-1"
             >
                 <div
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-purple-500/15 text-purple-400"
+                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-500/15 text-accent-400"
                 >
                     <MessageSquare class="h-5 w-5" />
                 </div>
@@ -877,7 +877,7 @@ onUnmounted(() => {
                     :key="idx"
                     class="flex items-start gap-2.5 leading-relaxed"
                 >
-                    <span class="shrink-0 text-slate-500 select-none"
+                    <span class="shrink-0 text-ink-muted select-none"
                         >[{{ log.time }}]</span
                     >
                     <span

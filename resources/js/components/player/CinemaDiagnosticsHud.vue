@@ -28,7 +28,7 @@ const { t } = useI18n();
 <template>
     <div
         v-if="isOpen"
-        class="border-accent-500/30 pointer-events-auto absolute top-20 right-4 z-40 w-80 space-y-3 rounded-2xl border bg-black/85 p-4 font-mono text-xs text-slate-300 shadow-2xl backdrop-blur-xl sm:right-6 sm:w-96"
+        class="border-accent-500/30 pointer-events-auto absolute top-20 right-4 z-40 w-80 space-y-3 rounded-2xl border bg-black/85 p-4 font-mono text-xs text-ink-soft shadow-2xl backdrop-blur-xl sm:right-6 sm:w-96"
     >
         <!-- Header -->
         <div
@@ -49,7 +49,7 @@ const { t } = useI18n();
         <!-- Metrics Grid -->
         <div class="space-y-1.5 text-[11px]">
             <div class="flex justify-between">
-                <span class="text-slate-500">Pipeline Engine:</span>
+                <span class="text-ink-muted">Pipeline Engine:</span>
                 <span
                     :class="
                         isRemuxStream
@@ -66,24 +66,24 @@ const { t } = useI18n();
             </div>
 
             <div class="flex justify-between">
-                <span class="text-slate-500">Resolution (Live):</span>
+                <span class="text-ink-muted">Resolution (Live):</span>
                 <span class="font-bold text-white">{{
                     liveResolution || 'Detecting...'
                 }}</span>
             </div>
 
             <div class="flex justify-between">
-                <span class="text-slate-500">Video Codec:</span>
+                <span class="text-ink-muted">Video Codec:</span>
                 <span class="text-white">{{ displayCodec }}</span>
             </div>
 
             <div class="flex justify-between">
-                <span class="text-slate-500">Audio Codec:</span>
+                <span class="text-ink-muted">Audio Codec:</span>
                 <span class="text-white">{{ displayAudio }}</span>
             </div>
 
             <div class="flex justify-between">
-                <span class="text-slate-500">Timeline PTS:</span>
+                <span class="text-ink-muted">Timeline PTS:</span>
                 <span class="text-accent-300 font-bold"
                     >{{ currentTime.toFixed(2) }}s /
                     {{ duration.toFixed(2) }}s</span
@@ -91,14 +91,14 @@ const { t } = useI18n();
             </div>
 
             <div v-if="isRemuxStream" class="flex justify-between">
-                <span class="text-slate-500">Remux Start Offset:</span>
+                <span class="text-ink-muted">Remux Start Offset:</span>
                 <span class="text-warning-300 font-bold"
                     >{{ remuxStartOffset.toFixed(2) }}s</span
                 >
             </div>
 
             <div class="flex justify-between">
-                <span class="text-slate-500">Audio Delay (DSP):</span>
+                <span class="text-ink-muted">Audio Delay (DSP):</span>
                 <span
                     :class="
                         audioDelayMs === 0
@@ -111,14 +111,14 @@ const { t } = useI18n();
             </div>
 
             <div class="flex justify-between">
-                <span class="text-slate-500">Buffer Progress:</span>
+                <span class="text-ink-muted">Buffer Progress:</span>
                 <span class="text-success-300"
                     >{{ bufferedPercent.toFixed(1) }}%</span
                 >
             </div>
 
             <div
-                class="truncate border-t border-white/10 pt-2 text-[10px] text-slate-500"
+                class="truncate border-t border-white/10 pt-2 text-[10px] text-ink-muted"
                 :title="streamUrl"
             >
                 <span class="text-muted-foreground block font-bold"

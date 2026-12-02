@@ -74,11 +74,11 @@ function getStageState(
                     <div
                         class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold transition"
                         :class="{
-                            'bg-success-500 ring-success-500/30 text-slate-950 ring-2':
+                            'bg-success-500 ring-success-500/30 text-surface ring-2':
                                 getStageState(item, stageKey) === 'completed',
-                            'bg-accent-500 ring-accent-500/40 animate-pulse text-slate-950 ring-2':
+                            'bg-accent-500 ring-accent-500/40 animate-pulse text-surface ring-2':
                                 getStageState(item, stageKey) === 'active',
-                            'border border-slate-700 bg-slate-800 text-slate-500':
+                            'border border-ink-faint bg-surface-overlay text-ink-muted':
                                 getStageState(item, stageKey) === 'pending',
                             'bg-danger-500 text-white':
                                 getStageState(item, stageKey) === 'failed',
@@ -100,7 +100,7 @@ function getStageState(
                                     'completed',
                                 'text-accent-300 font-black':
                                     getStageState(item, stageKey) === 'active',
-                                'text-slate-500':
+                                'text-ink-muted':
                                     getStageState(item, stageKey) === 'pending',
                                 'text-danger-400':
                                     getStageState(item, stageKey) === 'failed',
@@ -119,7 +119,7 @@ function getStageState(
                         getStageState(item, STAGES[idx + 1]) === 'completed' ||
                         getStageState(item, STAGES[idx]) === 'completed'
                             ? 'bg-success-500/50'
-                            : 'bg-slate-800'
+                            : 'bg-surface-overlay'
                     "
                 ></div>
             </div>

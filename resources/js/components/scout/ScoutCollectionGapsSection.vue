@@ -33,7 +33,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
     <div class="space-y-4">
         <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-                <Film class="h-5 w-5 text-purple-400" />
+                <Film class="h-5 w-5 text-accent-400" />
                 <h2 class="text-xl font-black tracking-tight text-white">
                     {{ t('scout.incomplete_movie_franchises') }}
                 </h2>
@@ -57,7 +57,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
             <div
                 v-for="cg in paginatedCollectionGaps"
                 :key="cg.collection_id"
-                class="glass-panel flex flex-col justify-between space-y-5 overflow-hidden rounded-3xl border border-white/10 bg-slate-900/40 p-6 transition hover:border-purple-500/30"
+                class="glass-panel flex flex-col justify-between space-y-5 overflow-hidden rounded-3xl border border-white/10 bg-surface-raised/40 p-6 transition hover:border-accent-500/30"
             >
                 <!-- Collection Header -->
                 <div class="flex items-start gap-4">
@@ -75,7 +75,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                     />
                     <div
                         v-else
-                        class="flex h-28 w-20 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-slate-950 text-slate-600"
+                        class="flex h-28 w-20 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-surface text-ink-faint"
                     >
                         <Film class="h-8 w-8" />
                     </div>
@@ -86,7 +86,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                 {{ cg.collection_name }}
                             </h3>
                             <span
-                                class="shrink-0 rounded-full border border-purple-500/30 bg-purple-500/20 px-2.5 py-0.5 text-xs font-black text-purple-300"
+                                class="shrink-0 rounded-full border border-accent-500/30 bg-accent-500/20 px-2.5 py-0.5 text-xs font-black text-accent-300"
                             >
                                 {{ cg.completion_percent }}%
                             </span>
@@ -95,10 +95,10 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                         <!-- Completion Bar -->
                         <div class="space-y-1 pt-1">
                             <div
-                                class="h-2 w-full overflow-hidden rounded-full border border-white/5 bg-slate-950"
+                                class="h-2 w-full overflow-hidden rounded-full border border-white/5 bg-surface"
                             >
                                 <div
-                                    class="to-accent-400 h-full rounded-full bg-gradient-to-r from-purple-500 transition-all duration-500"
+                                    class="to-accent-400 h-full rounded-full bg-gradient-to-r from-accent-500 transition-all duration-500"
                                     :style="{
                                         width: `${cg.completion_percent}%`,
                                     }"
@@ -122,7 +122,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
 
                 <!-- Saga Breakdown (Parts with In Library vs Missing Badges) -->
                 <div class="space-y-2.5 border-t border-white/5 pt-2">
-                    <div class="text-xs font-bold text-slate-300">
+                    <div class="text-xs font-bold text-ink-soft">
                         {{ t('scout.franchise_films_owned_vs_missing') }}
                     </div>
 
@@ -203,7 +203,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                         type: 'collection_movie',
                                     })
                                 "
-                                class="tap-area-y bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md transition active:scale-95"
+                                class="tap-area-y bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-surface shadow-md transition active:scale-95"
                             >
                                 <Compass class="h-3.5 w-3.5" />
                                 <span>{{ t('scout.find_torrents') }}</span>

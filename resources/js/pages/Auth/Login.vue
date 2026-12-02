@@ -242,7 +242,7 @@ onMounted(() => {
                                 </span>
                                 <span
                                     v-else-if="profile.is_kids"
-                                    class="bg-warning-500 absolute -top-2 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-black tracking-wider text-slate-950 uppercase shadow-md"
+                                    class="bg-warning-500 absolute -top-2 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-black tracking-wider text-surface uppercase shadow-md"
                                 >
                                     {{ t('auth.kids_badge') }}
                                 </span>

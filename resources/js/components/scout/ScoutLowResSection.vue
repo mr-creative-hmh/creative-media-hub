@@ -96,7 +96,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
     <div class="space-y-6">
         <!-- Header Card -->
         <div
-            class="glass-panel border-warning-500/30 from-warning-950/40 space-y-4 rounded-3xl border bg-gradient-to-r via-slate-900/60 to-slate-900/80 p-6"
+            class="glass-panel border-warning-500/30 from-warning-950/40 space-y-4 rounded-3xl border bg-gradient-to-r via-surface-raised/60 to-surface-raised/80 p-6"
         >
             <div
                 class="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center"
@@ -125,7 +125,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                             </span>
                         </div>
                         <p
-                            class="max-w-3xl text-xs leading-relaxed text-slate-300"
+                            class="max-w-3xl text-xs leading-relaxed text-ink-soft"
                         >
                             {{
                                 t(
@@ -162,7 +162,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                         :class="[
                             'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition',
                             lowResMediaType === 'all'
-                                ? 'bg-warning-500 font-black text-slate-950 shadow'
+                                ? 'bg-warning-500 font-black text-surface shadow'
                                 : 'text-muted-foreground hover:text-white',
                         ]"
                     >
@@ -175,7 +175,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                         :class="[
                             'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition',
                             lowResMediaType === 'movie'
-                                ? 'bg-warning-500 font-black text-slate-950 shadow'
+                                ? 'bg-warning-500 font-black text-surface shadow'
                                 : 'text-muted-foreground hover:text-white',
                         ]"
                     >
@@ -188,7 +188,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                         :class="[
                             'cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition',
                             lowResMediaType === 'episode'
-                                ? 'bg-warning-500 font-black text-slate-950 shadow'
+                                ? 'bg-warning-500 font-black text-surface shadow'
                                 : 'text-muted-foreground hover:text-white',
                         ]"
                     >
@@ -250,7 +250,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                 <div
                     v-for="m in paginatedLowResMovies"
                     :key="`lrm_${m.id}`"
-                    class="glass-panel group border-warning-500/20 hover:border-warning-500/50 hover:shadow-warning-500/5 flex items-center justify-between gap-4 rounded-2xl border bg-slate-900/50 p-4 transition hover:shadow-lg"
+                    class="glass-panel group border-warning-500/20 hover:border-warning-500/50 hover:shadow-warning-500/5 flex items-center justify-between gap-4 rounded-2xl border bg-surface-raised/50 p-4 transition hover:shadow-lg"
                 >
                     <div class="flex min-w-0 flex-1 items-center gap-3.5">
                         <div class="relative shrink-0">
@@ -269,12 +269,12 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                             />
                             <div
                                 v-else
-                                class="flex h-18 w-12 items-center justify-center rounded-xl border border-white/10 bg-slate-950 text-slate-600"
+                                class="flex h-18 w-12 items-center justify-center rounded-xl border border-white/10 bg-surface text-ink-faint"
                             >
                                 <Film class="h-6 w-6" />
                             </div>
                             <span
-                                class="py-0.2 bg-warning-500 absolute -end-1.5 -bottom-1.5 rounded px-1.5 text-[9px] font-black text-slate-950 shadow"
+                                class="py-0.2 bg-warning-500 absolute -end-1.5 -bottom-1.5 rounded px-1.5 text-[9px] font-black text-surface shadow"
                             >
                                 {{ m.current_resolution }}
                             </span>
@@ -315,7 +315,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                             </div>
                             <p
                                 v-if="m.file_path"
-                                class="truncate font-mono text-[10px] text-slate-500"
+                                class="truncate font-mono text-[10px] text-ink-muted"
                                 :title="m.file_path"
                             >
                                 {{ m.file_path }}
@@ -332,7 +332,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
 
                     <button
                         @click="openUpgradeTorrentModal(m, 'low_resolution')"
-                        class="from-warning-500 to-warning-400 shadow-warning-500/20 hover:from-warning-400 hover:to-warning-300 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-3.5 py-2 text-xs font-black text-slate-950 shadow-md transition active:scale-95"
+                        class="from-warning-500 to-warning-400 shadow-warning-500/20 hover:from-warning-400 hover:to-warning-300 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-3.5 py-2 text-xs font-black text-surface shadow-md transition active:scale-95"
                         :title="t('scout.search_1080p_4k_upgrade_torrents')"
                     >
                         <Compass class="h-3.5 w-3.5" />
@@ -381,7 +381,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                         :class="[
                             'flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition',
                             lowResEpisodeView === 'grouped'
-                                ? 'bg-warning-500 font-black text-slate-950 shadow'
+                                ? 'bg-warning-500 font-black text-surface shadow'
                                 : 'text-muted-foreground hover:text-white',
                         ]"
                     >
@@ -397,7 +397,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                         :class="[
                             'flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition',
                             lowResEpisodeView === 'individual'
-                                ? 'bg-warning-500 font-black text-slate-950 shadow'
+                                ? 'bg-warning-500 font-black text-surface shadow'
                                 : 'text-muted-foreground hover:text-white',
                         ]"
                     >
@@ -415,7 +415,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                 <div
                     v-for="group in paginatedLowResSeriesGroups"
                     :key="group.id"
-                    class="glass-panel border-warning-500/25 hover:border-warning-500/50 overflow-hidden rounded-3xl border bg-slate-900/60 transition"
+                    class="glass-panel border-warning-500/25 hover:border-warning-500/50 overflow-hidden rounded-3xl border bg-surface-raised/60 transition"
                 >
                     <div class="flex items-center justify-between gap-4 p-4">
                         <div class="flex min-w-0 flex-1 items-center gap-3.5">
@@ -435,12 +435,12 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                 />
                                 <div
                                     v-else
-                                    class="flex h-18 w-12 items-center justify-center rounded-xl border border-white/10 bg-slate-950 text-slate-600"
+                                    class="flex h-18 w-12 items-center justify-center rounded-xl border border-white/10 bg-surface text-ink-faint"
                                 >
                                     <Tv class="h-6 w-6" />
                                 </div>
                                 <span
-                                    class="py-0.2 bg-warning-500 absolute -end-1.5 -bottom-1.5 rounded px-1.5 text-[9px] font-black text-slate-950 shadow"
+                                    class="py-0.2 bg-warning-500 absolute -end-1.5 -bottom-1.5 rounded px-1.5 text-[9px] font-black text-surface shadow"
                                 >
                                     {{ group.worst_resolution }}
                                 </span>
@@ -464,7 +464,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                     </span>
                                     <span>•</span>
                                     <span
-                                        class="font-semibold text-slate-300"
+                                        class="font-semibold text-ink-soft"
                                         >{{
                                             formatBytesShort(group.total_size)
                                         }}</span
@@ -476,7 +476,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                         <div class="flex shrink-0 items-center gap-2">
                             <button
                                 @click="openSeriesUpgradeTorrentModal(group)"
-                                class="from-warning-500 to-warning-400 shadow-warning-500/20 hover:from-warning-400 hover:to-warning-300 flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-3 py-2 text-xs font-black text-slate-950 shadow-md transition active:scale-95"
+                                class="from-warning-500 to-warning-400 shadow-warning-500/20 hover:from-warning-400 hover:to-warning-300 flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-3 py-2 text-xs font-black text-surface shadow-md transition active:scale-95"
                                 :title="t('scout.search_1080p_4k_season_pack')"
                             >
                                 <Compass class="h-3.5 w-3.5" />
@@ -485,7 +485,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
 
                             <button
                                 @click="toggleLowResSeries(group.id)"
-                                class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10"
+                                class="cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-ink-soft transition hover:bg-white/10"
                                 :title="t('scout.toggle_episodes')"
                             >
                                 <ChevronUp
@@ -511,13 +511,13 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                 class="flex min-w-0 flex-1 items-center gap-2.5"
                             >
                                 <span
-                                    class="shrink-0 rounded border border-purple-500/30 bg-purple-500/20 px-1.5 py-0.5 text-[10px] font-black text-purple-300"
+                                    class="shrink-0 rounded border border-accent-500/30 bg-accent-500/20 px-1.5 py-0.5 text-[10px] font-black text-accent-300"
                                 >
                                     {{ ep.episode_code }}
                                 </span>
                                 <div class="min-w-0 flex-1">
                                     <p
-                                        class="truncate text-xs font-semibold text-slate-200"
+                                        class="truncate text-xs font-semibold text-ink"
                                         :title="ep.episode_title"
                                     >
                                         {{ ep.episode_title }}
@@ -571,7 +571,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                     <div
                         v-for="ep in visibleLowResEpisodes"
                         :key="ep.id"
-                        class="glass-panel group border-warning-500/20 hover:border-warning-500/50 hover:shadow-warning-500/5 flex items-center justify-between gap-4 rounded-2xl border bg-slate-900/50 p-4 transition hover:shadow-lg"
+                        class="glass-panel group border-warning-500/20 hover:border-warning-500/50 hover:shadow-warning-500/5 flex items-center justify-between gap-4 rounded-2xl border bg-surface-raised/50 p-4 transition hover:shadow-lg"
                     >
                         <div class="flex min-w-0 flex-1 items-center gap-3.5">
                             <div class="relative shrink-0">
@@ -590,12 +590,12 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                 />
                                 <div
                                     v-else
-                                    class="flex h-18 w-12 items-center justify-center rounded-xl border border-white/10 bg-slate-950 text-slate-600"
+                                    class="flex h-18 w-12 items-center justify-center rounded-xl border border-white/10 bg-surface text-ink-faint"
                                 >
                                     <Tv class="h-6 w-6" />
                                 </div>
                                 <span
-                                    class="py-0.2 bg-warning-500 absolute -end-1.5 -bottom-1.5 rounded px-1.5 text-[9px] font-black text-slate-950 shadow"
+                                    class="py-0.2 bg-warning-500 absolute -end-1.5 -bottom-1.5 rounded px-1.5 text-[9px] font-black text-surface shadow"
                                 >
                                     {{ ep.current_resolution }}
                                 </span>
@@ -604,7 +604,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                             <div class="min-w-0 flex-1 space-y-1">
                                 <div class="flex items-center gap-1.5">
                                     <span
-                                        class="py-0.2 shrink-0 rounded border border-purple-500/30 bg-purple-500/20 px-1.5 text-[10px] font-black text-purple-300"
+                                        class="py-0.2 shrink-0 rounded border border-accent-500/30 bg-accent-500/20 px-1.5 text-[10px] font-black text-accent-300"
                                     >
                                         {{ ep.episode_code }}
                                     </span>
@@ -616,7 +616,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                     </span>
                                 </div>
                                 <h4
-                                    class="truncate text-xs text-slate-300"
+                                    class="truncate text-xs text-ink-soft"
                                     :title="ep.episode_title"
                                 >
                                     {{ ep.episode_title }}
@@ -651,7 +651,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                             @click="
                                 openUpgradeTorrentModal(ep, 'low_resolution')
                             "
-                            class="from-warning-500 to-warning-400 shadow-warning-500/20 hover:from-warning-400 hover:to-warning-300 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-3.5 py-2 text-xs font-black text-slate-950 shadow-md transition active:scale-95"
+                            class="from-warning-500 to-warning-400 shadow-warning-500/20 hover:from-warning-400 hover:to-warning-300 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-3.5 py-2 text-xs font-black text-surface shadow-md transition active:scale-95"
                             :title="t('scout.search_1080p_upgrade_episode')"
                         >
                             <Compass class="h-3.5 w-3.5" />

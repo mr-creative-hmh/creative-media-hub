@@ -51,7 +51,7 @@ const { t } = useI18n();
         @click.self="emit('close')"
     >
         <div
-            class="w-full max-w-md space-y-6 overflow-hidden rounded-3xl border border-white/10 bg-slate-900/95 p-6 shadow-2xl"
+            class="w-full max-w-md space-y-6 overflow-hidden rounded-3xl border border-white/10 bg-surface-raised/95 p-6 shadow-2xl"
         >
             <!-- Header -->
             <div class="flex items-center justify-between">
@@ -88,7 +88,7 @@ const { t } = useI18n();
                         :class="
                             selectedId === 'off'
                                 ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm'
-                                : 'border-white/5 bg-white/5 text-slate-300 hover:bg-white/10'
+                                : 'border-white/5 bg-white/5 text-ink-soft hover:bg-white/10'
                         "
                     >
                         <span>{{ t('player.subtitles_off') }}</span>
@@ -107,7 +107,7 @@ const { t } = useI18n();
                         :class="
                             String(selectedId) === String(sub.id)
                                 ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm'
-                                : 'border-white/5 bg-white/5 text-slate-300 hover:bg-white/10'
+                                : 'border-white/5 bg-white/5 text-ink-soft hover:bg-white/10'
                         "
                     >
                         <div class="flex items-center gap-2 truncate">
@@ -137,7 +137,7 @@ const { t } = useI18n();
                                     sub.is_embedded ||
                                     sub.source_type === 'embedded'
                                 "
-                                class="shrink-0 rounded border border-purple-500/30 bg-purple-500/20 px-1.5 py-0.5 text-[10px] text-purple-300"
+                                class="shrink-0 rounded border border-accent-500/30 bg-accent-500/20 px-1.5 py-0.5 text-[10px] text-accent-300"
                             >
                                 {{ t('player.embedded') }}
                             </span>
@@ -149,7 +149,7 @@ const { t } = useI18n();
                             </span>
                             <span
                                 v-if="sub.format"
-                                class="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-slate-300 uppercase"
+                                class="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-ink-soft uppercase"
                             >
                                 {{ sub.format }}
                             </span>
@@ -323,7 +323,7 @@ const { t } = useI18n();
                         :class="
                             track.isSelected
                                 ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
-                                : 'border-white/5 bg-white/5 text-slate-300 hover:bg-white/10'
+                                : 'border-white/5 bg-white/5 text-ink-soft hover:bg-white/10'
                         "
                     >
                         <span>{{ track.name }}</span>

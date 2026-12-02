@@ -158,7 +158,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                 <div class="flex items-start justify-between">
                     <div class="flex items-center gap-3.5">
                         <div
-                            class="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-500/15 text-purple-400"
+                            class="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-500/15 text-accent-400"
                         >
                             <FolderSearch class="h-6 w-6" />
                         </div>

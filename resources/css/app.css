@@ -212,6 +212,18 @@
     --color-cyan-600: var(--accent-600);
 
     /*
+     * Surfaces and text (ink). Replaces the ~10 slate greys with a small set, darkest first.
+     * Values are Tailwind's slate, so the look stays familiar.
+     */
+    --color-surface: oklch(12.9% 0.042 264.695);
+    --color-surface-raised: oklch(20.8% 0.042 265.755);
+    --color-surface-overlay: oklch(27.9% 0.041 260.031);
+    --color-ink: oklch(92.9% 0.013 255.508);
+    --color-ink-soft: oklch(86.9% 0.022 252.894);
+    --color-ink-muted: oklch(55.4% 0.046 257.417);
+    --color-ink-faint: oklch(44.6% 0.043 257.281);
+
+    /*
      * Status colours. Same values as Tailwind's emerald / amber / rose / sky, under names that say
      * what they mean, so a status colour can be retuned in one place.
      */

@@ -121,7 +121,7 @@ const handleConfirm = () => {
                     :class="{
                         'bg-destructive text-destructive-foreground shadow-destructive/20 hover:bg-destructive/90':
                             type === 'danger',
-                        'bg-warning-500 shadow-warning-500/20 hover:bg-warning-400 text-slate-950':
+                        'bg-warning-500 shadow-warning-500/20 hover:bg-warning-400 text-surface':
                             type === 'warning',
                         'bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90':
                             type === 'info',

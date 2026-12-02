@@ -72,21 +72,21 @@ const selectedTotalBytes = computed(() =>
 
 <template>
     <div
-        class="space-y-3 rounded-2xl border border-purple-500/30 bg-purple-950/20 p-4"
+        class="space-y-3 rounded-2xl border border-accent-500/30 bg-accent-950/20 p-4"
     >
         <!-- Header with view toggle and filter actions -->
         <div
-            class="flex flex-wrap items-center justify-between gap-2.5 border-b border-purple-500/20 pb-2"
+            class="flex flex-wrap items-center justify-between gap-2.5 border-b border-accent-500/20 pb-2"
         >
             <div class="flex items-center gap-2">
                 <span
-                    class="flex items-center gap-1.5 text-xs font-bold text-purple-200"
+                    class="flex items-center gap-1.5 text-xs font-bold text-accent-200"
                 >
-                    <FolderTree class="h-4 w-4 text-purple-400" />
+                    <FolderTree class="h-4 w-4 text-accent-400" />
                     <span>{{ t('downloader.torrent_files_and_folders') }}</span>
                 </span>
                 <span
-                    class="rounded-full border border-purple-500/30 bg-purple-500/20 px-2 py-0.5 font-mono text-[10px] text-purple-300"
+                    class="rounded-full border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 font-mono text-[10px] text-accent-300"
                 >
                     {{ selectedFileIndexes.length }}/{{
                         inspectionData.files.length
@@ -105,7 +105,7 @@ const selectedTotalBytes = computed(() =>
                         class="flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 font-medium transition"
                         :class="
                             viewMode === 'tree'
-                                ? 'bg-purple-600 text-white shadow-sm'
+                                ? 'bg-accent-600 text-white shadow-sm'
                                 : 'text-muted-foreground hover:text-white'
                         "
                         :title="t('downloader.view_hierarchical_folder_tree')"
@@ -119,7 +119,7 @@ const selectedTotalBytes = computed(() =>
                         class="flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 font-medium transition"
                         :class="
                             viewMode === 'flat'
-                                ? 'bg-purple-600 text-white shadow-sm'
+                                ? 'bg-accent-600 text-white shadow-sm'
                                 : 'text-muted-foreground hover:text-white'
                         "
                         :title="t('downloader.view_flat_list_of_files')"
@@ -141,7 +141,7 @@ const selectedTotalBytes = computed(() =>
                     <button
                         @click="selectVideosOnly"
                         type="button"
-                        class="cursor-pointer rounded-md bg-purple-500/30 px-2 py-1 text-purple-200 transition hover:bg-purple-500/50"
+                        class="cursor-pointer rounded-md bg-accent-500/30 px-2 py-1 text-accent-200 transition hover:bg-accent-500/50"
                     >
                         {{ t('downloader.videos') }}
                     </button>
@@ -188,7 +188,7 @@ const selectedTotalBytes = computed(() =>
                 class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border p-2 text-xs transition"
                 :class="
                     selectedFileIndexes.includes(file.index)
-                        ? 'border-purple-500/40 bg-purple-500/20 text-white shadow-sm'
+                        ? 'border-accent-500/40 bg-accent-500/20 text-white shadow-sm'
                         : 'text-muted-foreground border-transparent bg-black/20 hover:bg-white/5'
                 "
             >
@@ -197,8 +197,8 @@ const selectedTotalBytes = computed(() =>
                         class="flex h-4 w-4 shrink-0 items-center justify-center rounded border transition"
                         :class="
                             selectedFileIndexes.includes(file.index)
-                                ? 'border-purple-400 bg-purple-500 text-slate-950'
-                                : 'border-slate-600 bg-black/40'
+                                ? 'border-accent-400 bg-accent-500 text-surface'
+                                : 'border-ink-faint bg-black/40'
                         "
                     >
                         <Check
@@ -215,7 +215,7 @@ const selectedTotalBytes = computed(() =>
                         v-else-if="file.is_subtitle"
                         class="text-success-400 h-3.5 w-3.5 shrink-0"
                     />
-                    <File v-else class="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                    <File v-else class="h-3.5 w-3.5 shrink-0 text-ink-muted" />
 
                     <span
                         class="truncate font-mono text-[11px]"
@@ -241,14 +241,14 @@ const selectedTotalBytes = computed(() =>
 
         <!-- Footer Stats -->
         <div
-            class="flex items-center justify-between border-t border-purple-500/20 pt-2 font-mono text-[11px] text-purple-300"
+            class="flex items-center justify-between border-t border-accent-500/20 pt-2 font-mono text-[11px] text-accent-300"
         >
             <span class="flex items-center gap-2">
                 <span>{{ t('downloader.selected_size') }}</span>
                 <strong class="text-white">{{
                     formatBytes(selectedTotalBytes)
                 }}</strong>
-                <span class="text-[10px] text-slate-500"
+                <span class="text-[10px] text-ink-muted"
                     >/ {{ formatBytes(inspectionData.total_bytes) }}</span
                 >
             </span>

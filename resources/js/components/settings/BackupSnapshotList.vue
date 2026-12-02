@@ -72,7 +72,7 @@ const backupDownloadUrl = (filename: string): string =>
                                 :class="
                                     backup.extension === 'json'
                                         ? 'border-primary/30 bg-primary/15 text-primary border'
-                                        : 'border border-purple-500/30 bg-purple-500/20 text-purple-300'
+                                        : 'border border-accent-500/30 bg-accent-500/20 text-accent-300'
                                 "
                             >
                                 {{ backup.extension }}

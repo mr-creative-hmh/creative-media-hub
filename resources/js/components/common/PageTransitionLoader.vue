@@ -62,12 +62,12 @@ onBeforeUnmount(() => {
         >
             <!-- Ambient Glow -->
             <div
-                class="from-accent-500/30 absolute -inset-1 animate-pulse rounded-full bg-gradient-to-r via-indigo-500/30 to-purple-500/30 blur-md"
+                class="from-accent-500/30 absolute -inset-1 animate-pulse rounded-full bg-gradient-to-r via-accent-500/30 to-accent-500/30 blur-md"
             ></div>
 
             <!-- Island Capsule -->
             <div
-                class="border-accent-500/40 relative flex items-center gap-2.5 rounded-full border bg-slate-950/90 px-3.5 py-1.5 shadow-[0_8px_32px_rgba(6,182,212,0.3)] backdrop-blur-2xl"
+                class="border-accent-500/40 relative flex items-center gap-2.5 rounded-full border bg-surface/90 px-3.5 py-1.5 shadow-[0_8px_32px_rgba(6,182,212,0.3)] backdrop-blur-2xl"
             >
                 <!-- Mini Holographic Orbit Spinner -->
                 <div
@@ -83,7 +83,7 @@ onBeforeUnmount(() => {
                     ></div>
                     <!-- Violet Counter-Spinning Comet -->
                     <div
-                        class="animate-spin-reverse absolute inset-0.5 rounded-full border border-transparent border-b-purple-400"
+                        class="animate-spin-reverse absolute inset-0.5 rounded-full border border-transparent border-b-accent-400"
                     ></div>
                     <!-- Core Glowing Dot -->
                     <div
@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
 
                 <!-- Localized Status Label -->
                 <span
-                    class="font-sans text-xs font-bold tracking-wide text-slate-100"
+                    class="font-sans text-xs font-bold tracking-wide text-ink"
                 >
                     {{ t('common.loading_page') }}
                 </span>
@@ -104,7 +104,7 @@ onBeforeUnmount(() => {
                         class="animate-bar-1 bg-accent-400 w-0.5 rounded-full"
                     ></span>
                     <span
-                        class="animate-bar-2 w-0.5 rounded-full bg-purple-400"
+                        class="animate-bar-2 w-0.5 rounded-full bg-accent-400"
                     ></span>
                     <span
                         class="animate-bar-3 bg-accent-300 w-0.5 rounded-full"

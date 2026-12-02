@@ -743,7 +743,7 @@ const triggerBatchEnrich = async () => {
                         <div class="flex min-w-0 flex-1 items-center gap-4">
                             <!-- Poster Preview -->
                             <div
-                                class="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-slate-950 shadow-md"
+                                class="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-surface shadow-md"
                             >
                                 <img
                                     v-if="item.poster_path"
@@ -754,7 +754,7 @@ const triggerBatchEnrich = async () => {
                                 />
                                 <div
                                     v-else
-                                    class="flex h-full w-full items-center justify-center bg-slate-900 text-slate-700"
+                                    class="flex h-full w-full items-center justify-center bg-surface-raised text-ink-faint"
                                 >
                                     <Film
                                         v-if="item.type === 'movie'"
@@ -762,7 +762,7 @@ const triggerBatchEnrich = async () => {
                                     />
                                     <Tv
                                         v-else
-                                        class="h-5 w-5 text-purple-400/50"
+                                        class="h-5 w-5 text-accent-400/50"
                                     />
                                 </div>
 
@@ -791,7 +791,7 @@ const triggerBatchEnrich = async () => {
                                         class="rounded-md px-2 py-0.5 text-[10px] font-black uppercase"
                                         :class="
                                             item.type === 'series'
-                                                ? 'border border-purple-500/30 bg-purple-500/20 text-purple-300'
+                                                ? 'border border-accent-500/30 bg-accent-500/20 text-accent-300'
                                                 : 'border-accent-500/30 bg-accent-500/20 text-accent-300 border'
                                         "
                                     >
@@ -818,7 +818,7 @@ const triggerBatchEnrich = async () => {
 
                                     <span
                                         v-if="item.release_year"
-                                        class="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-slate-300"
+                                        class="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-ink-soft"
                                     >
                                         {{ item.release_year }}
                                     </span>
@@ -852,7 +852,7 @@ const triggerBatchEnrich = async () => {
                                         class="flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold"
                                         :class="
                                             item.has_arabic
-                                                ? 'border border-purple-500/20 bg-purple-500/10 text-purple-300'
+                                                ? 'border border-accent-500/20 bg-accent-500/10 text-accent-300'
                                                 : 'text-muted-foreground border border-white/10 bg-white/[0.05]'
                                         "
                                     >
@@ -895,7 +895,7 @@ const triggerBatchEnrich = async () => {
                             <button
                                 @click="quickReparse(item)"
                                 :disabled="isOperating"
-                                class="hover:text-accent-300 cursor-pointer rounded-xl border border-white/10 bg-white/[0.05] p-2.5 text-xs font-bold text-slate-300 transition hover:bg-white/[0.1]"
+                                class="hover:text-accent-300 cursor-pointer rounded-xl border border-white/10 bg-white/[0.05] p-2.5 text-xs font-bold text-ink-soft transition hover:bg-white/[0.1]"
                                 :title="t('metadata_view.reparse_hint')"
                             >
                                 <Repeat class="h-4 w-4" />
@@ -905,7 +905,7 @@ const triggerBatchEnrich = async () => {
                             <button
                                 @click="quickConvert(item)"
                                 :disabled="isOperating"
-                                class="cursor-pointer rounded-xl border border-purple-500/20 bg-purple-500/10 p-2.5 text-xs font-bold text-purple-300 transition hover:bg-purple-500/20"
+                                class="cursor-pointer rounded-xl border border-accent-500/20 bg-accent-500/10 p-2.5 text-xs font-bold text-accent-300 transition hover:bg-accent-500/20"
                                 :title="
                                     item.type === 'movie'
                                         ? t('metadata_view.convert_to_series')
@@ -939,7 +939,7 @@ const triggerBatchEnrich = async () => {
 
                     <!-- Bottom Row: Full Physical Storage File Path Box (Un-truncated, Fully Visible & Copyable) -->
                     <div
-                        class="flex items-center justify-between gap-3 rounded-2xl border border-white/5 bg-slate-950/80 p-2.5 shadow-inner transition-colors hover:border-white/10"
+                        class="flex items-center justify-between gap-3 rounded-2xl border border-white/5 bg-surface/80 p-2.5 shadow-inner transition-colors hover:border-white/10"
                     >
                         <div
                             class="flex min-w-0 flex-1 items-start gap-2 overflow-hidden sm:items-center"
@@ -950,11 +950,11 @@ const triggerBatchEnrich = async () => {
                             />
                             <Folder
                                 v-else
-                                class="mt-0.5 h-3.5 w-3.5 shrink-0 text-purple-400 sm:mt-0"
+                                class="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent-400 sm:mt-0"
                             />
                             <div class="min-w-0 flex-1">
                                 <span
-                                    class="block font-mono text-[11px] leading-relaxed break-all text-slate-300 select-all"
+                                    class="block font-mono text-[11px] leading-relaxed break-all text-ink-soft select-all"
                                 >
                                     {{
                                         item.file_path ||
@@ -967,7 +967,7 @@ const triggerBatchEnrich = async () => {
                         <button
                             @click="copyFilePath(item)"
                             type="button"
-                            class="tap-area-y hover:border-accent-500/30 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/5 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:bg-white/[0.12] active:scale-95"
+                            class="tap-area-y hover:border-accent-500/30 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/5 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-ink-soft transition hover:bg-white/[0.12] active:scale-95"
                             :title="t('metadata_view.copy_path_hint')"
                         >
                             <Check
@@ -1004,7 +1004,7 @@ const triggerBatchEnrich = async () => {
                 class="space-y-4 rounded-3xl border border-dashed border-white/10 p-16 text-center"
             >
                 <div
-                    class="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-slate-900 text-slate-600"
+                    class="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-surface-raised text-ink-faint"
                 >
                     <CheckCircle2 class="text-success-400 h-8 w-8" />
                 </div>

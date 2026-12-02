@@ -284,8 +284,8 @@ function handleApply() {
                             :class="[
                                 'flex cursor-pointer items-center justify-center gap-2 rounded-xl border py-2.5 font-bold transition',
                                 typeVal === 'series'
-                                    ? 'border-purple-400 bg-purple-500/20 text-purple-300 shadow-md ring-1 ring-purple-500/50'
-                                    : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-purple-500/40',
+                                    ? 'border-accent-400 bg-accent-500/20 text-accent-300 shadow-md ring-1 ring-accent-500/50'
+                                    : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-accent-500/40',
                             ]"
                         >
                             <Tv class="h-4 w-4" />

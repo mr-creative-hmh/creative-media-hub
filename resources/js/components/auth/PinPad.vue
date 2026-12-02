@@ -137,7 +137,7 @@ onBeforeUnmount(() => {
                 </span>
                 <span
                     v-else-if="profile.is_kids"
-                    class="bg-warning-500 absolute -right-1 -bottom-1 rounded-md px-1.5 py-0.5 font-mono text-[9px] font-black tracking-wider text-slate-950 uppercase shadow-md"
+                    class="bg-warning-500 absolute -right-1 -bottom-1 rounded-md px-1.5 py-0.5 font-mono text-[9px] font-black tracking-wider text-surface uppercase shadow-md"
                 >
                     {{ t('auth.kids_badge') || 'Kids' }}
                 </span>

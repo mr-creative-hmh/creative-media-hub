@@ -445,7 +445,7 @@ onUnmounted(() => {
             >
                 <div class="flex items-center justify-center gap-3 text-center">
                     <Loader2 class="text-accent-400 h-6 w-6 animate-spin" />
-                    <p class="text-xs font-semibold text-slate-300">
+                    <p class="text-xs font-semibold text-ink-soft">
                         {{ t('scout.auditing_media_library_and_running_deep') }}
                     </p>
                 </div>
@@ -455,7 +455,7 @@ onUnmounted(() => {
                     <div
                         v-for="n in 6"
                         :key="n"
-                        class="glass-panel animate-pulse space-y-4 rounded-3xl border border-white/10 bg-slate-900/40 p-5"
+                        class="glass-panel animate-pulse space-y-4 rounded-3xl border border-white/10 bg-surface-raised/40 p-5"
                     >
                         <div class="flex items-center gap-3">
                             <div

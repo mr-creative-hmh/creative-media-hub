@@ -45,14 +45,14 @@ const formatDuration = (sec?: number) => {
         @click.self="emit('close')"
     >
         <div
-            class="flex h-full w-full max-w-sm flex-col space-y-4 border-l border-white/10 bg-slate-900/95 p-6 shadow-2xl sm:max-w-md"
+            class="flex h-full w-full max-w-sm flex-col space-y-4 border-l border-white/10 bg-surface-raised/95 p-6 shadow-2xl sm:max-w-md"
         >
             <!-- Header -->
             <div
                 class="flex items-center justify-between border-b border-white/10 pb-3"
             >
                 <div class="flex items-center gap-2">
-                    <Tv v-if="isEpisode" class="h-5 w-5 text-purple-400" />
+                    <Tv v-if="isEpisode" class="h-5 w-5 text-accent-400" />
                     <Film v-else class="text-accent-400 h-5 w-5" />
                     <h3 class="text-base font-bold text-white">
                         {{
@@ -80,12 +80,12 @@ const formatDuration = (sec?: number) => {
                     :class="
                         String(item.id) === String(currentItemId)
                             ? 'border-accent-500/40 bg-accent-500/20 shadow-accent-500/10 text-white shadow-md'
-                            : 'border-white/5 bg-white/5 text-slate-300 hover:bg-white/10'
+                            : 'border-white/5 bg-white/5 text-ink-soft hover:bg-white/10'
                     "
                 >
                     <!-- Thumbnail or Placeholder -->
                     <div
-                        class="relative flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-slate-800"
+                        class="relative flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-surface-overlay"
                     >
                         <img
                             v-if="item.still_path || item.poster_path"
@@ -96,7 +96,7 @@ const formatDuration = (sec?: number) => {
                         />
                         <div
                             v-else
-                            class="text-[10px] font-bold text-slate-500"
+                            class="text-[10px] font-bold text-ink-muted"
                         >
                             {{
                                 item.episode_number
@@ -130,12 +130,12 @@ const formatDuration = (sec?: number) => {
                                 v-if="item.duration_seconds"
                                 class="flex items-center gap-1 font-mono"
                             >
-                                <Clock class="h-3 w-3 text-slate-500" />
+                                <Clock class="h-3 w-3 text-ink-muted" />
                                 {{ formatDuration(item.duration_seconds) }}
                             </span>
                             <span
                                 v-if="item.resolution"
-                                class="py-0.2 rounded bg-white/10 px-1.5 text-[9px] text-slate-300"
+                                class="py-0.2 rounded bg-white/10 px-1.5 text-[9px] text-ink-soft"
                             >
                                 {{ item.resolution }}
                             </span>

@@ -217,7 +217,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                         class="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-end sm:text-start"
                     >
                         <div
-                            class="aspect-[2/3] w-32 shrink-0 -rotate-1 transform overflow-hidden rounded-2xl border border-white/15 bg-slate-900 shadow-2xl transition-transform hover:rotate-0 lg:w-40"
+                            class="aspect-[2/3] w-32 shrink-0 -rotate-1 transform overflow-hidden rounded-2xl border border-white/15 bg-surface-raised shadow-2xl transition-transform hover:rotate-0 lg:w-40"
                         >
                             <img
                                 v-if="collection.poster_path"
@@ -227,7 +227,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                             />
                             <div
                                 v-else
-                                class="flex h-full w-full items-center justify-center bg-slate-900 text-slate-700"
+                                class="flex h-full w-full items-center justify-center bg-surface-raised text-ink-faint"
                             >
                                 <Film class="h-10 w-10" />
                             </div>
@@ -391,7 +391,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                     >
                         <!-- Poster Thumbnail -->
                         <div
-                            class="relative aspect-[2/3] w-full overflow-hidden bg-slate-950"
+                            class="relative aspect-[2/3] w-full overflow-hidden bg-surface"
                         >
                             <img
                                 v-if="movie.poster_path"
@@ -402,7 +402,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                             />
                             <div
                                 v-else
-                                class="flex h-full w-full items-center justify-center bg-slate-950 text-slate-700"
+                                class="flex h-full w-full items-center justify-center bg-surface text-ink-faint"
                             >
                                 <Film class="h-10 w-10" />
                             </div>
@@ -550,7 +550,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                         class="cf-glass group border-warning-500/25 relative flex flex-col space-y-3 overflow-hidden rounded-2xl border p-2.5"
                     >
                         <div
-                            class="border-border/60 relative aspect-[2/3] w-full overflow-hidden rounded-xl border bg-slate-950"
+                            class="border-border/60 relative aspect-[2/3] w-full overflow-hidden rounded-xl border bg-surface"
                         >
                             <img
                                 v-if="part.poster_path"
@@ -561,7 +561,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                             />
                             <div
                                 v-else
-                                class="flex h-full w-full items-center justify-center bg-slate-950 text-slate-700"
+                                class="flex h-full w-full items-center justify-center bg-surface text-ink-faint"
                             >
                                 <Film class="h-8 w-8" />
                             </div>
@@ -600,7 +600,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                         query: { query: part.title },
                                     })
                                 "
-                                class="bg-warning-500 hover:bg-warning-400 mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-black text-slate-950 transition active:scale-95"
+                                class="bg-warning-500 hover:bg-warning-400 mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-black text-surface transition active:scale-95"
                             >
                                 <Search class="h-3 w-3" />
                                 <span>{{

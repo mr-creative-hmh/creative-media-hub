@@ -422,7 +422,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                                     {{ t('dashboard.match_rate') }}
                                 </span>
                                 <span
-                                    class="cinema-badge bg-black/75 text-[9px] text-slate-300 uppercase"
+                                    class="cinema-badge bg-black/75 text-[9px] text-ink-soft uppercase"
                                 >
                                     {{ item.type }}
                                 </span>

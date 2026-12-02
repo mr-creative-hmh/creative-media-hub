@@ -25,7 +25,7 @@ const { t, isRTL } = useI18n();
             aria-modal="true"
             aria-labelledby="cinema-shortcuts-title"
             :dir="isRTL ? 'rtl' : 'ltr'"
-            class="max-h-full w-full max-w-lg space-y-5 overflow-y-auto rounded-3xl border border-white/10 bg-slate-900/95 p-6 shadow-2xl"
+            class="max-h-full w-full max-w-lg space-y-5 overflow-y-auto rounded-3xl border border-white/10 bg-surface-raised/95 p-6 shadow-2xl"
         >
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
@@ -57,7 +57,7 @@ const { t, isRTL } = useI18n();
                     :key="shortcut.labelKey"
                     class="flex items-center justify-between gap-3"
                 >
-                    <dt class="text-sm text-slate-300">
+                    <dt class="text-sm text-ink-soft">
                         {{ t(shortcut.labelKey) }}
                     </dt>
                     <dd class="flex shrink-0 gap-1" dir="ltr">

@@ -27,7 +27,7 @@ const openDiscoverTorrentModal = (item: ScoutItem, seasonNum?: number) =>
         :dir="isRTL ? 'rtl' : 'ltr'"
     >
         <div
-            class="glass-panel border-accent-500/20 relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border bg-slate-900/95 shadow-2xl"
+            class="glass-panel border-accent-500/20 relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border bg-surface-raised/95 shadow-2xl"
         >
             <!-- Inspector Header -->
             <div
@@ -72,7 +72,7 @@ const openDiscoverTorrentModal = (item: ScoutItem, seasonNum?: number) =>
                     <div
                         v-for="s in 4"
                         :key="s"
-                        class="flex animate-pulse items-center justify-between gap-4 rounded-2xl border border-white/5 bg-slate-950/40 p-4"
+                        class="flex animate-pulse items-center justify-between gap-4 rounded-2xl border border-white/5 bg-surface/40 p-4"
                     >
                         <div class="flex items-center gap-3">
                             <div class="h-10 w-10 rounded-xl bg-white/10"></div>
@@ -95,11 +95,11 @@ const openDiscoverTorrentModal = (item: ScoutItem, seasonNum?: number) =>
                     v-else
                     v-for="s in inspectingSeasons"
                     :key="s.season_number"
-                    class="glass-panel hover:border-accent-500/30 flex items-center justify-between gap-4 rounded-2xl border border-white/5 bg-slate-950/40 p-4"
+                    class="glass-panel hover:border-accent-500/30 flex items-center justify-between gap-4 rounded-2xl border border-white/5 bg-surface/40 p-4"
                 >
                     <div class="flex items-center gap-3">
                         <span
-                            class="flex h-10 w-10 items-center justify-center rounded-xl border border-purple-500/30 bg-purple-500/20 text-sm font-black text-purple-300"
+                            class="flex h-10 w-10 items-center justify-center rounded-xl border border-accent-500/30 bg-accent-500/20 text-sm font-black text-accent-300"
                         >
                             S{{ s.season_number }}
                         </span>
@@ -136,7 +136,7 @@ const openDiscoverTorrentModal = (item: ScoutItem, seasonNum?: number) =>
                                     s.season_number,
                                 )
                             "
-                            class="bg-accent-500 hover:bg-accent-400 flex cursor-pointer items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md"
+                            class="bg-accent-500 hover:bg-accent-400 flex cursor-pointer items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold text-surface shadow-md"
                         >
                             <Compass class="h-3.5 w-3.5" />
                             <span>{{ t('scout.find_torrents') }}</span>

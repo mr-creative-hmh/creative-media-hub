@@ -18,7 +18,7 @@ const { t } = useI18n();
 <template>
     <div class="space-y-4">
         <div
-            class="border-accent-500/20 bg-accent-500/5 rounded-2xl border p-4 text-xs leading-relaxed text-slate-300"
+            class="border-accent-500/20 bg-accent-500/5 rounded-2xl border p-4 text-xs leading-relaxed text-ink-soft"
         >
             <p class="text-accent-400 mb-1 font-semibold">
                 {{ t('media_detail.fix_match.direct_id_title') }}

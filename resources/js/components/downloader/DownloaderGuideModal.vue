@@ -36,7 +36,7 @@ const { t } = useI18n();
                     </h3>
                 </div>
 
-                <div class="space-y-3 text-xs leading-relaxed text-slate-300">
+                <div class="space-y-3 text-xs leading-relaxed text-ink-soft">
                     <div
                         class="space-y-1 rounded-xl border border-white/10 bg-white/5 p-3"
                     >
@@ -60,7 +60,7 @@ const { t } = useI18n();
                     <div
                         class="space-y-1 rounded-xl border border-white/10 bg-white/5 p-3"
                     >
-                        <span class="block font-bold text-indigo-400"
+                        <span class="block font-bold text-accent-400"
                             >2.
                             {{
                                 t(
@@ -98,7 +98,7 @@ const { t } = useI18n();
                     <button
                         type="button"
                         @click="emit('close')"
-                        class="bg-accent-500 hover:bg-accent-400 cursor-pointer rounded-xl px-5 py-2.5 text-xs font-black text-slate-950"
+                        class="bg-accent-500 hover:bg-accent-400 cursor-pointer rounded-xl px-5 py-2.5 text-xs font-black text-surface"
                     >
                         {{ t('downloader.got_it') }}
                     </button>

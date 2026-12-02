@@ -247,7 +247,7 @@ Order below is the recommended order: 11.1 and 11.2 change how well the app work
 4. Add `composer stan` and run it with the tests so the baseline can never grow.
    Effort: ongoing; ~½ day per batch.
 
-### 11.5 Optional visible restyle (item 7)
+### 11.5 Optional visible restyle (item 7) — ✅ done (`surface`/`surface-raised`/`surface-overlay` + `ink`/`ink-soft`/`ink-muted`/`ink-faint` tokens in `app.css`; 595 slate/purple/indigo/violet utilities in 61 files converted; purple/indigo highlights now follow the accent colour)
 
 **What it is.** The remaining ~550 slate greys and the purple/indigo highlights. Converting them is a visible change: purple/indigo highlights would follow your accent colour, and ~10 slightly different greys would collapse into 3–4 surface/text tokens.
 **Plan.** 1) Define `surface` / `ink` tokens (e.g. `text-ink-soft` for today's slate-300); 2) restyle 2 pages (Scout, Downloader) and send before/after screenshots; 3) only if you like them, apply to the rest page by page. Effort: 1 day after approval. Recommended only if the current look bothers you.

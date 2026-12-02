@@ -513,7 +513,7 @@ const saveManualEdit = async () => {
                     <input
                         v-model="autoRenameFile"
                         type="checkbox"
-                        class="text-accent-500 focus:ring-accent-500 rounded border-white/20 bg-slate-900"
+                        class="text-accent-500 focus:ring-accent-500 rounded border-white/20 bg-surface-raised"
                     />
                     <span>
                         {{

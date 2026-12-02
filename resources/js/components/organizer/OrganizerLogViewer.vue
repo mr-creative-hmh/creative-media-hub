@@ -33,7 +33,7 @@ watch(
 
 <template>
     <div
-        class="overflow-hidden rounded-3xl border border-white/10 bg-slate-950/80 shadow-2xl backdrop-blur-xl"
+        class="overflow-hidden rounded-3xl border border-white/10 bg-surface/80 shadow-2xl backdrop-blur-xl"
     >
         <!-- Terminal Header -->
         <div
@@ -41,7 +41,7 @@ watch(
             class="flex cursor-pointer items-center justify-between border-b border-white/10 bg-white/5 px-5 py-3.5 select-none"
         >
             <div
-                class="flex items-center gap-2.5 font-mono text-xs font-bold text-slate-300"
+                class="flex items-center gap-2.5 font-mono text-xs font-bold text-ink-soft"
             >
                 <Terminal class="text-accent-400 h-4 w-4" />
                 <span>{{
@@ -64,7 +64,7 @@ watch(
         >
             <div
                 v-if="logs.length === 0"
-                class="py-4 text-center text-slate-500"
+                class="py-4 text-center text-ink-muted"
             >
                 {{ t('organizer.waiting_for_operation_logs') }}
             </div>
@@ -73,7 +73,7 @@ watch(
                 :key="idx"
                 class="flex items-start gap-2 leading-relaxed"
             >
-                <span class="shrink-0 font-mono text-slate-500">{{
+                <span class="shrink-0 font-mono text-ink-muted">{{
                     log.time
                 }}</span>
                 <span
@@ -92,7 +92,7 @@ watch(
                 <span
                     class="break-all"
                     :class="{
-                        'text-slate-300': log.level === 'info',
+                        'text-ink-soft': log.level === 'info',
                         'text-success-200': log.level === 'success',
                         'text-danger-200': log.level === 'error',
                     }"

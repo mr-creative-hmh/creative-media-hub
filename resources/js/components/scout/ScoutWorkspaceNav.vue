@@ -242,7 +242,7 @@ const { t } = useI18n();
                     'flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition',
                     activeTab === 'all_upgrades'
                         ? 'border-warning-400/60 from-danger-500 to-warning-500 shadow-warning-500/20 bg-gradient-to-r font-black text-white shadow-md'
-                        : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white',
+                        : 'border-white/10 bg-white/5 text-ink-soft hover:bg-white/10 hover:text-white',
                 ]"
             >
                 <Flame class="h-3.5 w-3.5" />
@@ -252,7 +252,7 @@ const { t } = useI18n();
                     :class="
                         activeTab === 'all_upgrades'
                             ? 'bg-black/30 text-white'
-                            : 'bg-white/10 text-slate-300'
+                            : 'bg-white/10 text-ink-soft'
                     "
                 >
                     {{
@@ -290,7 +290,7 @@ const { t } = useI18n();
                 :class="[
                     'flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition',
                     activeTab === 'low_resolution'
-                        ? 'border-warning-400 bg-warning-500 shadow-warning-500/20 font-black text-slate-950 shadow-md'
+                        ? 'border-warning-400 bg-warning-500 shadow-warning-500/20 font-black text-surface shadow-md'
                         : 'border-warning-500/30 bg-warning-500/10 text-warning-400 hover:bg-warning-500/20 hover:text-white',
                 ]"
             >
@@ -300,7 +300,7 @@ const { t } = useI18n();
                     class="rounded-full px-2 py-0.5 text-[10px] font-black"
                     :class="
                         activeTab === 'low_resolution'
-                            ? 'bg-black/20 text-slate-950'
+                            ? 'bg-black/20 text-surface'
                             : 'bg-warning-500/20 text-warning-300'
                     "
                 >

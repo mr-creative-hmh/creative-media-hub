@@ -236,7 +236,7 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
             >
                 <!-- Poster Container -->
                 <div
-                    class="relative aspect-[2/3] w-full overflow-hidden bg-slate-950"
+                    class="relative aspect-[2/3] w-full overflow-hidden bg-surface"
                 >
                     <img
                         v-if="item.poster_path"
@@ -252,7 +252,7 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
                     />
                     <div
                         v-else
-                        class="flex h-full w-full items-center justify-center text-slate-700"
+                        class="flex h-full w-full items-center justify-center text-ink-faint"
                     >
                         <Film
                             v-if="item.media_type === 'movie'"
@@ -281,8 +281,8 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
                             :class="[
                                 'rounded-lg border px-2 py-0.5 text-[10px] font-black shadow-md backdrop-blur-md',
                                 item.is_animated
-                                    ? 'border-success-400 bg-success-500/90 text-slate-950'
-                                    : 'border-warning-400 bg-warning-500/90 text-slate-950',
+                                    ? 'border-success-400 bg-success-500/90 text-surface'
+                                    : 'border-warning-400 bg-warning-500/90 text-surface',
                             ]"
                         >
                             {{
@@ -309,14 +309,14 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
                     >
                         <span
                             v-if="item.in_library"
-                            class="bg-success-500/95 flex w-full items-center justify-center gap-1 rounded-xl px-2 py-1 text-center text-[11px] font-black text-slate-950 shadow-md backdrop-blur-md"
+                            class="bg-success-500/95 flex w-full items-center justify-center gap-1 rounded-xl px-2 py-1 text-center text-[11px] font-black text-surface shadow-md backdrop-blur-md"
                         >
                             <CheckCircle2 class="h-3.5 w-3.5" />
                             <span>{{ t('scout.in_library') }}</span>
                         </span>
                         <span
                             v-else
-                            class="bg-accent-500/95 flex w-full items-center justify-center gap-1 rounded-xl px-2 py-1 text-center text-[11px] font-black text-slate-950 shadow-md backdrop-blur-md"
+                            class="bg-accent-500/95 flex w-full items-center justify-center gap-1 rounded-xl px-2 py-1 text-center text-[11px] font-black text-surface shadow-md backdrop-blur-md"
                         >
                             <Sparkles class="h-3.5 w-3.5" />
                             <span>{{ t('scout.new_not_owned') }}</span>
@@ -338,7 +338,7 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
                         <div
                             class="text-muted-foreground mt-0.5 flex items-center justify-between text-[11px]"
                         >
-                            <span class="font-bold text-slate-300">
+                            <span class="font-bold text-ink-soft">
                                 {{
                                     item.release_year ||
                                     item.year ||
@@ -388,7 +388,7 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
                         <!-- Direct Find Torrents Button -->
                         <button
                             @click="openDiscoverTorrentModal(item)"
-                            class="tap-area-y bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-black text-slate-950 shadow-md transition active:scale-95"
+                            class="tap-area-y bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-black text-surface shadow-md transition active:scale-95"
                         >
                             <Compass class="h-3.5 w-3.5" />
                             <span>{{ t('scout.find_torrents') }}</span>
@@ -411,7 +411,7 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
             v-else
             class="glass-panel space-y-3 rounded-3xl border border-white/10 px-4 py-16 text-center"
         >
-            <Search class="mx-auto h-10 w-10 text-slate-500" />
+            <Search class="mx-auto h-10 w-10 text-ink-muted" />
             <h3 class="text-base font-bold text-white">
                 {{ t('scout.no_results_found') }}
             </h3>

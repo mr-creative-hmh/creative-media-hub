@@ -538,7 +538,7 @@ watch(
                                         sub.provider.includes('OpenSubtitles'),
                                     'border-success-500/30 bg-success-500/10 text-success-400':
                                         sub.provider.includes('YTS'),
-                                    'border-indigo-500/30 bg-indigo-500/10 text-indigo-400':
+                                    'border-accent-500/30 bg-accent-500/10 text-accent-400':
                                         sub.provider.includes('SubDL'),
                                     'border-border bg-muted text-muted-foreground':
                                         !sub.provider.includes('SubSense') &&

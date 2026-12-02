@@ -617,7 +617,7 @@ const paginatedCollections = computed(() => {
                     >
                         <!-- Collection Backdrop / Cover -->
                         <div
-                            class="relative aspect-video w-full overflow-hidden bg-slate-950"
+                            class="relative aspect-video w-full overflow-hidden bg-surface"
                         >
                             <img
                                 v-if="col.backdrop_path || col.poster_path"
@@ -628,12 +628,12 @@ const paginatedCollections = computed(() => {
                             />
                             <div
                                 v-else
-                                class="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-900 to-slate-950 text-slate-700"
+                                class="flex h-full w-full items-center justify-center bg-gradient-to-br from-surface-raised to-surface text-ink-faint"
                             >
                                 <Film class="h-12 w-12" />
                             </div>
                             <div
-                                class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-transparent"
+                                class="absolute inset-0 bg-gradient-to-t from-surface via-surface/50 to-transparent"
                             ></div>
 
                             <!-- Pill Badge for movie count & completion status -->
@@ -671,7 +671,7 @@ const paginatedCollections = computed(() => {
                             <!-- Year Span -->
                             <div
                                 v-if="col.year_span"
-                                class="absolute start-3 bottom-3 flex items-center gap-1 rounded-lg border border-white/15 bg-black/70 px-2.5 py-0.5 text-xs font-semibold text-slate-200 tabular-nums backdrop-blur-md"
+                                class="absolute start-3 bottom-3 flex items-center gap-1 rounded-lg border border-white/15 bg-black/70 px-2.5 py-0.5 text-xs font-semibold text-ink tabular-nums backdrop-blur-md"
                             >
                                 <Calendar class="text-primary h-3 w-3" />
                                 <span>{{ col.year_span }}</span>

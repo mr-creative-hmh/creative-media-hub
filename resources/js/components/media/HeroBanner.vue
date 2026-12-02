@@ -235,13 +235,13 @@ onUnmounted(() => {
                 </span>
                 <span
                     v-if="currentSlide.release_year"
-                    class="cinema-badge border border-white/15 bg-black/60 text-[11px] text-slate-200 tabular-nums"
+                    class="cinema-badge border border-white/15 bg-black/60 text-[11px] text-ink tabular-nums"
                 >
                     {{ currentSlide.release_year }}
                 </span>
                 <span
                     v-if="currentSlide.runtime_minutes"
-                    class="cinema-badge flex items-center gap-1 border border-white/10 bg-black/60 text-[11px] text-slate-300 tabular-nums"
+                    class="cinema-badge flex items-center gap-1 border border-white/10 bg-black/60 text-[11px] text-ink-soft tabular-nums"
                 >
                     <Clock class="text-primary size-3" />
                     {{ currentSlide.runtime_minutes }} {{ t('common.minutes') }}
@@ -249,7 +249,7 @@ onUnmounted(() => {
                 <span
                     v-for="g in currentSlide.genres?.slice(0, 3)"
                     :key="g.id"
-                    class="cinema-badge border border-white/10 bg-black/50 text-[11px] text-slate-200"
+                    class="cinema-badge border border-white/10 bg-black/50 text-[11px] text-ink"
                 >
                     {{ isRTL && g.name_ar ? g.name_ar : g.name_en }}
                 </span>
@@ -268,7 +268,7 @@ onUnmounted(() => {
 
             <!-- Tagline / Synopsis -->
             <p
-                class="text-shadow mb-6 line-clamp-2 max-w-2xl text-xs leading-relaxed font-normal text-slate-200 drop-shadow sm:line-clamp-3 sm:text-sm"
+                class="text-shadow mb-6 line-clamp-2 max-w-2xl text-xs leading-relaxed font-normal text-ink drop-shadow sm:line-clamp-3 sm:text-sm"
             >
                 {{
                     isRTL && currentSlide.overview_ar
@@ -306,7 +306,7 @@ onUnmounted(() => {
             <button
                 type="button"
                 @click.stop="toggleAutoplay"
-                class="tap-area hover:bg-primary hover:text-primary-foreground flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-slate-200 transition-colors"
+                class="tap-area hover:bg-primary hover:text-primary-foreground flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-ink transition-colors"
                 :title="
                     isAutoplayStoppedByUser
                         ? t('media.play_slideshow')
@@ -325,7 +325,7 @@ onUnmounted(() => {
                 <Pause v-else class="size-3.5 fill-current" />
             </button>
             <div
-                class="rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-[11px] font-bold text-slate-300 tabular-nums backdrop-blur-md"
+                class="rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-[11px] font-bold text-ink-soft tabular-nums backdrop-blur-md"
             >
                 <span class="text-primary font-extrabold">{{
                     String(currentIndex + 1).padStart(2, '0')

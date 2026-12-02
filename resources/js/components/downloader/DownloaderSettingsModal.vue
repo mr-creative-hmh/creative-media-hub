@@ -85,7 +85,7 @@ const handleSaveSettings = async () => {
 
                 <div class="space-y-3.5 text-xs">
                     <div>
-                        <label class="mb-1 block font-bold text-slate-300">{{
+                        <label class="mb-1 block font-bold text-ink-soft">{{
                             t('downloader.default_movies_destination')
                         }}</label>
                         <input
@@ -96,31 +96,31 @@ const handleSaveSettings = async () => {
                     </div>
 
                     <div>
-                        <label class="mb-1 block font-bold text-slate-300">{{
+                        <label class="mb-1 block font-bold text-ink-soft">{{
                             t('downloader.default_series_destination')
                         }}</label>
                         <input
                             type="text"
                             v-model="seriesDownloadPath"
-                            class="h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 font-mono text-xs text-indigo-300 outline-none focus:border-indigo-500"
+                            class="h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 font-mono text-xs text-accent-300 outline-none focus:border-accent-500"
                         />
                     </div>
 
                     <div>
-                        <label class="mb-1 block font-bold text-slate-300">{{
+                        <label class="mb-1 block font-bold text-ink-soft">{{
                             t('downloader.default_download_staging_directory')
                         }}</label>
                         <input
                             type="text"
                             v-model="defaultDownloadPath"
-                            class="focus:border-accent-500 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 font-mono text-xs text-slate-300 outline-none"
+                            class="focus:border-accent-500 h-10 w-full rounded-xl border border-white/15 bg-white/5 px-3 font-mono text-xs text-ink-soft outline-none"
                         />
                     </div>
 
                     <div class="grid grid-cols-2 gap-3 pt-1">
                         <div>
                             <label
-                                class="mb-1 block font-bold text-slate-300"
+                                class="mb-1 block font-bold text-ink-soft"
                                 >{{ t('downloader.max_concurrent') }}</label
                             >
                             <input
@@ -133,7 +133,7 @@ const handleSaveSettings = async () => {
                         </div>
                         <div>
                             <label
-                                class="mb-1 block font-bold text-slate-300"
+                                class="mb-1 block font-bold text-ink-soft"
                                 >{{ t('downloader.speed_limit_kb_s') }}</label
                             >
                             <input
@@ -152,7 +152,7 @@ const handleSaveSettings = async () => {
                     <button
                         type="button"
                         @click="emit('close')"
-                        class="cursor-pointer rounded-xl bg-white/5 px-4 py-2 text-xs font-bold text-slate-300 hover:bg-white/10"
+                        class="cursor-pointer rounded-xl bg-white/5 px-4 py-2 text-xs font-bold text-ink-soft hover:bg-white/10"
                     >
                         {{ t('common.close') }}
                     </button>
@@ -160,7 +160,7 @@ const handleSaveSettings = async () => {
                         type="button"
                         @click="handleSaveSettings"
                         :disabled="isSavingSettings"
-                        class="bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 cursor-pointer rounded-xl px-5 py-2.5 text-xs font-black text-slate-950 shadow-lg"
+                        class="bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 cursor-pointer rounded-xl px-5 py-2.5 text-xs font-black text-surface shadow-lg"
                     >
                         {{
                             isSavingSettings
