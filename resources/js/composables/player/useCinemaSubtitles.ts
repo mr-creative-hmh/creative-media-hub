@@ -33,27 +33,25 @@ export interface UseCinemaSubtitlesOptions {
 
 const STYLED_FORMATS = ['ass', 'ssa'];
 
-/** Override tags that only the styled renderer can draw (position, colour, font, karaoke, motion). */
+/** Override tags the plain overlay cannot show: positioning, karaoke, motion and drawing. */
 const RICH_ASS_TAGS =
-    /\{[^}]*\\(pos|move|an\d|a\d|c|\dc|fn|fs|k|kf|ko|fad|fade|clip|iclip|org|t\(|frz?|fr[xy]|p\d|blur|be)/i;
+    /\{[^}]*\\(pos|move|an\d|a\d|k|kf|ko|fad|fade|clip|iclip|org|t\(|frz?|fr[xy]|p\d)/i;
 
 /**
- * True when an ASS script carries real styling. Plain dialogue (one style, only italics/bold or
- * line breaks) is shown with the regular overlay so it matches SRT and the user's font settings.
+ * True when an ASS script carries real styling (several styles, or positioned/karaoke/animated
+ * lines in at least 5% of the dialogue). Everything else, including tracks with only a stray
+ * coloured line, uses the regular overlay so it looks like SRT and follows the user's settings.
  */
 export function hasRichAssStyling(script: string): boolean {
-    const styles = script
-        .split('\n')
-        .filter((line) => line.startsWith('Style:'));
-    if (styles.length > 1) {
+    const lines = script.split('\n');
+    if (lines.filter((line) => line.startsWith('Style:')).length > 1) {
         return true;
     }
 
-    return script
-        .split('\n')
-        .some(
-            (line) => line.startsWith('Dialogue:') && RICH_ASS_TAGS.test(line),
-        );
+    const dialogue = lines.filter((line) => line.startsWith('Dialogue:'));
+    const rich = dialogue.filter((line) => RICH_ASS_TAGS.test(line)).length;
+
+    return dialogue.length > 0 && rich / dialogue.length >= 0.05;
 }
 
 interface SubtitlesForMediaResponse {
