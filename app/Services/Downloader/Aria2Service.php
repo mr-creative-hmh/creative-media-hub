@@ -352,6 +352,8 @@ class Aria2Service
 
     /**
      * Get real-time status of the daemon and processes.
+     *
+     * @return array<mixed>
      */
     public function getDaemonStatus(): array
     {
@@ -374,6 +376,8 @@ class Aria2Service
 
     /**
      * Call an aria2 JSON-RPC method.
+     *
+     * @param  array<mixed>  $params
      */
     public function call(string $method, array $params = []): mixed
     {
@@ -398,6 +402,9 @@ class Aria2Service
 
     /**
      * Add a .torrent file to aria2.
+     *
+     * @param  array<mixed>  $options
+     * @param  array<mixed>  $selectFiles
      */
     public function addTorrent(string $torrentFilePath, string $destFolder, array $selectFiles = [], array $options = []): ?string
     {
@@ -507,6 +514,9 @@ class Aria2Service
 
     /**
      * Add a magnet link or HTTP/HTTPS direct URL to aria2.
+     *
+     * @param  array<mixed>  $options
+     * @param  array<mixed>  $selectFiles
      */
     public function addUri(string $uri, string $destFolder, array $selectFiles = [], array $options = []): ?string
     {
@@ -573,6 +583,8 @@ class Aria2Service
     /**
      * Get detailed status of a download.
      * Recursively follows followedBy chains (magnet metadata -> payload download).
+     *
+     * @return array<mixed>
      */
     public function tellStatus(string $gid): ?array
     {

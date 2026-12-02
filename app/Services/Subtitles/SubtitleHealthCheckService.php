@@ -16,8 +16,14 @@ class SubtitleHealthCheckService
 
     protected SubtitleValidatorService $validator;
 
+    /**
+     * @var array<mixed>
+     */
     protected array $subtitleExtensions = ['srt', 'vtt', 'sub', 'ass', 'ssa'];
 
+    /**
+     * @var array<mixed>
+     */
     protected array $videoExtensions = ['mkv', 'mp4', 'avi', 'mov', 'm4v', 'webm', 'ts'];
 
     public function __construct(
@@ -32,7 +38,7 @@ class SubtitleHealthCheckService
      * Run subtitle health check across directories, prune invalid files, and standardize naming.
      *
      * @param  array{dry_run?: bool, delete_invalid?: bool, auto_rename?: bool, target_path?: ?string}  $options
-     * @return array{total_scanned: int, valid_count: int, invalid_count: int, deleted_count: int, renamed_count: int, already_standard_count: int, encoding_fixed_count: int, dry_run: bool, language_breakdown: array, items: array}
+     * @return array<mixed>{total_scanned: int, valid_count: int, invalid_count: int, deleted_count: int, renamed_count: int, already_standard_count: int, encoding_fixed_count: int, dry_run: bool, language_breakdown: array, items: array}
      */
     public function checkAndNormalize(array $options = []): array
     {
@@ -510,6 +516,9 @@ class SubtitleHealthCheckService
 
     /**
      * Start background health check and normalization job.
+     *
+     * @param  array<mixed>  $options
+     * @return array<mixed>
      */
     public function startHealthJob(array $options = []): array
     {
@@ -560,6 +569,8 @@ class SubtitleHealthCheckService
 
     /**
      * Process next batch of subtitle files.
+     *
+     * @return array<mixed>
      */
     public function processHealthBatch(int $batchSize = 25): array
     {
@@ -725,6 +736,8 @@ class SubtitleHealthCheckService
 
     /**
      * Get current status of background health job.
+     *
+     * @return array<mixed>
      */
     public function getHealthJobStatus(): array
     {
@@ -753,6 +766,8 @@ class SubtitleHealthCheckService
 
     /**
      * Pause background health job.
+     *
+     * @return array<mixed>
      */
     public function pauseHealthJob(): array
     {
@@ -773,6 +788,8 @@ class SubtitleHealthCheckService
 
     /**
      * Resume background health job.
+     *
+     * @return array<mixed>
      */
     public function resumeHealthJob(): array
     {
@@ -793,6 +810,8 @@ class SubtitleHealthCheckService
 
     /**
      * Cancel background health job.
+     *
+     * @return array<mixed>
      */
     public function cancelHealthJob(): array
     {
@@ -814,6 +833,9 @@ class SubtitleHealthCheckService
 
     /**
      * Process a single subtitle file according to health rules.
+     *
+     * @param  array<mixed>  $options
+     * @return array<mixed>
      */
     public function processSingleSubtitleFile(string $filePath, array $options = []): array
     {

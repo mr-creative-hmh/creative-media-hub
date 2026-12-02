@@ -14,6 +14,8 @@ class DatabaseBackupService
 {
     /**
      * Tables to include in library backup in dependency order.
+     *
+     * @var array<mixed>
      */
     protected array $libraryTables = [
         'app_settings',
@@ -44,6 +46,8 @@ class DatabaseBackupService
 
     /**
      * Export the entire library database into structured array.
+     *
+     * @return array<mixed>
      */
     public function exportData(): array
     {
@@ -88,6 +92,8 @@ class DatabaseBackupService
 
     /**
      * Create a named or timestamped backup file on local disk.
+     *
+     * @return array<mixed>
      */
     public function createLocalBackup(?string $name = null, string $format = 'both'): array
     {
@@ -143,6 +149,8 @@ class DatabaseBackupService
 
     /**
      * List all existing backups stored on server.
+     *
+     * @return array<mixed>
      */
     public function listLocalBackups(): array
     {
@@ -294,6 +302,9 @@ class DatabaseBackupService
      * Restore database from an uploaded file or local file with selective section support.
      *
      * Supported sections: 'movies', 'series', 'subtitles', 'settings', 'watch_history'
+     *
+     * @param  array<mixed>  $includeSections
+     * @return array<mixed>
      */
     public function restoreFromFile(string $filePath, string $mode = 'overwrite', array $includeSections = ['movies', 'series', 'subtitles', 'settings', 'watch_history']): array
     {
@@ -336,6 +347,10 @@ class DatabaseBackupService
 
     /**
      * Restore database records with fine-grained selective section filtering.
+     *
+     * @param  array<mixed>  $data
+     * @param  array<mixed>  $includeSections
+     * @return array<mixed>
      */
     public function restoreFromJson(array $data, string $mode = 'overwrite', array $includeSections = ['movies', 'series', 'subtitles', 'settings', 'watch_history']): array
     {
@@ -585,6 +600,9 @@ class DatabaseBackupService
 
     /**
      * Restore selectively from SQLite file by extracting table records.
+     *
+     * @param  array<mixed>  $includeSections
+     * @return array<mixed>
      */
     protected function restoreFromSqliteSelective(string $sqliteFilePath, string $mode, array $includeSections): array
     {
@@ -607,6 +625,8 @@ class DatabaseBackupService
 
     /**
      * Full restore from SQLite binary database file.
+     *
+     * @return array<mixed>
      */
     protected function restoreFromSqliteBinary(string $sqliteFilePath): array
     {

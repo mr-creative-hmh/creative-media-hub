@@ -59,6 +59,8 @@ class MediaProbeService
      * Probe a media file and return comprehensive metadata.
      * Returns an empty-metadata array (with 'Unknown' defaults) if ffprobe is not available or probing fails.
      * Callers can rely on non-null return; check resolution === 'Unknown' to detect missing data.
+     *
+     * @return array<mixed>
      */
     public function probe(string $filePath, bool $useCache = true): array
     {
@@ -119,6 +121,8 @@ class MediaProbeService
 
     /**
      * Return a default empty metadata array so callers never receive null.
+     *
+     * @return array<mixed>
      */
     protected function emptyMetadata(): array
     {
@@ -145,6 +149,9 @@ class MediaProbeService
 
     /**
      * Parse ffprobe JSON output into structured metadata.
+     *
+     * @param  array<mixed>  $output
+     * @return array<mixed>
      */
     protected function parseProbeOutput(array $output): array
     {
@@ -359,6 +366,8 @@ class MediaProbeService
 
     /**
      * Detect HDR format from video stream side data and color info.
+     *
+     * @param  array<mixed>  $videoStream
      */
     protected function detectHdrFormat(array $videoStream): ?string
     {
@@ -394,6 +403,9 @@ class MediaProbeService
 
     /**
      * Select primary audio stream (prefer English, fallback to first).
+     *
+     * @param  array<mixed>  $audioStreams
+     * @return array<mixed>
      */
     protected function selectPrimaryAudio(array $audioStreams): array
     {

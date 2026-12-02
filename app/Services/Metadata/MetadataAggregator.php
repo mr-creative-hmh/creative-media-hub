@@ -33,6 +33,9 @@ class MetadataAggregator
         $this->artwork = $artwork;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function aggregateMovieMetadata(string $title, ?int $year = null, string $lang = 'en', bool $fastScan = false): array
     {
         $default = [
@@ -109,6 +112,9 @@ class MetadataAggregator
         return $default;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function aggregateSeriesMetadata(string $title, ?int $year = null, string $lang = 'en', bool $fastScan = false): array
     {
         $default = [
@@ -185,6 +191,9 @@ class MetadataAggregator
         return $default;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function searchMovie(string $title, ?int $year = null, string $lang = 'en', bool $withArabicWaterfall = true): array
     {
         $chain = ['tmdb', 'omdb', 'anilist', 'wikipedia', 'local'];
@@ -217,6 +226,9 @@ class MetadataAggregator
         return $results;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function searchSeries(string $title, ?int $year = null, string $lang = 'en', bool $withArabicWaterfall = true): array
     {
         $chain = ['tmdb', 'omdb', 'tvmaze', 'anilist', 'wikipedia', 'local'];
@@ -249,6 +261,9 @@ class MetadataAggregator
         return $results;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getMovieDetails(string|int $id, string $providerKey = 'tmdb', string $lang = 'en'): ?array
     {
         $providerKey = strtolower($providerKey);
@@ -280,6 +295,9 @@ class MetadataAggregator
         return $data;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getSeriesDetails(string|int $id, string $providerKey = 'tmdb', string $lang = 'en'): ?array
     {
         $providerKey = strtolower($providerKey);
@@ -311,6 +329,9 @@ class MetadataAggregator
         return $data;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getSeasonEpisodesBilingual(string|int $seriesId, int $seasonNumber, string $providerKey = 'tmdb'): array
     {
         if ($providerKey === 'tmdb' && isset($this->providers['tmdb']) && method_exists($this->providers['tmdb'], 'getSeasonEpisodesBilingual')) {
@@ -328,6 +349,9 @@ class MetadataAggregator
         return $result;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getSeasonEpisodes(string|int $seriesId, int $seasonNumber, string $providerKey = 'tmdb', string $lang = 'en'): array
     {
         $providerKey = strtolower($providerKey);
@@ -353,6 +377,8 @@ class MetadataAggregator
 
     /**
      * Multi-Provider Waterfall: Fills any missing fields (cast, ratings, poster, backdrop, overview) from secondary providers
+     *
+     * @param  array<mixed>  $data
      */
     protected function fillMissingFieldsFromOtherProviders(array &$data, string $title, ?int $year, string $type): void
     {
@@ -406,6 +432,8 @@ class MetadataAggregator
      * 1. TMDb translations
      * 2. Wikipedia / Wikidata LangLinks & Summary
      * 3. MyMemory Translated API
+     *
+     * @param  array<mixed>  $data
      */
     public function ensureArabicMetadata(array &$data, string $type = 'movie', bool $translateOverview = true): void
     {
@@ -502,6 +530,9 @@ class MetadataAggregator
         return $this->artwork;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getProvidersList(): array
     {
         $list = [];
@@ -517,6 +548,8 @@ class MetadataAggregator
 
     /**
      * Look up full media metadata by direct ID (TMDb numeric ID, IMDb ID tt..., or URL).
+     *
+     * @return array<mixed>
      */
     public function lookupByExternalId(string $externalId, string $type = 'movie'): ?array
     {

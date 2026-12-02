@@ -27,16 +27,34 @@ class LibraryGapService
         'collection_name', 'collection_poster', 'poster_path', 'backdrop_path',
     ];
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $memoizedEpisodes = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $memoizedSeasons = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $memoizedCollections = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $memoizedGroupedCollections = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $memoizedSeriesGaps = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $memoizedMetrics = null;
 
     public function __construct(
@@ -45,6 +63,8 @@ class LibraryGapService
 
     /**
      * Get all missing released episodes from existing seasons in the library.
+     *
+     * @return array<mixed>
      */
     public function getMissingEpisodesSummary(bool $forceRefresh = false): array
     {
@@ -158,6 +178,8 @@ class LibraryGapService
 
     /**
      * Get missing entire seasons that have released on TMDB but do not exist in the library.
+     *
+     * @return array<mixed>
      */
     public function getMissingSeasonsSummary(bool $forceRefresh = false): array
     {
@@ -240,6 +262,8 @@ class LibraryGapService
 
     /**
      * Get missing movies from genuine movie collections (franchises with >= 2 movies in library).
+     *
+     * @return array<mixed>
      */
     public function getMissingCollectionMoviesSummary(bool $forceRefresh = false): array
     {
@@ -270,6 +294,8 @@ class LibraryGapService
 
     /**
      * Get grouped collections with complete parts breakdown (owned vs missing).
+     *
+     * @return array<mixed>
      */
     public function getGroupedCollectionGaps(bool $forceRefresh = false): array
     {
@@ -503,6 +529,8 @@ class LibraryGapService
 
     /**
      * Get grouped series gaps (series that have missing episodes or unacquired seasons).
+     *
+     * @return array<mixed>
      */
     public function getGroupedSeriesGaps(bool $forceRefresh = false): array
     {
@@ -575,6 +603,8 @@ class LibraryGapService
 
     /**
      * Get overall metrics and completion percentages.
+     *
+     * @return array<mixed>
      */
     public function getMetrics(bool $forceRefresh = false): array
     {

@@ -33,6 +33,8 @@ class DownloadManagerService
 
     /**
      * Get default library destinations from settings or app defaults.
+     *
+     * @return array<mixed>
      */
     public function getDefaultDestinations(): array
     {
@@ -68,6 +70,9 @@ class DownloadManagerService
         return preg_match('#^[A-Za-z]:/#', $path) === 1 && File::isDirectory(substr($path, 0, 3));
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getSettings(): array
     {
         $destinations = $this->getDefaultDestinations();
@@ -82,6 +87,10 @@ class DownloadManagerService
         ];
     }
 
+    /**
+     * @param  array<mixed>  $settings
+     * @return array<mixed>
+     */
     public function saveSettings(array $settings): array
     {
         if (isset($settings['default_download_path'])) {
@@ -112,6 +121,8 @@ class DownloadManagerService
 
     /**
      * Inspect a URL, magnet URI, or local torrent file path.
+     *
+     * @return array<mixed>
      */
     public function inspectUrl(string $url, ?string $type = null): array
     {
@@ -237,6 +248,8 @@ class DownloadManagerService
 
     /**
      * Inspect an uploaded .torrent binary file.
+     *
+     * @return array<mixed>
      */
     public function inspectTorrentFileContent(string $rawContent, string $originalFilename = 'upload.torrent'): array
     {
@@ -286,6 +299,9 @@ class DownloadManagerService
 
     /**
      * Create and queue a new download item.
+     *
+     * @param  array<mixed>  $selectedFiles
+     * @param  array<mixed>  $torrentFiles
      */
     public function createDownload(
         string $title,
@@ -329,7 +345,7 @@ class DownloadManagerService
 
         // Calculate total bytes based on selected files if provided
         $totalBytes = 0;
-        if (! empty($selectedFiles) && is_array($selectedFiles) && ! empty($torrentFiles) && is_array($torrentFiles)) {
+        if (! empty($selectedFiles) && ! empty($torrentFiles)) {
             foreach ($torrentFiles as $tf) {
                 $idx = $tf['index'] ?? null;
                 $path = $tf['path'] ?? null;
@@ -454,6 +470,8 @@ class DownloadManagerService
 
     /**
      * Process batch of active downloads.
+     *
+     * @return array<mixed>
      */
     public function processBatch(int $chunkBytes = 25000000): array
     {
@@ -964,6 +982,9 @@ class DownloadManagerService
         return false;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function organize(int $id): array
     {
         $item = DownloadItem::find($id);
@@ -984,6 +1005,9 @@ class DownloadManagerService
         ];
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getDaemonStatus(): array
     {
         return $this->aria2Service->getDaemonStatus();
