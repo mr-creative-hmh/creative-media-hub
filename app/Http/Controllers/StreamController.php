@@ -113,6 +113,18 @@ class StreamController extends Controller
     }
 
     /**
+     * The subtitle as its original ASS/SSA script, for styled rendering in the player.
+     */
+    public function streamSubtitleAss(Subtitle $subtitle): SymfonyResponse
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        return $this->subtitleService->streamAssSubtitle($subtitle);
+    }
+
+    /**
      * Stream movie with real-time FFmpeg remuxing / AAC audio transcode.
      */
     public function streamRemuxMovie(MediaItem $mediaItem, Request $request): SymfonyResponse

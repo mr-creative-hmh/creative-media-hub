@@ -24,6 +24,7 @@
     "@vueuse/core": "^15.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "jassub": "^2.5.38",
     "laravel-vite-plugin": "^3.0.0",
     "reka-ui": "^2.11.0",
     "tailwind-merge": "^3.7.1",

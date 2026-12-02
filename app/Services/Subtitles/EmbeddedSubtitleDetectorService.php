@@ -217,6 +217,41 @@ class EmbeddedSubtitleDetectorService
         return $tracks;
     }
 
+    /**
+     * The embedded subtitle stream as its original ASS/SSA script (styles, fonts and positions
+     * intact), cached per file version. Null when the stream is not ASS or ffmpeg is unavailable.
+     */
+    public function extractToAss(string $videoPath, int $streamIndex): ?string
+    {
+        $cacheDir = storage_path('app/subtitles/cache');
+        File::ensureDirectoryExists($cacheDir);
+        $cacheFile = $cacheDir.'/'.md5($videoPath.'_'.$streamIndex.'_'.@filemtime($videoPath)).'.ass';
+
+        if (File::exists($cacheFile) && File::size($cacheFile) > 20) {
+            return File::get($cacheFile);
+        }
+
+        $ffmpegBin = FfmpegLocatorService::getFfmpegPath();
+        if (! $ffmpegBin) {
+            return null;
+        }
+
+        $extract = Process::timeout(300)->run([
+            $ffmpegBin, '-nostats', '-loglevel', 'error', '-hide_banner',
+            '-i', $videoPath, '-map', "0:s:{$streamIndex}", '-c:s', 'copy', '-f', 'ass', '-',
+        ]);
+        $script = $extract->successful() ? $extract->output() : '';
+
+        if (! str_contains(substr($script, 0, 200), '[Script Info]')) {
+            return null;
+        }
+
+        $script = app(SubtitleLanguageDetectorService::class)->sanitizeToUtf8($script);
+        File::put($cacheFile, $script);
+
+        return $script;
+    }
+
     protected function extractViaFfmpeg(string $videoPath, int $streamIndex): ?string
     {
         $ffmpegBin = FfmpegLocatorService::getFfmpegPath();

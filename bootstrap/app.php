@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Middleware\AuthorizeStreamAccess;
-use App\Http\Middleware\EnableCrossOriginIsolation;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureJobsWorker;
 use App\Http\Middleware\HandleAppearance;
@@ -34,7 +33,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['api/*']);
 
         $middleware->web(append: [
-            EnableCrossOriginIsolation::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

@@ -24,7 +24,14 @@ export interface CueItem {
 
 export interface UseCinemaSubtitlesOptions {
     onToast?: (message: string) => void;
+    /**
+     * Styled (ASS/SSA) script for the selected track, or null to stop styled rendering.
+     * Resolves true when the script is being rendered; false falls back to plain text.
+     */
+    onAssScript?: (script: string | null) => Promise<boolean> | boolean;
 }
+
+const STYLED_FORMATS = ['ass', 'ssa'];
 
 interface SubtitlesForMediaResponse {
     subtitles?: SubtitleItem[];
@@ -179,6 +186,7 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
             selectedSubtitleId.value = 'off';
             parsedCues.value = [];
             activeCueText.value = '';
+            void options?.onAssScript?.(null);
             if (isManualSelection) {
                 try {
                     localStorage.setItem('cinema_subtitle_pref', 'off');
@@ -190,6 +198,34 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
         selectedSubtitleId.value = subId;
         isFetchingSubtitle.value = true;
         try {
+            // Styled tracks keep their colours, fonts and positions when the renderer can run.
+            const track = availableSubtitles.value.find(
+                (s) => String(s.id) === String(subId),
+            );
+            if (
+                options?.onAssScript &&
+                STYLED_FORMATS.includes(String(track?.format).toLowerCase())
+            ) {
+                const assRes = await fetch(`/stream/subtitles/${subId}/ass`);
+                if (
+                    assRes.ok &&
+                    (await options.onAssScript(await assRes.text()))
+                ) {
+                    parsedCues.value = [];
+                    activeCueText.value = '';
+                    if (isManualSelection) {
+                        try {
+                            localStorage.setItem(
+                                'cinema_subtitle_pref',
+                                'auto',
+                            );
+                        } catch {}
+                    }
+                    return;
+                }
+            }
+            void options?.onAssScript?.(null);
+
             const res = await fetch(`/stream/subtitles/${subId}`);
             const content = await res.text();
             parsedCues.value = parseWebVTTContent(content);

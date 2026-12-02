@@ -94,6 +94,39 @@ class SubtitleStreamService
     }
 
     /**
+     * The track as its original ASS/SSA script, for the player's styled renderer. Answers 404
+     * when the track is not really ASS (the `format` column is not reliable for that), so the
+     * player falls back to the plain WebVTT text.
+     */
+    public function streamAssSubtitle(Subtitle $subtitle): Response
+    {
+        $path = (string) $subtitle->file_path;
+        $script = null;
+
+        if ($subtitle->is_embedded || str_starts_with($path, 'embedded:')) {
+            $parts = explode(':', $path, 3);
+            $streamIndex = isset($parts[1]) ? (int) $parts[1] : 0;
+            $videoPath = $parts[2] ?? '';
+            if ($videoPath !== '' && File::exists($videoPath)) {
+                $script = $this->embeddedSubDetector->extractToAss($videoPath, $streamIndex);
+            }
+        } elseif ($path !== '' && File::exists($path)) {
+            $script = $this->subLanguageDetector->sanitizeToUtf8(File::get($path));
+        }
+
+        abort_unless(
+            $script !== null && str_contains(substr(ltrim($script, "\u{FEFF} \r\n\t"), 0, 200), '[Script Info]'),
+            404,
+            'Not an ASS subtitle.',
+        );
+
+        return response($script, 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
+    }
+
+    /**
      * Convert SRT or raw WebVTT content into clean, standard WebVTT with accurate timing.
      */
     public function convertToCleanWebVTT(string $content, string $format = 'srt', float $startSeconds = 0.0): string

@@ -223,7 +223,9 @@ Order below is the recommended order: 11.1 and 11.2 change how well the app work
   **Steps.** 1) `jobs:work` command + heartbeat/PID lock; 2) start-if-needed from job start + layout; 3) switch `useScanner` / `useOrganizerExecution` / `useSubtitleJob` from "drive" to "watch" (keep driving as a fallback if the worker cannot start); 4) tests for the worker loop and the lock; 5) check: start a scan, close all tabs, reopen later → finished.
   **Alternative.** Herd Pro's managed queue worker + rewrite jobs as queued jobs. More moving parts and depends on Herd settings; the self-started worker is recommended. Effort: medium (1–2 days).
 
-### 11.3 Styled (ASS/SSA) subtitles rendered properly (item 5)
+### 11.3 Styled (ASS/SSA) subtitles rendered properly (item 5) ✅
+
+**Done.** `GET /stream/subtitles/{id}/ass` serves the original script (embedded tracks are copied out with ffmpeg `-c:s copy`, cached; a track whose content is not really ASS answers 404 so the player falls back to plain text). The player loads `jassub` lazily only for ass/ssa tracks, with Cairo for Arabic glyphs, and passes remux start offset + subtitle delay as `timeOffset`. The `EnableCrossOriginIsolation` middleware (COEP/COOP) was removed: nothing used `SharedArrayBuffer` and COEP blocked JASSUB's worker. Browser check: script fetched, worker loaded, canvas sized over the video; on-screen text not yet eyeballed.
 
 **Problem.** ASS subtitles (anime, karaoke, signs) carry colours, fonts and positions; the player converts them to plain WebVTT text, so all styling is lost.
 **Solution.** Render `.ass`/`.ssa` tracks with **JASSUB** (libass compiled to WebAssembly, MIT licence), drawn on a canvas over the video. Plain SRT/VTT keep today's overlay.

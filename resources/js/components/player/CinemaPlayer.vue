@@ -29,6 +29,7 @@ import { useCinemaPlayback } from '@/composables/player/useCinemaPlayback';
 import { useCinemaAudioPipeline } from '@/composables/player/useCinemaAudioPipeline';
 import { useCinemaSubtitles } from '@/composables/player/useCinemaSubtitles';
 import { useCinemaKeyboardShortcuts } from '@/composables/player/useCinemaKeyboardShortcuts';
+import { useAssRenderer } from '@/composables/player/useAssRenderer';
 
 const props = defineProps<{
     item: any;
@@ -162,7 +163,23 @@ const audioPipeline = useCinemaAudioPipeline({
 // Subtitles Composable
 const subtitles = useCinemaSubtitles({
     onToast: (msg) => toast.info(msg),
+    onAssScript: (script) =>
+        script === null
+            ? assRenderer.hide().then(() => false)
+            : assRenderer.show(script),
 });
+
+// Styled (ASS/SSA) subtitles: same clock as the text overlay (stream start offset + delay).
+const assTimeOffset = computed(() => {
+    const streamOffset =
+        (playback.isRemuxStream.value || playback.engineMode.value === 'web') &&
+        playback.remuxStartOffset.value > 0
+            ? playback.remuxStartOffset.value
+            : 0;
+
+    return streamOffset + subtitles.subtitleDelay.value;
+});
+const assRenderer = useAssRenderer(videoRef, assTimeOffset);
 
 // K-Lite MPC-HC Shader Presets
 type ShaderPreset = 'standard' | 'clarity' | 'vivid' | 'night';
@@ -279,6 +296,7 @@ const changeActiveMedia = (newItem: any) => {
     playback.isRemuxStream.value = nextMode !== 'direct';
 
     subtitles.selectedSubtitleId.value = 'off';
+    void assRenderer.hide();
     subtitles.parsedCues.value = [];
     subtitles.activeCueText.value = '';
 
