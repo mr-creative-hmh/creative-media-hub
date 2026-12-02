@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
  * @property bool $is_kids
  * @property string $max_content_rating
  * @property array<string>|null $blocked_genres
+ * @property int|null $daily_watch_limit_minutes
  * @property bool $is_active
  * @property string|null $remember_token
  * @property Carbon|null $created_at
@@ -55,6 +56,7 @@ class User extends Authenticatable
         'is_kids',
         'max_content_rating',
         'blocked_genres',
+        'daily_watch_limit_minutes',
         'is_active',
     ];
 
@@ -82,6 +84,7 @@ class User extends Authenticatable
             'is_kids' => 'boolean',
             'is_active' => 'boolean',
             'blocked_genres' => 'array',
+            'daily_watch_limit_minutes' => 'integer',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];

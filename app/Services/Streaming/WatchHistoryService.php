@@ -5,6 +5,7 @@ namespace App\Services\Streaming;
 use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Series;
+use App\Models\User;
 use App\Models\WatchHistory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -49,9 +50,16 @@ class WatchHistoryService
             ]
         );
 
+        $limit = app(WatchTimeLimitService::class);
+        $user = $request->user();
+        if ($user instanceof User) {
+            $limit->recordPlayback($user);
+        }
+
         return response()->json([
             'success' => true,
             'progress' => $watchHistory,
+            'time_limit' => $user instanceof User ? $limit->status($user) : null,
         ]);
     }
 

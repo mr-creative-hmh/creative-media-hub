@@ -45,6 +45,7 @@ const emit = defineEmits<{
     (e: 'close'): void;
     (e: 'update:progress', val: number): void;
     (e: 'change-item', item: any): void;
+    (e: 'time-limit-reached'): void;
 }>();
 
 const { isRTL, t } = useI18n();
@@ -462,6 +463,13 @@ const upNext = useUpNextCountdown({
     itemKey: computed(() => playback.activeItem.value?.id),
     creditsStart: skipIntro.creditsStart,
     onPlayNext: () => playNext(),
+});
+
+watch(playback.timeLimitReached, (reached) => {
+    if (reached) {
+        playback.videoRef.value?.pause();
+        emit('time-limit-reached');
+    }
 });
 
 const nextItemTitle = computed(

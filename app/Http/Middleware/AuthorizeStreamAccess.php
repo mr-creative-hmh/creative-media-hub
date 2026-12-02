@@ -8,6 +8,7 @@ use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Subtitle;
 use App\Services\ParentalControlService;
+use App\Services\Streaming\WatchTimeLimitService;
 use App\Support\StreamAccessToken;
 use Closure;
 use Illuminate\Http\Request;
@@ -20,7 +21,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class AuthorizeStreamAccess
 {
-    public function __construct(private ParentalControlService $parentalControl) {}
+    public function __construct(
+        private ParentalControlService $parentalControl,
+        private WatchTimeLimitService $watchTimeLimit,
+    ) {}
 
     /**
      * @param  Closure(Request): (Response)  $next
@@ -41,6 +45,11 @@ class AuthorizeStreamAccess
                 && ! $this->parentalControl->canAccess($user, $model)) {
                 abort(403, 'This title is not available for this profile.');
             }
+        }
+
+        $isVideo = $request->route('mediaItem') instanceof MediaItem || $request->route('episode') instanceof Episode;
+        if ($isVideo && $this->watchTimeLimit->hasReachedLimit($user)) {
+            abort(403, 'Today\'s watch time is used up for this profile.');
         }
 
         return $next($request);

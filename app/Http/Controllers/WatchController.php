@@ -6,8 +6,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Episode;
 use App\Models\MediaItem;
+use App\Models\User;
 use App\Models\WatchHistory;
 use App\Services\Streaming\WatchHistoryService;
+use App\Services\Streaming\WatchTimeLimitService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -80,6 +82,9 @@ class WatchController extends Controller
             'playlist' => $this->watchHistory->buildPlaylistForWatchable($watchable),
             'initialProgress' => $progress,
             'backUrl' => $this->safeReturnPath($request->query('from')) ?? $fallbackUrl,
+            'watchTimeLimit' => $request->user() instanceof User
+                ? app(WatchTimeLimitService::class)->status($request->user())
+                : null,
         ]);
     }
 

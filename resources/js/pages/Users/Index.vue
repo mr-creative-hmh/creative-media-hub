@@ -40,6 +40,7 @@ interface UserProfile {
     is_kids: boolean;
     max_content_rating: string;
     blocked_genres: string[];
+    daily_watch_limit_minutes?: number | null;
     is_active: boolean;
     has_pin: boolean;
     pin_length?: number;
@@ -106,6 +107,7 @@ const form = ref({
     is_kids: false,
     max_content_rating: 'ALL',
     blocked_genres: [] as string[],
+    daily_watch_limit_minutes: null as number | null,
     pin: '',
     pin_length: 4,
     is_active: true,
@@ -151,6 +153,7 @@ const openCreateModal = () => {
         is_kids: false,
         max_content_rating: 'ALL',
         blocked_genres: [],
+        daily_watch_limit_minutes: null,
         pin: '',
         pin_length: 4,
         is_active: true,
@@ -168,6 +171,7 @@ const openEditModal = (user: UserProfile) => {
         is_kids: user.is_kids,
         max_content_rating: user.max_content_rating || 'ALL',
         blocked_genres: [...(user.blocked_genres || [])],
+        daily_watch_limit_minutes: user.daily_watch_limit_minutes ?? null,
         pin: '',
         pin_length: user.pin_length || 4,
         is_active: user.is_active ?? true,
@@ -683,9 +687,7 @@ const handleDeleteUser = async () => {
                                             t('users.parental_controls')
                                         }}</span>
                                     </span>
-                                    <p
-                                        class="text-muted-foreground text-xs"
-                                    >
+                                    <p class="text-muted-foreground text-xs">
                                         {{ t('users.parental_controls_desc') }}
                                     </p>
                                 </div>
@@ -732,6 +734,38 @@ const handleDeleteUser = async () => {
                                     </option>
                                     <option value="R">
                                         {{ t('users.rating_r') }}
+                                    </option>
+                                </select>
+                            </div>
+
+                            <!-- Daily watch-time limit -->
+                            <div class="mb-3">
+                                <label
+                                    for="daily-watch-limit"
+                                    class="text-muted-foreground mb-1 block text-xs font-medium"
+                                >
+                                    {{ t('users.daily_limit_label') }}
+                                </label>
+                                <select
+                                    id="daily-watch-limit"
+                                    v-model="form.daily_watch_limit_minutes"
+                                    class="cf-field w-full rounded-xl px-3.5 py-2.5 text-sm"
+                                >
+                                    <option :value="null">
+                                        {{ t('users.daily_limit_none') }}
+                                    </option>
+                                    <option
+                                        v-for="minutes in [
+                                            30, 60, 90, 120, 180, 240,
+                                        ]"
+                                        :key="minutes"
+                                        :value="minutes"
+                                    >
+                                        {{
+                                            t('users.daily_limit_minutes', {
+                                                minutes,
+                                            })
+                                        }}
                                     </option>
                                 </select>
                             </div>

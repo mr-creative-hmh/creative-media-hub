@@ -946,6 +946,9 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             });
     };
 
+    /** Set when the server says this profile's daily watch time is used up. */
+    const timeLimitReached = ref(false);
+
     const savePlaybackProgress = async (isCompleted = false) => {
         if (!activeItem.value || !duration.value || duration.value <= 0) return;
         const timeSec = Math.floor(currentTime.value);
@@ -955,7 +958,9 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
 
         try {
             // keepalive: progress is also saved while the page/player is closing.
-            await api.post(
+            const response = await api.post<{
+                time_limit?: { reached: boolean } | null;
+            }>(
                 playbackProgress(),
                 {
                     watchable_id:
@@ -967,6 +972,9 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
                 },
                 { keepalive: true },
             );
+            if (response?.time_limit?.reached) {
+                timeLimitReached.value = true;
+            }
         } catch {}
     };
 
@@ -1022,6 +1030,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         onLoadedMetadata,
         updateLiveResolution,
         savePlaybackProgress,
+        timeLimitReached,
         formatTime,
         checkNeedsRemux,
         selectOptimalEngine,
