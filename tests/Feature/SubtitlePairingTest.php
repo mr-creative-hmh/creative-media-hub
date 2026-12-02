@@ -1,0 +1,48 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\Organizer\FilesystemScannerService;
+use Illuminate\Support\Facades\File;
+use Tests\TestCase;
+
+class SubtitlePairingTest extends TestCase
+{
+    private string $sandbox;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->sandbox = str_replace('\\', '/', sys_get_temp_dir().'/cmh_sub_pairing_'.uniqid());
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->sandbox);
+
+        parent::tearDown();
+    }
+
+    public function test_subtitles_pair_only_with_videos_in_their_own_folder_or_its_subs_folder(): void
+    {
+        $movieDir = "{$this->sandbox}/Inception (2010)";
+        $otherDir = "{$this->sandbox}/Heat (1995)";
+        File::makeDirectory("{$movieDir}/Subs", 0755, true);
+        File::makeDirectory($otherDir, 0755, true);
+
+        File::put("{$movieDir}/Inception.2010.1080p.mkv", 'video');
+        File::put("{$movieDir}/Inception.2010.1080p.ar.srt", 'sub');
+        File::put("{$movieDir}/Subs/2_English.srt", 'sub');
+        File::put("{$otherDir}/Heat.1995.1080p.mkv", 'video');
+        File::put("{$otherDir}/Inception.2010.1080p.en.srt", 'sub');
+
+        $videos = collect(app(FilesystemScannerService::class)->scanDirectory($this->sandbox))->keyBy('filename');
+
+        $this->assertEqualsCanonicalizing(
+            ['Inception.2010.1080p.ar.srt', '2_English.srt'],
+            array_column($videos['Inception.2010.1080p.mkv']['subtitles'], 'filename'),
+        );
+        $this->assertSame([], $videos['Heat.1995.1080p.mkv']['subtitles']);
+    }
+}

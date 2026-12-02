@@ -171,6 +171,13 @@ class FilesystemScannerService
             }
         }
 
+        // Index subtitles by folder (lowercased) so each video only looks at its own folder and its
+        // Subs/ folders instead of every subtitle in the library. Keys keep the original order.
+        $subtitlesByDir = [];
+        foreach ($subtitleFiles as $index => $sub) {
+            $subtitlesByDir[strtolower(pathinfo($sub['path'], PATHINFO_DIRNAME))][$index] = $sub;
+        }
+
         // Pair subtitles & local artwork with adjacent video files
         foreach ($videoFiles as &$v) {
             $videoBase = pathinfo($v['filename'], PATHINFO_FILENAME);
@@ -184,7 +191,14 @@ class FilesystemScannerService
             $sNum = $parsedV['season'];
             $epNum = $parsedV['episode'];
 
-            foreach ($subtitleFiles as $sub) {
+            $videoDirKey = strtolower($videoDir);
+            $nearbySubtitles = $subtitlesByDir[$videoDirKey] ?? [];
+            foreach (['subs', 'subtitles', 'sub'] as $subFolder) {
+                $nearbySubtitles += $subtitlesByDir["{$videoDirKey}/{$subFolder}"] ?? [];
+            }
+            ksort($nearbySubtitles);
+
+            foreach ($nearbySubtitles as $sub) {
                 $subDir = pathinfo($sub['path'], PATHINFO_DIRNAME);
                 $subParent = pathinfo($subDir, PATHINFO_DIRNAME);
                 $subBase = pathinfo($sub['filename'], PATHINFO_FILENAME);
