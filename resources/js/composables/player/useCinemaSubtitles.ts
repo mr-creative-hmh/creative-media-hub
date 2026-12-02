@@ -206,7 +206,9 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
                 options?.onAssScript &&
                 STYLED_FORMATS.includes(String(track?.format).toLowerCase())
             ) {
-                const assRes = await fetch(`/stream/subtitles/${subId}/ass`);
+                const assRes = await fetch(`/stream/subtitles/${subId}/ass`, {
+                    cache: 'no-cache',
+                });
                 if (
                     assRes.ok &&
                     (await options.onAssScript(await assRes.text()))

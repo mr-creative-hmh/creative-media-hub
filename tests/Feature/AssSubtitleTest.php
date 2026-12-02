@@ -44,6 +44,7 @@ class AssSubtitleTest extends TestCase
         $response = $this->get(route('stream.subtitle.ass', $subtitle))->assertOk();
 
         $this->assertStringContainsString('{\\c&H00FFFF&}Hello', $response->getContent());
+        $this->assertStringContainsString('no-cache', $response->headers->get('Cache-Control'));
     }
 
     public function test_a_track_that_is_not_really_ass_is_not_found(): void
