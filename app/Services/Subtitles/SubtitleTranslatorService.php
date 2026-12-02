@@ -34,7 +34,7 @@ class SubtitleTranslatorService
             $vtt = substr($vtt, 3);
         }
 
-        $blocks = preg_split('/\n\s*\n/', $vtt);
+        $blocks = preg_split('/\n\s*\n/', $vtt) ?: [];
         $srtBlocks = [];
         $counter = 1;
 
@@ -58,7 +58,7 @@ class SubtitleTranslatorService
                 }
             }
 
-            if ($timeLineIndex === -1 || ! $timeMatch) {
+            if ($timeLineIndex === -1) {
                 continue;
             }
 
@@ -100,7 +100,7 @@ class SubtitleTranslatorService
             $content = substr($content, 3);
         }
 
-        $rawBlocks = preg_split('/\n\s*\n/', $content);
+        $rawBlocks = preg_split('/\n\s*\n/', $content) ?: [];
         $cues = [];
 
         foreach ($rawBlocks as $block) {
@@ -226,7 +226,7 @@ class SubtitleTranslatorService
                 foreach ($chunk as $idx => $cue) {
                     if (! in_array($idx, $matchedIndices, true) && ! empty(trim($cue['text']))) {
                         $singleTrans = $this->translateSingleText($cue['text']);
-                        if ($singleTrans) {
+                        if ($singleTrans && isset($result[$idx])) {
                             $result[$idx]['text'] = $singleTrans;
                         }
                     }
@@ -236,7 +236,7 @@ class SubtitleTranslatorService
                 foreach ($chunk as $idx => $cue) {
                     if (! empty(trim($cue['text']))) {
                         $singleTrans = $this->translateSingleText($cue['text']);
-                        if ($singleTrans) {
+                        if ($singleTrans && isset($result[$idx])) {
                             $result[$idx]['text'] = $singleTrans;
                         }
                     }

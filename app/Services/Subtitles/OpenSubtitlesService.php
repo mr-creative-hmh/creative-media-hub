@@ -504,7 +504,9 @@ class OpenSubtitlesService
         $lang = $params['language'] ?? ($params['languages'] ?? null);
 
         // Normalize language: keep comma-separated for multi-language support
-        if ($lang) {
+        if (! is_string($lang)) {
+            $lang = null;
+        } elseif ($lang !== '') {
             $lang = strtolower(trim($lang));
         }
 
@@ -596,18 +598,33 @@ class OpenSubtitlesService
         $hash = [$fileSize & 0xFFFF, ($fileSize >> 16) & 0xFFFF, 0, 0];
 
         for ($i = 0; $i < 8192; $i++) {
-            $tmp = unpack('v', fread($handle, 2))[1];
-            $hash[0] += $tmp;
+            $hash[0] += $this->readUnsignedShortLittleEndian($handle);
         }
 
         fseek($handle, $fileSize - 65536);
         for ($i = 0; $i < 8192; $i++) {
-            $tmp = unpack('v', fread($handle, 2))[1];
-            $hash[0] += $tmp;
+            $hash[0] += $this->readUnsignedShortLittleEndian($handle);
         }
 
         fclose($handle);
 
         return sprintf('%04x%04x%04x%04x', $hash[3] & 0xFFFF, $hash[2] & 0xFFFF, $hash[1] & 0xFFFF, $hash[0] & 0xFFFF);
+    }
+
+    /**
+     * Read the next two bytes of the stream as an unsigned 16-bit little-endian integer (0 at EOF).
+     *
+     * @param  resource  $handle
+     */
+    private function readUnsignedShortLittleEndian($handle): int
+    {
+        $bytes = fread($handle, 2);
+        if ($bytes === false || strlen($bytes) < 2) {
+            return 0;
+        }
+
+        $unpacked = unpack('v', $bytes);
+
+        return $unpacked === false ? 0 : (int) $unpacked[1];
     }
 }

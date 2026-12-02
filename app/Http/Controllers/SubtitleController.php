@@ -139,7 +139,7 @@ class SubtitleController extends Controller
                 'yts_subs' => 'Online (YTS-Subs Direct Engine — Free, No Key)',
                 'opensubtitles_rest' => $hasApiKey ? 'Online (REST API — Full Arabic Coverage)' : 'Offline (No API Key — Optional)',
                 'opensubtitles_v3' => 'Online (Stremio v3 Legacy Fallback)',
-                'subdl' => ! empty($this->subDl) ? 'Online (SubDL API v1 Engine)' : 'Offline',
+                'subdl' => 'Online (SubDL API v1 Engine)',
                 'hash_matcher' => 'Ready (64-bit Audio Sync Checksum)',
             ],
             'results' => $allResults,

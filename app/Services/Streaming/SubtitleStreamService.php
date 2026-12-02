@@ -31,7 +31,7 @@ class SubtitleStreamService
             $videoPath = $parts[2] ?? '';
 
             if (! $videoPath || ! File::exists($videoPath)) {
-                $parentPath = $subtitle->subtitlable?->file_path;
+                $parentPath = $subtitle->subtitlable?->getAttribute('file_path');
                 if ($parentPath && File::exists($parentPath)) {
                     $videoPath = str_replace('\\', '/', $parentPath);
                     $subtitle->update(['file_path' => "embedded:{$streamIndex}:{$videoPath}"]);
@@ -166,7 +166,7 @@ class SubtitleStreamService
         }
 
         // Split into subtitle blocks and shift by $startSeconds
-        $blocks = preg_split('/\n\s*\n/', trim($content));
+        $blocks = preg_split('/\n\s*\n/', trim($content)) ?: [];
         $outputBlocks = [];
 
         foreach ($blocks as $block) {

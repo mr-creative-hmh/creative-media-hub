@@ -1052,7 +1052,7 @@ class SubtitleHealthCheckService
     /**
      * Safely link or update subtitle record ensuring zero duplicates.
      */
-    public function syncSubtitleRecord(?object $mediaModel, string $filePath, string $langCode, string $langName, ?string $oldPath = null): void
+    public function syncSubtitleRecord(MediaItem|Episode|null $mediaModel, string $filePath, string $langCode, string $langName, ?string $oldPath = null): void
     {
         $normNew = str_replace('\\', '/', $filePath);
         $altNew = str_replace('/', '\\', $normNew);

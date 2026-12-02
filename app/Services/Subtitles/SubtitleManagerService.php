@@ -429,7 +429,7 @@ class SubtitleManagerService
      */
     public function isValidSubtitleContent(?string $content): bool
     {
-        if (empty($content) || ! is_string($content)) {
+        if (empty($content)) {
             return false;
         }
 
@@ -480,7 +480,7 @@ class SubtitleManagerService
             if ($zip->open($tempZip) === true) {
                 for ($i = 0; $i < $zip->numFiles; $i++) {
                     $entry = $zip->getNameIndex($i);
-                    if (preg_match('/\.(srt|vtt|sub|ass|ssa)$/i', $entry)) {
+                    if ($entry !== false && preg_match('/\.(srt|vtt|sub|ass|ssa)$/i', $entry)) {
                         $extracted = $zip->getFromIndex($i);
                         if (! empty($extracted)) {
                             $rawBody = $extracted;

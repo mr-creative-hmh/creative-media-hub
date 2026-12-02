@@ -383,6 +383,10 @@ class EmbeddedSubtitleDetectorService
         $content = fread($fp, 1024 * 1024 * 4);
         fclose($fp);
 
+        if ($content === false) {
+            return $vtt;
+        }
+
         if (preg_match_all('/(\d{2}:\d{2}:\d{2}[,\.]\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}[,\.]\d{3})\r?\n(.*?)(?=\r?\n\r?\n|\Z)/s', $content, $matches, PREG_SET_ORDER)) {
             foreach ($matches as $cue) {
                 $start = str_replace(',', '.', $cue[1]);
@@ -410,7 +414,7 @@ class EmbeddedSubtitleDetectorService
 
         // 1. Explicit extension check takes highest precedence (e.g., .en.srt, .ar.srt, .en-US.srt, .en.forced.srt)
         $baseNameWithoutExt = preg_replace('/\.(?:srt|vtt|ass|ssa|sub)$/i', '', $filename);
-        $tokens = preg_split('/[\._\-\s]+/', $baseNameWithoutExt);
+        $tokens = preg_split('/[\._\-\s]+/', $baseNameWithoutExt) ?: [];
         foreach (array_reverse($tokens) as $tok) {
             $tok = trim($tok);
             if (in_array($tok, ['forced', 'sdh', 'cc', 'default', 'sub', 'subs'], true)) {
@@ -446,10 +450,10 @@ class EmbeddedSubtitleDetectorService
 
         // Count Arabic vs Latin letters
         preg_match_all('/[\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', $clean, $arMatches);
-        $arabicCount = count($arMatches[0] ?? []);
+        $arabicCount = count($arMatches[0]);
 
         preg_match_all('/[a-zA-Z]/', $clean, $latinMatches);
-        $latinCount = count($latinMatches[0] ?? []);
+        $latinCount = count($latinMatches[0]);
 
         if ($arabicCount > 25 && $arabicCount > ($latinCount * 0.35)) {
             return 'ar';
@@ -469,7 +473,7 @@ class EmbeddedSubtitleDetectorService
         // 1. Explicit filename extension pattern takes priority
         if (! empty($filename)) {
             $baseNameWithoutExt = preg_replace('/\.(?:srt|vtt|ass|ssa|sub)$/i', '', $filename);
-            $tokens = preg_split('/[\._\-\s]+/', $baseNameWithoutExt);
+            $tokens = preg_split('/[\._\-\s]+/', $baseNameWithoutExt) ?: [];
             foreach (array_reverse($tokens) as $tok) {
                 $tok = trim($tok);
                 if (in_array($tok, ['forced', 'sdh', 'cc', 'default', 'sub', 'subs'], true)) {

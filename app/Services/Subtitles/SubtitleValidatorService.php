@@ -92,10 +92,10 @@ class SubtitleValidatorService
         // 4. Count valid subtitle timecodes
         // Standard SRT / VTT timecodes: 00:01:23,456 --> 00:01:25,789 or ASS Dialogue:
         preg_match_all('/\d{1,2}:\d{2}:\d{2}[,\.]\d{3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[,\.]\d{3}/', $raw, $srtMatches);
-        $srtCueCount = count($srtMatches[0] ?? []);
+        $srtCueCount = count($srtMatches[0]);
 
         preg_match_all('/Dialogue:\s*[^,]+,[^,]+,[^,]+,[^,]+/i', $raw, $assMatches);
-        $assCueCount = count($assMatches[0] ?? []);
+        $assCueCount = count($assMatches[0]);
 
         $cueCount = max($srtCueCount, $assCueCount);
 
