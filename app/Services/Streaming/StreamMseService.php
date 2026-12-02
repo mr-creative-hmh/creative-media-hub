@@ -71,7 +71,7 @@ class StreamMseService
     /**
      * Run ffmpeg and relay its fragmented MP4 output to the client until it ends or the client disconnects.
      *
-     * @param  array<int, string>  $cmd
+     * @param  list<string>  $cmd
      */
     protected function pipeFfmpegOutput(array $cmd, string $nullDevice): void
     {
@@ -119,7 +119,7 @@ class StreamMseService
     /**
      * Build the FFmpeg fMP4 command arguments, MIME codec string, and seek offset.
      *
-     * @return array{command: array<int, string>, mime_type: string, start_seconds: float}
+     * @return array{command: list<string>, mime_type: string, start_seconds: float}
      */
     public function buildFfmpegCommand(
         string $filePath,

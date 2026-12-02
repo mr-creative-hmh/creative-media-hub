@@ -86,8 +86,8 @@ class PhysicalOrganizerService
      */
     public function generateDryRun(array $scannedFiles, string $targetRoot, ?string $moviePattern = null, ?string $seriesPattern = null, string $titleLanguage = 'english'): array
     {
-        $moviePattern = $moviePattern ?: AppSetting::get('movie_naming_template', '{Type}/{Genre}/{Collection}/{Title} ({Year})/{Title} ({Year}) [{CleanResolution}].{ext}');
-        $seriesPattern = $seriesPattern ?: AppSetting::get('series_naming_template', '{Type}/{Title} ({Year})/Season {Season:02}/{Title} - S{Season:02}E{Episode:02} - {EpisodeTitle} [{CleanResolution}].{ext}');
+        $moviePattern = $moviePattern ?: $this->namingTemplateSetting('movie_naming_template', '{Type}/{Genre}/{Collection}/{Title} ({Year})/{Title} ({Year}) [{CleanResolution}].{ext}');
+        $seriesPattern = $seriesPattern ?: $this->namingTemplateSetting('series_naming_template', '{Type}/{Title} ({Year})/Season {Season:02}/{Title} - S{Season:02}E{Episode:02} - {EpisodeTitle} [{CleanResolution}].{ext}');
 
         $targetRoot = rtrim(str_replace('\\', '/', $targetRoot), '/');
         $plan = [];
@@ -375,6 +375,16 @@ class PhysicalOrganizerService
     }
 
     /**
+     * Read a naming template from settings, falling back to the default when it is missing or not a string.
+     */
+    protected function namingTemplateSetting(string $key, string $default): string
+    {
+        $template = AppSetting::get($key, $default);
+
+        return is_string($template) ? $template : $default;
+    }
+
+    /**
      * @param  array<mixed>  $file
      * @param  array<mixed>  $siblingBatchFiles
      * @return array<mixed>
@@ -387,8 +397,8 @@ class PhysicalOrganizerService
         array $siblingBatchFiles = [],
         string $titleLanguage = 'original'
     ): array {
-        $moviePattern = $moviePattern ?: AppSetting::get('movie_naming_template', '{Type}/{Genre}/{Collection}/{Title} ({Year})/{Title} ({Year}) [{CleanResolution}].{ext}');
-        $seriesPattern = $seriesPattern ?: AppSetting::get('series_naming_template', '{Type}/{Title} ({Year})/Season {Season:02}/{Title} - S{Season:02}E{Episode:02} - {EpisodeTitle} [{CleanResolution}].{ext}');
+        $moviePattern = $moviePattern ?: $this->namingTemplateSetting('movie_naming_template', '{Type}/{Genre}/{Collection}/{Title} ({Year})/{Title} ({Year}) [{CleanResolution}].{ext}');
+        $seriesPattern = $seriesPattern ?: $this->namingTemplateSetting('series_naming_template', '{Type}/{Title} ({Year})/Season {Season:02}/{Title} - S{Season:02}E{Episode:02} - {EpisodeTitle} [{CleanResolution}].{ext}');
         $targetRoot = rtrim(str_replace('\\', '/', $targetRoot), '/');
 
         $filePath = $file['path'] ?? ($file['filename'] ?? '');
@@ -749,7 +759,7 @@ class PhysicalOrganizerService
                         $lang = 'en';
                     } elseif (! empty($subPath) && File::exists($subPath)) {
                         $det = app(SubtitleLanguageDetectorService::class)->detectLanguage($subPath, basename($subPath));
-                        if (($det['language'] ?? 'und') !== 'und') {
+                        if ($det['language'] !== 'und') {
                             $lang = $det['language'];
                         }
                     }
@@ -1021,7 +1031,7 @@ class PhysicalOrganizerService
         }
 
         if (($state['status'] ?? '') !== 'generating' || empty($state['pending_queue'])) {
-            if ($state && ($state['status'] ?? '') === 'generating') {
+            if (($state['status'] ?? '') === 'generating') {
                 $state['status'] = 'completed';
                 $state['progress_percent'] = 100;
                 $state['current_action'] = 'Organization plan completed successfully.';
@@ -1663,7 +1673,7 @@ class PhysicalOrganizerService
             $checkB = file_exists($pathB) ? $pathB : dirname($pathB);
             $statA = @stat($checkA);
             $statB = @stat($checkB);
-            if ($statA && $statB && isset($statA['dev'], $statB['dev'])) {
+            if ($statA && $statB) {
                 return $statA['dev'] === $statB['dev'];
             }
         } catch (\Throwable $e) {
@@ -1853,7 +1863,7 @@ class PhysicalOrganizerService
                     }
                 }
 
-                if (@rmdir($dir) || ! File::isDirectory($dir)) {
+                if (@rmdir($dir) || ! is_dir($dir)) {
                     $cleanedCount++;
                     $logs[] = [
                         'time' => date('H:i:s'),

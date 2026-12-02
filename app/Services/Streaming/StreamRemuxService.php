@@ -226,7 +226,7 @@ class StreamRemuxService
     /**
      * Stream media file with real-time FFmpeg remuxing / transcoding to fragmented MP4.
      */
-    public function streamRemuxFile(string $filePath, Request $request, ?string $videoCodec = null, ?string $audioCodec = null, string $modelType = 'media', int $modelId = 0)
+    public function streamRemuxFile(string $filePath, Request $request, ?string $videoCodec = null, ?string $audioCodec = null, string $modelType = 'media', int $modelId = 0): StreamedResponse
     {
         if (! file_exists($filePath)) {
             abort(404, 'Media file not found');
@@ -334,7 +334,7 @@ class StreamRemuxService
     /**
      * Run ffmpeg and relay its stdout to the client until it finishes or the client disconnects.
      *
-     * @param  array<int, string>  $cmd
+     * @param  list<string>  $cmd
      */
     protected function pipeFfmpegOutput(array $cmd, string $nullDevice): void
     {
@@ -441,7 +441,7 @@ class StreamRemuxService
                 $line = trim($lines[$i]);
                 if (str_contains($line, 'K')) {
                     $parts = explode(',', $line);
-                    if (isset($parts[0]) && is_numeric($parts[0])) {
+                    if (is_numeric($parts[0])) {
                         $kf = (float) $parts[0];
                         if ($kf <= ($time + 0.15)) {
                             return round($kf, 3);

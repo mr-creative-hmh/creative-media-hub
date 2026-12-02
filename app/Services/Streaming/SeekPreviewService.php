@@ -44,7 +44,7 @@ class SeekPreviewService
             '-y', $framePath,
         ]);
 
-        return File::exists($framePath) && File::size($framePath) > 0 ? $framePath : null;
+        return is_file($framePath) && File::size($framePath) > 0 ? $framePath : null;
     }
 
     /**

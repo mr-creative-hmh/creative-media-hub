@@ -9,6 +9,7 @@ use App\Models\Subtitle;
 use App\Services\Organizer\ZeroKeyGenreClassifierService;
 use App\Support\LibraryPaths;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
 
 class AuditAndOrganizePhysicalMoviesCommand extends Command
@@ -233,9 +234,10 @@ class AuditAndOrganizePhysicalMoviesCommand extends Command
     /**
      * Pre-resolve unified dominant genres for collections to ensure 100% cohesion.
      *
+     * @param  Collection<int, MediaItem>  $movies
      * @return array<mixed>
      */
-    protected function preResolveCollectionGenres($movies): array
+    protected function preResolveCollectionGenres(Collection $movies): array
     {
         $map = [];
         $franchiseMap = $this->classifier->getFranchiseGenreMap();

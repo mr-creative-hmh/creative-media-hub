@@ -14,11 +14,16 @@ use Illuminate\Support\Facades\Auth;
 /**
  * Hides titles above the signed-in profile's rating cap or in its blocked genres from every query
  * (listings, search, collections, route model binding). Admins, guests and console runs are unaffected.
+ *
+ * @template TModel of Model
+ *
+ * @implements Scope<TModel>
  */
 class ParentalControlScope implements Scope
 {
     /**
-     * @param  Builder<Model>  $builder
+     * @param  Builder<covariant TModel>  $builder
+     * @param  TModel  $model
      */
     public function apply(Builder $builder, Model $model): void
     {

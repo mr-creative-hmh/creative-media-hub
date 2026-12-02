@@ -24,7 +24,7 @@ class BackgroundArtisan
         foreach ($options as $name => $value) {
             if ($value === true) {
                 $arguments[] = $name;
-            } elseif ($value !== false && $value !== null) {
+            } elseif ($value !== false) {
                 $arguments[] = "{$name}={$value}";
             }
         }
@@ -33,7 +33,11 @@ class BackgroundArtisan
 
         try {
             if (PHP_OS_FAMILY === 'Windows') {
-                pclose(popen('start "" /B '.$commandLine.' > NUL 2>&1', 'r'));
+                $handle = popen('start "" /B '.$commandLine.' > NUL 2>&1', 'r');
+                if ($handle === false) {
+                    throw new \RuntimeException('popen() failed');
+                }
+                pclose($handle);
             } else {
                 exec($commandLine.' > /dev/null 2>&1 &');
             }

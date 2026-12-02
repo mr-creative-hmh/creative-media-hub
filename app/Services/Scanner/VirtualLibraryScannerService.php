@@ -158,7 +158,7 @@ class VirtualLibraryScannerService
         $cleanPaths = [];
 
         foreach ($folders as $folder) {
-            $cleanPath = rtrim(str_replace('\\', '/', (string) ($folder['path'] ?? '')), '/');
+            $cleanPath = rtrim(str_replace('\\', '/', $folder['path']), '/');
             if ($cleanPath === '' || ! is_dir($cleanPath)) {
                 continue;
             }
@@ -481,8 +481,8 @@ class VirtualLibraryScannerService
             if (str_starts_with($cleanSubBase, $cleanBase) || str_starts_with($cleanBase, $cleanSubBase) || str_contains($normSubPath, '/Subs/') || str_contains($normSubPath, '/Subtitles/')) {
                 $subExt = strtolower(pathinfo($subFilename, PATHINFO_EXTENSION));
                 $detection = $subDetector->detectLanguage($subFile, $subFilename);
-                $lang = $detection['language'] ?? 'und';
-                $languageName = $detection['name_en'] ?? null;
+                $lang = $detection['language'];
+                $languageName = $detection['name_en'];
                 if ($lang === 'und') {
                     $lang = (bool) preg_match('/(\.ar|\.arabic)\b/i', $subFilename) ? 'ar' : 'en';
                     $languageName = SubtitleLanguageDetectorService::$languageInfo[$lang]['name_en'] ?? 'Unknown';
@@ -492,7 +492,7 @@ class VirtualLibraryScannerService
                     'filename' => $subFilename,
                     'extension' => $subExt,
                     'language' => $lang,
-                    'language_name' => $languageName ?? (SubtitleLanguageDetectorService::$languageInfo[$lang]['name_en'] ?? 'Unknown'),
+                    'language_name' => $languageName,
                     'format' => $subExt,
                 ];
             }
@@ -1065,7 +1065,7 @@ class VirtualLibraryScannerService
             $processedEpisodes[] = $newEp;
         }
 
-        return $processedEpisodes[0] ?? $existingEp;
+        return $processedEpisodes[0];
     }
 
     /**
@@ -1208,14 +1208,14 @@ class VirtualLibraryScannerService
                     continue;
                 }
 
-                $lang = $sub['language'] ?? 'und';
+                $lang = is_string($sub['language'] ?? null) ? $sub['language'] : 'und';
                 $langName = $sub['language_name'] ?? 'Unknown';
 
                 if ($lang === 'und' || empty($lang)) {
                     $detection = app(SubtitleLanguageDetectorService::class)->detectLanguage($subPath, basename($subPath));
-                    if (($detection['language'] ?? 'und') !== 'und') {
+                    if ($detection['language'] !== 'und') {
                         $lang = $detection['language'];
-                        $langName = $detection['name_en'] ?? $this->embeddedSubDetector->getLanguageName($lang);
+                        $langName = $detection['name_en'];
                     } else {
                         $detected = $this->embeddedSubDetector->resolveLanguageFromContext($lang, '', $subPath, 0);
                         if ($detected !== 'und') {

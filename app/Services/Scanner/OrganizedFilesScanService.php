@@ -114,14 +114,13 @@ class OrganizedFilesScanService
     {
         $configured = json_decode((string) AppSetting::where('key', 'scanner_monitored_directories')->value('value'), true);
 
-        return collect(is_array($configured) ? $configured : [])
+        return array_values(collect(is_array($configured) ? $configured : [])
             ->filter(fn ($dir): bool => is_array($dir) && ! empty($dir['path']))
             ->map(fn (array $dir): array => [
                 'path' => rtrim(str_replace('\\', '/', (string) $dir['path']), '/'),
                 'type' => (string) ($dir['type'] ?? 'mixed'),
             ])
-            ->values()
-            ->all();
+            ->all());
     }
 
     /**

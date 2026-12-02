@@ -406,6 +406,9 @@ class LibraryMasterIndexService
 
         $log('  Processing '.$moviesNoAr->count().' movies missing Arabic title...');
         foreach ($moviesNoAr as $m) {
+            if ($m->tmdb_id === null) {
+                continue;
+            }
             $arTitle = $this->fetchArabicTitleFromTmdb('movie', $m->tmdb_id, $m->title);
             if ($arTitle) {
                 $m->title_ar = $arTitle;
@@ -435,6 +438,9 @@ class LibraryMasterIndexService
             $q->whereNull('title_ar')->orWhere('title_ar', '');
         })->whereNotNull('tmdb_id')->get();
         foreach ($seriesNoAr as $s) {
+            if ($s->tmdb_id === null) {
+                continue;
+            }
             $ar = $this->fetchArabicTitleFromTmdb('tv', $s->tmdb_id, $s->title);
             if ($ar) {
                 $s->title_ar = $ar;
@@ -1096,7 +1102,7 @@ class LibraryMasterIndexService
     // HELPER METHODS (TMDB API & TRANSLATION)
     // =========================================================================
 
-    protected function fetchArabicTitleFromTmdb(string $type, int $tmdbId, string $fallbackTitle): ?string
+    protected function fetchArabicTitleFromTmdb(string $type, string|int $tmdbId, string $fallbackTitle): ?string
     {
         $key = config('services.tmdb.key') ?: AppSetting::get('tmdb_api_key');
         if (! $key) {
@@ -1119,9 +1125,9 @@ class LibraryMasterIndexService
     }
 
     /**
-     * @return array<mixed>
+     * @return array{episodes?: list<array<string, mixed>>}|null
      */
-    protected function fetchTmdbSeasonData(int $seriesTmdbId, int $seasonNumber, string $lang): ?array
+    protected function fetchTmdbSeasonData(string|int $seriesTmdbId, int $seasonNumber, string $lang): ?array
     {
         $key = config('services.tmdb.key') ?: AppSetting::get('tmdb_api_key');
         if (! $key) {
@@ -1213,6 +1219,6 @@ class LibraryMasterIndexService
      */
     protected function saveJson(string $filename, array $data): void
     {
-        File::put($this->indexPath.'/'.$filename, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        File::put($this->indexPath.'/'.$filename, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
 }

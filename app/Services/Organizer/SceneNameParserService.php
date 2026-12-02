@@ -232,11 +232,11 @@ class SceneNameParserService
         if (preg_match('/^(?:E)?(\d{1,2})[.\-\s_]+(.*?)$/i', trim($working), $numPrefixMatch)) {
             $restOfName = trim($numPrefixMatch[2]);
             $hasYearInRest = preg_match('/(19\d\d|20\d\d)/', $restOfName);
-            if (($isInsideMovieTree || $isCollectionFolder || $hasYearInRest) && ! $isInsideSeriesTree && ! $isParentSeasonFolder) {
+            if (($isInsideMovieTree || $isCollectionFolder || $hasYearInRest) && ! $isInsideSeriesTree) {
                 $part = (int) $numPrefixMatch[1];
                 $working = $restOfName;
                 $baseName = $restOfName;
-                if ($isCollectionFolder && empty($collectionName)) {
+                if ($isCollectionFolder) {
                     $collectionName = $detectedCollectionName;
                 }
             }
@@ -433,7 +433,7 @@ class SceneNameParserService
             if (in_array($cleanBaseLower, $knownEpisodeNames) || $edition === 'OVA') {
                 $type = 'series';
                 $season = $season ?? 1;
-                $episode = $episode ?? 1;
+                $episode = 1;
                 $episodeTitle = $this->toProperTitleCase($cleanBaseLower);
                 $seriesTitle = $this->cleanTitleString($parentFolder);
                 $isSeriesDetected = true;
@@ -473,7 +473,7 @@ class SceneNameParserService
             }
 
             // Episode Title from remaining string
-            if ($rawAfterPart && ! $episodeTitle) {
+            if ($rawAfterPart) {
                 // If rawAfterPart is merely a secondary Latin series title + Ep number (e.g. "- Elnadam Ep 1"),
                 // extract any secondary Latin series title and don't treat the show name as an episode title!
                 if (preg_match('/^\s*[-–—_.]*\s*([a-zA-Z0-9\s\']+?)\s*(?:Ep|Episode|E|Part|P)\s*(\d{1,3})\b(?:\s*[-–—_.]*\s*(.*))?$/i', $rawAfterPart, $bilingualMatch)) {
@@ -642,7 +642,7 @@ class SceneNameParserService
             'series_title_en' => $type === 'series' ? $seriesTitleEn : null,
             'collection_name' => $type === 'series' ? null : ($collectionName ?? $detectedCollectionName ?? null),
             'type' => $type,
-            'season' => $season ?? ($type === 'series' ? 1 : null),
+            'season' => $season,
             'episode' => $episode ?? ($type === 'series' ? 1 : null),
             'episode_end' => $episodeEnd,
             'episode_title' => $episodeTitle,
@@ -713,7 +713,7 @@ class SceneNameParserService
         $filename = $filename ?: '';
         // 1. Check parent folder segments
         if (! empty($parentFolder)) {
-            $segments = preg_split('/\s*[-–—|¦]\s*/u', $parentFolder);
+            $segments = preg_split('/\s*[-–—|¦]\s*/u', $parentFolder) ?: [];
             foreach ($segments as $seg) {
                 $seg = trim($seg);
                 if (preg_match('/\p{Arabic}/u', $seg)) {

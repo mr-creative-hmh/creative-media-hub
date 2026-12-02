@@ -108,12 +108,12 @@ class DatabaseBackupService
         if ($format === 'json' || $format === 'both') {
             $jsonFilename = "{$safeName}.json";
             $jsonFilePath = "{$backupDir}/{$jsonFilename}";
-            File::put($jsonFilePath, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            File::put($jsonFilePath, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
             $createdFiles['json'] = [
                 'filename' => $jsonFilename,
                 'path' => $jsonFilePath,
-                'size_bytes' => filesize($jsonFilePath),
-                'size_formatted' => ByteFormatter::format(filesize($jsonFilePath)),
+                'size_bytes' => File::size($jsonFilePath),
+                'size_formatted' => ByteFormatter::format(File::size($jsonFilePath)),
             ];
         }
 
@@ -132,8 +132,8 @@ class DatabaseBackupService
                 $createdFiles['sqlite'] = [
                     'filename' => $sqliteFilename,
                     'path' => $sqliteFilePath,
-                    'size_bytes' => filesize($sqliteFilePath),
-                    'size_formatted' => ByteFormatter::format(filesize($sqliteFilePath)),
+                    'size_bytes' => File::size($sqliteFilePath),
+                    'size_formatted' => ByteFormatter::format(File::size($sqliteFilePath)),
                 ];
             }
         }

@@ -603,7 +603,7 @@ class MetadataAggregator
         if (! $details && $imdbId) {
             /** @var TmdbProvider|null $tmdb */
             $tmdb = $this->providers['tmdb'] ?? null;
-            if ($tmdb && method_exists($tmdb, 'findByExternalId')) {
+            if ($tmdb) {
                 $found = $tmdb->findByExternalId($imdbId, $type);
                 if (! empty($found['id'])) {
                     $details = $type === 'series'

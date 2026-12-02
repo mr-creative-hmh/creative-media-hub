@@ -8,7 +8,6 @@ use App\Services\Subtitles\EmbeddedSubtitleDetectorService;
 use App\Services\Subtitles\SubtitleLanguageDetectorService;
 use App\Support\ByteFormatter;
 use App\Support\LibraryPaths;
-use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Process;
 use Symfony\Component\Finder\Finder;
 
@@ -40,7 +39,7 @@ class FilesystemScannerService
         $this->parser = $parser;
         if ($collectionResolver) {
             $this->collectionResolver = $collectionResolver;
-        } elseif (function_exists('app') && app() instanceof Application && app()->bound(MediaCollectionResolverService::class)) {
+        } elseif (function_exists('app') && app()->bound(MediaCollectionResolverService::class)) {
             $this->collectionResolver = app(MediaCollectionResolverService::class);
         }
     }
@@ -310,7 +309,7 @@ class FilesystemScannerService
 
         if ($lang === 'und' && $filePath && file_exists($filePath)) {
             $det = app(SubtitleLanguageDetectorService::class)->detectLanguage($filePath, $filename);
-            if (($det['language'] ?? 'und') !== 'und') {
+            if ($det['language'] !== 'und') {
                 $lang = $det['language'];
             }
         }

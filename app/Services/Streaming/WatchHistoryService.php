@@ -238,7 +238,7 @@ class WatchHistoryService
                     'resolution' => $item->resolution,
                     'video_codec' => $item->video_codec,
                     'audio_codec' => $item->audio_codec,
-                    'last_watched_at' => $h->last_watched_at ? $h->last_watched_at->toIso8601String() : null,
+                    'last_watched_at' => $h->last_watched_at->toIso8601String(),
                     'stream_url' => route('stream.movie', $item->id),
                     'playlist' => $playlist,
                 ];
@@ -349,7 +349,7 @@ class WatchHistoryService
                     'resolution' => $item->resolution,
                     'video_codec' => $item->video_codec,
                     'audio_codec' => $item->audio_codec,
-                    'last_watched_at' => $h->last_watched_at ? $h->last_watched_at->toIso8601String() : null,
+                    'last_watched_at' => $h->last_watched_at->toIso8601String(),
                     'stream_url' => route('stream.episode', $item->id),
                     'playlist' => $epPlaylist,
                 ];
@@ -369,7 +369,7 @@ class WatchHistoryService
      *
      * @return array<mixed>
      */
-    public function buildPlaylistForWatchable($item): array
+    public function buildPlaylistForWatchable(MediaItem|Episode|null $item): array
     {
         if (! $item) {
             return [];
@@ -453,7 +453,7 @@ class WatchHistoryService
             })->values()->all();
         }
 
-        if ($item instanceof MediaItem && ! empty($item->collection_name)) {
+        if (! empty($item->collection_name)) {
             $movies = MediaItem::where('collection_name', $item->collection_name)
                 ->orderBy('release_year', 'asc')
                 ->orderBy('title', 'asc')
@@ -579,7 +579,7 @@ class WatchHistoryService
         // 2. If caller explicitly passed watchable_id or watchable_type, prioritize deleting by watchable entity
         $targetWatchableId = $explicitWatchableId ?: ($explicitWatchableType ? $id : null);
         if ($targetWatchableId) {
-            $targetClass = $modelClass ?? (($isSeriesRequest || $isEpisodeRequest) ? Episode::class : MediaItem::class);
+            $targetClass = $modelClass ?? MediaItem::class;
 
             if ($targetClass === Episode::class) {
                 $ep = Episode::find((int) $targetWatchableId);
@@ -614,7 +614,7 @@ class WatchHistoryService
 
         if ($record && ($modelClass === null || $record->watchable_type === $modelClass)) {
             if ($record->watchable_type === Episode::class) {
-                $ep = $record->watchable ?? Episode::find((int) $record->watchable_id);
+                $ep = $record->watchable instanceof Episode ? $record->watchable : Episode::find((int) $record->watchable_id);
                 $resolvedSeriesId = $ep->series_id ?? ($ep?->season->series_id ?? 0);
                 if ($resolvedSeriesId > 0 && ($isSeriesRequest || ! empty($seriesId))) {
                     $epIds = Episode::where('series_id', $resolvedSeriesId)->pluck('id');
@@ -634,7 +634,7 @@ class WatchHistoryService
         }
 
         // 4. Fallback: treat $id as entity primary key
-        $fallbackClass = $modelClass ?? (($isSeriesRequest || $isEpisodeRequest) ? Episode::class : MediaItem::class);
+        $fallbackClass = $modelClass ?? MediaItem::class;
         if ($fallbackClass === Episode::class) {
             $ep = Episode::find((int) $id);
             $resolvedSeriesId = $ep->series_id ?? ($ep?->season->series_id ?? 0);

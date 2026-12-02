@@ -29,8 +29,6 @@ class OrganizerWatcherService
                 if (is_array($decoded)) {
                     return $decoded;
                 }
-            } elseif (is_array($val)) {
-                return $val;
             }
         }
 

@@ -131,7 +131,7 @@ class WikipediaProvider implements MetadataProviderInterface
             ]);
 
             if ($response->successful()) {
-                $titles = $response->json(1, []);
+                $titles = $response->json('1', []);
                 $results = [];
                 foreach ($titles as $t) {
                     $results[] = [
