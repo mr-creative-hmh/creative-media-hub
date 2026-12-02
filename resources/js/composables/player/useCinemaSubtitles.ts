@@ -33,6 +33,29 @@ export interface UseCinemaSubtitlesOptions {
 
 const STYLED_FORMATS = ['ass', 'ssa'];
 
+/** Override tags that only the styled renderer can draw (position, colour, font, karaoke, motion). */
+const RICH_ASS_TAGS =
+    /\{[^}]*\\(pos|move|an\d|a\d|c|\dc|fn|fs|k|kf|ko|fad|fade|clip|iclip|org|t\(|frz?|fr[xy]|p\d|blur|be)/i;
+
+/**
+ * True when an ASS script carries real styling. Plain dialogue (one style, only italics/bold or
+ * line breaks) is shown with the regular overlay so it matches SRT and the user's font settings.
+ */
+export function hasRichAssStyling(script: string): boolean {
+    const styles = script
+        .split('\n')
+        .filter((line) => line.startsWith('Style:'));
+    if (styles.length > 1) {
+        return true;
+    }
+
+    return script
+        .split('\n')
+        .some(
+            (line) => line.startsWith('Dialogue:') && RICH_ASS_TAGS.test(line),
+        );
+}
+
 interface SubtitlesForMediaResponse {
     subtitles?: SubtitleItem[];
 }
@@ -209,9 +232,10 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
                 const assRes = await fetch(`/stream/subtitles/${subId}/ass`, {
                     cache: 'no-cache',
                 });
+                const script = assRes.ok ? await assRes.text() : '';
                 if (
-                    assRes.ok &&
-                    (await options.onAssScript(await assRes.text()))
+                    hasRichAssStyling(script) &&
+                    (await options.onAssScript(script))
                 ) {
                     parsedCues.value = [];
                     activeCueText.value = '';
