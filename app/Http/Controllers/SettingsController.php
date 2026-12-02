@@ -208,6 +208,9 @@ class SettingsController extends Controller
         ]);
     }
 
+    /**
+     * @return array<mixed>
+     */
     private function calculateCacheStats(): array
     {
         $cacheDir = storage_path('app/cache/media_streams');

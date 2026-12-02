@@ -10,6 +10,9 @@ class SubSenseService
 {
     protected string $baseUrl = 'https://subsense.nepiraw.com';
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $langMap2to3 = [
         'ar' => 'ara',
         'en' => 'eng',
@@ -32,6 +35,9 @@ class SubSenseService
         'id' => 'ind',
     ];
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $langMap3to2 = [
         'ara' => 'ar',
         'eng' => 'en',
@@ -62,6 +68,10 @@ class SubSenseService
     /**
      * Search subtitles via SubSense multi-source aggregator without requiring an API key.
      * Aggregates OpenSubtitles, SubDL, SubSource, Yts-subs, Gestdown, AnimeTosho.
+     *
+     * @param  array<mixed>  $imdbId
+     * @param  array<mixed>  $languages
+     * @return array<mixed>
      */
     public function searchSubtitles(
         string|array $imdbId,

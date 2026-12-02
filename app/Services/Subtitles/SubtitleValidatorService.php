@@ -6,6 +6,8 @@ class SubtitleValidatorService
 {
     /**
      * Known dummy template strings that indicate fake or stub subtitles.
+     *
+     * @var array<mixed>
      */
     protected array $placeholderPhrases = [
         'welcome to the creative media streaming library',

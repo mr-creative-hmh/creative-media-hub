@@ -16,6 +16,8 @@ class OrganizerWatcherService
 
     /**
      * Get list of monitored folder paths.
+     *
+     * @return array<mixed>
      */
     public function getWatchedFolders(): array
     {
@@ -62,6 +64,8 @@ class OrganizerWatcherService
 
     /**
      * Add a folder to the watch list.
+     *
+     * @return array<mixed>
      */
     public function addFolder(string $path): array
     {
@@ -79,6 +83,8 @@ class OrganizerWatcherService
 
     /**
      * Remove a folder from the watch list.
+     *
+     * @return array<mixed>
      */
     public function removeFolder(string $path): array
     {
@@ -98,6 +104,8 @@ class OrganizerWatcherService
 
     /**
      * Get complete watcher status.
+     *
+     * @return array<mixed>
      */
     public function getStatus(): array
     {
@@ -113,6 +121,8 @@ class OrganizerWatcherService
 
     /**
      * Check watched folders and organize any stable completed media.
+     *
+     * @return array<mixed>
      */
     public function checkAndOrganize(bool $dryRunOnly = false): array
     {

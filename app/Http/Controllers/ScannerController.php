@@ -42,6 +42,9 @@ class ScannerController extends Controller
         ]);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getLibraryStats(): array
     {
         $totalMovies = MediaItem::count();

@@ -18,6 +18,9 @@ class TranslateMissingEpisodeDataCommand extends Command
 
     protected $description = 'Supercharged bilingual Arabic metadata translation for all library episodes';
 
+    /**
+     * @var array<mixed>
+     */
     protected array $titleCache = [
         'pilot' => 'الحلقة التجريبية',
         'series premiere' => 'العرض الأول للمسلسل',

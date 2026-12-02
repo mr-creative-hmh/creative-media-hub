@@ -199,6 +199,9 @@ class FfmpegLocatorService
         return [$userProfile, $localAppData];
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected static function findFileRecursive(string $dir, string $filename): array
     {
         $matches = [];

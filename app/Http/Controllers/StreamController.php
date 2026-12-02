@@ -363,6 +363,9 @@ class StreamController extends Controller
         return $this->remuxService->findPrecedingKeyframe($filePath, $time);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function buildPlaylistForWatchable($item): array
     {
         return $this->watchHistoryService->buildPlaylistForWatchable($item);

@@ -14,10 +14,19 @@ use Symfony\Component\Finder\Finder;
 
 class FilesystemScannerService
 {
+    /**
+     * @var array<mixed>
+     */
     protected array $videoExtensions = ['mkv', 'mp4', 'avi', 'mov', 'm4v', 'webm', 'ts', 'wmv', 'flv', 'iso'];
 
+    /**
+     * @var array<mixed>
+     */
     protected array $subtitleExtensions = ['srt', 'vtt', 'sub', 'ass', 'ssa', 'idx', 'smi'];
 
+    /**
+     * @var array<mixed>
+     */
     protected array $posterExtensions = ['jpg', 'jpeg', 'png', 'webp'];
 
     protected SceneNameParserService $parser;
@@ -36,6 +45,9 @@ class FilesystemScannerService
         }
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function scanDirectory(string $path, bool $recursive = true): array
     {
         $normalizedPath = $this->normalizePath($path);
@@ -281,6 +293,9 @@ class FilesystemScannerService
         return null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function parseSubtitleMetadata(string $filename, ?string $filePath = null): array
     {
         $clean = preg_replace('/[._\-\[\]\(\)]+/', ' ', strtolower($filename));
@@ -345,6 +360,8 @@ class FilesystemScannerService
 
     /**
      * Browse directories on the filesystem for intuitive folder selection.
+     *
+     * @return array<mixed>
      */
     public function browseDirectory(?string $path = null): array
     {

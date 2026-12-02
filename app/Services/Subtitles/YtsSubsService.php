@@ -13,6 +13,9 @@ class YtsSubsService
 
     protected string $dlBaseUrl = 'https://subtitles.yts-subs.com/subtitles';
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $nameToCode = [
         'arabic' => 'ar',
         'english' => 'en',
@@ -54,6 +57,10 @@ class YtsSubsService
 
     /**
      * Search movie subtitles on YTS-Subs without requiring an API key.
+     *
+     * @param  array<mixed>  $imdbId
+     * @param  array<mixed>  $languages
+     * @return array<mixed>
      */
     public function searchSubtitles(string|array $imdbId, string|array $languages = ['ar', 'en']): array
     {

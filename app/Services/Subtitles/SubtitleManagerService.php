@@ -40,6 +40,8 @@ class SubtitleManagerService
 
     /**
      * Scan database for media items missing Arabic or English subtitles.
+     *
+     * @return array<mixed>
      */
     public function findMissingSubtitles(): array
     {
@@ -114,6 +116,9 @@ class SubtitleManagerService
 
     /**
      * Unified multi-engine online search across free and authenticated providers.
+     *
+     * @param  array<mixed>  $lang
+     * @return array<mixed>
      */
     public function searchOnline(
         string $title,

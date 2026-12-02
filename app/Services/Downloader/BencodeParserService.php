@@ -16,6 +16,8 @@ class BencodeParserService
 
     /**
      * Parse a .torrent file from filesystem.
+     *
+     * @return array<mixed>
      */
     public function parseTorrentFile(string $filePath): ?array
     {
@@ -33,6 +35,8 @@ class BencodeParserService
 
     /**
      * Parse raw torrent content string.
+     *
+     * @return array<mixed>
      */
     public function parseTorrentString(string $data): ?array
     {
@@ -160,6 +164,9 @@ class BencodeParserService
 
     /**
      * Build hierarchical tree containing folders and files.
+     *
+     * @param  array<mixed>  $files
+     * @return array<mixed>
      */
     public function buildFolderTree(array $files): array
     {
@@ -229,6 +236,8 @@ class BencodeParserService
 
     /**
      * Parse magnet URI string (magnet:?xt=urn:btih:...)
+     *
+     * @return array<mixed>
      */
     public function parseMagnet(string $magnetUri): ?array
     {

@@ -269,6 +269,8 @@ class CollectionController extends Controller
 
     /**
      * Resolve unified completion status, total parts, and missing parts for a collection.
+     *
+     * @return array<mixed>
      */
     protected function resolveCollectionStatus(string $name, $movies, LibraryMasterIndexService $masterService, $gapsByColId, $gapsBySlug): array
     {

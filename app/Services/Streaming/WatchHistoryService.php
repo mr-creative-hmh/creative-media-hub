@@ -366,6 +366,8 @@ class WatchHistoryService
 
     /**
      * Build in-player playlist for episode or movie collection.
+     *
+     * @return array<mixed>
      */
     public function buildPlaylistForWatchable($item): array
     {

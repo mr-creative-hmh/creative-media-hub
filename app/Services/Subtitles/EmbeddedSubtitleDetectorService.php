@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Process;
 
 class EmbeddedSubtitleDetectorService
 {
+    /**
+     * @var array<mixed>
+     */
     public static array $languageMap = [
         'ar' => ['name' => 'Arabic', 'ar' => 'العربية', 'flag' => '🇸🇦'],
         'en' => ['name' => 'English', 'ar' => 'الإنجليزية', 'flag' => '🇬🇧'],
@@ -65,6 +68,9 @@ class EmbeddedSubtitleDetectorService
         'und' => ['name' => 'Undetermined', 'ar' => 'غير محدد', 'flag' => '🌐'],
     ];
 
+    /**
+     * @var array<mixed>
+     */
     public static array $langDefinitions = [
         'ar' => ['ar', 'ara', 'arabic', 'arabi', '3arabi', 'عربي', 'العربية', 'مترجم'],
         'zh' => ['zh', 'chi', 'zho', 'chinese', 'chs', 'cht', 'mandarin', '中文', '简体', '繁體'],
@@ -119,6 +125,9 @@ class EmbeddedSubtitleDetectorService
         'uz' => ['uz', 'uzb', 'uzbek'],
     ];
 
+    /**
+     * @return array<mixed>
+     */
     public function detectEmbeddedSubtitles(string $videoPath): array
     {
         if (! File::exists($videoPath) || filesize($videoPath) < 1024) {
@@ -174,6 +183,9 @@ class EmbeddedSubtitleDetectorService
         return $vtt;
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function detectViaFfprobe(string $videoPath): array
     {
         $ffprobeBin = FfmpegLocatorService::getFfprobePath();
@@ -265,6 +277,9 @@ class EmbeddedSubtitleDetectorService
         return $vtt ?: null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function parseMatroskaSubtitles(string $videoPath): array
     {
         $fp = @fopen($videoPath, 'rb');
@@ -320,6 +335,9 @@ class EmbeddedSubtitleDetectorService
         return $tracks;
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function parseMp4Subtitles(string $videoPath): array
     {
         $fp = @fopen($videoPath, 'rb');

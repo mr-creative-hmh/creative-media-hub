@@ -6,6 +6,8 @@ class SceneNameParserService
 {
     /**
      * Map of Arabic ordinal words to integer values.
+     *
+     * @var array<mixed>
      */
     protected array $arabicNumerals = [
         'الاولى' => 1, 'الاول' => 1, 'الأولى' => 1, 'الأول' => 1, 'الاولي' => 1, 'الأولي' => 1,
@@ -93,6 +95,8 @@ class SceneNameParserService
 
     /**
      * Generic folder names that should not be used as media titles.
+     *
+     * @var array<mixed>
      */
     protected array $genericFolderNames = [
         'movies', 'movie', 'films', 'film', 'cinema', 'افلام', 'أفلام', 'فلم', 'فيلم',
@@ -103,6 +107,8 @@ class SceneNameParserService
 
     /**
      * Parse any filename or full path into structured metadata.
+     *
+     * @return array<mixed>
      */
     public function parse(string $filenameOrPath): array
     {
@@ -782,6 +788,8 @@ class SceneNameParserService
 
     /**
      * Map of keywords/patterns to canonical movie collection and franchise names.
+     *
+     * @var array<mixed>
      */
     protected array $canonicalFranchises = [
         'fast & furious' => 'Fast & Furious',

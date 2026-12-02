@@ -346,6 +346,8 @@ class AuditAndCorrectCollectionsCommand extends Command
 
     /**
      * Build list of collection movies sitting in standalone folders.
+     *
+     * @return array<mixed>
      */
     protected function buildPhysicalAlignmentPlan(): array
     {

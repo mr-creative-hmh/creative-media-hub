@@ -18,6 +18,9 @@ class OpenSubtitlesService
 
     protected ?string $apiKey;
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $langMap3to2 = [
         'ara' => 'ar',
         'eng' => 'en',
@@ -313,6 +316,8 @@ class OpenSubtitlesService
 
     /**
      * Query Stremio OpenSubtitles v3 (Public High-Speed Endpoint with direct .srt download links).
+     *
+     * @return array<mixed>
      */
     public function searchOpenSubtitlesV3(string $imdbId, ?int $season = null, ?int $episode = null, ?string $lang = null): array
     {
@@ -381,6 +386,8 @@ class OpenSubtitlesService
 
     /**
      * Search via the Official OpenSubtitles.com REST API (requires API key, best Arabic coverage).
+     *
+     * @return array<mixed>
      */
     public function searchOpenSubtitlesREST(string $imdbId, ?string $lang = null, ?int $season = null, ?int $episode = null, ?string $query = null): array
     {
@@ -484,6 +491,9 @@ class OpenSubtitlesService
     /**
      * Unified search supporting IMDb ID, title queries, TV series, and language filtering.
      * Search priority: 1) REST API (best Arabic coverage), 2) Stremio v3 (free, limited langs)
+     *
+     * @param  array<mixed>  $params
+     * @return array<mixed>
      */
     public function searchSubtitles(array $params): array
     {

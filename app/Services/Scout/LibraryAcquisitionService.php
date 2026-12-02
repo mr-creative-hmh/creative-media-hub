@@ -34,6 +34,9 @@ class LibraryAcquisitionService
 
     /**
      * Organize a downloaded file and immediately scan it into the library.
+     *
+     * @param  array<mixed>  $metadata
+     * @return array<mixed>
      */
     public function organizeAndScanFile(
         string $sourceFilePath,
@@ -111,6 +114,8 @@ class LibraryAcquisitionService
     /**
      * Process completed DownloadItem if marked for auto-organize.
      * Supports single-file downloads and multi-file full season torrents.
+     *
+     * @return array<mixed>
      */
     public function handleCompletedDownload(DownloadItem $item): array
     {
@@ -244,6 +249,8 @@ class LibraryAcquisitionService
 
     /**
      * Calculate destination path matching H:\Entertainment naming standards.
+     *
+     * @param  array<mixed>  $metadata
      */
     public function calculateCanonicalDestination(
         string $sourceFilePath,
@@ -289,6 +296,8 @@ class LibraryAcquisitionService
 
     /**
      * Build TV Series destination: H:/Entertainment/TV Shows/{Show} ({Years})/Season {SS}/{Show} - S{SS}E{EE} - {Title} [{Res}].{ext}
+     *
+     * @param  array<mixed>  $metadata
      */
     protected function buildSeriesDestination(string $sourcePath, string $targetRoot, string $ext, array $metadata): string
     {
@@ -399,6 +408,8 @@ class LibraryAcquisitionService
 
     /**
      * Build Movie destination: H:/Entertainment/Movies/{Genre}/{Collection}/{Title} ({Year})/{Title} ({Year}).{ext}
+     *
+     * @param  array<mixed>  $metadata
      */
     protected function buildMovieDestination(string $sourcePath, string $targetRoot, string $ext, array $metadata): string
     {

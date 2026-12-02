@@ -18,6 +18,10 @@ class SubDlService
         $this->apiKey = $apiKey ?: AppSetting::get('subdl_api_key', config('services.subdl.key'));
     }
 
+    /**
+     * @param  array<mixed>  $languages
+     * @return array<mixed>
+     */
     public function searchSubtitles(string $title, ?int $year = null, array $languages = ['AR', 'EN'], string $type = 'movie', ?int $season = null, ?int $episode = null): array
     {
         if (empty($this->apiKey)) {

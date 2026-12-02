@@ -15,11 +15,17 @@ class TvMazeProvider implements MetadataProviderInterface
         return 'TVMaze (100% Free - No Key)';
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function searchMovie(string $title, ?int $year = null, string $lang = 'en'): array
     {
         return []; // TVMaze is TV-only
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function searchSeries(string $title, ?int $year = null, string $lang = 'en'): array
     {
         try {
@@ -62,11 +68,17 @@ class TvMazeProvider implements MetadataProviderInterface
         return [];
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getMovieDetails(string|int $id, string $lang = 'en'): ?array
     {
         return null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getSeriesDetails(string|int $id, string $lang = 'en'): ?array
     {
         try {
@@ -124,6 +136,9 @@ class TvMazeProvider implements MetadataProviderInterface
         return null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getSeasonEpisodes(string|int $seriesId, int $seasonNumber, string $lang = 'en'): array
     {
         try {
