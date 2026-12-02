@@ -967,7 +967,7 @@ const triggerBatchEnrich = async () => {
                         <button
                             @click="copyFilePath(item)"
                             type="button"
-                            class="hover:border-accent-500/30 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/5 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:bg-white/[0.12] active:scale-95"
+                            class="tap-area-y hover:border-accent-500/30 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/5 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:bg-white/[0.12] active:scale-95"
                             :title="t('metadata_view.copy_path_hint')"
                         >
                             <Check

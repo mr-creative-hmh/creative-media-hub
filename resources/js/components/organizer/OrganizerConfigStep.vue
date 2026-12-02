@@ -297,7 +297,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                 <button
                     type="button"
                     @click="showAdvancedCustom = !showAdvancedCustom"
-                    class="text-muted-foreground hover:text-primary flex cursor-pointer items-center gap-1.5 text-xs font-bold transition-colors"
+                    class="tap-area-y text-muted-foreground hover:text-primary flex cursor-pointer items-center gap-1.5 text-xs font-bold transition-colors"
                 >
                     <ChevronDown
                         class="h-4 w-4 transition-transform"

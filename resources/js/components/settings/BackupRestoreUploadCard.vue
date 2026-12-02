@@ -100,7 +100,7 @@ watch(selectedFile, (file) => {
                     <button
                         type="button"
                         @click="restoreMode = 'overwrite'"
-                        class="cursor-pointer rounded-xl border p-2.5 text-start text-xs font-bold transition"
+                        class="tap-area-y cursor-pointer rounded-xl border p-2.5 text-start text-xs font-bold transition"
                         :class="
                             restoreMode === 'overwrite'
                                 ? 'border-primary/45 bg-primary/15 text-primary ring-primary/30 ring-1'
@@ -118,7 +118,7 @@ watch(selectedFile, (file) => {
                     <button
                         type="button"
                         @click="restoreMode = 'merge'"
-                        class="cursor-pointer rounded-xl border p-2.5 text-start text-xs font-bold transition"
+                        class="tap-area-y cursor-pointer rounded-xl border p-2.5 text-start text-xs font-bold transition"
                         :class="
                             restoreMode === 'merge'
                                 ? 'border-primary/45 bg-primary/15 text-primary ring-primary/30 ring-1'

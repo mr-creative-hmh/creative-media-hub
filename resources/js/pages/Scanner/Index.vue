@@ -719,7 +719,7 @@ onUnmounted(() => {
                         <button
                             type="button"
                             @click="promptRemoveDirectory(idx, dir)"
-                            class="text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer rounded-lg p-1.5 transition-colors"
+                            class="tap-area-y text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer rounded-lg p-1.5 transition-colors"
                             :title="t('scanner_view.remove_folder_2')"
                         >
                             <Trash2 class="h-4 w-4" />
@@ -743,7 +743,7 @@ onUnmounted(() => {
                                 type="button"
                                 @click="scanSingleFolder(dir)"
                                 :disabled="isScanning"
-                                class="border-primary/35 bg-primary/15 text-primary hover:bg-primary/25 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition active:scale-95 disabled:opacity-50"
+                                class="tap-area-y border-primary/35 bg-primary/15 text-primary hover:bg-primary/25 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition active:scale-95 disabled:opacity-50"
                             >
                                 <Play class="h-3 w-3 fill-current" />
                                 <span>{{ t('scanner_view.inc_scan') }}</span>
@@ -855,7 +855,7 @@ onUnmounted(() => {
                         :key="flt"
                         type="button"
                         @click="terminalFilter = flt"
-                        class="cursor-pointer rounded-lg px-2.5 py-1 font-bold uppercase transition"
+                        class="tap-area-y cursor-pointer rounded-lg px-2.5 py-1 font-bold uppercase transition"
                         :class="
                             terminalFilter === flt
                                 ? 'bg-primary text-primary-foreground font-black shadow-xs'

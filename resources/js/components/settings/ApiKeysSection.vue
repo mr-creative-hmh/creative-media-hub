@@ -47,7 +47,7 @@ const { t } = useI18n();
                         type="button"
                         @click="emit('test', 'tmdb', tmdbApiKey)"
                         :disabled="testingProviderId === 'tmdb'"
-                        class="text-primary cursor-pointer text-[10px] font-bold hover:underline"
+                        class="tap-area-y text-primary cursor-pointer text-[10px] font-bold hover:underline"
                     >
                         {{ t('settings_view.test_key') }}
                     </button>
@@ -72,7 +72,7 @@ const { t } = useI18n();
                         type="button"
                         @click="emit('test', 'omdb', omdbApiKey)"
                         :disabled="testingProviderId === 'omdb'"
-                        class="text-primary cursor-pointer text-[10px] font-bold hover:underline"
+                        class="tap-area-y text-primary cursor-pointer text-[10px] font-bold hover:underline"
                     >
                         {{ t('settings_view.test_key') }}
                     </button>
@@ -99,7 +99,7 @@ const { t } = useI18n();
                             emit('test', 'opensubtitles', opensubtitlesApiKey)
                         "
                         :disabled="testingProviderId === 'opensubtitles'"
-                        class="text-primary cursor-pointer text-[10px] font-bold hover:underline"
+                        class="tap-area-y text-primary cursor-pointer text-[10px] font-bold hover:underline"
                     >
                         {{ t('settings_view.test_service') }}
                     </button>

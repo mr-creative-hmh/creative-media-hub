@@ -77,7 +77,7 @@ const clearAllSections = () => {
                 <button
                     type="button"
                     @click="selectAllSections"
-                    class="bg-card/70 text-foreground/85 hover:bg-muted flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition"
+                    class="tap-area-y bg-card/70 text-foreground/85 hover:bg-muted flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition"
                 >
                     <CheckCheck class="text-primary size-3.5" />
                     <span>{{ t('settings_view.select_all') }}</span>
@@ -85,7 +85,7 @@ const clearAllSections = () => {
                 <button
                     type="button"
                     @click="clearAllSections"
-                    class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition"
+                    class="tap-area-y bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition"
                 >
                     <X class="size-3.5" />
                     <span>{{ t('settings_view.clear_all') }}</span>
@@ -198,7 +198,7 @@ const clearAllSections = () => {
                     <button
                         type="button"
                         @click="restoreMode = 'overwrite'"
-                        class="cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition"
+                        class="tap-area-y cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition"
                         :class="
                             restoreMode === 'overwrite'
                                 ? 'bg-primary text-primary-foreground font-black shadow-sm'
@@ -210,7 +210,7 @@ const clearAllSections = () => {
                     <button
                         type="button"
                         @click="restoreMode = 'merge'"
-                        class="cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition"
+                        class="tap-area-y cursor-pointer rounded-lg px-3 py-1 text-xs font-bold transition"
                         :class="
                             restoreMode === 'merge'
                                 ? 'bg-primary text-primary-foreground font-black shadow-sm'

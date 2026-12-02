@@ -271,7 +271,7 @@ Order below is the recommended order: 11.1 and 11.2 change how well the app work
 - Unnamed controls: mobile logo link and the switch-profile button; Settings API-key / ffmpeg / language fields linked to their labels.
 - Phone bottom bar sat above page modals (stacking context) — moved into the content column; Fix Match tabs and actions overflowed the modal on phones — 2×2 / 4-column grids below `sm`.
 - Arabic bottom-bar "Dashboard" label was cut off — short label (الرئيسية).
-- _Left as is:_ small buttons on admin tool pages used mainly on the laptop (Scanner log filters / remove folder, Settings "Test Key", restore-mode chips, Metadata "Copy path", Organizer template link).
+- Admin tool pages (follow-up): Scanner log filters / remove folder / incremental scan, Settings test buttons, select/clear all, restore-mode chips and refresh, Metadata "Copy path", Organizer template link also got the 44px touch area.
 
 ## Already good (keep)
 

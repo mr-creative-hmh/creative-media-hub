@@ -45,7 +45,7 @@ const backupDownloadUrl = (filename: string): string =>
                 <button
                     type="button"
                     @click="emit('refresh')"
-                    class="text-primary flex cursor-pointer items-center gap-1 text-[11px] font-bold hover:underline"
+                    class="tap-area-y text-primary flex cursor-pointer items-center gap-1 text-[11px] font-bold hover:underline"
                 >
                     <RefreshCw class="size-3" />
                     <span>{{ t('settings_view.refresh_list') }}</span>

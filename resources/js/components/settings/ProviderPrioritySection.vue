@@ -198,7 +198,7 @@ const moveDown = (index: number) => {
                         type="button"
                         @click="emit('test', prov.id)"
                         :disabled="testingProviderId === prov.id"
-                        class="border-border/80 bg-card/70 text-foreground/85 hover:border-primary/40 hover:text-primary flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition"
+                        class="tap-area-y border-border/80 bg-card/70 text-foreground/85 hover:border-primary/40 hover:text-primary flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition"
                     >
                         <RefreshCw
                             v-if="testingProviderId === prov.id"
