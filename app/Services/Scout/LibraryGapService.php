@@ -431,10 +431,10 @@ class LibraryGapService
                         'release_date' => $relDate,
                         'poster_path' => ! empty($part['poster_path'])
                             ? "https://image.tmdb.org/t/p/w500{$part['poster_path']}"
-                            : ($matchedLocalMovie?->poster_path ?? null),
+                            : ($matchedLocalMovie->poster_path ?? null),
                         'backdrop_path' => ! empty($part['backdrop_path'])
                             ? "https://image.tmdb.org/t/p/w1280{$part['backdrop_path']}"
-                            : ($matchedLocalMovie?->backdrop_path ?? null),
+                            : ($matchedLocalMovie->backdrop_path ?? null),
                         'overview' => $part['overview'] ?? '',
                         'rating' => round($part['vote_average'] ?? 0, 1),
                         'tmdb_id' => $pId,

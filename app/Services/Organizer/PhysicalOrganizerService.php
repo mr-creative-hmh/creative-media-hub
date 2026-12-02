@@ -797,8 +797,8 @@ class PhysicalOrganizerService
                         'size_formatted' => $ep->file_size_bytes ? ByteFormatter::format($ep->file_size_bytes, 1) : '450 MB',
                         'parsed' => [
                             'type' => 'series',
-                            'series_title' => $ep->season?->series?->title ?? 'TV Show',
-                            'season' => $ep->season?->season_number ?? 1,
+                            'series_title' => $ep->season?->series->title ?? 'TV Show',
+                            'season' => $ep->season->season_number ?? 1,
                             'episode' => $ep->episode_number,
                             'resolution' => $ep->resolution ?? '1080p',
                             'codec' => $ep->video_codec ?? 'HEVC',

@@ -218,7 +218,7 @@ class MetadataManagementController extends Controller
             'is_matched' => ! empty($m->tmdb_id),
             'subtitles_count' => (int) ($m->subtitles_count ?? 0),
             'file_path' => $m->file_path,
-            'created_at_ts' => $m->created_at?->timestamp ?? 0,
+            'created_at_ts' => $m->created_at->timestamp ?? 0,
         ];
     }
 
@@ -247,7 +247,7 @@ class MetadataManagementController extends Controller
             'seasons_count' => (int) ($s->seasons_count ?? 0),
             'episodes_count' => (int) ($s->episodes_count ?? 0),
             'file_path' => $s->folder_path,
-            'created_at_ts' => $s->created_at?->timestamp ?? 0,
+            'created_at_ts' => $s->created_at->timestamp ?? 0,
         ];
     }
 
@@ -524,7 +524,7 @@ class MetadataManagementController extends Controller
             // Convert Series to Movie
             $series = Series::with('episodes')->findOrFail((int) $id);
             $firstEp = $series->episodes->first();
-            $filePath = $firstEp?->file_path ?? '';
+            $filePath = $firstEp->file_path ?? '';
 
             $movie = MediaItem::create([
                 'title' => $series->title,
@@ -536,10 +536,10 @@ class MetadataManagementController extends Controller
                 'poster_path' => $series->poster_path,
                 'backdrop_path' => $series->backdrop_path,
                 'file_path' => $filePath,
-                'resolution' => $firstEp?->resolution ?? '1080p FHD',
-                'video_codec' => $firstEp?->video_codec ?? 'H.264',
-                'audio_codec' => $firstEp?->audio_codec ?? 'AAC',
-                'runtime_minutes' => $firstEp?->runtime_minutes ?? 110,
+                'resolution' => $firstEp->resolution ?? '1080p FHD',
+                'video_codec' => $firstEp->video_codec ?? 'H.264',
+                'audio_codec' => $firstEp->audio_codec ?? 'AAC',
+                'runtime_minutes' => $firstEp->runtime_minutes ?? 110,
             ]);
 
             $series->delete();

@@ -97,7 +97,7 @@ class WatchHistoryService
             }
 
             if ($item instanceof Episode) {
-                $seriesId = $item->series_id ?? ($item->season?->series_id ?? 0);
+                $seriesId = $item->series_id ?? ($item->season->series_id ?? 0);
                 if ($seriesId > 0) {
                     if (isset($seriesSeen[$seriesId])) {
                         return false; // Skip older episodes for this series
@@ -154,7 +154,7 @@ class WatchHistoryService
         }
 
         $watchedSeriesIds = $episodeWatchables
-            ->map(fn (Episode $ep) => $ep->series?->id ?? $ep->season?->series?->id ?? $ep->series_id)
+            ->map(fn (Episode $ep) => $ep->series->id ?? $ep->season?->series->id ?? $ep->series_id)
             ->filter()
             ->unique()
             ->values()
@@ -280,7 +280,7 @@ class WatchHistoryService
                 $fullTitleEn = "{$sNameEn} - Season {$sNum} - Episode {$eNum}".($epTitleEn ? " - {$epTitleEn}" : '');
                 $fullTitleAr = "{$sNameAr} - الموسم {$sNum} - الحلقة {$eNum}".($epTitleAr ? " - {$epTitleAr}" : '');
 
-                $seriesId = $series?->id ?? $item->series_id;
+                $seriesId = $series->id ?? $item->series_id;
                 $allSeriesEpisodes = $seriesId ? $allEpisodesBySeries->get($seriesId, collect()) : collect();
 
                 if ($allSeriesEpisodes->isEmpty()) {
@@ -380,8 +380,8 @@ class WatchHistoryService
             }
 
             $series = Series::find((int) $seriesId);
-            $sNameEn = $series?->title ?? '';
-            $sNameAr = $series?->title_ar ?? $sNameEn;
+            $sNameEn = $series->title ?? '';
+            $sNameAr = $series->title_ar ?? $sNameEn;
 
             $episodes = Episode::query()
                 ->where('episodes.series_id', $seriesId)
@@ -420,7 +420,7 @@ class WatchHistoryService
             };
 
             return $episodes->map(function ($e) use ($series, $sNameEn, $sNameAr, $cleanEpTitle) {
-                $seasonNum = $e->computed_season_number ?? ($e->season?->season_number ?? 1);
+                $seasonNum = $e->computed_season_number ?? ($e->season->season_number ?? 1);
                 $epNum = $e->episode_number ?? 1;
                 $epTitleClean = $cleanEpTitle($e->title, $sNameEn);
                 $epTitleArClean = $cleanEpTitle($e->title_ar, $sNameAr);
@@ -581,7 +581,7 @@ class WatchHistoryService
 
             if ($targetClass === Episode::class) {
                 $ep = Episode::find((int) $targetWatchableId);
-                $resolvedSeriesId = $ep?->series_id ?? ($ep?->season?->series_id ?? 0);
+                $resolvedSeriesId = $ep->series_id ?? ($ep?->season->series_id ?? 0);
                 if ($resolvedSeriesId > 0 && $isSeriesRequest) {
                     $epIds = Episode::where('series_id', $resolvedSeriesId)->pluck('id');
                     WatchHistory::where('watchable_type', Episode::class)
@@ -613,7 +613,7 @@ class WatchHistoryService
         if ($record && ($modelClass === null || $record->watchable_type === $modelClass)) {
             if ($record->watchable_type === Episode::class) {
                 $ep = $record->watchable ?? Episode::find((int) $record->watchable_id);
-                $resolvedSeriesId = $ep?->series_id ?? ($ep?->season?->series_id ?? 0);
+                $resolvedSeriesId = $ep->series_id ?? ($ep?->season->series_id ?? 0);
                 if ($resolvedSeriesId > 0 && ($isSeriesRequest || ! empty($seriesId))) {
                     $epIds = Episode::where('series_id', $resolvedSeriesId)->pluck('id');
                     WatchHistory::where('watchable_type', Episode::class)
@@ -635,7 +635,7 @@ class WatchHistoryService
         $fallbackClass = $modelClass ?? (($isSeriesRequest || $isEpisodeRequest) ? Episode::class : MediaItem::class);
         if ($fallbackClass === Episode::class) {
             $ep = Episode::find((int) $id);
-            $resolvedSeriesId = $ep?->series_id ?? ($ep?->season?->series_id ?? 0);
+            $resolvedSeriesId = $ep->series_id ?? ($ep?->season->series_id ?? 0);
             if ($resolvedSeriesId > 0 && $isSeriesRequest) {
                 $epIds = Episode::where('series_id', $resolvedSeriesId)->pluck('id');
                 WatchHistory::where('watchable_type', Episode::class)

@@ -174,8 +174,8 @@ class AnalyticsController extends Controller
             ->get()
             ->map(fn ($e) => [
                 'id' => $e->id,
-                'title' => ($e->series?->title ?? 'Series')." S{$e->season_number}E{$e->episode_number}".($e->title ? " - {$e->title}" : ''),
-                'title_ar' => ($e->series?->title_ar ?? $e->series?->title ?? 'مسلسل')." م{$e->season_number} ح{$e->episode_number}",
+                'title' => ($e->series->title ?? 'Series')." S{$e->season_number}E{$e->episode_number}".($e->title ? " - {$e->title}" : ''),
+                'title_ar' => ($e->series->title_ar ?? $e->series->title ?? 'مسلسل')." م{$e->season_number} ح{$e->episode_number}",
                 'type' => 'episode',
                 'size_bytes' => (int) $e->file_size_bytes,
                 'size_formatted' => ByteFormatter::format((int) $e->file_size_bytes),

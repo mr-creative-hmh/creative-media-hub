@@ -91,7 +91,7 @@ class SubtitleManagerService
             $hasEn = (bool) $episode->getAttribute('has_en');
 
             if (! $hasAr || ! $hasEn) {
-                $seasonNum = $episode->season?->season_number ?? 1;
+                $seasonNum = $episode->season->season_number ?? 1;
 
                 $missing[] = [
                     'id' => $episode->id,
