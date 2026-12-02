@@ -3,12 +3,18 @@ import { Keyboard, X } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
 import { CINEMA_SHORTCUTS } from '@/composables/player/useCinemaKeyboardShortcuts';
 
-defineProps<{
-    isOpen: boolean;
-}>();
+withDefaults(
+    defineProps<{
+        isOpen: boolean;
+        /** Up-next countdown switch; hidden when the player does not pass it. */
+        autoplayNext?: boolean;
+    }>(),
+    { autoplayNext: undefined },
+);
 
 const emit = defineEmits<{
     (e: 'close'): void;
+    (e: 'update:autoplayNext', value: boolean): void;
 }>();
 
 const { t, isRTL } = useI18n();
@@ -25,7 +31,7 @@ const { t, isRTL } = useI18n();
             aria-modal="true"
             aria-labelledby="cinema-shortcuts-title"
             :dir="isRTL ? 'rtl' : 'ltr'"
-            class="max-h-full w-full max-w-lg space-y-5 overflow-y-auto rounded-3xl border border-white/10 bg-surface-raised/95 p-6 shadow-2xl"
+            class="bg-surface-raised/95 max-h-full w-full max-w-lg space-y-5 overflow-y-auto rounded-3xl border border-white/10 p-6 shadow-2xl"
         >
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
@@ -57,7 +63,7 @@ const { t, isRTL } = useI18n();
                     :key="shortcut.labelKey"
                     class="flex items-center justify-between gap-3"
                 >
-                    <dt class="text-sm text-ink-soft">
+                    <dt class="text-ink-soft text-sm">
                         {{ t(shortcut.labelKey) }}
                     </dt>
                     <dd class="flex shrink-0 gap-1" dir="ltr">
@@ -71,6 +77,27 @@ const { t, isRTL } = useI18n();
                     </dd>
                 </div>
             </dl>
+
+            <label
+                v-if="autoplayNext !== undefined"
+                class="flex min-h-11 cursor-pointer items-center justify-between gap-3 border-t border-white/10 pt-4"
+            >
+                <span class="text-ink text-sm font-semibold">
+                    {{ t('player.up_next_setting') }}
+                </span>
+                <input
+                    type="checkbox"
+                    role="switch"
+                    class="size-5 accent-[var(--accent-500)]"
+                    :checked="autoplayNext"
+                    @change="
+                        emit(
+                            'update:autoplayNext',
+                            ($event.target as HTMLInputElement).checked,
+                        )
+                    "
+                />
+            </label>
         </div>
     </div>
 </template>

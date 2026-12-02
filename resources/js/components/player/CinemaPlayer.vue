@@ -20,12 +20,14 @@ import CinemaEqualizerModal from '@/components/player/CinemaEqualizerModal.vue';
 import CinemaPlaylistDrawer from '@/components/player/CinemaPlaylistDrawer.vue';
 import CinemaDiagnosticsHud from '@/components/player/CinemaDiagnosticsHud.vue';
 import CinemaShortcutsOverlay from '@/components/player/CinemaShortcutsOverlay.vue';
+import CinemaUpNextCard from '@/components/player/CinemaUpNextCard.vue';
 import {
     episode as previewEpisodeFrame,
     movie as previewMovieFrame,
 } from '@/routes/stream/preview';
 
 import { useCinemaPlayback } from '@/composables/player/useCinemaPlayback';
+import { useUpNextCountdown } from '@/composables/player/useUpNextCountdown';
 import { useCinemaAudioPipeline } from '@/composables/player/useCinemaAudioPipeline';
 import { useCinemaSubtitles } from '@/composables/player/useCinemaSubtitles';
 import { useCinemaKeyboardShortcuts } from '@/composables/player/useCinemaKeyboardShortcuts';
@@ -444,17 +446,31 @@ const handleSeek = (seconds: number) => {
     playback.executeSeek(seconds);
 };
 
+const upNext = useUpNextCountdown({
+    currentTime: playback.currentTime,
+    duration: playback.duration,
+    hasNext,
+    itemKey: computed(() => playback.activeItem.value?.id),
+    onPlayNext: () => playNext(),
+});
+
+const nextItemTitle = computed(
+    () => currentPlaylist.value[currentIndex.value + 1]?.title ?? '',
+);
+
+const disableUpNext = () => {
+    upNext.setEnabled(false);
+    toast.info(t('player.up_next_turned_off'));
+};
+
 const handleVideoEnded = () => {
     playback.savePlaybackProgress(true);
-    if (hasNext.value) {
-        toast.info(t('player.autoplay_next'));
-        setTimeout(() => {
-            if (hasNext.value) {
-                playNext();
-            }
-        }, 1500);
-    } else {
+    if (!hasNext.value) {
         toast.info(t('player.playback_completed'));
+        return;
+    }
+    if (upNext.isEnabled.value) {
+        upNext.markEnded();
     }
 };
 
@@ -879,7 +895,20 @@ onBeforeUnmount(() => {
 
         <CinemaShortcutsOverlay
             :is-open="showShortcutsOverlay"
+            :autoplay-next="upNext.isEnabled.value"
             @close="showShortcutsOverlay = false"
+            @update:autoplay-next="upNext.setEnabled"
+        />
+
+        <CinemaUpNextCard
+            v-if="upNext.isVisible.value"
+            :next-title="nextItemTitle"
+            :seconds-left="upNext.secondsLeft.value"
+            :countdown-seconds="upNext.countdownSeconds"
+            :is-controls-visible="playback.isControlsVisible.value"
+            @play-now="upNext.playNow"
+            @cancel="upNext.cancel"
+            @disable="disableUpNext"
         />
     </div>
 </template>
