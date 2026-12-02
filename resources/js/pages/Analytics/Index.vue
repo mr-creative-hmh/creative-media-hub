@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { Deferred, Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import PageBanner from '@/components/common/PageBanner.vue';
+import SystemHealthPanel from '@/components/analytics/SystemHealthPanel.vue';
+import type { SystemHealth } from '@/components/analytics/SystemHealthPanel.vue';
 import {
     BarChart3,
     HardDrive,
@@ -91,6 +93,7 @@ const props = defineProps<{
             count: number;
         }[];
     };
+    health?: SystemHealth;
 }>();
 
 const { t, isRTL } = useI18n();
@@ -113,6 +116,29 @@ const surroundPercent = computed(() => {
             :description="t('analytics.deep_operational_insights_on_physical')"
             class="mb-8"
         />
+
+        <!-- 0. System health (deferred: checks every file on disk) -->
+        <section class="mb-8" :aria-label="t('analytics.health_title')">
+            <h2
+                class="text-muted-foreground mb-3 text-sm font-bold tracking-wider uppercase"
+            >
+                {{ t('analytics.health_title') }}
+            </h2>
+            <Deferred data="health">
+                <template #fallback>
+                    <div
+                        class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
+                    >
+                        <div
+                            v-for="n in 5"
+                            :key="n"
+                            class="bg-muted/40 h-20 animate-pulse rounded-2xl"
+                        />
+                    </div>
+                </template>
+                <SystemHealthPanel v-if="health" :health="health" />
+            </Deferred>
+        </section>
 
         <!-- 1. Physical Host Storage Drives Monitor -->
         <div
@@ -372,7 +398,7 @@ const surroundPercent = computed(() => {
                     :title="`Movies: ${stats.movie_storage_formatted} (${stats.movie_storage_percent}%)`"
                 ></div>
                 <div
-                    class="relative h-full rounded-e-full bg-accent-500 transition-all duration-500"
+                    class="bg-accent-500 relative h-full rounded-e-full transition-all duration-500"
                     :style="{ width: `${stats.episode_storage_percent}%` }"
                     :title="`Series: ${stats.episode_storage_formatted} (${stats.episode_storage_percent}%)`"
                 ></div>
@@ -391,11 +417,11 @@ const surroundPercent = computed(() => {
                     >
                 </div>
                 <div class="flex items-center justify-end gap-2">
-                    <div class="size-3 rounded-md bg-accent-500"></div>
+                    <div class="bg-accent-500 size-3 rounded-md"></div>
                     <span class="text-foreground/85 font-semibold"
                         >{{ t('analytics.tv_series') }}:</span
                     >
-                    <span class="font-mono font-bold text-accent-400"
+                    <span class="text-accent-400 font-mono font-bold"
                         >{{ stats.episode_storage_formatted }} ({{
                             stats.episode_storage_percent
                         }}%)</span

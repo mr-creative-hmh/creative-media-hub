@@ -7,13 +7,14 @@ use App\Models\Genre;
 use App\Models\MediaItem;
 use App\Models\Series;
 use App\Models\WatchHistory;
+use App\Services\System\SystemHealthService;
 use App\Support\ByteFormatter;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AnalyticsController extends Controller
 {
-    public function index(): Response
+    public function index(SystemHealthService $healthService): Response
     {
         $totalMovies = MediaItem::count();
         $totalSeries = Series::count();
@@ -244,6 +245,7 @@ class AnalyticsController extends Controller
                 ],
                 'top_genres' => $genres,
             ],
+            'health' => Inertia::defer(fn (): array => $healthService->report()),
         ]);
     }
 }

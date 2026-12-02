@@ -1250,6 +1250,16 @@
         }
     },
     "analytics": {
+        "health_title": "صحة النظام",
+        "health_disk": "المساحة الحرة",
+        "health_missing_files": "ملفات مفقودة",
+        "health_failed_jobs": "مهام فاشلة",
+        "health_backup": "آخر نسخة احتياطية",
+        "health_no_backup": "لا توجد نسخة بعد",
+        "health_days_ago": "قبل {days} يوم",
+        "health_worker": "عامل المهام",
+        "health_worker_running": "يعمل",
+        "health_worker_idle": "خامل",
         "subtitle": "إحصائيات المكتبة الكاملة وتفاصيل التخزين والجودة.",
         "hours_watched": "ساعات المشاهدة",
         "resolution_distribution": "توزيع جودة الفيديو",

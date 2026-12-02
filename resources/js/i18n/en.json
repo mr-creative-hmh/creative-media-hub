@@ -1250,6 +1250,16 @@
         }
     },
     "analytics": {
+        "health_title": "System health",
+        "health_disk": "Free disk space",
+        "health_missing_files": "Missing files",
+        "health_failed_jobs": "Failed jobs",
+        "health_backup": "Last backup",
+        "health_no_backup": "No backup yet",
+        "health_days_ago": "{days} days ago",
+        "health_worker": "Jobs worker",
+        "health_worker_running": "Running",
+        "health_worker_idle": "Idle",
         "subtitle": "Complete library metrics, storage breakdown, and playback trends.",
         "hours_watched": "Hours Watched",
         "resolution_distribution": "Video Resolution Distribution",
