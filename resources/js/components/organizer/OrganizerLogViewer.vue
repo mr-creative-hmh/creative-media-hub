@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, watch, nextTick } from 'vue';
 import { Terminal, ChevronDown, ChevronUp } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
@@ -60,7 +60,7 @@ watch(
         <div
             v-show="isExpanded"
             ref="logContainerRef"
-            class="max-h-64 scrollbar-thin space-y-1 overflow-y-auto p-4 font-mono text-[11px] select-text"
+            class="max-h-64 scrollbar-thin space-y-1 overflow-y-auto p-4 font-mono text-xs select-text"
         >
             <div
                 v-if="logs.length === 0"
@@ -77,7 +77,7 @@ watch(
                     log.time
                 }}</span>
                 <span
-                    class="shrink-0 rounded px-1 text-[9px] font-bold uppercase"
+                    class="shrink-0 rounded px-1 text-[11px] font-bold uppercase"
                     :class="{
                         'bg-accent-500/20 text-accent-300':
                             log.level === 'info',

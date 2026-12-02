@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
@@ -159,7 +159,7 @@ const surroundPercent = computed(() => {
                                     }}</span>
                                 </div>
                                 <div
-                                    class="text-muted-foreground text-[11px] tabular-nums"
+                                    class="text-muted-foreground text-xs tabular-nums"
                                 >
                                     {{ drive.free_formatted }}
                                     {{ t('analytics.free') }} /
@@ -169,7 +169,7 @@ const surroundPercent = computed(() => {
                             </div>
                         </div>
                         <span
-                            class="rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase tabular-nums"
+                            class="rounded-full border px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider uppercase tabular-nums"
                             :class="{
                                 'border-success-500/30 bg-success-500/15 text-success-400':
                                     drive.status === 'normal',
@@ -204,7 +204,7 @@ const surroundPercent = computed(() => {
                             ></div>
                         </div>
                         <div
-                            class="text-muted-foreground flex justify-between font-mono text-[10px] tabular-nums"
+                            class="text-muted-foreground flex justify-between font-mono text-[11px] tabular-nums"
                         >
                             <span
                                 >{{ drive.used_formatted }}
@@ -445,7 +445,7 @@ const surroundPercent = computed(() => {
                                 ></span>
                                 <span>{{ item.label }}</span>
                                 <span
-                                    class="text-muted-foreground font-mono text-[10px] font-normal"
+                                    class="text-muted-foreground font-mono text-[11px] font-normal"
                                     >({{ item.count }}
                                     {{ t('common.files') }})</span
                                 >
@@ -516,7 +516,7 @@ const surroundPercent = computed(() => {
                                 ></span>
                                 <span>{{ item.label }}</span>
                                 <span
-                                    class="text-muted-foreground font-mono text-[10px] font-normal"
+                                    class="text-muted-foreground font-mono text-[11px] font-normal"
                                     >({{ item.count }}
                                     {{ t('common.files') }})</span
                                 >
@@ -673,14 +673,14 @@ const surroundPercent = computed(() => {
                                     : genre.name_en
                             }}
                             <span
-                                class="text-primary font-mono text-[10px] font-bold"
+                                class="text-primary font-mono text-[11px] font-bold"
                                 >({{ genre.count }})</span
                             >
                         </span>
                     </div>
                 </div>
                 <div
-                    class="border-border/70 text-muted-foreground border-t pt-2 text-[11px]"
+                    class="border-border/70 text-muted-foreground border-t pt-2 text-xs"
                 >
                     {{ t('analytics.ranked_by_title_abundance') }}
                 </div>
@@ -725,7 +725,7 @@ const surroundPercent = computed(() => {
                 <table class="cf-table w-full text-start text-xs">
                     <thead>
                         <tr
-                            class="border-border/70 text-muted-foreground border-b font-mono text-[10px] uppercase"
+                            class="border-border/70 text-muted-foreground border-b font-mono text-[11px] uppercase"
                         >
                             <th class="pb-3 text-start">
                                 {{ t('analytics.title') }}
@@ -754,7 +754,7 @@ const surroundPercent = computed(() => {
                                 class="text-foreground flex items-center gap-2 py-3 text-start font-semibold"
                             >
                                 <span
-                                    class="bg-primary/15 text-primary flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold"
+                                    class="bg-primary/15 text-primary flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold"
                                 >
                                     {{ idx + 1 }}
                                 </span>
@@ -768,7 +768,7 @@ const surroundPercent = computed(() => {
                             </td>
                             <td class="py-3 text-center">
                                 <span
-                                    class="rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase"
+                                    class="rounded-full px-2 py-0.5 font-mono text-[11px] font-bold uppercase"
                                     :class="
                                         item.type === 'movie'
                                             ? 'bg-primary/15 text-primary'

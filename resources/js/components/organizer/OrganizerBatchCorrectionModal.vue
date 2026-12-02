@@ -390,7 +390,7 @@ function handleApply() {
                             v-if="applyGenre && genreVal"
                             type="button"
                             @click="clearBatchGenre"
-                            class="text-destructive cursor-pointer text-[10px] font-bold hover:brightness-110"
+                            class="text-destructive cursor-pointer text-[11px] font-bold hover:brightness-110"
                         >
                             {{ t('common.clear') }}
                         </button>
@@ -399,7 +399,7 @@ function handleApply() {
                     <template v-if="applyGenre">
                         <div class="space-y-1.5 pt-1">
                             <div
-                                class="text-muted-foreground flex items-center gap-1 text-[10px] font-bold"
+                                class="text-muted-foreground flex items-center gap-1 text-[11px] font-bold"
                             >
                                 <Tag class="text-primary h-3 w-3" />
                                 <span>{{
@@ -415,7 +415,7 @@ function handleApply() {
                                     type="button"
                                     @click="selectBatchGenre(g)"
                                     :class="[
-                                        'flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-bold transition',
+                                        'flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold transition',
                                         isGenreActive(g)
                                             ? 'border-primary bg-primary/20 text-primary ring-primary/50 shadow-sm ring-1'
                                             : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/35 hover:text-foreground',
@@ -455,7 +455,7 @@ function handleApply() {
                     class="border-primary/35 bg-primary/10 space-y-1.5 rounded-2xl border p-3.5"
                 >
                     <div
-                        class="text-primary flex items-center gap-1 text-[10px] font-bold"
+                        class="text-primary flex items-center gap-1 text-[11px] font-bold"
                     >
                         <ArrowRight class="h-3 w-3 rtl:rotate-180" />
                         <span>{{
@@ -463,7 +463,7 @@ function handleApply() {
                         }}</span>
                     </div>
                     <div
-                        class="border-border/60 text-foreground rounded-xl border bg-black/50 p-2 font-mono text-[11px] break-all select-all"
+                        class="border-border/60 text-foreground rounded-xl border bg-black/50 p-2 font-mono text-xs break-all select-all"
                     >
                         {{ previewFirstItemDest }}
                     </div>

@@ -241,7 +241,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                         class="flex flex-wrap items-center justify-between gap-2"
                     >
                         <span
-                            class="flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-black tracking-wider uppercase"
+                            class="flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-black tracking-wider uppercase"
                             :class="
                                 it.flag_category === 'cam_recorded'
                                     ? 'border-red-500/30 bg-red-500/20 text-red-300'
@@ -257,7 +257,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                         </span>
 
                         <span
-                            class="rounded-md px-2 py-0.5 text-[9px] font-black uppercase"
+                            class="rounded-md px-2 py-0.5 text-[11px] font-black uppercase"
                             :class="
                                 it.severity === 'high'
                                     ? 'border border-red-500/30 bg-red-500/20 text-red-400'
@@ -297,7 +297,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                             </div>
                             <span
                                 v-if="it.current_resolution"
-                                class="py-0.2 bg-danger-600 absolute -end-1.5 -bottom-1.5 rounded border border-white/10 px-1.5 text-[9px] font-black text-white shadow"
+                                class="py-0.2 bg-danger-600 absolute -end-1.5 -bottom-1.5 rounded border border-white/10 px-1.5 text-[11px] font-black text-white shadow"
                             >
                                 {{ it.current_resolution }}
                             </span>
@@ -317,7 +317,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                                 {{ it.series_title }}
                             </p>
                             <div
-                                class="text-muted-foreground flex flex-wrap items-center gap-1.5 text-[11px]"
+                                class="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs"
                             >
                                 <span v-if="it.release_year">{{
                                     it.release_year
@@ -335,14 +335,14 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                                         it.video_codec &&
                                         it.video_codec !== 'Unknown'
                                     "
-                                    class="py-0.2 rounded border border-white/10 bg-white/5 px-1.5 font-mono text-[10px] text-ink-soft"
+                                    class="py-0.2 rounded border border-white/10 bg-white/5 px-1.5 font-mono text-[11px] text-ink-soft"
                                 >
                                     {{ it.video_codec }}
                                 </span>
                             </div>
                             <p
                                 v-if="it.file_path"
-                                class="truncate font-mono text-[10px] text-ink-muted"
+                                class="truncate font-mono text-[11px] text-ink-muted"
                                 :title="it.file_path"
                             >
                                 {{ it.file_path }}
@@ -352,10 +352,10 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
 
                     <!-- Forensic Evidence Box -->
                     <div
-                        class="space-y-1 rounded-xl border border-white/10 bg-black/50 p-2.5 font-mono text-[11px]"
+                        class="space-y-1 rounded-xl border border-white/10 bg-black/50 p-2.5 font-mono text-xs"
                     >
                         <div
-                            class="text-muted-foreground flex items-center gap-1 text-[10px] font-bold tracking-wider uppercase"
+                            class="text-muted-foreground flex items-center gap-1 text-[11px] font-bold tracking-wider uppercase"
                         >
                             <Eye class="text-danger-400 h-3 w-3" />
                             <span>{{ t('scout.forensic_evidence') }}</span>

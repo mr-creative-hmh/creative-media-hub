@@ -399,7 +399,7 @@ function handleReset() {
                             }}</span>
                             <span
                                 v-if="item.is_manually_edited"
-                                class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-full border px-2 py-0.5 text-[10px] font-bold"
+                                class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-full border px-2 py-0.5 text-[11px] font-bold"
                             >
                                 {{ t('organizer.edited') }}
                             </span>
@@ -431,7 +431,7 @@ function handleReset() {
                     class="cf-glass border-border/70 space-y-1 rounded-2xl border p-3.5"
                 >
                     <div
-                        class="text-muted-foreground text-[10px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground text-[11px] font-bold tracking-wider uppercase"
                     >
                         {{ t('organizer.current_source_path_on_disk') }}
                     </div>
@@ -457,7 +457,7 @@ function handleReset() {
                                 showCustomCategoryInput =
                                     !showCustomCategoryInput
                             "
-                            class="text-primary cursor-pointer text-[11px] font-bold transition-colors hover:brightness-110"
+                            class="text-primary cursor-pointer text-xs font-bold transition-colors hover:brightness-110"
                         >
                             {{
                                 showCustomCategoryInput
@@ -481,7 +481,7 @@ function handleReset() {
                             ]"
                         >
                             <Film class="h-4 w-4" />
-                            <span class="text-[11px]">{{
+                            <span class="text-xs">{{
                                 t('organizer.movies')
                             }}</span>
                         </button>
@@ -498,7 +498,7 @@ function handleReset() {
                             ]"
                         >
                             <Tv class="h-4 w-4" />
-                            <span class="text-[11px]">{{
+                            <span class="text-xs">{{
                                 t('organizer.tv_shows')
                             }}</span>
                         </button>
@@ -520,7 +520,7 @@ function handleReset() {
                             ]"
                         >
                             <span class="text-sm">🕌</span>
-                            <span class="text-[11px]">{{
+                            <span class="text-xs">{{
                                 t('organizer.arabic_series')
                             }}</span>
                         </button>
@@ -537,7 +537,7 @@ function handleReset() {
                             ]"
                         >
                             <span class="text-sm">🎌</span>
-                            <span class="text-[11px]">{{
+                            <span class="text-xs">{{
                                 t('organizer.anime')
                             }}</span>
                         </button>
@@ -554,7 +554,7 @@ function handleReset() {
                             ]"
                         >
                             <span class="text-sm">📽️</span>
-                            <span class="text-[11px]">{{
+                            <span class="text-xs">{{
                                 t('organizer.documentary')
                             }}</span>
                         </button>
@@ -622,7 +622,7 @@ function handleReset() {
                                 v-if="genre"
                                 type="button"
                                 @click="clearGenre"
-                                class="text-destructive cursor-pointer text-[10px] font-bold transition-colors hover:brightness-110"
+                                class="text-destructive cursor-pointer text-[11px] font-bold transition-colors hover:brightness-110"
                             >
                                 {{ t('common.clear') }}
                             </button>
@@ -685,7 +685,7 @@ function handleReset() {
                     <!-- Quick Select Genre Badges / Chips -->
                     <div class="space-y-1.5 pt-1 md:col-span-2">
                         <div
-                            class="text-muted-foreground flex items-center gap-1.5 text-[11px] font-bold"
+                            class="text-muted-foreground flex items-center gap-1.5 text-xs font-bold"
                         >
                             <Tag class="text-primary h-3.5 w-3.5" />
                             <span>{{
@@ -699,7 +699,7 @@ function handleReset() {
                                 type="button"
                                 @click="selectGenre(g)"
                                 :class="[
-                                    'flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition',
+                                    'flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold transition',
                                     isGenreActive(g)
                                         ? 'border-primary bg-primary/20 text-primary ring-primary/40 scale-105 shadow-sm ring-1'
                                         : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/35 hover:text-foreground',
@@ -769,7 +769,7 @@ function handleReset() {
                                 t('organizer.movie_collection_franchise')
                             }}</span>
                             <span
-                                class="text-muted-foreground text-[10px] font-normal"
+                                class="text-muted-foreground text-[11px] font-normal"
                             >
                                 {{
                                     t(
@@ -823,7 +823,7 @@ function handleReset() {
                     class="border-primary/35 bg-primary/10 space-y-2.5 rounded-2xl border p-4"
                 >
                     <div
-                        class="text-primary flex items-center justify-between text-[11px] font-bold"
+                        class="text-primary flex items-center justify-between text-xs font-bold"
                     >
                         <span class="flex items-center gap-1.5">
                             <ArrowRight class="h-3.5 w-3.5 rtl:rotate-180" />
@@ -832,7 +832,7 @@ function handleReset() {
                             }}</span>
                         </span>
                         <div
-                            class="flex items-center gap-1.5 font-mono text-[10px]"
+                            class="flex items-center gap-1.5 font-mono text-[11px]"
                         >
                             <span
                                 class="border-primary/35 bg-primary/15 text-primary rounded-md border px-2 py-0.5"
@@ -860,7 +860,7 @@ function handleReset() {
                 <!-- Companion Subtitles Preview -->
                 <div v-if="updatedSubtitles.length > 0" class="space-y-2">
                     <div
-                        class="text-foreground flex items-center gap-1.5 text-[11px] font-bold"
+                        class="text-foreground flex items-center gap-1.5 text-xs font-bold"
                     >
                         <Subtitles class="text-primary h-3.5 w-3.5" />
                         <span>{{
@@ -873,7 +873,7 @@ function handleReset() {
                         <div
                             v-for="(sub, idx) in updatedSubtitles"
                             :key="idx"
-                            class="cf-glass border-border/70 text-foreground flex items-center justify-between gap-2 rounded-xl border p-2.5 font-mono text-[11px]"
+                            class="cf-glass border-border/70 text-foreground flex items-center justify-between gap-2 rounded-xl border p-2.5 font-mono text-xs"
                         >
                             <span
                                 class="flex-1 truncate"
@@ -881,7 +881,7 @@ function handleReset() {
                                 >{{ sub.destination }}</span
                             >
                             <span
-                                class="border-primary/30 bg-primary/10 text-primary shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase"
+                                class="border-primary/30 bg-primary/10 text-primary shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-bold uppercase"
                             >
                                 {{ sub.language || 'und' }}
                             </span>

@@ -80,7 +80,7 @@ watch(selectedFile, (file) => {
                         }}
                     </div>
                     <span
-                        class="text-muted-foreground text-[10px] tabular-nums"
+                        class="text-muted-foreground text-[11px] tabular-nums"
                     >
                         {{
                             selectedFile
@@ -110,7 +110,7 @@ watch(selectedFile, (file) => {
                         <div class="font-black">
                             {{ t('settings_view.restore_mode_overwrite') }}
                         </div>
-                        <span class="mt-0.5 block text-[10px] opacity-75">{{
+                        <span class="mt-0.5 block text-[11px] opacity-75">{{
                             t('settings_view.restore_mode_overwrite_hint')
                         }}</span>
                     </button>
@@ -128,7 +128,7 @@ watch(selectedFile, (file) => {
                         <div class="font-black">
                             {{ t('settings_view.restore_mode_merge') }}
                         </div>
-                        <span class="mt-0.5 block text-[10px] opacity-75">{{
+                        <span class="mt-0.5 block text-[11px] opacity-75">{{
                             t('settings_view.restore_mode_merge_hint')
                         }}</span>
                     </button>

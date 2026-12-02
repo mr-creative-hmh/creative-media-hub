@@ -151,7 +151,7 @@ const indentStyle = computed(() => {
                 <!-- Video badge if folder has videos -->
                 <span
                     v-if="node.video_count && node.video_count > 0"
-                    class="border-primary/35 bg-primary/15 py-0.2 text-primary flex shrink-0 items-center gap-1 rounded-md border px-1.5 text-[9px] font-medium tabular-nums"
+                    class="border-primary/35 bg-primary/15 py-0.2 text-primary flex shrink-0 items-center gap-1 rounded-md border px-1.5 text-[11px] font-medium tabular-nums"
                 >
                     <Film class="size-2.5" />
                     <span
@@ -163,7 +163,7 @@ const indentStyle = computed(() => {
 
             <!-- Folder Metadata -->
             <div
-                class="text-muted-foreground flex shrink-0 items-center gap-2 font-mono text-[10px] tabular-nums"
+                class="text-muted-foreground flex shrink-0 items-center gap-2 font-mono text-[11px] tabular-nums"
             >
                 <span v-if="node.file_count">
                     {{ node.file_count }} {{ t('downloader.files_count') }}
@@ -234,7 +234,7 @@ const indentStyle = computed(() => {
 
                 <!-- File Name -->
                 <span
-                    class="truncate font-mono text-[11px] tracking-tight"
+                    class="truncate font-mono text-xs tracking-tight"
                     :class="
                         isFileSelected
                             ? 'text-foreground font-medium'
@@ -248,13 +248,13 @@ const indentStyle = computed(() => {
                 <!-- Video / Subtitle Tag -->
                 <span
                     v-if="node.is_video"
-                    class="border-primary/30 bg-primary/15 py-0.2 text-primary shrink-0 rounded border px-1.5 font-sans text-[9px] font-bold uppercase"
+                    class="border-primary/30 bg-primary/15 py-0.2 text-primary shrink-0 rounded border px-1.5 font-sans text-[11px] font-bold uppercase"
                 >
                     {{ node.extension || 'video' }}
                 </span>
                 <span
                     v-else-if="node.is_subtitle"
-                    class="py-0.2 border-success-500/30 bg-success-500/15 text-success-300 shrink-0 rounded border px-1.5 font-sans text-[9px] font-bold uppercase"
+                    class="py-0.2 border-success-500/30 bg-success-500/15 text-success-300 shrink-0 rounded border px-1.5 font-sans text-[11px] font-bold uppercase"
                 >
                     SUB
                 </span>
@@ -262,7 +262,7 @@ const indentStyle = computed(() => {
 
             <!-- File Size -->
             <span
-                class="shrink-0 font-mono text-[10px] tabular-nums"
+                class="shrink-0 font-mono text-[11px] tabular-nums"
                 :class="
                     isFileSelected
                         ? 'text-primary font-semibold'

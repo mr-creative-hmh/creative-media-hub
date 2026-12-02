@@ -105,7 +105,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                 ></div>
                             </div>
                             <div
-                                class="text-muted-foreground flex items-center justify-between text-[11px] font-semibold"
+                                class="text-muted-foreground flex items-center justify-between text-xs font-semibold"
                             >
                                 <span
                                     >{{ cg.owned_count }}
@@ -160,7 +160,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                         </h4>
                                         <span
                                             v-if="part.release_year"
-                                            class="text-muted-foreground text-[10px] font-semibold"
+                                            class="text-muted-foreground text-[11px] font-semibold"
                                         >
                                             ({{ part.release_year }})
                                         </span>
@@ -170,7 +170,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                     <div class="flex items-center gap-2">
                                         <span
                                             v-if="part.in_library"
-                                            class="border-success-500/20 bg-success-500/10 text-success-400 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold"
+                                            class="border-success-500/20 bg-success-500/10 text-success-400 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold"
                                         >
                                             <CheckCircle2
                                                 class="text-success-400 h-3 w-3"
@@ -181,7 +181,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                         </span>
                                         <span
                                             v-else
-                                            class="border-warning-500/30 bg-warning-500/10 text-warning-400 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold"
+                                            class="border-warning-500/30 bg-warning-500/10 text-warning-400 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold"
                                         >
                                             <XCircle
                                                 class="text-warning-400 h-3 w-3"

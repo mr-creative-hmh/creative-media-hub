@@ -64,14 +64,14 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                     </div>
                     <div class="min-w-0 space-y-1">
                         <span
-                            class="inline-block max-w-[200px] truncate rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 text-[10px] font-black text-accent-300"
+                            class="inline-block max-w-[200px] truncate rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 text-[11px] font-black text-accent-300"
                         >
                             {{ m.collection_name }}
                         </span>
                         <h4 class="truncate text-sm font-bold text-white">
                             {{ m.movie_title }}
                         </h4>
-                        <span class="text-muted-foreground block text-[11px]">
+                        <span class="text-muted-foreground block text-xs">
                             {{ m.release_year }}
                         </span>
                     </div>

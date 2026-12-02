@@ -265,7 +265,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                 >
                     <div class="mb-2 flex items-center justify-between">
                         <span
-                            class="border-primary/30 bg-primary/15 text-primary rounded-md border px-2 py-0.5 text-[10px] font-bold"
+                            class="border-primary/30 bg-primary/15 text-primary rounded-md border px-2 py-0.5 text-[11px] font-bold"
                         >
                             {{ strat.tag }}
                         </span>
@@ -558,7 +558,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                     />
                 </div>
                 <div
-                    class="text-muted-foreground flex justify-between font-mono text-[11px] tabular-nums"
+                    class="text-muted-foreground flex justify-between font-mono text-xs tabular-nums"
                 >
                     <span
                         >{{ planJobStatus?.processed || 0 }} /

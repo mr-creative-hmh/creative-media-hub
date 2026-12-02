@@ -390,7 +390,7 @@ const handleBatchEdit = () => {
 
                             <!-- Source Path -->
                             <td
-                                class="text-muted-foreground max-w-xs truncate p-3 font-mono text-[11px]"
+                                class="text-muted-foreground max-w-xs truncate p-3 font-mono text-xs"
                                 :title="item.source_path"
                             >
                                 {{ item.source_path }}
@@ -403,13 +403,13 @@ const handleBatchEdit = () => {
                                 >
                                     <span
                                         v-if="item.type === 'movie'"
-                                        class="border-primary/30 bg-primary/15 text-primary rounded border px-1.5 py-0.5 text-[10px] font-bold"
+                                        class="border-primary/30 bg-primary/15 text-primary rounded border px-1.5 py-0.5 text-[11px] font-bold"
                                     >
                                         Movie
                                     </span>
                                     <span
                                         v-else
-                                        class="rounded border border-accent-500/30 bg-accent-500/15 px-1.5 py-0.5 text-[10px] font-bold text-accent-300"
+                                        class="rounded border border-accent-500/30 bg-accent-500/15 px-1.5 py-0.5 text-[11px] font-bold text-accent-300"
                                     >
                                         TV
                                     </span>
@@ -446,12 +446,12 @@ const handleBatchEdit = () => {
 
                             <!-- Destination Path Preview -->
                             <td
-                                class="text-foreground max-w-sm truncate p-3 font-mono text-[11px]"
+                                class="text-foreground max-w-sm truncate p-3 font-mono text-xs"
                                 :title="item.destination_path"
                             >
                                 <span
                                     v-if="item.is_manually_edited"
-                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 me-1 rounded border px-1.5 py-0.5 text-[9px] font-bold"
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 me-1 rounded border px-1.5 py-0.5 text-[11px] font-bold"
                                 >
                                     Edited
                                 </span>
@@ -462,28 +462,28 @@ const handleBatchEdit = () => {
                             <td class="p-3 text-center">
                                 <span
                                     v-if="item.status === 'ready'"
-                                    class="border-success-500/30 bg-success-500/20 text-success-300 inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold"
+                                    class="border-success-500/30 bg-success-500/20 text-success-300 inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold"
                                 >
                                     <CheckCircle2 class="h-3 w-3" />
                                     Ready
                                 </span>
                                 <span
                                     v-else-if="item.status === 'conflict'"
-                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold"
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold"
                                 >
                                     <AlertTriangle class="h-3 w-3" />
                                     Conflict
                                 </span>
                                 <span
                                     v-else-if="item.status === 'warning'"
-                                    class="inline-flex items-center gap-1 rounded-lg border border-orange-500/30 bg-orange-500/20 px-2 py-1 text-[10px] font-bold text-orange-300"
+                                    class="inline-flex items-center gap-1 rounded-lg border border-orange-500/30 bg-orange-500/20 px-2 py-1 text-[11px] font-bold text-orange-300"
                                 >
                                     <AlertTriangle class="h-3 w-3" />
                                     Warning
                                 </span>
                                 <span
                                     v-else
-                                    class="border-border bg-muted/50 text-muted-foreground inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold"
+                                    class="border-border bg-muted/50 text-muted-foreground inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold"
                                 >
                                     <XCircle class="h-3 w-3" />
                                     Skipped

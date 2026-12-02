@@ -72,7 +72,7 @@ function getStageState(
                 <div class="flex flex-1 items-center gap-1.5">
                     <!-- Stage Badge -->
                     <div
-                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold transition"
+                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold transition"
                         :class="{
                             'bg-success-500 ring-success-500/30 text-surface ring-2':
                                 getStageState(item, stageKey) === 'completed',
@@ -93,7 +93,7 @@ function getStageState(
 
                     <div class="min-w-0 flex-1">
                         <span
-                            class="block truncate text-[11px] font-bold capitalize"
+                            class="block truncate text-xs font-bold capitalize"
                             :class="{
                                 'text-success-300':
                                     getStageState(item, stageKey) ===

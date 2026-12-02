@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, computed, watch, defineAsyncComponent } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
@@ -658,7 +658,7 @@ const triggerBatchEnrich = async () => {
                         {{ t('metadata_view.unmatched') }}
                         <span
                             v-if="stats.unmatched_count"
-                            class="py-0.2 ms-1 rounded-full bg-black/25 px-1.5 text-[10px] tabular-nums"
+                            class="py-0.2 ms-1 rounded-full bg-black/25 px-1.5 text-[11px] tabular-nums"
                         >
                             {{ stats.unmatched_count }}
                         </span>
@@ -788,7 +788,7 @@ const triggerBatchEnrich = async () => {
                             <div class="min-w-0 flex-1 space-y-1.5">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span
-                                        class="rounded-md px-2 py-0.5 text-[10px] font-black uppercase"
+                                        class="rounded-md px-2 py-0.5 text-[11px] font-black uppercase"
                                         :class="
                                             item.type === 'series'
                                                 ? 'border border-accent-500/30 bg-accent-500/20 text-accent-300'
@@ -818,7 +818,7 @@ const triggerBatchEnrich = async () => {
 
                                     <span
                                         v-if="item.release_year"
-                                        class="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-ink-soft"
+                                        class="rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-semibold text-ink-soft"
                                     >
                                         {{ item.release_year }}
                                     </span>
@@ -827,7 +827,7 @@ const triggerBatchEnrich = async () => {
                                 <!-- Status Badges -->
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span
-                                        class="flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold"
+                                        class="flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold"
                                         :class="
                                             item.is_matched
                                                 ? 'border-success-500/20 bg-success-500/10 text-success-400 border'
@@ -849,7 +849,7 @@ const triggerBatchEnrich = async () => {
                                     </span>
 
                                     <span
-                                        class="flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold"
+                                        class="flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold"
                                         :class="
                                             item.has_arabic
                                                 ? 'border border-accent-500/20 bg-accent-500/10 text-accent-300'
@@ -868,7 +868,7 @@ const triggerBatchEnrich = async () => {
 
                                     <span
                                         v-if="item.collection_name"
-                                        class="border-accent-500/20 bg-accent-500/10 text-accent-300 inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-bold"
+                                        class="border-accent-500/20 bg-accent-500/10 text-accent-300 inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-bold"
                                     >
                                         <Layers class="h-2.5 w-2.5" />
                                         <span>{{ item.collection_name }}</span>
@@ -954,7 +954,7 @@ const triggerBatchEnrich = async () => {
                             />
                             <div class="min-w-0 flex-1">
                                 <span
-                                    class="block font-mono text-[11px] leading-relaxed break-all text-ink-soft select-all"
+                                    class="block font-mono text-xs leading-relaxed break-all text-ink-soft select-all"
                                 >
                                     {{
                                         item.file_path ||
@@ -967,7 +967,7 @@ const triggerBatchEnrich = async () => {
                         <button
                             @click="copyFilePath(item)"
                             type="button"
-                            class="tap-area-y hover:border-accent-500/30 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/5 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-ink-soft transition hover:bg-white/[0.12] active:scale-95"
+                            class="tap-area-y hover:border-accent-500/30 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/5 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold text-ink-soft transition hover:bg-white/[0.12] active:scale-95"
                             :title="t('metadata_view.copy_path_hint')"
                         >
                             <Check

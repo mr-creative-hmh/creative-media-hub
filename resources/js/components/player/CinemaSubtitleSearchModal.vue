@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { X, Search, Download, Loader2, Sparkles, Star } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
@@ -312,7 +312,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                         <div class="truncate text-xs font-bold text-white">
                             {{ t('player.instant_arabic_translation') }}
                         </div>
-                        <div class="text-success-300/80 truncate text-[10px]">
+                        <div class="text-success-300/80 truncate text-[11px]">
                             {{ t('player.ai_synthesized_arabic') }}
                         </div>
                     </div>
@@ -369,7 +369,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                     <button
                         type="button"
                         @click="setLangFilter('ar,en')"
-                        class="cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition"
+                        class="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold transition"
                         :class="
                             selectedLangFilter === 'ar,en'
                                 ? 'bg-success-500 text-surface shadow-sm'
@@ -381,7 +381,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                     <button
                         type="button"
                         @click="setLangFilter('ar')"
-                        class="cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition"
+                        class="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold transition"
                         :class="
                             selectedLangFilter === 'ar'
                                 ? 'bg-success-500 text-surface shadow-sm'
@@ -393,7 +393,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                     <button
                         type="button"
                         @click="setLangFilter('en')"
-                        class="cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition"
+                        class="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold transition"
                         :class="
                             selectedLangFilter === 'en'
                                 ? 'bg-accent-500 text-surface shadow-sm'
@@ -409,7 +409,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                     <button
                         type="button"
                         @click="selectedSourceFilter = 'all'"
-                        class="cursor-pointer rounded-lg border px-2 py-1 text-[10px] font-bold transition"
+                        class="cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-bold transition"
                         :class="
                             selectedSourceFilter === 'all'
                                 ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
@@ -422,7 +422,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                         v-if="sourceCounts.subsense > 0"
                         type="button"
                         @click="selectedSourceFilter = 'subsense'"
-                        class="cursor-pointer rounded-lg border px-2 py-1 text-[10px] font-bold transition"
+                        class="cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-bold transition"
                         :class="
                             selectedSourceFilter === 'subsense'
                                 ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
@@ -435,7 +435,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                         v-if="sourceCounts.opensubtitles > 0"
                         type="button"
                         @click="selectedSourceFilter = 'opensubtitles'"
-                        class="cursor-pointer rounded-lg border px-2 py-1 text-[10px] font-bold transition"
+                        class="cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-bold transition"
                         :class="
                             selectedSourceFilter === 'opensubtitles'
                                 ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
@@ -448,7 +448,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                         v-if="sourceCounts.subdl > 0"
                         type="button"
                         @click="selectedSourceFilter = 'subdl'"
-                        class="cursor-pointer rounded-lg border px-2 py-1 text-[10px] font-bold transition"
+                        class="cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-bold transition"
                         :class="
                             selectedSourceFilter === 'subdl'
                                 ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
@@ -461,7 +461,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                         v-if="sourceCounts.yts > 0"
                         type="button"
                         @click="selectedSourceFilter = 'yts'"
-                        class="cursor-pointer rounded-lg border px-2 py-1 text-[10px] font-bold transition"
+                        class="cursor-pointer rounded-lg border px-2 py-1 text-[11px] font-bold transition"
                         :class="
                             selectedSourceFilter === 'yts'
                                 ? 'border-success-500/40 bg-success-500/20 text-success-300'
@@ -516,7 +516,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                         <div class="mb-1 flex flex-wrap items-center gap-1.5">
                             <!-- Language Pill -->
                             <span
-                                class="rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase"
+                                class="rounded border px-1.5 py-0.5 text-[11px] font-bold uppercase"
                                 :class="
                                     normalizeLangCode(res.language) === 'ar'
                                         ? 'border-success-500/30 bg-success-500/20 text-success-300'
@@ -528,7 +528,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
 
                             <!-- Provider / Source Pill -->
                             <span
-                                class="rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase"
+                                class="rounded border px-1.5 py-0.5 text-[11px] font-bold uppercase"
                                 :class="getProviderBadgeClass(res)"
                             >
                                 {{
@@ -540,7 +540,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
 
                             <!-- Format Badge -->
                             <span
-                                class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink-soft uppercase"
+                                class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-ink-soft uppercase"
                             >
                                 {{ res.format || 'srt' }}
                             </span>
@@ -548,7 +548,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                             <!-- Rating & Downloads -->
                             <span
                                 v-if="res.rating && Number(res.rating) > 0"
-                                class="text-warning-400 inline-flex items-center gap-0.5 text-[10px] font-semibold"
+                                class="text-warning-400 inline-flex items-center gap-0.5 text-[11px] font-semibold"
                             >
                                 <Star
                                     class="fill-warning-400 text-warning-400 h-3 w-3"
@@ -559,7 +559,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                                 v-if="
                                     res.downloads && Number(res.downloads) > 0
                                 "
-                                class="text-muted-foreground text-[10px]"
+                                class="text-muted-foreground text-[11px]"
                             >
                                 · {{ Number(res.downloads).toLocaleString() }}
                             </span>

@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, reactive, type Component } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
@@ -277,7 +277,7 @@ const handleLogout = () => {
                     <button
                         v-if="!isCollapsed"
                         type="button"
-                        class="text-muted-foreground/80 hover:text-foreground mb-1 flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-start text-[10px] font-black tracking-wider uppercase transition-colors"
+                        class="text-muted-foreground/80 hover:text-foreground mb-1 flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-start text-[11px] font-black tracking-wider uppercase transition-colors"
                         :aria-expanded="isSectionOpen(section)"
                         @click="toggleSection(section)"
                     >
@@ -331,7 +331,7 @@ const handleLogout = () => {
                                                         downloadsRoute.url() &&
                                                     activeDownloadsCount > 0
                                                 "
-                                                class="bg-primary text-primary-foreground absolute -end-1 -top-1 flex size-4 items-center justify-center rounded-full font-mono text-[9px] font-bold"
+                                                class="bg-primary text-primary-foreground absolute -end-1 -top-1 flex size-4 items-center justify-center rounded-full font-mono text-[11px] font-bold"
                                             >
                                                 {{ activeDownloadsCount }}
                                             </span>
@@ -377,7 +377,7 @@ const handleLogout = () => {
                                                 downloadsRoute.url() &&
                                             activeDownloadsCount > 0
                                         "
-                                        class="bg-primary text-primary-foreground animate-pulse rounded-full px-2 py-0.5 font-mono text-[10px] font-black"
+                                        class="bg-primary text-primary-foreground animate-pulse rounded-full px-2 py-0.5 font-mono text-[11px] font-black"
                                     >
                                         {{ activeDownloadsCount }}
                                     </span>
@@ -406,7 +406,7 @@ const handleLogout = () => {
                             <span>{{ t('jobs.universal_job_center') }}</span>
                         </div>
                         <span
-                            class="bg-primary/20 py-0.2 text-primary rounded-md px-1.5 font-mono text-[10px] font-bold"
+                            class="bg-primary/20 py-0.2 text-primary rounded-md px-1.5 font-mono text-[11px] font-bold"
                         >
                             {{ activeJobsCount }}
                         </span>
@@ -443,7 +443,7 @@ const handleLogout = () => {
                         <TooltipContent :side="isRTL ? 'left' : 'right'">
                             <div>
                                 <p class="font-bold">{{ user.name }}</p>
-                                <p class="text-muted-foreground text-[10px]">
+                                <p class="text-muted-foreground text-[11px]">
                                     {{ t('auth.switch_profile') }}
                                 </p>
                             </div>
@@ -482,7 +482,7 @@ const handleLogout = () => {
                             </div>
                             <div class="mt-0.5 flex items-center gap-1.5">
                                 <span
-                                    class="border-primary/25 bg-primary/15 py-0.2 text-primary rounded-full border px-1.5 font-mono text-[9px] font-extrabold uppercase"
+                                    class="border-primary/25 bg-primary/15 py-0.2 text-primary rounded-full border px-1.5 font-mono text-[11px] font-extrabold uppercase"
                                 >
                                     {{
                                         isAdmin
@@ -492,7 +492,7 @@ const handleLogout = () => {
                                 </span>
                                 <span
                                     v-if="user.is_kids"
-                                    class="py-0.2 border-warning-500/25 bg-warning-500/15 text-warning-400 rounded-full border px-1.5 font-mono text-[9px] font-extrabold uppercase"
+                                    class="py-0.2 border-warning-500/25 bg-warning-500/15 text-warning-400 rounded-full border px-1.5 font-mono text-[11px] font-extrabold uppercase"
                                 >
                                     {{ t('auth.kids_badge') }}
                                 </span>
@@ -530,7 +530,7 @@ const handleLogout = () => {
                         :is="isCollapsed ? PanelLeftOpen : PanelLeftClose"
                         class="size-4 rtl:rotate-180"
                     />
-                    <span v-if="!isCollapsed" class="text-[11px]">
+                    <span v-if="!isCollapsed" class="text-xs">
                         {{ t('nav.collapse_sidebar') }}
                     </span>
                 </button>

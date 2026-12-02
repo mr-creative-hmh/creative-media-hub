@@ -699,6 +699,28 @@ html[data-accent='blue'] {
         position: relative;
     }
 
+    /*
+     * On touch screens every control gets an invisible 8px hit margin (44px minimum for the
+     * common 28–36px buttons) without changing the layout. Positioning utilities still win.
+     */
+    @media (pointer: coarse) {
+        :where(button, [role='button'], a[href], select, [role='tab'], [role='switch']) {
+            position: relative;
+        }
+
+        :where(button, [role='button'], a[href], select, [role='tab'], [role='switch'])::after {
+            content: '';
+            position: absolute;
+            inset: -8px;
+        }
+
+        /* The hit margin must not make sideways-scrolling rows (chips, tabs) scroll vertically. */
+        .overflow-x-auto,
+        .overflow-x-scroll {
+            overflow-y: hidden;
+        }
+    }
+
     .tap-area::after,
     .tap-area-y::after {
         content: '';

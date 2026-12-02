@@ -311,7 +311,7 @@ const playEpisode = (
                               `${t('series.season')} ${s.season_number}`
                     }}</span>
                     <span
-                        class="rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums"
+                        class="rounded-full px-2 py-0.5 font-mono text-xs font-semibold tabular-nums"
                         :class="
                             selectedSeasonId === s.id
                                 ? 'bg-primary-foreground/20 text-primary-foreground'
@@ -373,7 +373,7 @@ const playEpisode = (
                             <button
                                 type="button"
                                 @click.stop="playEpisode(ep, play)"
-                                class="flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-white/10 px-3 py-1 text-[10px] font-medium text-ink transition-colors hover:bg-white/20 hover:text-white"
+                                class="flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-white/10 px-3 py-1 text-[11px] font-medium text-ink transition-colors hover:bg-white/20 hover:text-white"
                             >
                                 <Play class="h-3 w-3 fill-current" />
                                 <span>{{ t('series.normal_playback') }}</span>
@@ -393,14 +393,14 @@ const playEpisode = (
                         <!-- Episode Number / Interactive Badge -->
                         <span
                             v-if="isBandersnatch(ep)"
-                            class="cinema-badge to-danger-600 absolute start-2.5 top-2.5 flex animate-pulse items-center gap-1 border border-red-400 bg-gradient-to-r from-red-600 text-[10px] font-black tracking-wider text-white shadow-lg shadow-red-500/40"
+                            class="cinema-badge to-danger-600 absolute start-2.5 top-2.5 flex animate-pulse items-center gap-1 border border-red-400 bg-gradient-to-r from-red-600 text-[11px] font-black tracking-wider text-white shadow-lg shadow-red-500/40"
                         >
                             <Gamepad2 class="h-3.5 w-3.5" />
                             <span>{{ t('series.interactive_badge') }}</span>
                         </span>
                         <span
                             v-else
-                            class="cinema-badge border-primary/40 text-primary absolute start-2.5 top-2.5 border bg-black/80 text-[10px] font-bold tabular-nums"
+                            class="cinema-badge border-primary/40 text-primary absolute start-2.5 top-2.5 border bg-black/80 text-[11px] font-bold tabular-nums"
                         >
                             {{
                                 t('series.ep_number', {
@@ -415,7 +415,7 @@ const playEpisode = (
                         >
                             <span
                                 v-if="ep.subtitles && ep.subtitles.length > 0"
-                                class="cinema-badge border-success-500/40 text-success-400 flex items-center gap-0.5 border bg-black/80 text-[9px] tabular-nums"
+                                class="cinema-badge border-success-500/40 text-success-400 flex items-center gap-0.5 border bg-black/80 text-[11px] tabular-nums"
                             >
                                 <Subtitles class="h-2.5 w-2.5" />
                                 <span>{{ ep.subtitles.length }} CC</span>
@@ -424,7 +424,7 @@ const playEpisode = (
                                 v-if="
                                     ep.resolution && ep.resolution !== 'Unknown'
                                 "
-                                class="cinema-badge border-primary/40 text-primary border bg-black/80 text-[9px] tabular-nums"
+                                class="cinema-badge border-primary/40 text-primary border bg-black/80 text-[11px] tabular-nums"
                             >
                                 {{ ep.resolution }}
                             </span>
@@ -455,7 +455,7 @@ const playEpisode = (
                         </div>
 
                         <div
-                            class="border-border/60 text-muted-foreground mt-3 flex items-center justify-between border-t pt-2 text-[11px] font-semibold tabular-nums"
+                            class="border-border/60 text-muted-foreground mt-3 flex items-center justify-between border-t pt-2 text-xs font-semibold tabular-nums"
                         >
                             <span class="flex items-center gap-1">
                                 <Clock class="text-primary h-3 w-3" />
@@ -465,7 +465,7 @@ const playEpisode = (
                                         : t('series.ready_to_stream')
                                 }}</span>
                             </span>
-                            <span class="font-mono text-[10px]">{{
+                            <span class="font-mono text-[11px]">{{
                                 ep.video_codec || 'HEVC'
                             }}</span>
                         </div>

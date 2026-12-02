@@ -96,7 +96,7 @@ const selectPalette = (key: AccentColor) => {
                         {{ t('accent_theme.title') }}
                     </span>
                     <span
-                        class="text-muted-foreground font-mono text-[10px] tracking-widest uppercase"
+                        class="text-muted-foreground font-mono text-[11px] tracking-widest uppercase"
                     >
                         {{ ACCENT_PALETTES.length }}
                     </span>
@@ -143,7 +143,7 @@ const selectPalette = (key: AccentColor) => {
                                     {{ t(palette.nameKey) }}
                                 </span>
                                 <span
-                                    class="text-muted-foreground mt-0.5 truncate text-[10px] leading-tight"
+                                    class="text-muted-foreground mt-0.5 truncate text-[11px] leading-tight"
                                 >
                                     {{ t(palette.descKey) }}
                                 </span>

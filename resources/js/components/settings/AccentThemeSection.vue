@@ -88,7 +88,7 @@ const { currentAccent, activePalette, setAccent, ACCENT_PALETTES } =
 
                     <span
                         v-if="currentAccent === palette.key"
-                        class="rounded-full px-2 py-0.5 text-[10px] font-black tracking-wider uppercase"
+                        class="rounded-full px-2 py-0.5 text-[11px] font-black tracking-wider uppercase"
                         :style="{
                             backgroundColor: palette.color + '25',
                             color: palette.color,
@@ -107,7 +107,7 @@ const { currentAccent, activePalette, setAccent, ACCENT_PALETTES } =
                         {{ t(palette.nameKey) }}
                     </div>
                     <div
-                        class="text-muted-foreground mt-0.5 line-clamp-1 text-[11px]"
+                        class="text-muted-foreground mt-0.5 line-clamp-1 text-xs"
                     >
                         {{ t(palette.descKey) }}
                     </div>

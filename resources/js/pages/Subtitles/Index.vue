@@ -563,7 +563,7 @@ onMounted(() => {
                                 >{{ t('subtitles.dry_run_preview_only') }}</span
                             >
                             <span
-                                class="text-muted-foreground mt-0.5 block text-[11px]"
+                                class="text-muted-foreground mt-0.5 block text-xs"
                                 >{{
                                     t(
                                         'subtitles.simulate_checks_and_report_without_touching',
@@ -604,7 +604,7 @@ onMounted(() => {
                                 }}</span
                             >
                             <span
-                                class="text-muted-foreground mt-0.5 block text-[11px]"
+                                class="text-muted-foreground mt-0.5 block text-xs"
                                 >{{
                                     t(
                                         'subtitles.purges_files_with_5_cues_broken',
@@ -647,7 +647,7 @@ onMounted(() => {
                                 }}</span
                             >
                             <span
-                                class="text-muted-foreground mt-0.5 block text-[11px]"
+                                class="text-muted-foreground mt-0.5 block text-xs"
                                 >{{
                                     t('subtitles.renames_to_detected_language')
                                 }}</span
@@ -685,7 +685,7 @@ onMounted(() => {
                     class="cf-glass border-border/80 rounded-2xl border p-4 text-center"
                 >
                     <span
-                        class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
                         >{{ t('subtitles.total_scanned') }}</span
                     >
                     <span
@@ -702,7 +702,7 @@ onMounted(() => {
                     class="cf-glass border-success-500/30 bg-success-500/5 rounded-2xl border p-4 text-center"
                 >
                     <span
-                        class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
                         >{{ t('subtitles.valid_subtitles') }}</span
                     >
                     <span
@@ -719,7 +719,7 @@ onMounted(() => {
                     class="cf-glass border-destructive/30 bg-destructive/5 rounded-2xl border p-4 text-center"
                 >
                     <span
-                        class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
                         >{{ t('subtitles.corrupt_stubs') }}</span
                     >
                     <span
@@ -736,7 +736,7 @@ onMounted(() => {
                     class="cf-glass border-primary/30 bg-primary/5 rounded-2xl border p-4 text-center"
                 >
                     <span
-                        class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
                         >{{ t('subtitles.renamed_standard_2') }}</span
                     >
                     <span
@@ -753,7 +753,7 @@ onMounted(() => {
                     class="cf-glass rounded-2xl border border-accent-500/30 bg-accent-500/5 p-4 text-center"
                 >
                     <span
-                        class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
                         >{{ t('subtitles.already_standard') }}</span
                     >
                     <span
@@ -847,7 +847,7 @@ onMounted(() => {
                         >
                             <thead>
                                 <tr
-                                    class="border-border/70 bg-muted/30 text-muted-foreground border-b font-mono text-[10px] tracking-wider uppercase"
+                                    class="border-border/70 bg-muted/30 text-muted-foreground border-b font-mono text-[11px] tracking-wider uppercase"
                                 >
                                     <th class="px-4 py-3 text-start font-bold">
                                         {{ t('subtitles.file_name') }}
@@ -881,7 +881,7 @@ onMounted(() => {
                                             {{ item.file_name }}
                                         </div>
                                         <div
-                                            class="text-muted-foreground mt-0.5 truncate text-[10px]"
+                                            class="text-muted-foreground mt-0.5 truncate text-[11px]"
                                             :title="item.original_path"
                                         >
                                             {{ item.original_path }}
@@ -891,7 +891,7 @@ onMounted(() => {
                                                 item.issues &&
                                                 item.issues.length > 0
                                             "
-                                            class="text-destructive mt-1 flex items-center gap-1.5 text-[10px] font-bold"
+                                            class="text-destructive mt-1 flex items-center gap-1.5 text-[11px] font-bold"
                                         >
                                             <AlertTriangle
                                                 class="h-3 w-3 shrink-0"
@@ -905,7 +905,7 @@ onMounted(() => {
                                     <!-- Status -->
                                     <td class="px-4 py-3 whitespace-nowrap">
                                         <span
-                                            class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider uppercase"
+                                            class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider uppercase"
                                             :class="
                                                 item.is_valid
                                                     ? 'border-success-500/30 bg-success-500/20 text-success-400 border'
@@ -943,7 +943,7 @@ onMounted(() => {
                                                 >
                                                 <span
                                                     v-if="item.confidence"
-                                                    class="text-muted-foreground font-mono text-[10px] tabular-nums"
+                                                    class="text-muted-foreground font-mono text-[11px] tabular-nums"
                                                     >{{
                                                         Math.round(
                                                             item.confidence *
@@ -961,7 +961,7 @@ onMounted(() => {
                                     >
                                         <div>{{ item.cue_count }} cues</div>
                                         <div
-                                            class="text-muted-foreground/75 text-[10px]"
+                                            class="text-muted-foreground/75 text-[11px]"
                                         >
                                             {{ formatBytes(item.file_size) }}
                                         </div>
@@ -1015,7 +1015,7 @@ onMounted(() => {
                                                 }}</span>
                                             </div>
                                             <span
-                                                class="text-success-400 text-[10px]"
+                                                class="text-success-400 text-[11px]"
                                                 >{{
                                                     t('subtitles.renamed')
                                                 }}</span
@@ -1038,7 +1038,7 @@ onMounted(() => {
                                                 }}</span>
                                             </div>
                                             <span
-                                                class="text-muted-foreground text-[10px]"
+                                                class="text-muted-foreground text-[11px]"
                                                 >{{
                                                     t(
                                                         'subtitles.target_standard_name',
@@ -1190,7 +1190,7 @@ onMounted(() => {
                             class="mb-2 flex items-center justify-between gap-2"
                         >
                             <span
-                                class="cinema-badge text-[10px] font-bold"
+                                class="cinema-badge text-[11px] font-bold"
                                 :class="
                                     item.type === 'movie'
                                         ? 'border-primary/30 bg-primary/15 text-primary border'
@@ -1204,7 +1204,7 @@ onMounted(() => {
                                 }}
                             </span>
                             <span
-                                class="text-muted-foreground font-mono text-[10px] tabular-nums"
+                                class="text-muted-foreground font-mono text-[11px] tabular-nums"
                             >
                                 {{ item.year || item.season_info || '' }}
                             </span>
@@ -1285,7 +1285,7 @@ onMounted(() => {
                             type="button"
                             @click="generateArabicFromEnglish(item)"
                             :disabled="isGeneratingArabicId === item.id"
-                            class="border-primary/35 bg-primary/10 text-primary hover:bg-primary/20 flex min-h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition active:scale-95 disabled:opacity-50"
+                            class="border-primary/35 bg-primary/10 text-primary hover:bg-primary/20 flex min-h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition active:scale-95 disabled:opacity-50"
                         >
                             <RefreshCw
                                 v-if="isGeneratingArabicId === item.id"
@@ -1434,10 +1434,10 @@ onMounted(() => {
                                 {{ sub.release || sub.file_name }}
                             </div>
                             <div
-                                class="text-muted-foreground mt-0.5 flex items-center gap-2 text-[11px] tabular-nums"
+                                class="text-muted-foreground mt-0.5 flex items-center gap-2 text-xs tabular-nums"
                             >
                                 <span
-                                    class="cinema-badge border-primary/30 bg-primary/10 text-primary border text-[10px]"
+                                    class="cinema-badge border-primary/30 bg-primary/10 text-primary border text-[11px]"
                                     >{{ sub.provider }}</span
                                 >
                                 <span

@@ -97,7 +97,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                             {{ item.title }}
                         </h4>
                         <span
-                            class="rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase"
+                            class="rounded-full px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider uppercase"
                             :class="{
                                 'border-accent-500/30 bg-accent-500/20 text-accent-300 border':
                                     item.status === 'downloading',
@@ -115,7 +115,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                         </span>
                         <span
                             v-if="item.download_type === 'torrent'"
-                            class="rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-accent-300"
+                            class="rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-accent-300"
                         >
                             🧲 Torrent
                         </span>
@@ -127,7 +127,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                                 (item.status === 'downloading' ||
                                     item.status === 'paused')
                             "
-                            class="flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold"
+                            class="flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold"
                             :class="
                                 (item.num_seeders || 0) > 0
                                     ? 'border-success-500/30 bg-success-500/10 text-success-300'
@@ -154,7 +154,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                                 (item.status === 'downloading' ||
                                     item.status === 'paused')
                             "
-                            class="flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold"
+                            class="flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold"
                             :class="
                                 (item.connections || 0) > 0
                                     ? 'border-accent-500/30 bg-accent-500/10 text-accent-300'
@@ -195,7 +195,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                         </div>
 
                         <div
-                            class="text-muted-foreground flex flex-wrap items-center gap-3 font-mono text-[11px]"
+                            class="text-muted-foreground flex flex-wrap items-center gap-3 font-mono text-xs"
                         >
                             <span
                                 >{{
@@ -243,7 +243,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                                     item.destination_folder ||
                                     item.destination_path
                                 "
-                                class="max-w-xs truncate text-[10px] text-ink-muted"
+                                class="max-w-xs truncate text-[11px] text-ink-muted"
                                 :title="
                                     item.destination_folder ||
                                     item.destination_path
@@ -384,7 +384,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
             <div class="flex items-center gap-2">
                 <button
                     @click="retryDownload(item.id)"
-                    class="border-warning-500/40 bg-warning-500/20 text-warning-200 hover:bg-warning-500/30 cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-bold transition"
+                    class="border-warning-500/40 bg-warning-500/20 text-warning-200 hover:bg-warning-500/30 cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-bold transition"
                 >
                     {{ t('downloader.force_re_check') }}
                 </button>

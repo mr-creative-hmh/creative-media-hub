@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
@@ -377,7 +377,7 @@ onMounted(() => {
                                 {{ t('collections.studio_title') }}
                             </h2>
                             <span
-                                class="border-accent-500/30 bg-accent-500/20 text-accent-300 rounded-md border px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase"
+                                class="border-accent-500/30 bg-accent-500/20 text-accent-300 rounded-md border px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase"
                             >
                                 Permanent Fix
                             </span>
@@ -467,7 +467,7 @@ onMounted(() => {
 
                         <!-- Filter Tabs -->
                         <div
-                            class="grid grid-cols-3 gap-1 rounded-xl border border-white/5 bg-black/40 p-1 text-[11px] font-bold"
+                            class="grid grid-cols-3 gap-1 rounded-xl border border-white/5 bg-black/40 p-1 text-xs font-bold"
                         >
                             <button
                                 @click="activeFilter = 'all'"
@@ -558,7 +558,7 @@ onMounted(() => {
                                     ></span>
                                 </div>
                                 <div
-                                    class="text-muted-foreground mt-1 flex items-center gap-2 text-[10px]"
+                                    class="text-muted-foreground mt-1 flex items-center gap-2 text-[11px]"
                                 >
                                     <span
                                         >{{ col.movies_count }}
@@ -616,7 +616,7 @@ onMounted(() => {
                                     </h3>
                                     <span
                                         v-if="selectedCollection.collection_id"
-                                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold"
+                                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold"
                                     >
                                         TMDb #{{
                                             selectedCollection.collection_id
@@ -691,7 +691,7 @@ onMounted(() => {
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                                 <label
-                                    class="text-muted-foreground mb-1 block text-[10px] font-bold uppercase"
+                                    class="text-muted-foreground mb-1 block text-[11px] font-bold uppercase"
                                     >{{
                                         t('collections.collection_name')
                                     }}</label
@@ -704,7 +704,7 @@ onMounted(() => {
                             </div>
                             <div>
                                 <label
-                                    class="text-muted-foreground mb-1 block text-[10px] font-bold uppercase"
+                                    class="text-muted-foreground mb-1 block text-[11px] font-bold uppercase"
                                     >{{
                                         t('collections.tmdb_collection_id')
                                     }}</label
@@ -754,7 +754,7 @@ onMounted(() => {
                                     {{ selectedCollection.movies.length }}
                                 </span>
                             </h4>
-                            <span class="text-muted-foreground text-[11px]">
+                            <span class="text-muted-foreground text-xs">
                                 {{ t('collections.assigned_movies_hint') }}
                             </span>
                         </div>
@@ -793,12 +793,12 @@ onMounted(() => {
                                         </h5>
                                         <p
                                             v-if="movie.title_ar"
-                                            class="text-muted-foreground truncate text-[10px]"
+                                            class="text-muted-foreground truncate text-[11px]"
                                         >
                                             {{ movie.title_ar }}
                                         </p>
                                         <div
-                                            class="text-muted-foreground mt-1 flex items-center gap-2 text-[10px]"
+                                            class="text-muted-foreground mt-1 flex items-center gap-2 text-[11px]"
                                         >
                                             <span v-if="movie.release_year">{{
                                                 movie.release_year
@@ -891,14 +891,14 @@ onMounted(() => {
                                         >
                                         <span
                                             v-if="resMovie.collection_name"
-                                            class="text-warning-400 block truncate text-[10px]"
+                                            class="text-warning-400 block truncate text-[11px]"
                                         >
                                             {{ t('collections.currently_in') }}
                                             {{ resMovie.collection_name }}
                                         </span>
                                         <span
                                             v-else
-                                            class="block text-[10px] text-ink-muted"
+                                            class="block text-[11px] text-ink-muted"
                                         >
                                             {{
                                                 t('collections.standalone_film')
@@ -910,7 +910,7 @@ onMounted(() => {
                                 <button
                                     @click="assignMovieToCollection(resMovie)"
                                     :disabled="isAddingMovie"
-                                    class="bg-accent-500 hover:bg-accent-400 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold text-surface transition disabled:opacity-50"
+                                    class="bg-accent-500 hover:bg-accent-400 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold text-surface transition disabled:opacity-50"
                                 >
                                     <Plus class="h-3 w-3" />
                                     <span>{{ t('collections.assign') }}</span>

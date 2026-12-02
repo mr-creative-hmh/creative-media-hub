@@ -217,31 +217,31 @@ onUnmounted(() => {
                     v-if="
                         currentSlide.type === 'series' || currentSlide.seasons
                     "
-                    class="cinema-badge border-primary/50 bg-primary/25 text-primary border text-[11px] font-bold tracking-wider uppercase backdrop-blur-md"
+                    class="cinema-badge border-primary/50 bg-primary/25 text-primary border text-xs font-bold tracking-wider uppercase backdrop-blur-md"
                 >
                     {{ t('series.title') }}
                 </span>
                 <span
                     v-if="currentSlide.resolution"
-                    class="cinema-badge border-primary/40 bg-primary/20 text-primary border font-mono text-[11px] font-bold tabular-nums backdrop-blur-md"
+                    class="cinema-badge border-primary/40 bg-primary/20 text-primary border font-mono text-xs font-bold tabular-nums backdrop-blur-md"
                 >
                     {{ currentSlide.resolution }}
                 </span>
                 <span
-                    class="cinema-badge border-warning-500/40 bg-warning-500/20 text-warning-300 flex items-center gap-1 border text-[11px] font-bold tabular-nums backdrop-blur-md"
+                    class="cinema-badge border-warning-500/40 bg-warning-500/20 text-warning-300 flex items-center gap-1 border text-xs font-bold tabular-nums backdrop-blur-md"
                 >
                     <Star class="size-3 fill-current" />
                     {{ currentSlide.rating || '8.5' }}
                 </span>
                 <span
                     v-if="currentSlide.release_year"
-                    class="cinema-badge border border-white/15 bg-black/60 text-[11px] text-ink tabular-nums"
+                    class="cinema-badge border border-white/15 bg-black/60 text-xs text-ink tabular-nums"
                 >
                     {{ currentSlide.release_year }}
                 </span>
                 <span
                     v-if="currentSlide.runtime_minutes"
-                    class="cinema-badge flex items-center gap-1 border border-white/10 bg-black/60 text-[11px] text-ink-soft tabular-nums"
+                    class="cinema-badge flex items-center gap-1 border border-white/10 bg-black/60 text-xs text-ink-soft tabular-nums"
                 >
                     <Clock class="text-primary size-3" />
                     {{ currentSlide.runtime_minutes }} {{ t('common.minutes') }}
@@ -249,7 +249,7 @@ onUnmounted(() => {
                 <span
                     v-for="g in currentSlide.genres?.slice(0, 3)"
                     :key="g.id"
-                    class="cinema-badge border border-white/10 bg-black/50 text-[11px] text-ink"
+                    class="cinema-badge border border-white/10 bg-black/50 text-xs text-ink"
                 >
                     {{ isRTL && g.name_ar ? g.name_ar : g.name_en }}
                 </span>
@@ -325,7 +325,7 @@ onUnmounted(() => {
                 <Pause v-else class="size-3.5 fill-current" />
             </button>
             <div
-                class="rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-[11px] font-bold text-ink-soft tabular-nums backdrop-blur-md"
+                class="rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-xs font-bold text-ink-soft tabular-nums backdrop-blur-md"
             >
                 <span class="text-primary font-extrabold">{{
                     String(currentIndex + 1).padStart(2, '0')

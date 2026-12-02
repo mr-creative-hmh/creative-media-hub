@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
@@ -99,7 +99,7 @@ const isCurrentUrl = (pattern: string) => {
                     "
                 />
                 <span
-                    class="mt-0.5 max-w-full truncate text-center text-[11px] leading-tight"
+                    class="mt-0.5 max-w-full truncate text-center text-xs leading-tight"
                     :class="
                         isCurrentUrl(item.pattern)
                             ? 'font-black'
@@ -133,7 +133,7 @@ const isCurrentUrl = (pattern: string) => {
                     />
                     <span
                         v-if="jobsBadge"
-                        class="absolute -end-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] leading-none font-black tabular-nums"
+                        class="absolute -end-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[11px] leading-none font-black tabular-nums"
                         :class="
                             isAnyRunning
                                 ? 'bg-primary text-primary-foreground'
@@ -145,7 +145,7 @@ const isCurrentUrl = (pattern: string) => {
                     </span>
                 </span>
                 <span
-                    class="mt-0.5 text-center text-[11px] leading-tight"
+                    class="mt-0.5 text-center text-xs leading-tight"
                     :class="isMenuOpen ? 'font-black' : 'font-semibold'"
                 >
                     {{ t('nav.more') }}

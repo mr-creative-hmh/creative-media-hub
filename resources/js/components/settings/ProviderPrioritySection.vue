@@ -151,7 +151,7 @@ const moveDown = (index: number) => {
                                 {{ prov.name }}
                             </h4>
                             <span
-                                class="cinema-badge text-[9px] font-bold"
+                                class="cinema-badge text-[11px] font-bold"
                                 :class="
                                     prov.badgeColor === 'emerald'
                                         ? 'border-success-500/30 bg-success-500/20 text-success-300'
@@ -166,7 +166,7 @@ const moveDown = (index: number) => {
                             <!-- Test Feedback Status Badge -->
                             <span
                                 v-if="testResults[prov.id]"
-                                class="cinema-badge flex items-center gap-1 font-mono text-[9px] font-bold tabular-nums"
+                                class="cinema-badge flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums"
                                 :class="
                                     testResults[prov.id].success
                                         ? 'border-success-500/30 bg-success-500/20 text-success-300'
@@ -182,7 +182,7 @@ const moveDown = (index: number) => {
                             </span>
                         </div>
                         <p
-                            class="text-muted-foreground line-clamp-1 text-[11px]"
+                            class="text-muted-foreground line-clamp-1 text-xs"
                         >
                             {{ isRTL ? prov.descAr : prov.desc }}
                         </p>
@@ -198,7 +198,7 @@ const moveDown = (index: number) => {
                         type="button"
                         @click="emit('test', prov.id)"
                         :disabled="testingProviderId === prov.id"
-                        class="tap-area-y border-border/80 bg-card/70 text-foreground/85 hover:border-primary/40 hover:text-primary flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition"
+                        class="tap-area-y border-border/80 bg-card/70 text-foreground/85 hover:border-primary/40 hover:text-primary flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition"
                     >
                         <RefreshCw
                             v-if="testingProviderId === prov.id"

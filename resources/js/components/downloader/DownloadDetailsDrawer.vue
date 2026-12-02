@@ -188,12 +188,12 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                 class="rounded-lg border border-white/10 bg-white/5 p-2.5"
             >
                 <span
-                    class="text-muted-foreground mb-1 block font-sans text-[10px] font-bold uppercase"
+                    class="text-muted-foreground mb-1 block font-sans text-[11px] font-bold uppercase"
                     >InfoHash</span
                 >
                 <div class="flex items-center justify-between gap-1">
                     <span
-                        class="truncate text-[11px] text-ink-soft"
+                        class="truncate text-xs text-ink-soft"
                         :title="item.info_hash"
                         >{{ item.info_hash }}</span
                     >
@@ -216,10 +216,10 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                 class="rounded-lg border border-white/10 bg-white/5 p-2.5"
             >
                 <span
-                    class="text-muted-foreground mb-1 block font-sans text-[10px] font-bold uppercase"
+                    class="text-muted-foreground mb-1 block font-sans text-[11px] font-bold uppercase"
                     >Aria2 GID</span
                 >
-                <span class="text-accent-300 text-[11px]">{{
+                <span class="text-accent-300 text-xs">{{
                     item.aria2_gid
                 }}</span>
             </div>
@@ -229,10 +229,10 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                 class="rounded-lg border border-white/10 bg-white/5 p-2.5"
             >
                 <span
-                    class="text-muted-foreground mb-1 block font-sans text-[10px] font-bold uppercase"
+                    class="text-muted-foreground mb-1 block font-sans text-[11px] font-bold uppercase"
                     >{{ t('downloader.piece_size') }}</span
                 >
-                <span class="text-[11px] text-ink-soft">
+                <span class="text-xs text-ink-soft">
                     {{ formatBytes(item.torrent_files.piece_length) }}
                     • {{ item.torrent_files.num_pieces || 0 }}
                     {{ t('downloader.pieces') }}
@@ -244,11 +244,11 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                 class="rounded-lg border border-white/10 bg-white/5 p-2.5"
             >
                 <span
-                    class="text-muted-foreground mb-1 block font-sans text-[10px] font-bold uppercase"
+                    class="text-muted-foreground mb-1 block font-sans text-[11px] font-bold uppercase"
                     >{{ t('downloader.organized_library_path') }}</span
                 >
                 <span
-                    class="text-success-300 block truncate text-[11px]"
+                    class="text-success-300 block truncate text-xs"
                     :title="item.organized_path"
                 >
                     {{ item.organized_path }}
@@ -259,7 +259,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
         <!-- Per-File Breakdown List -->
         <div v-if="getItemFiles(item).length > 0" class="space-y-2">
             <span
-                class="flex items-center gap-1.5 font-sans text-[11px] font-bold text-ink-soft"
+                class="flex items-center gap-1.5 font-sans text-xs font-bold text-ink-soft"
             >
                 <FileText class="text-accent-400 h-3.5 w-3.5" />
                 <span
@@ -275,7 +275,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                 <div
                     v-for="file in getItemFiles(item)"
                     :key="file.index"
-                    class="flex items-center justify-between gap-3 rounded-lg border border-white/5 bg-white/[0.03] p-2 text-[11px]"
+                    class="flex items-center justify-between gap-3 rounded-lg border border-white/5 bg-white/[0.03] p-2 text-xs"
                 >
                     <div class="min-w-0 flex-1">
                         <span
@@ -295,7 +295,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                                 ></div>
                             </div>
                             <span
-                                class="text-accent-400 font-mono text-[10px] font-bold"
+                                class="text-accent-400 font-mono text-[11px] font-bold"
                                 >{{ file.percent }}%</span
                             >
                         </div>
@@ -317,7 +317,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
         <div class="space-y-2 border-t border-white/5 pt-3">
             <div class="flex items-center justify-between">
                 <span
-                    class="flex items-center gap-1.5 font-sans text-[11px] font-bold text-ink-soft"
+                    class="flex items-center gap-1.5 font-sans text-xs font-bold text-ink-soft"
                 >
                     <Activity class="text-success-400 h-3.5 w-3.5" />
                     <span>{{
@@ -326,7 +326,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                 </span>
                 <span
                     v-if="getItemLogs(item).length > 0"
-                    class="font-mono text-[10px] text-ink-muted"
+                    class="font-mono text-[11px] text-ink-muted"
                 >
                     {{ getItemLogs(item).length }}
                     {{ t('downloader.events') }}
@@ -335,24 +335,23 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
 
             <div
                 v-if="getItemLogs(item).length > 0"
-                class="custom-scrollbar max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-white/5 bg-black/40 p-3 pr-1 font-mono text-[11px]"
+                class="custom-scrollbar max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-white/5 bg-black/40 p-3 pr-1 font-mono text-xs"
             >
                 <div
                     v-for="(log, lIdx) in getItemLogs(item)"
                     :key="lIdx"
                     class="flex items-start gap-2 py-0.5 leading-relaxed"
                 >
-                    <span class="mt-0.5 shrink-0 text-[10px] text-ink-muted">{{
+                    <span class="mt-0.5 shrink-0 text-[11px] text-ink-muted">{{
                         log.time
                     }}</span>
                     <span
-                        class="py-0.2 shrink-0 rounded px-1.5 text-[9px] font-bold uppercase"
+                        class="py-0.2 shrink-0 rounded px-1.5 text-[11px] font-bold uppercase"
                         :class="{
                             'border-accent-500/30 bg-accent-500/20 text-accent-300 border':
                                 log.stage === 'download',
                             'border border-accent-500/30 bg-accent-500/20 text-accent-300':
-                                log.stage === 'verify',
-                            'border border-accent-500/30 bg-accent-500/20 text-accent-300':
+                                log.stage === 'verify' ||
                                 log.stage === 'organize',
                             'border-warning-500/30 bg-warning-500/20 text-warning-300 border':
                                 log.stage === 'scan',
@@ -380,7 +379,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
             </div>
             <div
                 v-else
-                class="rounded-lg bg-black/20 p-2.5 text-[11px] text-ink-muted italic"
+                class="rounded-lg bg-black/20 p-2.5 text-xs text-ink-muted italic"
             >
                 {{ t('downloader.no_recorded_operations_yet_for_this') }}
             </div>

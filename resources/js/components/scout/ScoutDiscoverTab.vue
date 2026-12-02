@@ -264,7 +264,7 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
                     <!-- Rating Badge -->
                     <div
                         v-if="item.rating"
-                        class="text-warning-400 absolute start-2.5 top-2.5 flex items-center gap-1 rounded-lg border border-white/10 bg-black/80 px-2 py-0.5 text-[10px] font-black shadow-md backdrop-blur-md"
+                        class="text-warning-400 absolute start-2.5 top-2.5 flex items-center gap-1 rounded-lg border border-white/10 bg-black/80 px-2 py-0.5 text-[11px] font-black shadow-md backdrop-blur-md"
                     >
                         <Star
                             class="fill-warning-400 text-warning-400 h-3 w-3"
@@ -279,7 +279,7 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
                         <span
                             v-if="item.is_animated !== undefined"
                             :class="[
-                                'rounded-lg border px-2 py-0.5 text-[10px] font-black shadow-md backdrop-blur-md',
+                                'rounded-lg border px-2 py-0.5 text-[11px] font-black shadow-md backdrop-blur-md',
                                 item.is_animated
                                     ? 'border-success-400 bg-success-500/90 text-surface'
                                     : 'border-warning-400 bg-warning-500/90 text-surface',
@@ -292,7 +292,7 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
                             }}
                         </span>
                         <span
-                            class="rounded-lg border border-white/10 bg-black/80 px-2 py-0.5 text-[10px] font-black tracking-wider text-white uppercase backdrop-blur-md"
+                            class="rounded-lg border border-white/10 bg-black/80 px-2 py-0.5 text-[11px] font-black tracking-wider text-white uppercase backdrop-blur-md"
                         >
                             {{
                                 item.media_type === 'series' ||
@@ -309,14 +309,14 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
                     >
                         <span
                             v-if="item.in_library"
-                            class="bg-success-500/95 flex w-full items-center justify-center gap-1 rounded-xl px-2 py-1 text-center text-[11px] font-black text-surface shadow-md backdrop-blur-md"
+                            class="bg-success-500/95 flex w-full items-center justify-center gap-1 rounded-xl px-2 py-1 text-center text-xs font-black text-surface shadow-md backdrop-blur-md"
                         >
                             <CheckCircle2 class="h-3.5 w-3.5" />
                             <span>{{ t('scout.in_library') }}</span>
                         </span>
                         <span
                             v-else
-                            class="bg-accent-500/95 flex w-full items-center justify-center gap-1 rounded-xl px-2 py-1 text-center text-[11px] font-black text-surface shadow-md backdrop-blur-md"
+                            class="bg-accent-500/95 flex w-full items-center justify-center gap-1 rounded-xl px-2 py-1 text-center text-xs font-black text-surface shadow-md backdrop-blur-md"
                         >
                             <Sparkles class="h-3.5 w-3.5" />
                             <span>{{ t('scout.new_not_owned') }}</span>
@@ -336,7 +336,7 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
                             {{ item.title }}
                         </h4>
                         <div
-                            class="text-muted-foreground mt-0.5 flex items-center justify-between text-[11px]"
+                            class="text-muted-foreground mt-0.5 flex items-center justify-between text-xs"
                         >
                             <span class="font-bold text-ink-soft">
                                 {{
@@ -357,13 +357,13 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
                             </span>
                             <span
                                 v-else-if="item.is_animated"
-                                class="text-success-400/90 text-[10px] font-semibold"
+                                class="text-success-400/90 text-[11px] font-semibold"
                             >
                                 {{ t('scout.animated') }}
                             </span>
                             <span
                                 v-else
-                                class="text-warning-400/90 text-[10px] font-semibold"
+                                class="text-warning-400/90 text-[11px] font-semibold"
                             >
                                 {{ t('scout.live_action') }}
                             </span>

@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { X, Activity, Server, Cpu, HardDrive } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
@@ -47,7 +47,7 @@ const { t } = useI18n();
         </div>
 
         <!-- Metrics Grid -->
-        <div class="space-y-1.5 text-[11px]">
+        <div class="space-y-1.5 text-xs">
             <div class="flex justify-between">
                 <span class="text-ink-muted">Pipeline Engine:</span>
                 <span
@@ -118,7 +118,7 @@ const { t } = useI18n();
             </div>
 
             <div
-                class="truncate border-t border-white/10 pt-2 text-[10px] text-ink-muted"
+                class="truncate border-t border-white/10 pt-2 text-[11px] text-ink-muted"
                 :title="streamUrl"
             >
                 <span class="text-muted-foreground block font-bold"

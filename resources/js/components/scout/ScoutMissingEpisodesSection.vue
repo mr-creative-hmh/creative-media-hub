@@ -64,7 +64,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                     </div>
                     <div class="min-w-0 space-y-1">
                         <span
-                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-md border px-2 py-0.5 text-[10px] font-black"
+                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-md border px-2 py-0.5 text-[11px] font-black"
                         >
                             {{ ep.episode_code }}
                         </span>
@@ -78,7 +78,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                     : ep.episode_title
                             }}
                         </p>
-                        <span class="block text-[11px] text-ink-muted">
+                        <span class="block text-xs text-ink-muted">
                             {{ t('scout.aired_2') }}
                             {{ ep.air_date }}
                         </span>

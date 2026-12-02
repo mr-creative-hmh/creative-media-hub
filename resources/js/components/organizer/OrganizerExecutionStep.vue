@@ -126,7 +126,7 @@ const isRunning = computed(() => props.status === 'running');
                 class="cf-glass border-border/70 space-y-1 rounded-2xl border p-3.5 font-mono text-xs"
             >
                 <div
-                    class="text-muted-foreground text-[10px] tracking-wider uppercase"
+                    class="text-muted-foreground text-[11px] tracking-wider uppercase"
                 >
                     {{ currentAction || 'Processing' }}
                 </div>

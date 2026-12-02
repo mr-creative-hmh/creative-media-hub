@@ -119,7 +119,7 @@ const { t } = useI18n();
                                 {{ res.overview || 'No overview available.' }}
                             </p>
                             <div
-                                class="text-muted-foreground mt-1 flex items-center gap-3 text-[11px] tabular-nums"
+                                class="text-muted-foreground mt-1 flex items-center gap-3 text-xs tabular-nums"
                             >
                                 <span
                                     class="text-warning-400 flex items-center gap-1 font-bold"

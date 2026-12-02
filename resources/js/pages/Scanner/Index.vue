@@ -582,7 +582,7 @@ onUnmounted(() => {
                                 )
                             }}</span>
                             <span
-                                class="cinema-badge border-primary/35 bg-primary/15 text-primary border text-[10px] tabular-nums"
+                                class="cinema-badge border-primary/35 bg-primary/15 text-primary border text-[11px] tabular-nums"
                             >
                                 {{ scanStatus.processed_files }} /
                                 {{ scanStatus.total_files }}
@@ -643,7 +643,7 @@ onUnmounted(() => {
                     ></div>
                 </div>
                 <div
-                    class="text-muted-foreground flex justify-between text-[11px] font-bold tabular-nums"
+                    class="text-muted-foreground flex justify-between text-xs font-bold tabular-nums"
                 >
                     <span
                         >{{ t('common.progress') }}:
@@ -697,7 +697,7 @@ onUnmounted(() => {
                                 </h4>
                                 <div class="mt-1 flex items-center gap-2">
                                     <span
-                                        class="cinema-badge border-primary/35 bg-primary/15 text-primary border text-[10px]"
+                                        class="cinema-badge border-primary/35 bg-primary/15 text-primary border text-[11px]"
                                     >
                                         {{
                                             dir.type === 'movies'
@@ -708,7 +708,7 @@ onUnmounted(() => {
                                         }}
                                     </span>
                                     <span
-                                        class="text-muted-foreground text-[11px]"
+                                        class="text-muted-foreground text-xs"
                                     >
                                         {{ t('scanner_view.active_index') }}
                                     </span>
@@ -730,7 +730,7 @@ onUnmounted(() => {
                         class="border-border/60 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
                     >
                         <span
-                            class="text-muted-foreground flex items-center gap-1 text-[11px]"
+                            class="text-muted-foreground flex items-center gap-1 text-xs"
                         >
                             <CheckCircle2
                                 class="text-success-400 h-3.5 w-3.5"
@@ -844,7 +844,7 @@ onUnmounted(() => {
                 </div>
 
                 <!-- Filter badges -->
-                <div class="flex items-center gap-1 text-[10px]">
+                <div class="flex items-center gap-1 text-[11px]">
                     <button
                         v-for="flt in [
                             'all',

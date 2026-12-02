@@ -114,7 +114,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                 ></div>
                             </div>
                             <div
-                                class="text-muted-foreground flex items-center justify-between text-[11px] font-semibold"
+                                class="text-muted-foreground flex items-center justify-between text-xs font-semibold"
                             >
                                 <span
                                     >{{ sg.local_episodes_count }}
@@ -143,7 +143,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                         <button
                             v-if="sg.missing_episodes.length > 2"
                             @click="toggleSeriesAccordion(sg.series_id)"
-                            class="text-accent-400 hover:text-accent-300 flex cursor-pointer items-center gap-1 text-[11px]"
+                            class="text-accent-400 hover:text-accent-300 flex cursor-pointer items-center gap-1 text-xs"
                         >
                             <span>{{
                                 expandedSeries[sg.series_id]
@@ -172,7 +172,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                         <div class="space-y-0.5">
                             <div class="flex items-center gap-2">
                                 <span
-                                    class="rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 text-[10px] font-black text-accent-300"
+                                    class="rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 text-[11px] font-black text-accent-300"
                                 >
                                     {{ sGap.season_name }}
                                 </span>
@@ -184,7 +184,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                     }}
                                 </span>
                             </div>
-                            <div class="text-muted-foreground text-[11px]">
+                            <div class="text-muted-foreground text-xs">
                                 {{ t('scout.aired') }}
                                 {{ sGap.air_date }}
                             </div>
@@ -215,7 +215,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                         <div class="min-w-0 space-y-0.5">
                             <div class="flex items-center gap-2">
                                 <span
-                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-black"
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-black"
                                 >
                                     {{ ep.episode_code }}
                                 </span>
@@ -230,7 +230,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                 </span>
                             </div>
                             <div
-                                class="text-muted-foreground flex items-center gap-3 text-[11px]"
+                                class="text-muted-foreground flex items-center gap-3 text-xs"
                             >
                                 <span
                                     >{{ t('scout.aired') }}

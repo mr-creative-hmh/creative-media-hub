@@ -45,7 +45,7 @@ const backupDownloadUrl = (filename: string): string =>
                 <button
                     type="button"
                     @click="emit('refresh')"
-                    class="tap-area-y text-primary flex cursor-pointer items-center gap-1 text-[11px] font-bold hover:underline"
+                    class="tap-area-y text-primary flex cursor-pointer items-center gap-1 text-xs font-bold hover:underline"
                 >
                     <RefreshCw class="size-3" />
                     <span>{{ t('settings_view.refresh_list') }}</span>
@@ -68,7 +68,7 @@ const backupDownloadUrl = (filename: string): string =>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2">
                             <span
-                                class="py-0.2 rounded px-1.5 text-[9px] font-black uppercase"
+                                class="py-0.2 rounded px-1.5 text-[11px] font-black uppercase"
                                 :class="
                                     backup.extension === 'json'
                                         ? 'border-primary/30 bg-primary/15 text-primary border'
@@ -85,7 +85,7 @@ const backupDownloadUrl = (filename: string): string =>
                             </span>
                         </div>
                         <div
-                            class="text-muted-foreground mt-1 flex items-center gap-2 font-mono text-[10px] tabular-nums"
+                            class="text-muted-foreground mt-1 flex items-center gap-2 font-mono text-[11px] tabular-nums"
                         >
                             <span>{{ backup.size_formatted }}</span>
                             <span>•</span>
@@ -154,7 +154,7 @@ const backupDownloadUrl = (filename: string): string =>
 
         <!-- Footer Tip -->
         <div
-            class="border-primary/20 bg-primary/5 text-primary/90 flex items-center gap-2 rounded-xl border p-2.5 text-[11px]"
+            class="border-primary/20 bg-primary/5 text-primary/90 flex items-center gap-2 rounded-xl border p-2.5 text-xs"
         >
             <Shield class="text-primary size-3.5 shrink-0" />
             <span>{{ t('settings_view.snapshots_footer') }}</span>

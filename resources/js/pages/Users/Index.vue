@@ -391,7 +391,7 @@ const handleDeleteUser = async () => {
                                 </span>
                                 <span
                                     v-if="user.role === 'admin'"
-                                    class="py-0.2 bg-primary text-primary-foreground absolute -end-1 -bottom-1 rounded-md px-1.5 font-mono text-[9px] font-black uppercase shadow-sm"
+                                    class="py-0.2 bg-primary text-primary-foreground absolute -end-1 -bottom-1 rounded-md px-1.5 font-mono text-[11px] font-black uppercase shadow-sm"
                                 >
                                     {{ t('auth.admin_badge') || 'Admin' }}
                                 </span>
@@ -400,7 +400,7 @@ const handleDeleteUser = async () => {
                             <!-- Badges -->
                             <div class="flex flex-col items-end gap-1.5">
                                 <span
-                                    class="rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase shadow-xs"
+                                    class="rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wider uppercase shadow-xs"
                                     :class="
                                         user.role === 'admin'
                                             ? 'bg-primary/15 text-primary border-primary/30 border'
@@ -416,7 +416,7 @@ const handleDeleteUser = async () => {
 
                                 <span
                                     v-if="user.is_kids"
-                                    class="border-warning-500/30 bg-warning-500/15 text-warning-400 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase"
+                                    class="border-warning-500/30 bg-warning-500/15 text-warning-400 rounded-full border px-2 py-0.5 font-mono text-[11px] font-bold uppercase"
                                 >
                                     {{
                                         t('users.kids_profile_badge') ||
@@ -449,7 +449,7 @@ const handleDeleteUser = async () => {
                                     <span>{{ t('users.pin_auth') }}</span>
                                 </span>
                                 <span
-                                    class="text-[11px] font-semibold"
+                                    class="text-xs font-semibold"
                                     :class="
                                         user.has_pin
                                             ? 'text-primary'
@@ -475,7 +475,7 @@ const handleDeleteUser = async () => {
                                     }}</span>
                                 </span>
                                 <span
-                                    class="bg-muted text-warning-300 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold"
+                                    class="bg-muted text-warning-300 rounded px-1.5 py-0.5 font-mono text-[11px] font-bold"
                                 >
                                     {{ user.max_content_rating || 'ALL' }}
                                 </span>
@@ -490,7 +490,7 @@ const handleDeleteUser = async () => {
                                 class="pt-1"
                             >
                                 <span
-                                    class="text-muted-foreground mb-1 block text-[11px]"
+                                    class="text-muted-foreground mb-1 block text-xs"
                                 >
                                     {{ t('users.blocked_genres_title') }}:
                                 </span>
@@ -498,7 +498,7 @@ const handleDeleteUser = async () => {
                                     <span
                                         v-for="bg in user.blocked_genres"
                                         :key="bg"
-                                        class="py-0.2 bg-destructive/15 text-destructive border-destructive/25 rounded border px-1.5 text-[10px]"
+                                        class="py-0.2 bg-destructive/15 text-destructive border-destructive/25 rounded border px-1.5 text-[11px]"
                                     >
                                         {{ bg }}
                                     </span>
@@ -684,7 +684,7 @@ const handleDeleteUser = async () => {
                                         }}</span>
                                     </span>
                                     <p
-                                        class="text-muted-foreground text-[11px]"
+                                        class="text-muted-foreground text-xs"
                                     >
                                         {{ t('users.parental_controls_desc') }}
                                     </p>

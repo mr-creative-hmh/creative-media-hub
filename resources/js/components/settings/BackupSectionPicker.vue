@@ -55,7 +55,7 @@ const clearAllSections = () => {
                 >
                     <span>{{ t('settings_view.sections_title') }}</span>
                     <span
-                        class="rounded-full border px-2 py-0.5 text-[10px] font-black tabular-nums"
+                        class="rounded-full border px-2 py-0.5 text-[11px] font-black tabular-nums"
                         :class="
                             selectedSections.length > 0
                                 ? 'border-primary/30 bg-primary/15 text-primary'
@@ -163,7 +163,7 @@ const clearAllSections = () => {
                         {{ isRTL ? section.labelAr : section.labelEn }}
                     </h5>
                     <p
-                        class="text-muted-foreground mt-1 text-[10px] leading-snug"
+                        class="text-muted-foreground mt-1 text-[11px] leading-snug"
                     >
                         {{ isRTL ? section.descAr : section.descEn }}
                     </p>
@@ -171,7 +171,7 @@ const clearAllSections = () => {
 
                 <div
                     v-if="section.countKey && databaseStats"
-                    class="text-accent-400/80 mt-2 border-t border-white/5 pt-2 font-mono text-[10px] font-bold"
+                    class="text-accent-400/80 mt-2 border-t border-white/5 pt-2 font-mono text-[11px] font-bold"
                 >
                     {{
                         databaseStats[
@@ -224,7 +224,7 @@ const clearAllSections = () => {
 
             <!-- Safety Notice -->
             <div
-                class="text-muted-foreground flex items-center gap-2 text-[11px]"
+                class="text-muted-foreground flex items-center gap-2 text-xs"
             >
                 <Shield class="text-success-400 size-4 shrink-0" />
                 <span>{{ t('settings_view.safety_snapshot_hint') }}</span>

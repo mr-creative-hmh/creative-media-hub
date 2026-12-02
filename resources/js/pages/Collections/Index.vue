@@ -363,7 +363,7 @@ const paginatedCollections = computed(() => {
                                 {{ total_collections }}
                             </div>
                             <div
-                                class="text-muted-foreground mt-0.5 text-[10px] font-semibold tracking-wider uppercase"
+                                class="text-muted-foreground mt-0.5 text-[11px] font-semibold tracking-wider uppercase"
                             >
                                 {{ t('collections.stat_collections') }}
                             </div>
@@ -377,7 +377,7 @@ const paginatedCollections = computed(() => {
                                 {{ total_franchise_movies }}
                             </div>
                             <div
-                                class="text-muted-foreground mt-0.5 text-[10px] font-semibold tracking-wider uppercase"
+                                class="text-muted-foreground mt-0.5 text-[11px] font-semibold tracking-wider uppercase"
                             >
                                 {{ t('collections.stat_total_films') }}
                             </div>
@@ -712,7 +712,7 @@ const paginatedCollections = computed(() => {
                                             col.missing_parts &&
                                             col.missing_parts.length > 0
                                         "
-                                        class="border-warning-500/30 bg-warning-500/15 text-warning-300 shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-bold tabular-nums"
+                                        class="border-warning-500/30 bg-warning-500/15 text-warning-300 shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums"
                                     >
                                         {{
                                             t('collections.missing_count', {
@@ -733,7 +733,7 @@ const paginatedCollections = computed(() => {
                                                   )) as MovieItem[]
                                         ).slice(0, 3)"
                                         :key="m.id"
-                                        class="border-border/70 bg-muted/40 text-muted-foreground max-w-[140px] truncate rounded-md border px-2 py-0.5 text-[10px] font-medium"
+                                        class="border-border/70 bg-muted/40 text-muted-foreground max-w-[140px] truncate rounded-md border px-2 py-0.5 text-[11px] font-medium"
                                     >
                                         {{ m.title }}
                                     </span>
@@ -744,7 +744,7 @@ const paginatedCollections = computed(() => {
                                                 : Object.keys(col.movies || {})
                                                       .length) > 3
                                         "
-                                        class="border-primary/30 bg-primary/15 text-primary rounded-md border px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
+                                        class="border-primary/30 bg-primary/15 text-primary rounded-md border px-1.5 py-0.5 text-[11px] font-bold tabular-nums"
                                     >
                                         +{{
                                             (Array.isArray(col.movies)

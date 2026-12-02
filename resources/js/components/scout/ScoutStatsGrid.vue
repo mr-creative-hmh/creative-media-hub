@@ -48,7 +48,7 @@ const { t } = useI18n();
                     {{ metrics.series_completion_rate || 100 }}%
                 </div>
                 <div
-                    class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
+                    class="text-muted-foreground truncate text-xs font-semibold uppercase"
                 >
                     {{ t('scout.series_completion') }}
                 </div>
@@ -71,7 +71,7 @@ const { t } = useI18n();
                     {{ metrics.collections_completion_rate || 100 }}%
                 </div>
                 <div
-                    class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
+                    class="text-muted-foreground truncate text-xs font-semibold uppercase"
                 >
                     {{ t('scout.collections_completion') }}
                 </div>
@@ -96,7 +96,7 @@ const { t } = useI18n();
                     {{ metrics.missing_episodes_count || 0 }}
                 </div>
                 <div
-                    class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
+                    class="text-muted-foreground truncate text-xs font-semibold uppercase"
                 >
                     {{ t('scout.tab_episodes') }}
                 </div>
@@ -119,7 +119,7 @@ const { t } = useI18n();
                     {{ metrics.missing_movies_count || 0 }}
                 </div>
                 <div
-                    class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
+                    class="text-muted-foreground truncate text-xs font-semibold uppercase"
                 >
                     {{ t('scout.missing_movies') }}
                 </div>
@@ -147,12 +147,12 @@ const { t } = useI18n();
                         0
                     }}</span>
                     <span
-                        class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded border px-1.5 py-0.5 text-[10px] font-bold"
+                        class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded border px-1.5 py-0.5 text-[11px] font-bold"
                         >&lt;720p</span
                     >
                 </div>
                 <div
-                    class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
+                    class="text-muted-foreground truncate text-xs font-semibold uppercase"
                 >
                     {{ t('scout.low_resolution_2') }}
                 </div>
@@ -180,12 +180,12 @@ const { t } = useI18n();
                         0
                     }}</span>
                     <span
-                        class="border-danger-500/30 bg-danger-500/20 text-danger-300 rounded border px-1.5 py-0.5 text-[10px] font-bold"
+                        class="border-danger-500/30 bg-danger-500/20 text-danger-300 rounded border px-1.5 py-0.5 text-[11px] font-bold"
                         >{{ t('scout.cam_hc') }}</span
                     >
                 </div>
                 <div
-                    class="text-muted-foreground truncate text-[11px] font-semibold uppercase"
+                    class="text-muted-foreground truncate text-xs font-semibold uppercase"
                 >
                     {{ t('scout.cam_hc_subs_2') }}
                 </div>

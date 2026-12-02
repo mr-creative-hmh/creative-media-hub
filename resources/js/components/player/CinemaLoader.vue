@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { Film, Sparkles } from '@lucide/vue';
@@ -127,7 +127,7 @@ const defaultTitle = computed(() => {
                     </span>
                     <span
                         v-if="subText"
-                        class="text-muted-foreground font-mono text-[10px] font-semibold"
+                        class="text-muted-foreground font-mono text-[11px] font-semibold"
                     >
                         {{ subText }}
                     </span>

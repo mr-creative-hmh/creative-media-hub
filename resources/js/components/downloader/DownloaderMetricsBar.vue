@@ -19,7 +19,7 @@ const { t } = useI18n();
         >
             <div>
                 <span
-                    class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
+                    class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
                     >{{ t('downloader.download_speed') }}</span
                 >
                 <span
@@ -39,7 +39,7 @@ const { t } = useI18n();
         >
             <div>
                 <span
-                    class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
+                    class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
                     >{{ t('downloader.seeding_speed') }}</span
                 >
                 <span
@@ -59,7 +59,7 @@ const { t } = useI18n();
         >
             <div>
                 <span
-                    class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
+                    class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
                     >{{ t('downloader.active_jobs') }}</span
                 >
                 <span
@@ -79,7 +79,7 @@ const { t } = useI18n();
         >
             <div>
                 <span
-                    class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
+                    class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
                     >{{ t('downloader.completed') }}</span
                 >
                 <span

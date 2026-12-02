@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { X, Play, Clock, Tv, Film } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
@@ -96,7 +96,7 @@ const formatDuration = (sec?: number) => {
                         />
                         <div
                             v-else
-                            class="text-[10px] font-bold text-ink-muted"
+                            class="text-[11px] font-bold text-ink-muted"
                         >
                             {{
                                 item.episode_number
@@ -124,7 +124,7 @@ const formatDuration = (sec?: number) => {
                             {{ getTitle(item) }}
                         </div>
                         <div
-                            class="text-muted-foreground mt-0.5 flex items-center gap-2 text-[11px]"
+                            class="text-muted-foreground mt-0.5 flex items-center gap-2 text-xs"
                         >
                             <span
                                 v-if="item.duration_seconds"
@@ -135,7 +135,7 @@ const formatDuration = (sec?: number) => {
                             </span>
                             <span
                                 v-if="item.resolution"
-                                class="py-0.2 rounded bg-white/10 px-1.5 text-[9px] text-ink-soft"
+                                class="py-0.2 rounded bg-white/10 px-1.5 text-[11px] text-ink-soft"
                             >
                                 {{ item.resolution }}
                             </span>

@@ -86,7 +86,7 @@ const selectedTotalBytes = computed(() =>
                     <span>{{ t('downloader.torrent_files_and_folders') }}</span>
                 </span>
                 <span
-                    class="rounded-full border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 font-mono text-[10px] text-accent-300"
+                    class="rounded-full border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 font-mono text-[11px] text-accent-300"
                 >
                     {{ selectedFileIndexes.length }}/{{
                         inspectionData.files.length
@@ -97,7 +97,7 @@ const selectedTotalBytes = computed(() =>
             <div class="flex items-center gap-2">
                 <!-- View Mode Tabs (Tree vs Flat) -->
                 <div
-                    class="flex items-center rounded-lg border border-white/10 bg-black/40 p-0.5 text-[11px]"
+                    class="flex items-center rounded-lg border border-white/10 bg-black/40 p-0.5 text-xs"
                 >
                     <button
                         type="button"
@@ -130,7 +130,7 @@ const selectedTotalBytes = computed(() =>
                 </div>
 
                 <!-- Quick Filters -->
-                <div class="flex items-center gap-1 text-[10px]">
+                <div class="flex items-center gap-1 text-[11px]">
                     <button
                         @click="selectAllFiles"
                         type="button"
@@ -218,7 +218,7 @@ const selectedTotalBytes = computed(() =>
                     <File v-else class="h-3.5 w-3.5 shrink-0 text-ink-muted" />
 
                     <span
-                        class="truncate font-mono text-[11px]"
+                        class="truncate font-mono text-xs"
                         :title="file.path"
                     >
                         {{ file.path }}
@@ -228,11 +228,11 @@ const selectedTotalBytes = computed(() =>
                 <div class="flex shrink-0 items-center gap-2">
                     <span
                         v-if="file.is_video"
-                        class="py-0.2 border-accent-500/30 bg-accent-500/15 text-accent-300 rounded border px-1.5 text-[9px] font-bold uppercase"
+                        class="py-0.2 border-accent-500/30 bg-accent-500/15 text-accent-300 rounded border px-1.5 text-[11px] font-bold uppercase"
                     >
                         video
                     </span>
-                    <span class="text-muted-foreground font-mono text-[10px]">{{
+                    <span class="text-muted-foreground font-mono text-[11px]">{{
                         formatBytes(file.size)
                     }}</span>
                 </div>
@@ -241,21 +241,21 @@ const selectedTotalBytes = computed(() =>
 
         <!-- Footer Stats -->
         <div
-            class="flex items-center justify-between border-t border-accent-500/20 pt-2 font-mono text-[11px] text-accent-300"
+            class="flex items-center justify-between border-t border-accent-500/20 pt-2 font-mono text-xs text-accent-300"
         >
             <span class="flex items-center gap-2">
                 <span>{{ t('downloader.selected_size') }}</span>
                 <strong class="text-white">{{
                     formatBytes(selectedTotalBytes)
                 }}</strong>
-                <span class="text-[10px] text-ink-muted"
+                <span class="text-[11px] text-ink-muted"
                     >/ {{ formatBytes(inspectionData.total_bytes) }}</span
                 >
             </span>
 
             <span
                 v-if="inspectionData.folder_count"
-                class="text-muted-foreground text-[10px]"
+                class="text-muted-foreground text-[11px]"
             >
                 {{ inspectionData.folder_count }}
                 {{ t('downloader.folders') }}

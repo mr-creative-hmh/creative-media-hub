@@ -312,9 +312,9 @@ onUnmounted(() => {
             >
                 <div
                     v-if="!query && !isLoading"
-                    class="border-border/80 text-muted-foreground pointer-events-none hidden items-center gap-0.5 rounded-lg border bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] select-none sm:flex"
+                    class="border-border/80 text-muted-foreground pointer-events-none hidden items-center gap-0.5 rounded-lg border bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] select-none sm:flex"
                 >
-                    <span class="text-[9px]">⌘</span>K
+                    <span class="text-[11px]">⌘</span>K
                 </div>
 
                 <Loader2
@@ -336,7 +336,7 @@ onUnmounted(() => {
                 <button
                     type="button"
                     @click="handleEnter"
-                    class="border-primary/30 bg-primary/20 text-primary hover:bg-primary/30 hidden cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold shadow-sm transition sm:flex"
+                    class="border-primary/30 bg-primary/20 text-primary hover:bg-primary/30 hidden cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold shadow-sm transition sm:flex"
                 >
                     <span>{{ t('common.search') }}</span>
                 </button>
@@ -374,7 +374,7 @@ onUnmounted(() => {
                         {{ t('search.no_matches_for') }}
                         <span class="font-bold text-white">"{{ query }}"</span>
                     </p>
-                    <p class="text-muted-foreground text-[11px]">
+                    <p class="text-muted-foreground text-xs">
                         {{ t('search.try_different_term') }}
                     </p>
                 </div>
@@ -387,7 +387,7 @@ onUnmounted(() => {
                     <!-- 1. Movies Section -->
                     <div v-if="movies.length > 0" class="p-2">
                         <div
-                            class="text-primary flex items-center justify-between px-3 py-1.5 text-[10px] font-black tracking-wider uppercase"
+                            class="text-primary flex items-center justify-between px-3 py-1.5 text-[11px] font-black tracking-wider uppercase"
                         >
                             <span class="flex items-center gap-1.5">
                                 <Film class="h-3 w-3" />
@@ -440,7 +440,7 @@ onUnmounted(() => {
                                         </h4>
                                         <span
                                             v-if="movie.year"
-                                            class="text-muted-foreground shrink-0 font-mono text-[11px]"
+                                            class="text-muted-foreground shrink-0 font-mono text-xs"
                                         >
                                             ({{ movie.year }})
                                         </span>
@@ -451,7 +451,7 @@ onUnmounted(() => {
                                             movie.title_ar &&
                                             movie.title_ar !== movie.title
                                         "
-                                        class="text-muted-foreground mt-0.5 truncate text-[11px]"
+                                        class="text-muted-foreground mt-0.5 truncate text-xs"
                                         dir="rtl"
                                     >
                                         {{ movie.title_ar }}
@@ -461,7 +461,7 @@ onUnmounted(() => {
                                     <div class="mt-1.5 flex items-center gap-2">
                                         <div
                                             v-if="movie.rating"
-                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-black"
+                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-black"
                                         >
                                             <Star
                                                 class="fill-warning-400 h-2.5 w-2.5"
@@ -470,7 +470,7 @@ onUnmounted(() => {
                                         </div>
 
                                         <span
-                                            class="rounded-md border px-1.5 py-0.5 text-[10px] font-black tracking-wider uppercase"
+                                            class="rounded-md border px-1.5 py-0.5 text-[11px] font-black tracking-wider uppercase"
                                             :class="
                                                 movie.quality === '4K'
                                                     ? 'border-warning-500/30 bg-warning-500/20 text-warning-300'
@@ -483,7 +483,7 @@ onUnmounted(() => {
                                         </span>
 
                                         <span
-                                            class="text-muted-foreground ms-auto text-[10px] font-medium"
+                                            class="text-muted-foreground ms-auto text-[11px] font-medium"
                                         >
                                             {{ t('media.movie') }}
                                         </span>
@@ -510,7 +510,7 @@ onUnmounted(() => {
                     <!-- 2. Movie Collections Section -->
                     <div v-if="collections.length > 0" class="p-2">
                         <div
-                            class="text-warning-400 flex items-center justify-between px-3 py-1.5 text-[10px] font-black tracking-wider uppercase"
+                            class="text-warning-400 flex items-center justify-between px-3 py-1.5 text-[11px] font-black tracking-wider uppercase"
                         >
                             <span class="flex items-center gap-1.5">
                                 <Layers class="h-3 w-3" />
@@ -565,7 +565,7 @@ onUnmounted(() => {
                                         </h4>
                                         <span
                                             v-if="col.year"
-                                            class="text-muted-foreground shrink-0 font-mono text-[11px]"
+                                            class="text-muted-foreground shrink-0 font-mono text-xs"
                                         >
                                             ({{ col.year }})
                                         </span>
@@ -575,7 +575,7 @@ onUnmounted(() => {
                                     <div class="mt-1.5 flex items-center gap-2">
                                         <div
                                             v-if="col.rating"
-                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-black"
+                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-black"
                                         >
                                             <Star
                                                 class="fill-warning-400 h-2.5 w-2.5"
@@ -584,13 +584,13 @@ onUnmounted(() => {
                                         </div>
 
                                         <span
-                                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-md border px-1.5 py-0.5 text-[10px] font-black"
+                                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-md border px-1.5 py-0.5 text-[11px] font-black"
                                         >
                                             {{ col.quality }}
                                         </span>
 
                                         <span
-                                            class="text-muted-foreground ms-auto text-[10px] font-medium"
+                                            class="text-muted-foreground ms-auto text-[11px] font-medium"
                                         >
                                             {{ t('search.collection_badge') }}
                                         </span>
@@ -617,7 +617,7 @@ onUnmounted(() => {
                     <!-- 3. TV Series Section -->
                     <div v-if="series.length > 0" class="p-2">
                         <div
-                            class="flex items-center justify-between px-3 py-1.5 text-[10px] font-black tracking-wider text-accent-400 uppercase"
+                            class="flex items-center justify-between px-3 py-1.5 text-[11px] font-black tracking-wider text-accent-400 uppercase"
                         >
                             <span class="flex items-center gap-1.5">
                                 <Tv class="h-3 w-3" />
@@ -670,7 +670,7 @@ onUnmounted(() => {
                                         </h4>
                                         <span
                                             v-if="show.year"
-                                            class="text-muted-foreground shrink-0 font-mono text-[11px]"
+                                            class="text-muted-foreground shrink-0 font-mono text-xs"
                                         >
                                             ({{ show.year }})
                                         </span>
@@ -681,7 +681,7 @@ onUnmounted(() => {
                                             show.title_ar &&
                                             show.title_ar !== show.title
                                         "
-                                        class="text-muted-foreground mt-0.5 truncate text-[11px]"
+                                        class="text-muted-foreground mt-0.5 truncate text-xs"
                                         dir="rtl"
                                     >
                                         {{ show.title_ar }}
@@ -691,7 +691,7 @@ onUnmounted(() => {
                                     <div class="mt-1.5 flex items-center gap-2">
                                         <div
                                             v-if="show.rating"
-                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-black"
+                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-black"
                                         >
                                             <Star
                                                 class="fill-warning-400 h-2.5 w-2.5"
@@ -700,13 +700,13 @@ onUnmounted(() => {
                                         </div>
 
                                         <span
-                                            class="rounded-md border border-accent-500/30 bg-accent-500/20 px-1.5 py-0.5 font-mono text-[10px] font-black text-accent-300"
+                                            class="rounded-md border border-accent-500/30 bg-accent-500/20 px-1.5 py-0.5 font-mono text-[11px] font-black text-accent-300"
                                         >
                                             {{ show.quality }}
                                         </span>
 
                                         <span
-                                            class="text-muted-foreground ms-auto text-[10px] font-medium"
+                                            class="text-muted-foreground ms-auto text-[11px] font-medium"
                                         >
                                             {{ t('search.series_badge') }}
                                         </span>
@@ -744,7 +744,7 @@ onUnmounted(() => {
                                 t('search.view_all_results_for', { query })
                             }}</span>
                             <span
-                                class="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[10px]"
+                                class="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[11px]"
                                 >Enter ↵</span
                             >
                         </button>

@@ -60,7 +60,7 @@ const favoriteLabel = computed<string>(() =>
             >
                 <span
                     v-if="item.resolution"
-                    class="cinema-badge border-primary/35 text-primary pointer-events-auto border bg-black/75 font-mono text-[10px] tabular-nums"
+                    class="cinema-badge border-primary/35 text-primary pointer-events-auto border bg-black/75 font-mono text-[11px] tabular-nums"
                 >
                     {{ item.resolution }}
                 </span>
@@ -96,14 +96,14 @@ const favoriteLabel = computed<string>(() =>
                 <div class="pointer-events-auto flex items-center gap-1">
                     <span
                         v-if="hasArSub"
-                        class="bg-success-500/90 rounded px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm"
+                        class="bg-success-500/90 rounded px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm"
                         :title="t('media.arabic_subtitles_available')"
                     >
                         AR
                     </span>
                     <span
                         v-if="hasEnSub"
-                        class="rounded bg-blue-500/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm"
+                        class="rounded bg-blue-500/90 px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm"
                         :title="t('media.english_subtitles_available')"
                     >
                         EN
@@ -113,7 +113,7 @@ const favoriteLabel = computed<string>(() =>
                 <!-- Rating -->
                 <div
                     v-if="item.rating"
-                    class="text-warning-300 pointer-events-auto flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
+                    class="text-warning-300 pointer-events-auto flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[11px] font-bold tabular-nums"
                 >
                     <Star class="size-3 fill-current" />
                     <span>{{ item.rating }}</span>
@@ -143,7 +143,7 @@ const favoriteLabel = computed<string>(() =>
                 {{ displayTitle }}
             </h3>
             <div
-                class="text-muted-foreground mt-1 flex items-center justify-between text-[11px] tabular-nums"
+                class="text-muted-foreground mt-1 flex items-center justify-between text-xs tabular-nums"
             >
                 <span>{{ item.release_year }}</span>
                 <span v-if="item.runtime_minutes"

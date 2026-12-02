@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, computed, defineAsyncComponent } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
@@ -184,7 +184,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
             >
                 <div class="flex items-center justify-between">
                     <span
-                        class="text-muted-foreground text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
                         >{{ t('nav.movies') }}</span
                     >
                     <div
@@ -208,7 +208,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
             >
                 <div class="flex items-center justify-between">
                     <span
-                        class="text-muted-foreground text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
                         >{{ t('nav.series') }}</span
                     >
                     <div
@@ -236,7 +236,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
             >
                 <div class="flex items-center justify-between">
                     <span
-                        class="text-muted-foreground text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
                         >{{ t('nav.metadata') }}</span
                     >
                     <div
@@ -260,7 +260,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
             >
                 <div class="flex items-center justify-between">
                     <span
-                        class="text-muted-foreground text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
                         >{{ t('analytics_view.storage_used') }}</span
                     >
                     <div
@@ -375,7 +375,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                         }}
                     </p>
                     <span
-                        class="cinema-badge border-primary/30 bg-primary/15 text-primary border text-[10px] tabular-nums"
+                        class="cinema-badge border-primary/30 bg-primary/15 text-primary border text-[11px] tabular-nums"
                     >
                         {{ activeVibe.match_count || 0 }}
                         {{ t('dashboard.matches_count') }}
@@ -416,13 +416,13 @@ const handleHeroDetails = (item: DashboardMedia) => {
                                 class="absolute inset-x-2 top-2 flex items-center justify-between"
                             >
                                 <span
-                                    class="cinema-badge bg-primary text-primary-foreground text-[9px] font-black tabular-nums shadow-sm"
+                                    class="cinema-badge bg-primary text-primary-foreground text-[11px] font-black tabular-nums shadow-sm"
                                 >
                                     {{ 94 + (item.id % 6) }}%
                                     {{ t('dashboard.match_rate') }}
                                 </span>
                                 <span
-                                    class="cinema-badge bg-black/75 text-[9px] text-ink-soft uppercase"
+                                    class="cinema-badge bg-black/75 text-[11px] text-ink-soft uppercase"
                                 >
                                     {{ item.type }}
                                 </span>
@@ -453,7 +453,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                                 }}
                             </h4>
                             <div
-                                class="text-muted-foreground mt-1 flex items-center justify-between text-[10px] tabular-nums"
+                                class="text-muted-foreground mt-1 flex items-center justify-between text-[11px] tabular-nums"
                             >
                                 <span>{{ item.release_year }}</span>
                                 <span
@@ -566,7 +566,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                             class="absolute inset-x-2.5 top-2.5 flex items-center justify-between"
                         >
                             <span
-                                class="cinema-badge border-primary/35 text-primary flex items-center gap-1 border bg-black/75 text-[10px] tabular-nums"
+                                class="cinema-badge border-primary/35 text-primary flex items-center gap-1 border bg-black/75 text-[11px] tabular-nums"
                             >
                                 <Layers class="size-3" />
                                 {{ s.seasons?.length || 1 }}
@@ -574,7 +574,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                             </span>
                             <div
                                 v-if="s.rating"
-                                class="text-warning-300 flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
+                                class="text-warning-300 flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[11px] font-bold tabular-nums"
                             >
                                 <Star class="size-3 fill-current" />
                                 <span>{{ s.rating }}</span>
@@ -591,11 +591,11 @@ const handleHeroDetails = (item: DashboardMedia) => {
                             {{ isRTL && s.title_ar ? s.title_ar : s.title }}
                         </h3>
                         <div
-                            class="text-muted-foreground mt-1 flex items-center justify-between text-[10px] tabular-nums"
+                            class="text-muted-foreground mt-1 flex items-center justify-between text-[11px] tabular-nums"
                         >
                             <span>{{ s.release_year }}</span>
                             <span
-                                class="text-primary text-[9px] font-bold tracking-wider uppercase"
+                                class="text-primary text-[11px] font-bold tracking-wider uppercase"
                                 >{{ t('series.title') }}</span
                             >
                         </div>

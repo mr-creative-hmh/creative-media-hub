@@ -63,7 +63,7 @@ const formatNumber = (count: number): string => {
                 v-if="option.count !== undefined"
                 :class="
                     cn(
-                        'rounded-full px-1.5 py-0.5 text-[11px] tabular-nums',
+                        'rounded-full px-1.5 py-0.5 text-xs tabular-nums',
                         modelValue === option.value
                             ? 'bg-primary-foreground/20 text-primary-foreground'
                             : 'bg-muted text-muted-foreground',

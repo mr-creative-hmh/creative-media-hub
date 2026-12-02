@@ -33,12 +33,12 @@ const { t } = useI18n();
             />
             <div class="min-w-0 flex-1">
                 <span
-                    class="text-muted-foreground mb-0.5 block text-[10px] font-bold tracking-wider uppercase"
+                    class="text-muted-foreground mb-0.5 block text-[11px] font-bold tracking-wider uppercase"
                 >
                     {{ t('media_detail.fix_match.disk_location') }}
                 </span>
                 <span
-                    class="text-foreground/90 block font-mono text-[11px] leading-tight break-all select-all"
+                    class="text-foreground/90 block font-mono text-xs leading-tight break-all select-all"
                 >
                     {{ item?.file_path || item?.folder_path || 'Unknown Path' }}
                 </span>

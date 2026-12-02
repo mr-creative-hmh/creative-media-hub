@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import {
     X,
     Sliders,
@@ -57,7 +57,7 @@ const handleSliderInput = (e: Event) => {
                         <h3 class="text-base font-bold text-white">
                             {{ t('player.audio_enhancements') }}
                         </h3>
-                        <p class="text-muted-foreground text-[11px]">
+                        <p class="text-muted-foreground text-xs">
                             {{ t('player.audio_studio_desc') }}
                         </p>
                     </div>
@@ -97,7 +97,7 @@ const handleSliderInput = (e: Event) => {
                             <div class="text-xs font-bold text-white">
                                 {{ t('player.vocal_boost') }}
                             </div>
-                            <div class="text-muted-foreground text-[11px]">
+                            <div class="text-muted-foreground text-xs">
                                 {{ t('player.vocal_boost_desc') }}
                             </div>
                         </div>
@@ -138,7 +138,7 @@ const handleSliderInput = (e: Event) => {
                             <div class="text-xs font-bold text-white">
                                 {{ t('player.bass_boost') }}
                             </div>
-                            <div class="text-muted-foreground text-[11px]">
+                            <div class="text-muted-foreground text-xs">
                                 {{ t('player.bass_boost_desc') }}
                             </div>
                         </div>
@@ -179,7 +179,7 @@ const handleSliderInput = (e: Event) => {
                             <div class="text-xs font-bold text-white">
                                 {{ t('player.night_mode') }}
                             </div>
-                            <div class="text-muted-foreground text-[11px]">
+                            <div class="text-muted-foreground text-xs">
                                 {{ t('player.night_mode_desc') }}
                             </div>
                         </div>

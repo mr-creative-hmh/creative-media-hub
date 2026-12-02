@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
 import { ArrowLeft, X, Sparkles, Tv, Film, Wand2 } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
@@ -68,14 +68,14 @@ const displayYear = computed(() => {
                 <div class="flex items-center gap-2">
                     <span
                         v-if="isEpisode"
-                        class="flex items-center gap-1 rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 text-[10px] font-bold text-accent-300"
+                        class="flex items-center gap-1 rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 text-[11px] font-bold text-accent-300"
                     >
                         <Tv class="h-2.5 w-2.5" />
                         {{ t('media.tv_show') }}
                     </span>
                     <span
                         v-else
-                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold"
+                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold"
                     >
                         <Film class="h-2.5 w-2.5" />
                         {{ t('media.movie') }}
@@ -100,7 +100,7 @@ const displayYear = computed(() => {
             <!-- Resolution Badge -->
             <span
                 v-if="liveResolution || displayResolution"
-                class="border-accent-500/30 bg-accent-500/10 text-accent-400 rounded-lg border px-2 py-1 text-[10px] font-bold shadow-sm sm:text-xs"
+                class="border-accent-500/30 bg-accent-500/10 text-accent-400 rounded-lg border px-2 py-1 text-[11px] font-bold shadow-sm sm:text-xs"
             >
                 {{ liveResolution || displayResolution }}
             </span>
@@ -108,7 +108,7 @@ const displayYear = computed(() => {
             <!-- K-Lite Shader Preset Toggle -->
             <button
                 @click="emit('toggle-shader')"
-                class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[10px] font-bold backdrop-blur-md transition sm:px-2.5 sm:py-1.5 sm:text-xs"
+                class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[11px] font-bold backdrop-blur-md transition sm:px-2.5 sm:py-1.5 sm:text-xs"
                 :class="
                     shaderPreset && shaderPreset !== 'standard'
                         ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-md shadow-accent-500/10 hover:bg-accent-500/30'
@@ -133,7 +133,7 @@ const displayYear = computed(() => {
             <!-- Stream Engine Mode Toggle -->
             <button
                 @click="emit('toggle-stream')"
-                class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[10px] font-bold backdrop-blur-md transition sm:px-3 sm:py-1.5 sm:text-xs"
+                class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[11px] font-bold backdrop-blur-md transition sm:px-3 sm:py-1.5 sm:text-xs"
                 :class="{
                     'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-accent-500/10 hover:bg-accent-500/30 shadow-md':
                         engineMode === 'web' || (!engineMode && isRemuxStream),

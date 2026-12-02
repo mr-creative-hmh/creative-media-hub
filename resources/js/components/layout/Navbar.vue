@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { router, Link, usePage } from '@inertiajs/vue3';
@@ -141,12 +141,12 @@ const handleLogout = () => {
                     class="text-primary size-4 shrink-0 animate-bounce"
                 />
                 <span
-                    class="bg-primary/25 py-0.2 text-primary-foreground rounded-md px-1.5 font-mono text-[10px] font-black"
+                    class="bg-primary/25 py-0.2 text-primary-foreground rounded-md px-1.5 font-mono text-[11px] font-black"
                 >
                     {{ activeDownloads.length }}
                 </span>
                 <span
-                    class="text-foreground hidden font-mono text-[11px] sm:inline"
+                    class="text-foreground hidden font-mono text-xs sm:inline"
                 >
                     {{ totalSpeedDownFormatted }}
                 </span>
@@ -178,7 +178,7 @@ const handleLogout = () => {
                         {{ t('nav.jobs') }}
                     </span>
                     <span
-                        class="bg-card/60 py-0.2 rounded-md px-1.5 font-mono text-[10px]"
+                        class="bg-card/60 py-0.2 rounded-md px-1.5 font-mono text-[11px]"
                     >
                         {{ activeJobsCount }}
                     </span>

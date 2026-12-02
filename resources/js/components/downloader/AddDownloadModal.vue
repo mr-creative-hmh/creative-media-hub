@@ -278,7 +278,7 @@ const handleAddSubmit = async () => {
                             </label>
                             <span
                                 v-if="isInspecting || isUploadingTorrent"
-                                class="text-accent-400 flex items-center gap-1 font-mono text-[11px]"
+                                class="text-accent-400 flex items-center gap-1 font-mono text-xs"
                             >
                                 <Clock class="h-3 w-3 animate-spin" />
                                 {{ t('downloader.inspecting_files') }}
@@ -406,7 +406,7 @@ const handleAddSubmit = async () => {
                                     t('downloader.destination_download_folder')
                                 }}</label
                             >
-                            <span class="text-[10px] text-ink-muted">
+                            <span class="text-[11px] text-ink-muted">
                                 {{
                                     t(
                                         'downloader.preserves_internal_folder_layout',
@@ -428,11 +428,11 @@ const handleAddSubmit = async () => {
                             >
                                 <Folder class="h-3.5 w-3.5 shrink-0" />
                                 <div class="truncate">
-                                    <div class="text-[11px] font-bold">
+                                    <div class="text-xs font-bold">
                                         {{ t('downloader.default_library') }}
                                     </div>
                                     <div
-                                        class="text-muted-foreground truncate text-[9px]"
+                                        class="text-muted-foreground truncate text-[11px]"
                                     >
                                         {{ defaultTargetFolder }}
                                     </div>
@@ -451,11 +451,11 @@ const handleAddSubmit = async () => {
                             >
                                 <HardDrive class="h-3.5 w-3.5 shrink-0" />
                                 <div>
-                                    <div class="text-[11px] font-bold">
+                                    <div class="text-xs font-bold">
                                         {{ t('downloader.custom_folder') }}
                                     </div>
                                     <div
-                                        class="text-muted-foreground text-[9px]"
+                                        class="text-muted-foreground text-[11px]"
                                     >
                                         {{ t('downloader.select_custom_path') }}
                                     </div>

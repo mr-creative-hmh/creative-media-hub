@@ -417,7 +417,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                             <!-- Resolution Badge -->
                             <div
                                 v-if="movie.resolution"
-                                class="border-primary/35 text-primary absolute end-2.5 top-2.5 rounded-md border bg-black/75 px-2 py-0.5 text-[10px] font-black tabular-nums backdrop-blur-md"
+                                class="border-primary/35 text-primary absolute end-2.5 top-2.5 rounded-md border bg-black/75 px-2 py-0.5 text-[11px] font-black tabular-nums backdrop-blur-md"
                             >
                                 {{ movie.resolution }}
                             </div>
@@ -474,7 +474,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                 </h3>
                                 <p
                                     v-if="isRTL && movie.title_ar"
-                                    class="text-muted-foreground line-clamp-1 text-[11px]"
+                                    class="text-muted-foreground line-clamp-1 text-xs"
                                 >
                                     {{ movie.title }}
                                 </p>
@@ -566,7 +566,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                 <Film class="h-8 w-8" />
                             </div>
                             <div
-                                class="border-warning-500/30 text-warning-300 absolute end-2 top-2 rounded-md border bg-black/80 px-2 py-0.5 text-[10px] font-black tabular-nums"
+                                class="border-warning-500/30 text-warning-300 absolute end-2 top-2 rounded-md border bg-black/80 px-2 py-0.5 text-[11px] font-black tabular-nums"
                             >
                                 {{ part.release_year || t('collections.tba') }}
                             </div>
@@ -588,7 +588,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                 </h4>
                                 <p
                                     v-if="isRTL && part.title_ar"
-                                    class="text-muted-foreground line-clamp-1 text-[10px]"
+                                    class="text-muted-foreground line-clamp-1 text-[11px]"
                                 >
                                     {{ part.title }}
                                 </p>
@@ -600,7 +600,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                         query: { query: part.title },
                                     })
                                 "
-                                class="bg-warning-500 hover:bg-warning-400 mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-black text-surface transition active:scale-95"
+                                class="bg-warning-500 hover:bg-warning-400 mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-black text-surface transition active:scale-95"
                             >
                                 <Search class="h-3 w-3" />
                                 <span>{{

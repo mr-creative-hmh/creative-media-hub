@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
@@ -259,7 +259,7 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
                             class="pointer-events-none absolute inset-x-2.5 top-2.5 z-30 flex items-center justify-between"
                         >
                             <span
-                                class="cinema-badge border-primary/35 text-primary pointer-events-auto flex items-center gap-1 border bg-black/75 text-[10px] tabular-nums"
+                                class="cinema-badge border-primary/35 text-primary pointer-events-auto flex items-center gap-1 border bg-black/75 text-[11px] tabular-nums"
                             >
                                 <Layers class="size-3" />
                                 {{ s.seasons_count ?? s.seasons?.length ?? 1 }}
@@ -270,7 +270,7 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
                             >
                                 <div
                                     v-if="s.rating"
-                                    class="text-warning-300 flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold tabular-nums backdrop-blur-xs"
+                                    class="text-warning-300 flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[11px] font-bold tabular-nums backdrop-blur-xs"
                                 >
                                     <Star class="size-3 fill-current" />
                                     <span>{{ s.rating }}</span>
@@ -320,17 +320,17 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
                             {{ isRTL && s.title_ar ? s.title_ar : s.title }}
                         </h3>
                         <div
-                            class="text-muted-foreground mt-1 flex items-center justify-between text-[11px] tabular-nums"
+                            class="text-muted-foreground mt-1 flex items-center justify-between text-xs tabular-nums"
                         >
                             <span>{{ s.release_year }}</span>
                             <span
                                 v-if="s.resolution"
-                                class="text-primary font-mono text-[10px] font-bold"
+                                class="text-primary font-mono text-[11px] font-bold"
                                 >{{ s.resolution }}</span
                             >
                             <span
                                 v-else
-                                class="text-primary text-[10px] font-bold tracking-wider uppercase"
+                                class="text-primary text-[11px] font-bold tracking-wider uppercase"
                                 >{{ t('series.title') }}</span
                             >
                         </div>

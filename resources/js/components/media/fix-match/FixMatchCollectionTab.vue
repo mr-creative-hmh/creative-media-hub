@@ -231,13 +231,13 @@ fetchCollectionList();
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <span
-                            class="text-accent-400 text-[10px] font-extrabold tracking-wider uppercase"
+                            class="text-accent-400 text-[11px] font-extrabold tracking-wider uppercase"
                             >{{
                                 t('media_detail.fix_match.linked_collection')
                             }}</span
                         >
                         <span
-                            class="border-success-500/30 bg-success-500/20 text-success-300 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold"
+                            class="border-success-500/30 bg-success-500/20 text-success-300 rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold"
                         >
                             {{
                                 item.collection_id_source
@@ -382,7 +382,7 @@ fetchCollectionList();
                                 col.name
                             }}</span>
                             <div
-                                class="text-muted-foreground flex items-center gap-2 font-mono text-[10px]"
+                                class="text-muted-foreground flex items-center gap-2 font-mono text-[11px]"
                             >
                                 <span v-if="col.id"
                                     >ID: {{ col.id }} ({{
@@ -477,7 +477,7 @@ fetchCollectionList();
                 <span class="block font-bold text-white">{{
                     t('media_detail.fix_match.reorganize_folder')
                 }}</span>
-                <span class="text-muted-foreground mt-0.5 block text-[11px]">
+                <span class="text-muted-foreground mt-0.5 block text-xs">
                     {{ t('media_detail.fix_match.reorganize_hint') }}
                 </span>
             </label>

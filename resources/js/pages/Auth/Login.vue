@@ -236,13 +236,13 @@ onMounted(() => {
                                 <!-- Role Badges -->
                                 <span
                                     v-if="profile.role === 'admin'"
-                                    class="bg-primary text-primary-foreground absolute -top-2 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-black tracking-wider uppercase shadow-md"
+                                    class="bg-primary text-primary-foreground absolute -top-2 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-black tracking-wider uppercase shadow-md"
                                 >
                                     {{ t('auth.admin_badge') }}
                                 </span>
                                 <span
                                     v-else-if="profile.is_kids"
-                                    class="bg-warning-500 absolute -top-2 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-black tracking-wider text-surface uppercase shadow-md"
+                                    class="bg-warning-500 absolute -top-2 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-black tracking-wider text-surface uppercase shadow-md"
                                 >
                                     {{ t('auth.kids_badge') }}
                                 </span>
@@ -264,7 +264,7 @@ onMounted(() => {
                                 {{ profile.name }}
                             </span>
                             <span
-                                class="text-muted-foreground group-hover:text-primary text-[11px] font-medium transition-colors"
+                                class="text-muted-foreground group-hover:text-primary text-xs font-medium transition-colors"
                             >
                                 {{
                                     profile.has_pin
@@ -302,7 +302,7 @@ onMounted(() => {
                 <ShieldCheck class="text-primary size-4" />
                 <span>{{ t('app_tagline') }}</span>
             </div>
-            <div class="text-muted-foreground font-mono text-[11px]">
+            <div class="text-muted-foreground font-mono text-xs">
                 {{ t('auth.server_version') }}
             </div>
         </footer>

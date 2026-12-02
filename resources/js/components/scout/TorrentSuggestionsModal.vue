@@ -574,7 +574,7 @@ const startDownload = async (torrent: TorrentResult) => {
                                 class="flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/50 px-2 py-0.5 text-xs"
                             >
                                 <span
-                                    class="text-muted-foreground text-[11px] font-semibold"
+                                    class="text-muted-foreground text-xs font-semibold"
                                     >{{ t('scout.season') }}:</span
                                 >
                                 <button
@@ -601,7 +601,7 @@ const startDownload = async (torrent: TorrentResult) => {
                                 class="flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/50 px-2 py-0.5 text-xs"
                             >
                                 <span
-                                    class="text-muted-foreground text-[11px] font-semibold"
+                                    class="text-muted-foreground text-xs font-semibold"
                                     >{{ t('scout.ep') }}:</span
                                 >
                                 <button
@@ -647,7 +647,7 @@ const startDownload = async (torrent: TorrentResult) => {
                     <div class="space-y-1">
                         <div class="flex flex-wrap items-center gap-2">
                             <span
-                                class="rounded-full border px-2.5 py-0.5 text-[10px] font-black tracking-wider uppercase"
+                                class="rounded-full border px-2.5 py-0.5 text-[11px] font-black tracking-wider uppercase"
                                 :class="
                                     gapItem?.upgrade_category === 'poor_quality'
                                         ? 'border-danger-500/30 bg-danger-500/20 text-danger-300'
@@ -662,7 +662,7 @@ const startDownload = async (torrent: TorrentResult) => {
                             </span>
                             <span
                                 v-if="gapItem?.current_resolution"
-                                class="text-[11px] font-bold text-ink-soft"
+                                class="text-xs font-bold text-ink-soft"
                             >
                                 {{ t('scout.current_in_library') }}
                                 <span class="text-warning-400 font-black">{{
@@ -671,7 +671,7 @@ const startDownload = async (torrent: TorrentResult) => {
                             </span>
                             <span
                                 v-if="gapItem?.badge_en"
-                                class="border-danger-500/30 bg-danger-500/20 text-danger-300 rounded-md border px-2 py-0.5 text-[10px] font-bold"
+                                class="border-danger-500/30 bg-danger-500/20 text-danger-300 rounded-md border px-2 py-0.5 text-[11px] font-bold"
                             >
                                 {{
                                     isRTL && gapItem?.badge_ar
@@ -692,7 +692,7 @@ const startDownload = async (torrent: TorrentResult) => {
                         </p>
                         <p
                             v-if="gapItem?.evidence"
-                            class="text-muted-foreground font-mono text-[11px]"
+                            class="text-muted-foreground font-mono text-xs"
                         >
                             {{ t('scout.forensic_note') }}
                             {{ gapItem.evidence }}
@@ -719,12 +719,12 @@ const startDownload = async (torrent: TorrentResult) => {
                                 t('scout.seeders_download_speed_guide')
                             }}</span>
                             <span
-                                class="border-accent-500/20 bg-accent-500/10 text-accent-400 rounded border px-1.5 py-0.5 text-[10px] font-normal"
+                                class="border-accent-500/20 bg-accent-500/10 text-accent-400 rounded border px-1.5 py-0.5 text-[11px] font-normal"
                             >
                                 {{ t('scout.sorted_by_highest_seeds') }}
                             </span>
                         </h4>
-                        <p class="text-muted-foreground text-[11px]">
+                        <p class="text-muted-foreground text-xs">
                             {{
                                 isSeriesLike
                                     ? searchMode === 'episode'
@@ -745,7 +745,7 @@ const startDownload = async (torrent: TorrentResult) => {
                 <!-- Seed Legend Pills -->
                 <div class="flex flex-wrap items-center gap-2">
                     <span
-                        class="border-success-500/30 bg-success-500/20 text-success-300 flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-bold"
+                        class="border-success-500/30 bg-success-500/20 text-success-300 flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold"
                     >
                         <span
                             class="bg-success-400 h-1.5 w-1.5 animate-pulse rounded-full"
@@ -753,7 +753,7 @@ const startDownload = async (torrent: TorrentResult) => {
                         <span>5+ {{ t('scout.seeds_high_speed') }}</span>
                     </span>
                     <span
-                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-bold"
+                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold"
                     >
                         <span
                             class="bg-accent-400 h-1.5 w-1.5 rounded-full"
@@ -761,7 +761,7 @@ const startDownload = async (torrent: TorrentResult) => {
                         <span>2–4 {{ t('scout.seeds_fair') }}</span>
                     </span>
                     <span
-                        class="border-danger-500/30 bg-danger-500/20 text-danger-300 flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-bold"
+                        class="border-danger-500/30 bg-danger-500/20 text-danger-300 flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold"
                     >
                         <span
                             class="bg-danger-400 h-1.5 w-1.5 rounded-full"
@@ -969,7 +969,7 @@ const startDownload = async (torrent: TorrentResult) => {
                             <!-- Top Recommended Choice Tag -->
                             <span
                                 v-if="index === 0 && getSeeds(torrent) >= 5"
-                                class="border-warning-500/40 bg-warning-500/20 text-warning-300 flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-black shadow-sm"
+                                class="border-warning-500/40 bg-warning-500/20 text-warning-300 flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-black shadow-sm"
                             >
                                 <Sparkles class="text-warning-400 h-3 w-3" />
                                 <span>{{ t('scout.top_choice') }}</span>
@@ -978,7 +978,7 @@ const startDownload = async (torrent: TorrentResult) => {
                             <!-- Resolution Badge -->
                             <span
                                 :class="[
-                                    'rounded-md px-2.5 py-0.5 text-[10px] font-black tracking-wider uppercase',
+                                    'rounded-md px-2.5 py-0.5 text-[11px] font-black tracking-wider uppercase',
                                     torrent.resolution === '4K' ||
                                     torrent.resolution === '2160p'
                                         ? 'border border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm shadow-accent-500/10'
@@ -994,7 +994,7 @@ const startDownload = async (torrent: TorrentResult) => {
                             <span
                                 v-if="torrent.source_type"
                                 :class="[
-                                    'rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase',
+                                    'rounded-md px-2 py-0.5 text-[11px] font-extrabold uppercase',
                                     torrent.source_type === 'REMUX'
                                         ? 'border border-fuchsia-500/30 bg-fuchsia-500/20 text-fuchsia-300'
                                         : torrent.source_type === 'BluRay'
@@ -1008,7 +1008,7 @@ const startDownload = async (torrent: TorrentResult) => {
                             <!-- Video Codec (HEVC 10-bit, AVC, AV1) -->
                             <span
                                 v-if="torrent.video_codec"
-                                class="text-success-300 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold"
+                                class="text-success-300 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] font-semibold"
                             >
                                 {{ torrent.video_codec }}
                             </span>
@@ -1016,7 +1016,7 @@ const startDownload = async (torrent: TorrentResult) => {
                             <!-- Audio Codec & Channels -->
                             <span
                                 v-if="torrent.audio_codec"
-                                class="flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-blue-300"
+                                class="flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-blue-300"
                             >
                                 <Volume2 class="h-3 w-3 text-blue-400" />
                                 <span>{{ torrent.audio_codec }}</span>
@@ -1025,7 +1025,7 @@ const startDownload = async (torrent: TorrentResult) => {
                             <!-- HDR Badge -->
                             <span
                                 v-if="torrent.hdr && torrent.hdr !== 'SDR'"
-                                class="border-warning-500/40 bg-warning-500/20 text-warning-300 flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-black"
+                                class="border-warning-500/40 bg-warning-500/20 text-warning-300 flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-black"
                             >
                                 <span>✨ {{ torrent.hdr }}</span>
                             </span>
@@ -1040,7 +1040,7 @@ const startDownload = async (torrent: TorrentResult) => {
                                 <span
                                     v-for="lang in torrent.audio_languages"
                                     :key="lang"
-                                    class="border-danger-500/30 bg-danger-500/20 text-danger-300 rounded-md border px-2 py-0.5 text-[10px] font-bold"
+                                    class="border-danger-500/30 bg-danger-500/20 text-danger-300 rounded-md border px-2 py-0.5 text-[11px] font-bold"
                                 >
                                     🗣️ {{ lang }}
                                 </span>
@@ -1056,7 +1056,7 @@ const startDownload = async (torrent: TorrentResult) => {
                                 <span
                                     v-for="sub in torrent.subtitles"
                                     :key="sub"
-                                    class="flex items-center gap-1 rounded-md border border-white/10 bg-surface-overlay px-2 py-0.5 text-[10px] font-medium text-ink-soft"
+                                    class="flex items-center gap-1 rounded-md border border-white/10 bg-surface-overlay px-2 py-0.5 text-[11px] font-medium text-ink-soft"
                                 >
                                     <Subtitles class="h-3 w-3" />
                                     <span>{{ sub }}</span>
@@ -1069,14 +1069,14 @@ const startDownload = async (torrent: TorrentResult) => {
                                     torrent.release_group &&
                                     torrent.release_group !== 'Scene/P2P'
                                 "
-                                class="border-accent-500/20 text-accent-400 rounded border bg-cyan-950/40 px-2 py-0.5 text-[10px] font-black"
+                                class="border-accent-500/20 text-accent-400 rounded border bg-cyan-950/40 px-2 py-0.5 text-[11px] font-black"
                             >
                                 🏷️ {{ torrent.release_group }}
                             </span>
 
                             <!-- Source Indexer -->
                             <span
-                                class="text-muted-foreground rounded border border-white/5 bg-black/40 px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase"
+                                class="text-muted-foreground rounded border border-white/5 bg-black/40 px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase"
                             >
                                 {{ getSource(torrent) }}
                             </span>
@@ -1092,7 +1092,7 @@ const startDownload = async (torrent: TorrentResult) => {
 
                         <!-- Metadata row: Size & Seed Health Badge -->
                         <div
-                            class="flex flex-wrap items-center gap-3 text-[11px] font-medium"
+                            class="flex flex-wrap items-center gap-3 text-xs font-medium"
                         >
                             <span
                                 class="rounded border border-white/5 bg-white/5 px-2 py-0.5 font-bold text-ink-soft"
@@ -1164,7 +1164,7 @@ const startDownload = async (torrent: TorrentResult) => {
 
                             <span
                                 v-if="getPeers(torrent) > 0"
-                                class="text-[10px] text-ink-muted"
+                                class="text-[11px] text-ink-muted"
                             >
                                 📥 {{ getPeers(torrent) }}
                                 {{ t('scout.peers_2') }}

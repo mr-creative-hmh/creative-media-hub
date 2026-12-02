@@ -336,7 +336,7 @@ const resetWorkflow = () => {
                             "
                         >
                             <span
-                                class="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 text-[10px] tabular-nums"
+                                class="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 text-[11px] tabular-nums"
                                 >1</span
                             >
                             <span>{{ t('organizer.configure') }}</span>
@@ -357,7 +357,7 @@ const resetWorkflow = () => {
                             "
                         >
                             <span
-                                class="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 text-[10px] tabular-nums"
+                                class="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 text-[11px] tabular-nums"
                                 >2</span
                             >
                             <span>{{ t('organizer.review_plan') }}</span>
@@ -374,7 +374,7 @@ const resetWorkflow = () => {
                             "
                         >
                             <span
-                                class="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 text-[10px] tabular-nums"
+                                class="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 text-[11px] tabular-nums"
                                 >3</span
                             >
                             <span>{{ t('organizer.execute') }}</span>
@@ -540,7 +540,7 @@ const resetWorkflow = () => {
                     <!-- Action selection: Move vs Copy -->
                     <div class="space-y-2">
                         <label
-                            class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
+                            class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
                         >
                             {{ t('organizer.action_mode') }}
                         </label>
@@ -564,7 +564,7 @@ const resetWorkflow = () => {
                                     />
                                 </div>
                                 <p
-                                    class="text-muted-foreground text-[10px] leading-relaxed"
+                                    class="text-muted-foreground text-[11px] leading-relaxed"
                                 >
                                     {{ t('organizer.mode_move_desc') }}
                                 </p>
@@ -589,7 +589,7 @@ const resetWorkflow = () => {
                                     />
                                 </div>
                                 <p
-                                    class="text-muted-foreground text-[10px] leading-relaxed"
+                                    class="text-muted-foreground text-[11px] leading-relaxed"
                                 >
                                     {{ t('organizer.mode_copy_desc') }}
                                 </p>

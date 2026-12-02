@@ -101,7 +101,7 @@ const backdropPath = formField('backdrop_path');
                     class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
                 />
                 <div
-                    class="text-muted-foreground mt-1.5 flex items-center justify-between text-[11px]"
+                    class="text-muted-foreground mt-1.5 flex items-center justify-between text-xs"
                 >
                     <span>{{
                         t('media_detail.fix_match.collection_tab_hint')

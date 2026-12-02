@@ -135,7 +135,7 @@ const executeOrganizeAndScan = async () => {
                         </li>
                     </ul>
                     <p
-                        class="border-border/60 text-muted-foreground border-t pt-2 text-[11px]"
+                        class="border-border/60 text-muted-foreground border-t pt-2 text-xs"
                     >
                         {{ t('scout.all_video_files_and_accompanying_arabic') }}
                     </p>
@@ -158,7 +158,7 @@ const executeOrganizeAndScan = async () => {
                     </div>
                     <div
                         v-if="result.items && result.items.length > 0"
-                        class="border-success-500/20 max-h-32 space-y-1 overflow-y-auto border-t pt-1 text-[11px]"
+                        class="border-success-500/20 max-h-32 space-y-1 overflow-y-auto border-t pt-1 text-xs"
                     >
                         <div
                             v-for="(item, idx) in result.items"
