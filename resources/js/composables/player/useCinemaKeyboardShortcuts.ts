@@ -18,6 +18,11 @@ export interface UseCinemaKeyboardShortcutsActions {
     onToggleHelp?: () => void;
     isModalOpen?: () => boolean;
     closeTopModal?: () => boolean;
+    /**
+     * Runs before the built-in bindings (after the modifier and text-field guards); return true
+     * when the key was handled so the default binding is skipped.
+     */
+    onBeforeKey?: (e: KeyboardEvent) => boolean;
 }
 
 /**
@@ -92,6 +97,10 @@ export function useCinemaKeyboardShortcuts(
         // Do not intercept if focused on inputs
         const target = e.target as HTMLElement | null;
         if (isEditableTarget(target)) {
+            return;
+        }
+
+        if (actions.onBeforeKey?.(e)) {
             return;
         }
 
