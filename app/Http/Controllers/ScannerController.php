@@ -277,7 +277,7 @@ class ScannerController extends Controller
         ]);
     }
 
-    public function deleteSingleMedia($id): JsonResponse
+    public function deleteSingleMedia(string $id): JsonResponse
     {
         $item = MediaItem::find((int) $id);
         if ($item) {

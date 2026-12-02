@@ -9,10 +9,11 @@ use App\Models\Series;
 use App\Models\WatchHistory;
 use App\Support\ByteFormatter;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class AnalyticsController extends Controller
 {
-    public function index()
+    public function index(): Response
     {
         $totalMovies = MediaItem::count();
         $totalSeries = Series::count();

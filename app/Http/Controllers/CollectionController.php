@@ -9,6 +9,7 @@ use App\Services\ParentalControlService;
 use App\Services\Scout\LibraryGapService;
 use App\Support\LibraryPaths;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -90,7 +91,10 @@ class CollectionController extends Controller
         }
 
         // Extract all distinct genres across all compiled collections
-        $allGenres = $collections->flatMap(fn ($col) => $col['genres'] ?? [])
+        $allGenres = $collections->flatMap(
+            /** @return array<int, mixed> */
+            fn (array $col): array => $col['genres'] ?? []
+        )
             ->unique('id')
             ->values()
             ->sortBy('name_en')
@@ -364,7 +368,10 @@ class CollectionController extends Controller
         ];
     }
 
-    protected function compileCollections($allMoviesInCollections, $masterService, ?LibraryGapService $gapService = null)
+    /**
+     * @return Collection<int, array<string, mixed>>
+     */
+    protected function compileCollections($allMoviesInCollections, LibraryMasterIndexService $masterService, ?LibraryGapService $gapService = null): Collection
     {
         $gapService = $gapService ?? app(LibraryGapService::class);
         $scoutGaps = $gapService->getGroupedCollectionGaps(false);

@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class MediaController extends Controller
 {
@@ -24,7 +25,7 @@ class MediaController extends Controller
         protected ParentalControlService $parentalControl,
     ) {}
 
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $query = MediaItem::query()->with(['genres', 'directors', 'subtitles']);
 
@@ -155,7 +156,7 @@ class MediaController extends Controller
         ]);
     }
 
-    public function show(Request $request, MediaItem $mediaItem)
+    public function show(Request $request, MediaItem $mediaItem): Response|JsonResponse
     {
         $mediaItem->load(['genres', 'people', 'directors', 'actors', 'subtitles', 'watchHistories' => fn ($query) => $query->where('user_id', auth()->id())]);
 
@@ -341,14 +342,14 @@ class MediaController extends Controller
         ]);
     }
 
-    public function getVibes()
+    public function getVibes(): JsonResponse
     {
         $allMoods = MediaItem::whereNotNull('mood_tags')->pluck('mood_tags')->flatten()->unique()->values();
 
         return response()->json($allMoods);
     }
 
-    public function getCastExplorer(Person $person)
+    public function getCastExplorer(Person $person): JsonResponse
     {
         $person->load(['mediaItems.genres', 'series.genres']);
 
@@ -359,7 +360,7 @@ class MediaController extends Controller
         ]);
     }
 
-    public function showBySlug(Request $request, string $slug)
+    public function showBySlug(Request $request, string $slug): Response
     {
         $movie = is_numeric($slug)
             ? MediaItem::with(['genres', 'subtitles', 'people'])->find($slug)

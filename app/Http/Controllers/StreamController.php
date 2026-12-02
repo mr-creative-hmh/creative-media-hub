@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\File;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class StreamController extends Controller
 {
@@ -30,7 +31,7 @@ class StreamController extends Controller
     /**
      * Stream movie directly via HTTP 206 Partial Content byte ranges.
      */
-    public function streamMovie(MediaItem $mediaItem, Request $request)
+    public function streamMovie(MediaItem $mediaItem, Request $request): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
@@ -49,7 +50,7 @@ class StreamController extends Controller
     /**
      * Stream episode directly via HTTP 206 Partial Content byte ranges.
      */
-    public function streamEpisode(Episode $episode, Request $request)
+    public function streamEpisode(Episode $episode, Request $request): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
@@ -102,7 +103,7 @@ class StreamController extends Controller
     /**
      * Stream clean WebVTT subtitle track.
      */
-    public function streamSubtitle(Subtitle $subtitle, Request $request)
+    public function streamSubtitle(Subtitle $subtitle, Request $request): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
@@ -114,7 +115,7 @@ class StreamController extends Controller
     /**
      * Stream movie with real-time FFmpeg remuxing / AAC audio transcode.
      */
-    public function streamRemuxMovie(MediaItem $mediaItem, Request $request)
+    public function streamRemuxMovie(MediaItem $mediaItem, Request $request): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
@@ -137,7 +138,7 @@ class StreamController extends Controller
     /**
      * Stream episode with real-time FFmpeg remuxing / AAC audio transcode.
      */
-    public function streamRemuxEpisode(Episode $episode, Request $request)
+    public function streamRemuxEpisode(Episode $episode, Request $request): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
@@ -160,7 +161,7 @@ class StreamController extends Controller
     /**
      * Stream movie formatted as an ISO BMFF fMP4 stream tailored for MediaSource Extensions (MSE).
      */
-    public function streamMseMovie(MediaItem $mediaItem, Request $request)
+    public function streamMseMovie(MediaItem $mediaItem, Request $request): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
@@ -183,7 +184,7 @@ class StreamController extends Controller
     /**
      * Stream episode formatted as an ISO BMFF fMP4 stream tailored for MediaSource Extensions (MSE).
      */
-    public function streamMseEpisode(Episode $episode, Request $request)
+    public function streamMseEpisode(Episode $episode, Request $request): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
@@ -230,7 +231,7 @@ class StreamController extends Controller
     /**
      * Delete watch history entry.
      */
-    public function deleteWatchHistory(Request $request, $id): JsonResponse
+    public function deleteWatchHistory(Request $request, string $id): JsonResponse
     {
         return $this->watchHistoryService->deleteWatchHistory($request, $id);
     }
@@ -360,7 +361,7 @@ class StreamController extends Controller
         return $this->subtitleService->convertToCleanWebVTT($content, $format, $startSeconds);
     }
 
-    public function streamFileRange(string $path, Request $request)
+    public function streamFileRange(string $path, Request $request): SymfonyResponse
     {
         return $this->remuxService->streamFileRange($path, $request);
     }

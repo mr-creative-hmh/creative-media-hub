@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class SeriesController extends Controller
 {
@@ -25,7 +26,7 @@ class SeriesController extends Controller
         protected ParentalControlService $parentalControl,
     ) {}
 
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $query = Series::query()->with(['genres', 'seasons:id,series_id,season_number'])->withCount('seasons')->withTypicalResolution();
 
@@ -138,7 +139,7 @@ class SeriesController extends Controller
         ]);
     }
 
-    public function show(Series $series)
+    public function show(Series $series): Response
     {
         $series->load([
             'genres',
@@ -325,7 +326,7 @@ class SeriesController extends Controller
         ]);
     }
 
-    public function showSeason(Series $series, int $seasonNumber)
+    public function showSeason(Series $series, int $seasonNumber): Response
     {
         $series->load([
             'genres',
@@ -340,7 +341,7 @@ class SeriesController extends Controller
         ]);
     }
 
-    public function showEpisode(Series $series, int $seasonNumber, int $episodeNumber)
+    public function showEpisode(Series $series, int $seasonNumber, int $episodeNumber): Response
     {
         $series->load([
             'genres',

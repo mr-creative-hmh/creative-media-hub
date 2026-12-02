@@ -541,7 +541,7 @@ class WatchHistoryService
     /**
      * Delete a single watch history entry or series history.
      */
-    public function deleteWatchHistory(Request $request, $id): JsonResponse
+    public function deleteWatchHistory(Request $request, string|int $id): JsonResponse
     {
         $rawType = strtolower((string) $request->input('type', ''));
         $isSeriesRequest = ($rawType === 'series' || $request->boolean('is_series'));

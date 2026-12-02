@@ -97,12 +97,6 @@ parameters:
 			path: app/Http/Controllers/AnalyticsController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\AnalyticsController\:\:index\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/AnalyticsController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 2
@@ -115,19 +109,7 @@ parameters:
 			path: app/Http/Controllers/AnalyticsController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\CollectionController\:\:compileCollections\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/CollectionController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\CollectionController\:\:compileCollections\(\) has parameter \$allMoviesInCollections with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Controllers/CollectionController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\CollectionController\:\:compileCollections\(\) has parameter \$masterService with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
 			path: app/Http/Controllers/CollectionController.php
@@ -217,36 +199,6 @@ parameters:
 			path: app/Http/Controllers/FixMatchCollectionController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\MediaController\:\:getCastExplorer\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/MediaController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\MediaController\:\:getVibes\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/MediaController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\MediaController\:\:index\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/MediaController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\MediaController\:\:show\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/MediaController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\MediaController\:\:showBySlug\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/MediaController.php
-
-		-
 			message: '#^Parameter \#1 \$bytes of static method App\\Support\\ByteFormatter\:\:format\(\) expects float\|int, int\<0, max\>\|false given\.$#'
 			identifier: argument.type
 			count: 1
@@ -287,12 +239,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/MetadataManagementController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\ScannerController\:\:deleteSingleMedia\(\) has parameter \$id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Controllers/ScannerController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\ScannerController\:\:getLibraryStats\(\) return type has no value type specified in iterable type array\.$#'
@@ -355,30 +301,6 @@ parameters:
 			path: app/Http/Controllers/SearchController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\SeriesController\:\:index\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/SeriesController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\SeriesController\:\:show\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/SeriesController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\SeriesController\:\:showEpisode\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/SeriesController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\SeriesController\:\:showSeason\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/SeriesController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\SettingsController\:\:calculateCacheStats\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -397,61 +319,7 @@ parameters:
 			path: app/Http/Controllers/StreamController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\StreamController\:\:deleteWatchHistory\(\) has parameter \$id with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Http/Controllers/StreamController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamEpisode\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/StreamController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamFileRange\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/StreamController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamMovie\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/StreamController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamMseEpisode\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/StreamController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamMseMovie\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/StreamController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamRemuxEpisode\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/StreamController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamRemuxFile\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/StreamController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamRemuxMovie\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/StreamController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\StreamController\:\:streamSubtitle\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
 			path: app/Http/Controllers/StreamController.php
@@ -2577,12 +2445,6 @@ parameters:
 		-
 			message: '#^Method App\\Services\\Streaming\\WatchHistoryService\:\:buildPlaylistForWatchable\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Streaming/WatchHistoryService.php
-
-		-
-			message: '#^Method App\\Services\\Streaming\\WatchHistoryService\:\:deleteWatchHistory\(\) has parameter \$id with no type specified\.$#'
-			identifier: missingType.parameter
 			count: 1
 			path: app/Services/Streaming/WatchHistoryService.php
 

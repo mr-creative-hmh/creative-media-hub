@@ -229,9 +229,10 @@ Order below is the recommended order: 11.1 and 11.2 change how well the app work
 **Solution.** Render `.ass`/`.ssa` tracks with **JASSUB** (libass compiled to WebAssembly, MIT licence), drawn on a canvas over the video. Plain SRT/VTT keep today's overlay.
 **Steps.** 1) endpoint returning the original ASS file (same access rules as subtitles today); 2) add the `jassub` package (needs your OK — new dependency, ~2 MB loaded only when an ASS track is chosen) and the Cairo font for Arabic; 3) in the player, pick the renderer by track format, pass the remux start offset (`timeOffset`) so timing stays right after seeking, keep the subtitle delay control working; 4) fallback to the text overlay if WebAssembly fails; 5) browser check on an anime episode and an Arabic ASS file. Effort: medium (1 day).
 
-### 11.4 Shrink the Larastan baseline (item 6) — batch 1 ✅ (656 → 577)
+### 11.4 Shrink the Larastan baseline (item 6) — batches 1–2 ✅ (656 → 577 → 554)
 
 **Batch 1.** Single-record lookups take an `(int)` id (an array id made `find()` return a collection and crash; 30 call sites); a direct stream whose file vanishes between the check and the open now answers 404 instead of crashing; an array-shaped stream cookie is treated as signed out; an unreadable uploaded .torrent answers 422. Left in the baseline: SQL alias reads (`selectRaw … as count`), PHPDoc shape mismatches and `missingType.*` (next batches). `composer test` already runs Larastan, so the baseline cannot grow.
+**Batch 2.** Return types on page, JSON and stream controller actions; typed route ids; typed `compileCollections`. Mixed-shape parameters (`$item`, `$res`, `$movies`) stay untyped until their callers are tidied.
 **Problem.** 656 old static-analysis findings sit in `phpstan-baseline.neon`; new code is checked, old code is not, and real bugs can hide in the baseline (Phase 9 found 4 there).
 **Solution.** Burn it down in small, safe batches, highest-value categories first, regenerating the baseline after each batch so it only shrinks:
 
