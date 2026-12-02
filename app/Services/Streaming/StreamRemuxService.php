@@ -186,12 +186,24 @@ class StreamRemuxService
     }
 
     /**
+     * The player asked for the light "data saver" stream (720p, capped bitrate).
+     */
+    public static function wantsDataSaver(Request $request): bool
+    {
+        return $request->query('quality') === 'saver';
+    }
+
+    /**
      * Resolve FFmpeg video stream arguments for remuxing, enabling copy for H.264 and browser-supported HEVC/AV1.
      *
      * @return array<int, string>
      */
     public function resolveVideoEncodeArgs(?string $videoCodec, string $ext, Request $request): array
     {
+        if (self::wantsDataSaver($request)) {
+            return FfmpegLocatorService::getDataSaverVideoEncodeArgs();
+        }
+
         $vc = strtolower($videoCodec ?? '');
         $capHevc = $request->query('cap_hevc') === '1';
         $capAv1 = $request->query('cap_av1') === '1';
@@ -245,7 +257,9 @@ class StreamRemuxService
 
         $audioDelayMs = (int) $request->query('audio_delay', 0);
 
-        $isNativeAac = (str_contains($ac, 'aac') || str_contains($ac, 'mp4a')) && $audioDelayMs == 0;
+        $dataSaver = self::wantsDataSaver($request);
+        // Data saver re-encodes audio too: a 5.1 AAC track alone can be 640 kbps.
+        $isNativeAac = (str_contains($ac, 'aac') || str_contains($ac, 'mp4a')) && $audioDelayMs == 0 && ! $dataSaver;
         $isCopyVideo = in_array('copy', $videoArgs, true);
 
         if ($isNativeAac) {
@@ -270,7 +284,7 @@ class StreamRemuxService
                 '-center_mix_level', '0.707',
                 '-surround_mix_level', '0.707',
                 '-lfe_mix_level', '0.0',
-                '-b:a', '256k',
+                '-b:a', $dataSaver ? FfmpegLocatorService::DATA_SAVER_AUDIO_BITRATE : '256k',
                 '-ac', '2',
                 '-sn',
             ];

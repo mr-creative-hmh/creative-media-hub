@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { ArrowLeft, X, Sparkles, Tv, Film, Wand2 } from '@lucide/vue';
+import { ArrowLeft, X, Sparkles, Tv, Film, Wand2, Gauge } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
 import { formatEpisodeTitle } from '@/lib/mediaTitle';
 
@@ -15,12 +15,14 @@ const props = defineProps<{
     displayCodec?: string;
     displayAudio?: string;
     isControlsVisible: boolean;
+    dataSaver?: boolean;
 }>();
 
 const emit = defineEmits<{
     (e: 'close'): void;
     (e: 'toggle-stream'): void;
     (e: 'toggle-shader'): void;
+    (e: 'toggle-data-saver'): void;
 }>();
 
 const { isRTL, t } = useI18n();
@@ -68,7 +70,7 @@ const displayYear = computed(() => {
                 <div class="flex items-center gap-2">
                     <span
                         v-if="isEpisode"
-                        class="flex items-center gap-1 rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 text-[11px] font-bold text-accent-300"
+                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold"
                     >
                         <Tv class="h-2.5 w-2.5" />
                         {{ t('media.tv_show') }}
@@ -111,8 +113,8 @@ const displayYear = computed(() => {
                 class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[11px] font-bold backdrop-blur-md transition sm:px-2.5 sm:py-1.5 sm:text-xs"
                 :class="
                     shaderPreset && shaderPreset !== 'standard'
-                        ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-md shadow-accent-500/10 hover:bg-accent-500/30'
-                        : 'border-white/15 bg-white/10 text-ink-soft hover:bg-white/20'
+                        ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-accent-500/10 hover:bg-accent-500/30 shadow-md'
+                        : 'text-ink-soft border-white/15 bg-white/10 hover:bg-white/20'
                 "
                 :title="t('player.shader_preset_cycle')"
             >
@@ -128,6 +130,25 @@ const displayYear = computed(() => {
                                 : 'Shader'
                     }}
                 </span>
+            </button>
+
+            <!-- Data saver: light 720p stream for weak devices / slow Wi-Fi -->
+            <button
+                type="button"
+                @click="emit('toggle-data-saver')"
+                class="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[11px] font-bold backdrop-blur-md transition sm:px-3 sm:py-1.5 sm:text-xs"
+                :class="
+                    dataSaver
+                        ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 hover:bg-accent-500/30'
+                        : 'border-white/15 bg-white/10 text-white/70 hover:bg-white/15'
+                "
+                :aria-pressed="dataSaver ? 'true' : 'false'"
+                :title="t('player.data_saver_hint')"
+            >
+                <Gauge class="h-3 w-3" />
+                <span class="hidden sm:inline">{{
+                    t('player.data_saver')
+                }}</span>
             </button>
 
             <!-- Stream Engine Mode Toggle -->

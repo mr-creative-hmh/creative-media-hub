@@ -738,7 +738,9 @@ onBeforeUnmount(() => {
             :live-resolution="playback.liveResolution.value"
             :is-controls-visible="playback.isControlsVisible.value"
             @close="emit('close')"
+            :data-saver="playback.dataSaver.value"
             @toggle-stream="playback.toggleStreamEngine"
+            @toggle-data-saver="playback.toggleDataSaver"
             @toggle-shader="cycleShaderPreset"
         />
 

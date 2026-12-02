@@ -114,11 +114,19 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         }
     };
 
+    /** "Data saver": a light 720p server stream for weak devices and slow Wi-Fi. */
+    const dataSaver = ref(false);
+    try {
+        dataSaver.value = localStorage.getItem('cinema_data_saver') === 'true';
+    } catch {}
+
     const getInitialEngineMode = (): 'web' | 'remux' | 'direct' => {
-        return (
+        const mode =
             savedEngineFor(options.item.value) ??
-            selectOptimalEngineMode(options.item.value)
-        );
+            selectOptimalEngineMode(options.item.value);
+
+        // A direct stream sends the original file; data saver needs the server to re-encode.
+        return dataSaver.value && mode === 'direct' ? 'remux' : mode;
     };
 
     const engineMode = ref<'web' | 'remux' | 'direct'>(getInitialEngineMode());
@@ -386,6 +394,9 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         if (forceTranscode.value) {
             query.transcode = '1';
         }
+        if (dataSaver.value) {
+            query.quality = 'saver';
+        }
         const mseStreamUrl = isEpisode.value
             ? mseEpisodeStream.url(targetId, { query })
             : mseMovieStream.url(targetId, { query });
@@ -480,6 +491,9 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             if (forceTranscode.value) {
                 params.push('transcode=1');
             }
+            if (dataSaver.value) {
+                params.push('quality=saver');
+            }
             const queryString = params.length > 0 ? `?${params.join('&')}` : '';
             if (isEpisode.value) {
                 return `${mseEpisodeStream.url(targetId)}${queryString}`;
@@ -506,6 +520,9 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             }
             if (serverAudioDelayMs.value < 0) {
                 params.push(`audio_delay=${serverAudioDelayMs.value}`);
+            }
+            if (dataSaver.value) {
+                params.push('quality=saver');
             }
             const queryString = params.length > 0 ? `?${params.join('&')}` : '';
             if (isEpisode.value) {
@@ -584,6 +601,13 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         } else if (engineMode.value === 'remux') {
             engineMode.value = 'direct';
             isRemuxStream.value = false;
+            // The direct stream is the original file, so it cannot be the light one.
+            if (dataSaver.value) {
+                dataSaver.value = false;
+                try {
+                    localStorage.setItem('cinema_data_saver', 'false');
+                } catch {}
+            }
         } else {
             engineMode.value = 'web';
             isRemuxStream.value = true;
@@ -632,6 +656,38 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
                 }
             });
         }
+    };
+
+    /**
+     * Switch the light 720p stream on or off and restart the stream at the current position.
+     * Remembered for every title, since it describes the device and network, not the movie.
+     */
+    const toggleDataSaver = async () => {
+        dataSaver.value = !dataSaver.value;
+        try {
+            localStorage.setItem('cinema_data_saver', String(dataSaver.value));
+        } catch {}
+
+        options.onToast?.(
+            t(
+                dataSaver.value
+                    ? 'player.data_saver_on'
+                    : 'player.data_saver_off',
+            ),
+        );
+
+        if (engineMode.value === 'web') {
+            await initWebEngine();
+            return;
+        }
+        if (engineMode.value === 'direct') {
+            if (!dataSaver.value) {
+                return;
+            }
+            engineMode.value = 'remux';
+            isRemuxStream.value = true;
+        }
+        await reloadServerStream();
     };
 
     let currentSeekToken = 0;
@@ -1024,6 +1080,8 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         toggleMute,
         toggleFullscreen,
         toggleStreamEngine,
+        dataSaver,
+        toggleDataSaver,
         executeSeek,
         seekRelative,
         onTimeUpdate,

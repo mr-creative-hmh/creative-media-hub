@@ -156,7 +156,8 @@ class StreamMseService
         $isNativeAv1 = $capAv1 && str_contains($vc, 'av1');
         $isNativeVp9 = $capVp9 && str_contains($vc, 'vp9');
 
-        $forceTranscode = $request->query('transcode') === '1';
+        $dataSaver = StreamRemuxService::wantsDataSaver($request);
+        $forceTranscode = $request->query('transcode') === '1' || $dataSaver;
         $isCopyVideo = ! $forceTranscode && ($isNativeH264 || $isNativeHevc || $isNativeAv1 || $isNativeVp9);
 
         $videoArgs = [];
@@ -176,12 +177,14 @@ class StreamMseService
                 $mimeVideoCodec = 'avc1.640028';
             }
         } else {
-            $videoArgs = FfmpegLocatorService::getVideoEncodeArgs();
+            $videoArgs = $dataSaver
+                ? FfmpegLocatorService::getDataSaverVideoEncodeArgs()
+                : FfmpegLocatorService::getVideoEncodeArgs();
             $mimeVideoCodec = 'avc1.42e01e';
         }
 
         $audioDelayMs = (int) $request->query('audio_delay', 0);
-        $isNativeAac = (str_contains($ac, 'aac') || str_contains($ac, 'mp4a')) && $audioDelayMs == 0;
+        $isNativeAac = (str_contains($ac, 'aac') || str_contains($ac, 'mp4a')) && $audioDelayMs == 0 && ! $dataSaver;
 
         if ($isNativeAac) {
             $audioArgs = [
@@ -211,7 +214,7 @@ class StreamMseService
                 '-center_mix_level', '0.707',
                 '-surround_mix_level', '0.707',
                 '-lfe_mix_level', '0.0',
-                '-b:a', '256k',
+                '-b:a', $dataSaver ? FfmpegLocatorService::DATA_SAVER_AUDIO_BITRATE : '256k',
                 '-ac', '2',
                 '-sn',
             ];
