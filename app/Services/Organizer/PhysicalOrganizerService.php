@@ -899,6 +899,36 @@ class PhysicalOrganizerService
      */
     public function processPlanJobBatch(int $batchSize = 15): array
     {
+        // One batch at a time: the background worker and an open tab may both ask.
+        $lock = Cache::lock(self::PLAN_CACHE_KEY.':batch_lock', 900);
+        if (! $lock->get()) {
+            $status = $this->getPlanJobStatus();
+
+            return [
+                'success' => true,
+                'busy' => true,
+                'has_more' => true,
+                'status' => $status,
+                'plan' => [],
+                'total_files' => $status['total_files'] ?? 0,
+                'processed_count' => $status['processed_count'] ?? 0,
+                'progress_percent' => $status['progress_percent'] ?? 0,
+                'is_completed' => false,
+            ];
+        }
+
+        try {
+            return $this->runPlanJobBatch($batchSize);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function runPlanJobBatch(int $batchSize): array
+    {
         $state = Cache::get(self::PLAN_CACHE_KEY);
 
         if (! $state) {

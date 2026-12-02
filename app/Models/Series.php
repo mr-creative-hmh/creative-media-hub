@@ -142,6 +142,29 @@ class Series extends Model
     }
 
     /**
+     * Adds `resolution`: the resolution most of the series' episodes have (the higher one on a
+     * tie), so series show their real quality badge like movies do. Null when no episode has one.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeWithTypicalResolution(Builder $query): Builder
+    {
+        return $query->addSelect([
+            'resolution' => Episode::withoutGlobalScopes()
+                ->select('resolution')
+                ->whereColumn('episodes.series_id', 'series.id')
+                ->whereNotNull('resolution')
+                ->where('resolution', '!=', '')
+                ->where('resolution', '!=', 'Unknown')
+                ->groupBy('resolution')
+                ->orderByRaw('COUNT(*) DESC')
+                ->orderByRaw('CAST(resolution AS INTEGER) DESC')
+                ->limit(1),
+        ]);
+    }
+
+    /**
      * @return MorphMany<UserFavorite, $this>
      */
     public function userFavorites(): MorphMany

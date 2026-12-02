@@ -191,7 +191,8 @@ Any playback error steps down one row.
 
 Order below is the recommended order: 11.1 and 11.2 change how well the app works for every device on the LAN; 11.3–11.6 are quality and polish.
 
-### 11.1 Streams no longer hold Herd's PHP workers (item 3)
+### 11.1 Streams no longer hold Herd's PHP workers (item 3) — ✅ done
+**Result.** Direct streams are handed to nginx automatically when the request came through Herd (`VALET_STATIC_PREFIX`, the same mechanism Herd uses for static files; `MEDIA_STREAM_OFFLOAD=off` turns it off). Measured with 8 independent viewers at ~1080p rate: all streamed at full rate (first byte 0.1–0.3 s) while PHP pages answered in 0.09–0.27 s. Byte ranges, seeking (50 min jump in 0.7 s) and paths with spaces, brackets and `&` verified against the files on disk. Remux/MSE streams still run through PHP (ffmpeg).
 **Problem.** Herd on Windows runs a fixed pool of 5 `php-cgi` workers. Every playing video holds one worker for the whole time it plays, so 4–5 devices watching at once leave no worker for page loads, and the app looks frozen.
 **Solution.** Let nginx stream the file instead of PHP. Herd's site config already contains an internal file location (`/41c270e4-…/(DRIVE:)(path)`, used by Valet to serve static files). For a **direct** stream, Laravel checks access as today, then answers with only an `X-Accel-Redirect` header pointing at that location; nginx sends the file itself (with range requests and seeking) and the PHP worker is free within milliseconds. Remux/MSE streams (ffmpeg pipes) still need PHP; for those, cap them with the existing transcode slots so they can never take every worker.
 **Steps.**
@@ -201,7 +202,8 @@ Order below is the recommended order: 11.1 and 11.2 change how well the app work
 4. Browser check: play + seek on 3 devices at once while browsing pages.
 **Caveat.** Only works when requests go through Herd's nginx (the normal `https://creative-media-hub.test` and LAN access through Herd). If LAN devices reach the app another way (e.g. `php artisan serve`), that path keeps PHP streaming. Effort: small (½ day).
 
-### 11.2 Scans, organizing and the watcher run without an open browser tab (item 4)
+### 11.2 Scans, organizing and the watcher run without an open browser tab (item 4) — ✅ done
+**Result.** `php artisan jobs:work` (BackgroundJobsWorker) drives the library scan, organizer plan, file moves and subtitle health check batch by batch and runs `schedule:run` every minute (so the organizer watcher works). The app starts it detached after any scanner/organizer/subtitle-check request when there is work and no live heartbeat; it exits after 5 idle minutes unless the watcher is on. Plan and subtitle batches got the same lock as scan/move batches, so an open tab and the worker never process the same batch. Open tabs still drive too (harmless, they share the lock), so nothing changed in the UI. `MEDIA_BACKGROUND_WORKER=false` turns it off. Known gap: the browser's "add to library after organizing" choice lives in the browser, so a move finished with no tab open is only added to the library by the watcher's own scan or the next manual scan.
 **Problem.** Library scans and organizer runs only advance while a browser tab is open and driving the batches; close the laptop lid or the last tab and they stop. The scheduled `organizer:watch` (every 5 min) never actually runs, because nothing runs Laravel's scheduler.
 **Solution.** Add one long-running worker process that the app starts itself (no Herd/queue setup needed), reusing the existing `BackgroundArtisan` launcher:
 - `php artisan jobs:work` — a small loop that (a) drives the active scan / organizer move / subtitle job batch by batch with the same services and locks the browser uses today, and (b) runs the scheduler once a minute (`schedule:run`), so the watcher works.
@@ -215,7 +217,8 @@ Order below is the recommended order: 11.1 and 11.2 change how well the app work
 **Solution.** Render `.ass`/`.ssa` tracks with **JASSUB** (libass compiled to WebAssembly, MIT licence), drawn on a canvas over the video. Plain SRT/VTT keep today's overlay.
 **Steps.** 1) endpoint returning the original ASS file (same access rules as subtitles today); 2) add the `jassub` package (needs your OK — new dependency, ~2 MB loaded only when an ASS track is chosen) and the Cairo font for Arabic; 3) in the player, pick the renderer by track format, pass the remux start offset (`timeOffset`) so timing stays right after seeking, keep the subtitle delay control working; 4) fallback to the text overlay if WebAssembly fails; 5) browser check on an anime episode and an Arabic ASS file. Effort: medium (1 day).
 
-### 11.4 Shrink the Larastan baseline (item 6)
+### 11.4 Shrink the Larastan baseline (item 6) — batch 1 ✅ (656 → 577)
+**Batch 1.** Single-record lookups take an `(int)` id (an array id made `find()` return a collection and crash; 30 call sites); a direct stream whose file vanishes between the check and the open now answers 404 instead of crashing; an array-shaped stream cookie is treated as signed out; an unreadable uploaded .torrent answers 422. Left in the baseline: SQL alias reads (`selectRaw … as count`), PHPDoc shape mismatches and `missingType.*` (next batches). `composer test` already runs Larastan, so the baseline cannot grow.
 **Problem.** 656 old static-analysis findings sit in `phpstan-baseline.neon`; new code is checked, old code is not, and real bugs can hide in the baseline (Phase 9 found 4 there).
 **Solution.** Burn it down in small, safe batches, highest-value categories first, regenerating the baseline after each batch so it only shrinks:
 1. Likely-bug categories (~170): `property.notFound`, `argument.type`, `return.type`, `nullCoalesce.offset`, `method.notFound` — each fixed with a test when it is a real bug.
@@ -243,6 +246,14 @@ Effort: ongoing; ~½ day per batch.
 - Rollback (`down()`) of the parental-controls migration fails on SQLite (drops a column that still has an index).
 - Herd on Windows runs a fixed pool of 5 `php-cgi` workers and exposes no setting for it in its config files; each playing stream holds one. If several devices stream at once, consider serving streams outside PHP (e.g. let nginx serve direct files via `X-Accel-Redirect`, or a small dedicated stream process).
 - Subtitle styling from ASS files (colours, fonts, positions) is now stripped rather than rendered; rendering ASS styles properly would need a dedicated ASS renderer.
+
+## UI/UX review (2026-11-29, ui-ux-pro-max checklist) — ✅ fixed
+- Series always showed a fake "4K UHD" (hero, detail modal) / "1080p" (cards): series now carry the resolution most of their episodes have (`Series::withTypicalResolution()`); unknown resolution shows no badge. The library has no 4K files at all.
+- Touch targets under 44px on phones: new `tap-area` / `tap-area-y` utilities (invisible hit area, no layout change) on navbar buttons, hero pause + slide dots (32px), filter chips, watch-history remove (also no longer hidden on touch tablets), Scout/Downloads row buttons; series favourite button got the 44px wrapper movie cards have.
+- Unnamed controls: mobile logo link and the switch-profile button; Settings API-key / ffmpeg / language fields linked to their labels.
+- Phone bottom bar sat above page modals (stacking context) — moved into the content column; Fix Match tabs and actions overflowed the modal on phones — 2×2 / 4-column grids below `sm`.
+- Arabic bottom-bar "Dashboard" label was cut off — short label (الرئيسية).
+- _Left as is:_ small buttons on admin tool pages used mainly on the laptop (Scanner log filters / remove folder, Settings "Test Key", restore-mode chips, Metadata "Copy path", Organizer template link).
 
 ## Already good (keep)
 

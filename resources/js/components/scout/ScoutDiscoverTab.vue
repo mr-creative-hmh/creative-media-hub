@@ -388,7 +388,7 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
                         <!-- Direct Find Torrents Button -->
                         <button
                             @click="openDiscoverTorrentModal(item)"
-                            class="bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-black text-slate-950 shadow-md transition active:scale-95"
+                            class="tap-area-y bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-black text-slate-950 shadow-md transition active:scale-95"
                         >
                             <Compass class="h-3.5 w-3.5" />
                             <span>{{ t('scout.find_torrents') }}</span>

@@ -37,12 +37,12 @@ const { t } = useI18n();
         class="border-border/60 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b pb-2"
     >
         <div
-            class="border-border/80 bg-card/70 flex items-center gap-1.5 rounded-2xl border p-1"
+            class="border-border/80 bg-card/70 grid w-full grid-cols-2 gap-1.5 rounded-2xl border p-1 sm:flex sm:w-auto sm:items-center"
         >
             <button
                 type="button"
                 @click="activeTab = 'search'"
-                class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition"
+                class="tap-area-y flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition sm:justify-start"
                 :class="
                     activeTab === 'search'
                         ? 'bg-primary text-primary-foreground font-bold shadow-md'
@@ -55,7 +55,7 @@ const { t } = useI18n();
             <button
                 type="button"
                 @click="activeTab = 'direct_id'"
-                class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition"
+                class="tap-area-y flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition sm:justify-start"
                 :class="
                     activeTab === 'direct_id'
                         ? 'bg-primary text-primary-foreground font-bold shadow-md'
@@ -68,7 +68,7 @@ const { t } = useI18n();
             <button
                 type="button"
                 @click="activeTab = 'manual'"
-                class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition"
+                class="tap-area-y flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition sm:justify-start"
                 :class="
                     activeTab === 'manual'
                         ? 'bg-primary text-primary-foreground font-bold shadow-md'
@@ -82,7 +82,7 @@ const { t } = useI18n();
                 v-if="!isSeriesType"
                 type="button"
                 @click="emit('open-collection')"
-                class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition"
+                class="tap-area-y flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition sm:justify-start"
                 :class="
                     activeTab === 'collection'
                         ? 'bg-primary text-primary-foreground font-bold shadow-md'
@@ -95,7 +95,9 @@ const { t } = useI18n();
         </div>
 
         <!-- Quick Action Tools -->
-        <div class="flex items-center gap-1.5">
+        <div
+            class="grid w-full grid-cols-4 gap-1.5 sm:flex sm:w-auto sm:items-center"
+        >
             <!-- Rename Physical File -->
             <button
                 @click="emit('rename')"

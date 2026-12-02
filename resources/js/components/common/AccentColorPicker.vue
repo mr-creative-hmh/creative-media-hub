@@ -39,7 +39,7 @@ const selectPalette = (key: AccentColor) => {
         <button
             @click="isOpen = !isOpen"
             type="button"
-            class="group hover:border-primary/40 focus-visible:ring-primary/30 relative flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-slate-300 shadow-sm transition hover:bg-white/[0.06] hover:text-white focus-visible:ring-2 focus-visible:outline-none active:scale-95"
+            class="group tap-area-y hover:border-primary/40 focus-visible:ring-primary/30 relative flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-slate-300 shadow-sm transition hover:bg-white/[0.06] hover:text-white focus-visible:ring-2 focus-visible:outline-none active:scale-95"
             :title="t('accent_theme.change_accent')"
             :aria-expanded="isOpen"
         >

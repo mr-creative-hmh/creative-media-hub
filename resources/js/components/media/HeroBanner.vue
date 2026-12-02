@@ -222,9 +222,10 @@ onUnmounted(() => {
                     {{ t('series.title') }}
                 </span>
                 <span
+                    v-if="currentSlide.resolution"
                     class="cinema-badge border-primary/40 bg-primary/20 text-primary border font-mono text-[11px] font-bold tabular-nums backdrop-blur-md"
                 >
-                    {{ currentSlide.resolution || '4K UHD' }}
+                    {{ currentSlide.resolution }}
                 </span>
                 <span
                     class="cinema-badge border-warning-500/40 bg-warning-500/20 text-warning-300 flex items-center gap-1 border text-[11px] font-bold tabular-nums backdrop-blur-md"
@@ -305,7 +306,7 @@ onUnmounted(() => {
             <button
                 type="button"
                 @click.stop="toggleAutoplay"
-                class="hover:bg-primary hover:text-primary-foreground flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-slate-200 transition-colors"
+                class="tap-area hover:bg-primary hover:text-primary-foreground flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-slate-200 transition-colors"
                 :title="
                     isAutoplayStoppedByUser
                         ? t('media.play_slideshow')
@@ -366,21 +367,27 @@ onUnmounted(() => {
         <!-- Bottom Animated Slide Indicators -->
         <div
             v-if="slides.length > 1"
-            class="absolute end-6 bottom-4 z-20 flex items-center gap-2 sm:end-10 sm:bottom-6"
+            class="absolute end-6 bottom-1 z-20 flex items-center sm:end-10 sm:bottom-3"
         >
+            <!-- 32px-tall touch target around each 6px dot -->
             <button
                 v-for="(_, idx) in slides"
                 :key="idx"
                 type="button"
                 @click.stop="goToSlide(idx)"
-                class="h-1.5 cursor-pointer overflow-hidden rounded-full transition-all duration-500"
-                :class="
-                    idx === currentIndex
-                        ? 'bg-primary shadow-primary/50 w-8 shadow-md'
-                        : 'w-2.5 bg-white/20 hover:bg-white/40'
-                "
+                class="group/dot flex h-8 cursor-pointer items-center px-1"
                 :aria-label="t('media.slide_number', { num: idx + 1 })"
-            ></button>
+                :aria-current="idx === currentIndex ? 'true' : undefined"
+            >
+                <span
+                    class="block h-1.5 overflow-hidden rounded-full transition-all duration-500"
+                    :class="
+                        idx === currentIndex
+                            ? 'bg-primary shadow-primary/50 w-8 shadow-md'
+                            : 'w-2.5 bg-white/20 group-hover/dot:bg-white/40'
+                    "
+                ></span>
+            </button>
         </div>
     </div>
 </template>

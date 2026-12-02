@@ -35,7 +35,8 @@
         "navigation_menu": "Navigation menu",
         "brand_accent": "Brand Accent:",
         "mobile_navigation": "Mobile navigation",
-        "collections_short": "Collections"
+        "collections_short": "Collections",
+        "dashboard_short": "Dashboard"
     },
     "common": {
         "continue_watching": "Continue Watching",

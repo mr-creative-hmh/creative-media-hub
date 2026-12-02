@@ -1006,6 +1006,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         playbackRate,
         setPlaybackRate,
         remuxStartOffset,
+        pendingInitialSeek,
         isEpisode,
         itemKey,
         streamUrl,

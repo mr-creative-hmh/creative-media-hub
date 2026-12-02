@@ -81,7 +81,7 @@ const handleLogout = () => {
             <button
                 type="button"
                 @click="emit('open-menu')"
-                class="bg-card border-border/80 text-muted-foreground hover:bg-muted hover:text-foreground flex size-9 cursor-pointer items-center justify-center rounded-xl border lg:hidden"
+                class="tap-area bg-card border-border/80 text-muted-foreground hover:bg-muted hover:text-foreground flex size-9 cursor-pointer items-center justify-center rounded-xl border lg:hidden"
                 :title="t('nav.menu')"
                 :aria-label="t('nav.menu')"
             >
@@ -110,6 +110,7 @@ const handleLogout = () => {
                 :href="home.url()"
                 prefetch
                 class="flex shrink-0 items-center lg:hidden"
+                :aria-label="t('app_name')"
             >
                 <AppLogo size="sm" :show-text="false" />
             </Link>
@@ -202,8 +203,9 @@ const handleLogout = () => {
             <button
                 type="button"
                 @click="toggleLanguage"
-                class="border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition active:scale-95"
+                class="tap-area-y border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition active:scale-95"
                 :title="locale === 'ar' ? 'English' : 'عربي'"
+                :aria-label="locale === 'ar' ? 'English' : 'عربي'"
             >
                 <Globe class="text-primary size-3.5" />
                 <span class="hidden sm:inline">{{
@@ -247,7 +249,8 @@ const handleLogout = () => {
                         <button
                             type="button"
                             @click="handleLogout"
-                            class="text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer rounded-lg p-1 transition-colors"
+                            class="tap-area text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer rounded-lg p-1.5 transition-colors"
+                            :aria-label="t('auth.switch_profile')"
                         >
                             <LogOut class="size-3.5" />
                         </button>

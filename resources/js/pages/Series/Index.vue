@@ -275,12 +275,13 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
                                     <Star class="size-3 fill-current" />
                                     <span>{{ s.rating }}</span>
                                 </div>
+                                <!-- 44px hit area around a 28px visual circle -->
                                 <button
                                     type="button"
                                     @click.prevent.stop="
                                         handleToggleFavorite(s)
                                     "
-                                    class="z-40 flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-black/75 shadow-md backdrop-blur-xs transition hover:scale-115 hover:bg-black/90 active:scale-90"
+                                    class="group/fav z-40 -m-2 flex size-11 cursor-pointer items-center justify-center rounded-full"
                                     :title="
                                         s.is_favorite
                                             ? t('media.remove_from_favorites')
@@ -291,15 +292,20 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
                                             ? t('media.remove_from_favorites')
                                             : t('media.add_to_favorites')
                                     "
+                                    :aria-pressed="!!s.is_favorite"
                                 >
-                                    <Heart
-                                        class="size-3.5 transition-colors"
-                                        :class="
-                                            s.is_favorite
-                                                ? 'fill-red-500 text-red-500'
-                                                : 'text-white hover:text-red-400'
-                                        "
-                                    />
+                                    <span
+                                        class="flex size-7 items-center justify-center rounded-full border border-white/10 bg-black/75 shadow-md backdrop-blur-xs transition group-hover/fav:scale-115 group-hover/fav:bg-black/90 group-active/fav:scale-90"
+                                    >
+                                        <Heart
+                                            class="size-3.5 transition-colors"
+                                            :class="
+                                                s.is_favorite
+                                                    ? 'fill-red-500 text-red-500'
+                                                    : 'text-white group-hover/fav:text-red-400'
+                                            "
+                                        />
+                                    </span>
                                 </button>
                             </div>
                         </div>
@@ -318,6 +324,12 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
                         >
                             <span>{{ s.release_year }}</span>
                             <span
+                                v-if="s.resolution"
+                                class="text-primary font-mono text-[10px] font-bold"
+                                >{{ s.resolution }}</span
+                            >
+                            <span
+                                v-else
                                 class="text-primary text-[10px] font-bold tracking-wider uppercase"
                                 >{{ t('series.title') }}</span
                             >

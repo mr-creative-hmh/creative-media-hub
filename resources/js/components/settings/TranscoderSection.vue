@@ -28,10 +28,13 @@ const { t } = useI18n();
 
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div class="space-y-1.5">
-                <label class="text-foreground/85 text-xs font-bold">{{
-                    t('settings_view.ffmpeg_path')
-                }}</label>
+                <label
+                    for="settings-ffmpeg-path"
+                    class="text-foreground/85 text-xs font-bold"
+                    >{{ t('settings_view.ffmpeg_path') }}</label
+                >
                 <input
+                    id="settings-ffmpeg-path"
                     v-model="ffmpegPath"
                     type="text"
                     placeholder="ffmpeg or C:\ffmpeg\bin\ffmpeg.exe"
@@ -40,10 +43,13 @@ const { t } = useI18n();
             </div>
 
             <div class="space-y-1.5">
-                <label class="text-foreground/85 text-xs font-bold">{{
-                    t('settings_view.default_language')
-                }}</label>
+                <label
+                    for="settings-default-language"
+                    class="text-foreground/85 text-xs font-bold"
+                    >{{ t('settings_view.default_language') }}</label
+                >
                 <select
+                    id="settings-default-language"
                     v-model="defaultLanguage"
                     class="cf-field bg-card w-full rounded-xl px-4 py-2.5 text-xs font-bold"
                 >

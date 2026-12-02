@@ -379,7 +379,7 @@ class WatchHistoryService
                 return [];
             }
 
-            $series = Series::find($seriesId);
+            $series = Series::find((int) $seriesId);
             $sNameEn = $series?->title ?? '';
             $sNameAr = $series?->title_ar ?? $sNameEn;
 
@@ -508,7 +508,7 @@ class WatchHistoryService
         }
 
         if ($type === 'episode') {
-            $ep = Episode::with(['season.series', 'series'])->find($id);
+            $ep = Episode::with(['season.series', 'series'])->find((int) $id);
             if (! $ep) {
                 return response()->json(['playlist' => []]);
             }
@@ -526,7 +526,7 @@ class WatchHistoryService
         }
 
         if ($type === 'movie') {
-            $movie = MediaItem::find($id);
+            $movie = MediaItem::find((int) $id);
             if ($movie && ! empty($movie->collection_name)) {
                 return response()->json([
                     'playlist' => $this->buildPlaylistForWatchable($movie),
@@ -580,7 +580,7 @@ class WatchHistoryService
             $targetClass = $modelClass ?? (($isSeriesRequest || $isEpisodeRequest) ? Episode::class : MediaItem::class);
 
             if ($targetClass === Episode::class) {
-                $ep = Episode::find($targetWatchableId);
+                $ep = Episode::find((int) $targetWatchableId);
                 $resolvedSeriesId = $ep?->series_id ?? ($ep?->season?->series_id ?? 0);
                 if ($resolvedSeriesId > 0 && $isSeriesRequest) {
                     $epIds = Episode::where('series_id', $resolvedSeriesId)->pluck('id');
@@ -608,11 +608,11 @@ class WatchHistoryService
         }
 
         // 3. Check if $id matches a WatchHistory primary ID (with type collision guard)
-        $record = WatchHistory::when($userId, fn ($q) => $q->where('user_id', $userId))->find($id);
+        $record = WatchHistory::when($userId, fn ($q) => $q->where('user_id', $userId))->find((int) $id);
 
         if ($record && ($modelClass === null || $record->watchable_type === $modelClass)) {
             if ($record->watchable_type === Episode::class) {
-                $ep = $record->watchable ?? Episode::find($record->watchable_id);
+                $ep = $record->watchable ?? Episode::find((int) $record->watchable_id);
                 $resolvedSeriesId = $ep?->series_id ?? ($ep?->season?->series_id ?? 0);
                 if ($resolvedSeriesId > 0 && ($isSeriesRequest || ! empty($seriesId))) {
                     $epIds = Episode::where('series_id', $resolvedSeriesId)->pluck('id');
@@ -634,7 +634,7 @@ class WatchHistoryService
         // 4. Fallback: treat $id as entity primary key
         $fallbackClass = $modelClass ?? (($isSeriesRequest || $isEpisodeRequest) ? Episode::class : MediaItem::class);
         if ($fallbackClass === Episode::class) {
-            $ep = Episode::find($id);
+            $ep = Episode::find((int) $id);
             $resolvedSeriesId = $ep?->series_id ?? ($ep?->season?->series_id ?? 0);
             if ($resolvedSeriesId > 0 && $isSeriesRequest) {
                 $epIds = Episode::where('series_id', $resolvedSeriesId)->pluck('id');

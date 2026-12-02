@@ -280,7 +280,7 @@ const subtitlesCount = computed(() => {
                     @click.stop="(e) => emit('remove', item, e)"
                     :title="t('watch_history.remove_tooltip')"
                     :aria-label="t('watch_history.remove_tooltip')"
-                    class="hover:border-danger-500 hover:bg-danger-600 pointer-events-auto z-40 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/80 text-slate-200 opacity-80 shadow-xl backdrop-blur-md transition group-hover:opacity-100 hover:text-white active:scale-90 sm:opacity-0"
+                    class="tap-area hover:border-danger-500 hover:bg-danger-600 pointer-events-auto z-40 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/80 text-slate-200 opacity-80 shadow-xl backdrop-blur-md transition group-hover:opacity-100 hover:text-white active:scale-90 [@media(hover:hover)]:sm:opacity-0"
                 >
                     <X class="size-3.5" />
                 </button>

@@ -140,7 +140,7 @@ Route::middleware('auth')->group(function (): void {
 |--------------------------------------------------------------------------
 | Completely hidden and inaccessible to regular viewer profiles.
 */
-Route::middleware(['auth', 'admin'])->group(function (): void {
+Route::middleware(['auth', 'admin', 'jobs.worker'])->group(function (): void {
     // 1. User Management Studio
     Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
     Route::get('/api/users', [UserManagementController::class, 'index'])->name('api.users.index');

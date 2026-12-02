@@ -323,7 +323,7 @@ class LibraryAcquisitionService
         // Look for existing series in DB (support exact & normalized title)
         $series = null;
         if (! empty($metadata['series_id'])) {
-            $series = Series::find($metadata['series_id']);
+            $series = Series::find((int) $metadata['series_id']);
         } elseif (! empty($seriesTitle)) {
             $series = Series::where('title', $seriesTitle)->first();
             if (! $series) {

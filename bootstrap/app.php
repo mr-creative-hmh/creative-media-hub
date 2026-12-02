@@ -3,6 +3,7 @@
 use App\Http\Middleware\AuthorizeStreamAccess;
 use App\Http\Middleware\EnableCrossOriginIsolation;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureJobsWorker;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IssueStreamAccessCookie;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureAdmin::class,
             'stream.access' => AuthorizeStreamAccess::class,
+            'jobs.worker' => EnsureJobsWorker::class,
         ]);
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'app_locale', StreamAccessToken::COOKIE]);

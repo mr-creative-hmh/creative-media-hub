@@ -158,9 +158,10 @@ onUnmounted(() => {
                         <div class="flex-1 space-y-3">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span
+                                    v-if="currentItem.resolution"
                                     class="cinema-badge border-primary/35 bg-primary/15 text-primary border font-mono tabular-nums"
                                 >
-                                    {{ currentItem.resolution || '4K UHD' }}
+                                    {{ currentItem.resolution }}
                                 </span>
                                 <span
                                     class="cinema-badge border-warning-500/30 bg-warning-500/20 text-warning-300 flex items-center gap-1 border tabular-nums"
@@ -327,7 +328,7 @@ onUnmounted(() => {
                             >
                             <span
                                 class="text-foreground font-mono font-bold tabular-nums"
-                                >{{ currentItem.resolution || '1080p' }}</span
+                                >{{ currentItem.resolution || '—' }}</span
                             >
                         </div>
                         <div>

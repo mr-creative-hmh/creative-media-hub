@@ -36,7 +36,7 @@ const jobsBadge = computed(() =>
 
 const navItems = [
     {
-        nameKey: 'nav.dashboard',
+        nameKey: 'nav.dashboard_short',
         href: home.url(),
         icon: LayoutDashboard,
         pattern: '^/$|^/dashboard',

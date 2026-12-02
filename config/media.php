@@ -34,4 +34,35 @@ return [
      */
     'shorts_anthology_collection_ids' => [1758656],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Direct stream offload
+    |--------------------------------------------------------------------------
+    |
+    | Herd (Valet) serves each site through nginx with an internal location that streams any
+    | file on disk. With offload on, a direct stream only checks access in PHP and then hands
+    | the file to nginx (X-Accel-Redirect), so a playing video no longer holds one of Herd's few
+    | PHP workers. "auto" offloads whenever the request came through Herd's nginx; "off" always
+    | streams through PHP. The prefix is Herd's internal location (set only to override it).
+    |
+    */
+
+    'stream_offload' => env('MEDIA_STREAM_OFFLOAD', 'auto'),
+
+    'stream_offload_prefix' => env('MEDIA_STREAM_OFFLOAD_PREFIX'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Background jobs worker
+    |--------------------------------------------------------------------------
+    |
+    | Library scans, organizer runs and subtitle checks are driven by a detached
+    | `php artisan jobs:work` process the app starts by itself, so they keep going with
+    | no browser tab open; it also runs the scheduler (organizer watcher). Turn it off to
+    | go back to browser-driven jobs only.
+    |
+    */
+
+    'background_worker' => (bool) env('MEDIA_BACKGROUND_WORKER', true),
+
 ];

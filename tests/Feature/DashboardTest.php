@@ -121,7 +121,7 @@ class DashboardTest extends TestCase
         $vibe = collect($props['vibes'])->firstWhere('id', 'mind-bending');
         $this->assertSame(1, $vibe['match_count']);
         $this->assertSame(
-            ['id' => $movie->id, 'title' => 'Arrival', 'title_ar' => null, 'slug' => $movie->slug, 'poster_path' => '/arrival.jpg', 'release_year' => 2016, 'rating' => $movie->fresh()->rating, 'type' => 'movie'],
+            ['id' => $movie->id, 'title' => 'Arrival', 'title_ar' => null, 'slug' => $movie->slug, 'poster_path' => '/arrival.jpg', 'release_year' => 2016, 'rating' => $movie->fresh()->rating, 'resolution' => $movie->fresh()->resolution, 'type' => 'movie'],
             $vibe['matches'][0],
         );
         $this->assertCount(5, $props['vibes']);

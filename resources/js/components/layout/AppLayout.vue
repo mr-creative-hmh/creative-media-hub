@@ -182,13 +182,17 @@ onUnmounted(() => {
                         </div>
                     </div>
                 </footer>
-            </div>
 
-            <!-- Mobile Bottom Dock (Floating pill) -->
-            <MobileBottomNav
-                :is-menu-open="isMobileMenuOpen"
-                @open-menu="isMobileMenuOpen = true"
-            />
+                <!--
+                    Mobile Bottom Dock (floating pill). Lives in the content column on purpose: the
+                    column is its own stacking context (z-10), so page modals (z-50) inside it must
+                    share that context with the dock (z-40) to cover it.
+                -->
+                <MobileBottomNav
+                    :is-menu-open="isMobileMenuOpen"
+                    @open-menu="isMobileMenuOpen = true"
+                />
+            </div>
 
             <!-- Mobile Menu Drawer (Slide-in) -->
             <MobileMenuDrawer

@@ -27,7 +27,8 @@ class AuthorizeStreamAccess
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $user = StreamAccessToken::resolve($request->cookie(StreamAccessToken::COOKIE));
+        $token = $request->cookie(StreamAccessToken::COOKIE);
+        $user = StreamAccessToken::resolve(is_string($token) ? $token : null);
 
         abort_unless($user !== null, 401, 'Sign in to stream media.');
 

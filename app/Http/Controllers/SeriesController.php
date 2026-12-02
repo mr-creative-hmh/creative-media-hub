@@ -27,7 +27,7 @@ class SeriesController extends Controller
 
     public function index(Request $request)
     {
-        $query = Series::query()->with(['genres', 'seasons:id,series_id,season_number'])->withCount('seasons');
+        $query = Series::query()->with(['genres', 'seasons:id,series_id,season_number'])->withCount('seasons')->withTypicalResolution();
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -109,7 +109,7 @@ class SeriesController extends Controller
         $genres = Genre::orderBy('name_en')->get();
 
         $heroSeriesList = Cache::remember(CatalogCache::key(CatalogCache::SERIES_HERO, $request->user()), 1800, function () {
-            $list = Series::with(['genres', 'actors'])
+            $list = Series::with(['genres', 'actors'])->withTypicalResolution()
                 ->where(function ($q) {
                     $q->whereNotNull('backdrop_path')->orWhereNotNull('poster_path');
                 })
@@ -118,7 +118,7 @@ class SeriesController extends Controller
                 ->get();
 
             if ($list->isEmpty()) {
-                $list = Series::with(['genres', 'actors'])
+                $list = Series::with(['genres', 'actors'])->withTypicalResolution()
                     ->orderByDesc('rating')
                     ->limit(6)
                     ->get();

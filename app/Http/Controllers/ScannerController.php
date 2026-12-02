@@ -279,7 +279,7 @@ class ScannerController extends Controller
 
     public function deleteSingleMedia($id): JsonResponse
     {
-        $item = MediaItem::find($id);
+        $item = MediaItem::find((int) $id);
         if ($item) {
             $item->subtitles()->delete();
             $item->genres()->detach();
@@ -288,7 +288,7 @@ class ScannerController extends Controller
             return response()->json(['success' => true]);
         }
 
-        $series = Series::find($id);
+        $series = Series::find((int) $id);
         if ($series) {
             $series->seasons()->each(function ($season) {
                 $season->episodes()->each(function ($ep) {

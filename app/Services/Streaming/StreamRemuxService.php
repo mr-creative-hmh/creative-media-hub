@@ -6,21 +6,54 @@ use App\Services\Media\FfmpegLocatorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Process;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StreamRemuxService
 {
     /**
-     * High-speed direct byte-range file streaming.
-     * Complies with HTTP 206 Partial Content for native browser hardware playback and instant seeking.
+     * Hand a direct stream to nginx (X-Accel-Redirect) when the request came through Herd's
+     * nginx: access was already checked, and nginx serves the file with byte ranges itself, so
+     * the PHP worker is free again immediately. Null when offload is off or unavailable.
      */
-    public function streamFileRange(string $path, Request $request): StreamedResponse
+    public function offloadToWebServer(string $path): ?Response
     {
-        $size = filesize($path);
-        $file = fopen($path, 'rb');
+        $prefix = $this->offloadPrefix();
+        $normalized = str_replace('\\', '/', $path);
 
-        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-        $contentType = match ($ext) {
+        // Herd's internal location maps drive-letter paths only (e.g. H:/Movies/...).
+        if ($prefix === null || ! preg_match('#^[A-Za-z]:/#', $normalized)) {
+            return null;
+        }
+
+        return new Response('', 200, [
+            'Content-Type' => $this->videoContentType($path),
+            'X-Accel-Redirect' => '/'.$prefix.'/'.$normalized,
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
+    }
+
+    /**
+     * Herd's internal file location prefix, or null when direct streams must go through PHP.
+     */
+    protected function offloadPrefix(): ?string
+    {
+        if (config('media.stream_offload') === 'off') {
+            return null;
+        }
+
+        $configured = config('media.stream_offload_prefix');
+        if (is_string($configured) && $configured !== '') {
+            return trim($configured, '/');
+        }
+
+        // Defined by Herd's front controller, i.e. only for requests that came through its nginx.
+        return defined('VALET_STATIC_PREFIX') ? (string) constant('VALET_STATIC_PREFIX') : null;
+    }
+
+    protected function videoContentType(string $path): string
+    {
+        return match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
             'mp4', 'm4v' => 'video/mp4',
             'mkv' => 'video/mp4',
             'webm' => 'video/webm',
@@ -29,6 +62,28 @@ class StreamRemuxService
             'avi' => 'video/x-msvideo',
             default => 'video/mp4',
         };
+    }
+
+    /**
+     * High-speed direct byte-range file streaming.
+     * Complies with HTTP 206 Partial Content for native browser hardware playback and instant seeking.
+     */
+    public function streamFileRange(string $path, Request $request): Response
+    {
+        $offloaded = $this->offloadToWebServer($path);
+        if ($offloaded !== null) {
+            return $offloaded;
+        }
+
+        $size = @filesize($path);
+        $file = @fopen($path, 'rb');
+
+        // The drive can disappear between the caller's existence check and here.
+        if ($size === false || $file === false) {
+            abort(404, 'Media file not found on disk.');
+        }
+
+        $contentType = $this->videoContentType($path);
 
         $start = 0;
         $end = $size - 1;

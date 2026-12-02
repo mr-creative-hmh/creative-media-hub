@@ -168,6 +168,8 @@ export interface Series {
     original_language: string | null;
     origin_country: string | null;
     content_rating: string | null;
+    /** Resolution most of its episodes have (added by the list queries). */
+    resolution?: string | null;
     seasons_count?: number;
     created_at?: string | null;
     updated_at?: string | null;

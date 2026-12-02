@@ -59,10 +59,12 @@ const favoriteLabel = computed<string>(() =>
                 class="pointer-events-none absolute inset-x-2.5 top-2.5 z-30 flex items-center justify-between"
             >
                 <span
+                    v-if="item.resolution"
                     class="cinema-badge border-primary/35 text-primary pointer-events-auto border bg-black/75 font-mono text-[10px] tabular-nums"
                 >
-                    {{ item.resolution || '1080p' }}
+                    {{ item.resolution }}
                 </span>
+                <span v-else aria-hidden="true"></span>
                 <!-- 44px hit area around a 28px visual circle -->
                 <button
                     type="button"

@@ -472,7 +472,7 @@ onMounted(() => {
                         <button
                             type="button"
                             @click="openClearModal('movie')"
-                            class="text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
+                            class="tap-area-y text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
                         >
                             <Trash2 class="h-3.5 w-3.5" />
                             <span>{{
@@ -530,7 +530,7 @@ onMounted(() => {
                         <button
                             type="button"
                             @click="openClearModal('collection')"
-                            class="text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
+                            class="tap-area-y text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
                         >
                             <Trash2 class="h-3.5 w-3.5" />
                             <span>{{
@@ -588,7 +588,7 @@ onMounted(() => {
                         <button
                             type="button"
                             @click="openClearModal('series')"
-                            class="text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
+                            class="tap-area-y text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
                         >
                             <Trash2 class="h-3.5 w-3.5" />
                             <span>{{
@@ -648,7 +648,7 @@ onMounted(() => {
                         v-if="activeTab !== 'all'"
                         type="button"
                         @click="openClearModal(activeTab)"
-                        class="text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
+                        class="tap-area-y text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
                     >
                         <Trash2 class="h-3.5 w-3.5" />
                         <span>{{

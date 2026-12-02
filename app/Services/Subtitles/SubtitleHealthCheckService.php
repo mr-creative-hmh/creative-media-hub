@@ -563,6 +563,29 @@ class SubtitleHealthCheckService
      */
     public function processHealthBatch(int $batchSize = 25): array
     {
+        // One batch at a time: the background worker and an open tab may both ask.
+        $lock = Cache::lock(self::CACHE_KEY.':batch_lock', 900);
+        if (! $lock->get()) {
+            return [
+                'success' => true,
+                'busy' => true,
+                'has_more' => true,
+                'status' => $this->getHealthJobStatus(),
+            ];
+        }
+
+        try {
+            return $this->runHealthBatch($batchSize);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function runHealthBatch(int $batchSize): array
+    {
         $state = Cache::get(self::CACHE_KEY);
 
         if (! $state) {

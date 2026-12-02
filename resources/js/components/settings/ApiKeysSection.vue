@@ -38,7 +38,9 @@ const { t } = useI18n();
         <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
-                    <label class="text-foreground/85 text-xs font-bold"
+                    <label
+                        for="settings-tmdb-api-key"
+                        class="text-foreground/85 text-xs font-bold"
                         >TMDb API Key</label
                     >
                     <button
@@ -51,6 +53,7 @@ const { t } = useI18n();
                     </button>
                 </div>
                 <input
+                    id="settings-tmdb-api-key"
                     v-model="tmdbApiKey"
                     type="password"
                     :placeholder="t('settings_view.tmdb_key_placeholder')"
@@ -60,7 +63,9 @@ const { t } = useI18n();
 
             <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
-                    <label class="text-foreground/85 text-xs font-bold"
+                    <label
+                        for="settings-omdb-api-key"
+                        class="text-foreground/85 text-xs font-bold"
                         >OMDb API Key</label
                     >
                     <button
@@ -73,6 +78,7 @@ const { t } = useI18n();
                     </button>
                 </div>
                 <input
+                    id="settings-omdb-api-key"
                     v-model="omdbApiKey"
                     type="password"
                     :placeholder="t('settings_view.omdb_key_placeholder')"
@@ -82,9 +88,11 @@ const { t } = useI18n();
 
             <div class="space-y-1.5 md:col-span-2">
                 <div class="flex items-center justify-between">
-                    <label class="text-foreground/85 text-xs font-bold">{{
-                        t('settings_view.opensubtitles_key')
-                    }}</label>
+                    <label
+                        for="settings-opensubtitles-api-key"
+                        class="text-foreground/85 text-xs font-bold"
+                        >{{ t('settings_view.opensubtitles_key') }}</label
+                    >
                     <button
                         type="button"
                         @click="
@@ -97,6 +105,7 @@ const { t } = useI18n();
                     </button>
                 </div>
                 <input
+                    id="settings-opensubtitles-api-key"
                     v-model="opensubtitlesApiKey"
                     type="password"
                     :placeholder="

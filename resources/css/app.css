@@ -678,6 +678,26 @@ html[data-accent='blue'] {
    CREATIVEFLOW GLASSMORPHISM & SURFACE PRIMITIVES
    ========================================================================== */
 @layer components {
+    /*
+     * Bigger touch area without changing layout: an invisible layer around the control
+     * (8px on every side / top and bottom only), so small controls reach the 44px minimum.
+     */
+    .tap-area,
+    .tap-area-y {
+        position: relative;
+    }
+
+    .tap-area::after,
+    .tap-area-y::after {
+        content: '';
+        position: absolute;
+        inset: -8px;
+    }
+
+    .tap-area-y::after {
+        inset: -8px 0;
+    }
+
     .cf-glass {
         background-color: color-mix(in oklab, var(--card) 68%, transparent);
         backdrop-filter: blur(18px) saturate(145%);

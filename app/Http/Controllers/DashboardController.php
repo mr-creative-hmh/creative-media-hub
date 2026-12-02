@@ -75,6 +75,7 @@ class DashboardController extends Controller
 
         $featuredSeries = Series::query()
             ->select(self::SERIES_COLUMNS)
+            ->withTypicalResolution()
             ->with([
                 self::GENRES_RELATION,
                 'seasons' => fn ($q) => $q->select(['id', 'series_id', 'season_number'])->where('season_number', 1)->with([
@@ -116,6 +117,7 @@ class DashboardController extends Controller
         // 3. Popular Series (the page only shows the season count)
         $popularSeries = Series::query()
             ->select(self::SERIES_COLUMNS)
+            ->withTypicalResolution()
             ->with([self::GENRES_RELATION, 'seasons:id,series_id,season_number'])
             ->orderByDesc('rating')
             ->limit(8)
@@ -230,7 +232,7 @@ class DashboardController extends Controller
             }
 
             $movies = MediaItem::query()
-                ->select(self::VIBE_MATCH_COLUMNS)
+                ->select([...self::VIBE_MATCH_COLUMNS, 'resolution'])
                 ->whereHas('genres', fn ($q) => $q->whereIn('genres.id', $matchedGenreIds))
                 ->orderByDesc('rating')
                 ->limit(6)
@@ -239,6 +241,7 @@ class DashboardController extends Controller
 
             $series = Series::query()
                 ->select(self::VIBE_MATCH_COLUMNS)
+                ->withTypicalResolution()
                 ->whereHas('genres', fn ($q) => $q->whereIn('genres.id', $matchedGenreIds))
                 ->orderByDesc('rating')
                 ->limit(4)

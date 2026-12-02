@@ -35,7 +35,8 @@
         "navigation_menu": "قائمة التنقل",
         "brand_accent": "لون السمة:",
         "mobile_navigation": "شريط التنقل للجوال",
-        "collections_short": "السلاسل"
+        "collections_short": "السلاسل",
+        "dashboard_short": "الرئيسية"
     },
     "common": {
         "continue_watching": "متابعة المشاهدة",

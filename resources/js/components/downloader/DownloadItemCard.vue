@@ -271,7 +271,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                         getItemWatchUrl(item)
                     "
                     :href="getItemWatchUrl(item)!"
-                    class="bg-success-500 shadow-success-500/20 hover:bg-success-400 flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black text-slate-950 shadow-lg transition"
+                    class="tap-area-y bg-success-500 shadow-success-500/20 hover:bg-success-400 flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black text-slate-950 shadow-lg transition"
                 >
                     <PlayCircle class="h-4 w-4" />
                     <span>{{ t('downloader.watch_now') }}</span>
@@ -345,7 +345,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                 <!-- Details Drawer Toggle -->
                 <button
                     @click="emit('toggleDetails', item.id)"
-                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-slate-300 transition hover:bg-white/10"
+                    class="tap-area-y flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-slate-300 transition hover:bg-white/10"
                     :title="t('downloader.toggle_torrent_details_and_files')"
                 >
                     <Layers class="text-accent-400 h-3.5 w-3.5" />

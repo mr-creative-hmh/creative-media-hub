@@ -151,8 +151,8 @@ class SubtitleController extends Controller
         $validated = $request->validated();
 
         $model = $validated['media_type'] === 'movie'
-            ? MediaItem::findOrFail($validated['media_id'])
-            : Episode::findOrFail($validated['media_id']);
+            ? MediaItem::findOrFail((int) $validated['media_id'])
+            : Episode::findOrFail((int) $validated['media_id']);
 
         $subtitle = $this->manager->downloadAndAttachRealSubtitle(
             $model,
@@ -181,8 +181,8 @@ class SubtitleController extends Controller
         $validated = $request->validated();
 
         $model = $validated['media_type'] === 'movie'
-            ? MediaItem::findOrFail($validated['media_id'])
-            : Episode::findOrFail($validated['media_id']);
+            ? MediaItem::findOrFail((int) $validated['media_id'])
+            : Episode::findOrFail((int) $validated['media_id']);
 
         $subtitle = $this->manager->generateArabicSubtitle($model, $validated['subtitle_id'] ?? null);
 
@@ -205,8 +205,8 @@ class SubtitleController extends Controller
         $id = (int) $request->input('id');
 
         $model = $request->input('type', 'movie') === 'episode'
-            ? Episode::find($id)
-            : MediaItem::find($id);
+            ? Episode::find((int) $id)
+            : MediaItem::find((int) $id);
 
         if (! $model) {
             return response()->json(['subtitles' => []]);
@@ -219,7 +219,7 @@ class SubtitleController extends Controller
     {
         $validated = $request->validated();
 
-        $subtitle = Subtitle::findOrFail($validated['subtitle_id']);
+        $subtitle = Subtitle::findOrFail((int) $validated['subtitle_id']);
 
         if (! $subtitle->file_path || ! File::exists($subtitle->file_path)) {
             return response()->json([

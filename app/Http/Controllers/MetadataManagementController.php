@@ -288,7 +288,7 @@ class MetadataManagementController extends Controller
 
         // Apply metadata to the existing database record
         if ($mediaType === 'movie') {
-            $movie = MediaItem::find($dbId);
+            $movie = MediaItem::find((int) $dbId);
             if (! $movie) {
                 return response()->json([
                     'success' => false,
@@ -343,7 +343,7 @@ class MetadataManagementController extends Controller
                 'details' => $details,
             ]);
         } else {
-            $series = Series::find($dbId);
+            $series = Series::find((int) $dbId);
             if (! $series) {
                 return response()->json([
                     'success' => false,
@@ -421,7 +421,7 @@ class MetadataManagementController extends Controller
     public function reparseItem(Request $request, string $type, int $id): JsonResponse
     {
         if ($type === 'movie') {
-            $item = MediaItem::findOrFail($id);
+            $item = MediaItem::findOrFail((int) $id);
             $parsed = $this->parser->parse($item->file_path ?? $item->title);
             $cleanTitle = $parsed['clean_title'] ?? $parsed['title'];
             $year = $parsed['year'] ?? $item->release_year;
@@ -447,7 +447,7 @@ class MetadataManagementController extends Controller
 
             return response()->json(['success' => true, 'message' => "Reparsed as: {$cleanTitle} ({$year})", 'item' => $item]);
         } else {
-            $item = Series::findOrFail($id);
+            $item = Series::findOrFail((int) $id);
             $parsed = $this->parser->parse($item->title);
             $cleanTitle = $parsed['series_title'] ?? ($parsed['clean_title'] ?? $item->title);
             $year = $parsed['year'] ?? $item->release_year;
@@ -477,7 +477,7 @@ class MetadataManagementController extends Controller
     {
         if ($type === 'movie') {
             // Convert Movie to Series
-            $movie = MediaItem::findOrFail($id);
+            $movie = MediaItem::findOrFail((int) $id);
             $filePath = $movie->file_path;
             $title = $movie->title;
 
@@ -522,7 +522,7 @@ class MetadataManagementController extends Controller
             ]);
         } else {
             // Convert Series to Movie
-            $series = Series::with('episodes')->findOrFail($id);
+            $series = Series::with('episodes')->findOrFail((int) $id);
             $firstEp = $series->episodes->first();
             $filePath = $firstEp?->file_path ?? '';
 
@@ -572,7 +572,7 @@ class MetadataManagementController extends Controller
     public function deleteItem(Request $request, string $type, int $id): JsonResponse
     {
         if ($type === 'movie') {
-            $item = MediaItem::find($id);
+            $item = MediaItem::find((int) $id);
             if (! $item) {
                 return response()->json(['success' => false, 'message' => 'Movie not found.'], 404);
             }
@@ -589,7 +589,7 @@ class MetadataManagementController extends Controller
                 'message' => "Movie '{$title}' removed from library index.",
             ]);
         } else {
-            $series = Series::with(['seasons.episodes.subtitles'])->find($id);
+            $series = Series::with(['seasons.episodes.subtitles'])->find((int) $id);
             if (! $series) {
                 return response()->json(['success' => false, 'message' => 'Series not found.'], 404);
             }
@@ -629,7 +629,7 @@ class MetadataManagementController extends Controller
     public function verifyFile(Request $request, string $type, int $id): JsonResponse
     {
         if ($type === 'movie') {
-            $item = MediaItem::find($id);
+            $item = MediaItem::find((int) $id);
             if (! $item) {
                 return response()->json(['success' => false, 'message' => 'Movie not found.'], 404);
             }
@@ -651,7 +651,7 @@ class MetadataManagementController extends Controller
                 'candidate_path' => $candidatePath,
             ]);
         } else {
-            $series = Series::with(['seasons.episodes'])->find($id);
+            $series = Series::with(['seasons.episodes'])->find((int) $id);
             if (! $series) {
                 return response()->json(['success' => false, 'message' => 'Series not found.'], 404);
             }
@@ -801,7 +801,7 @@ class MetadataManagementController extends Controller
 
     public function updateMovieCollection(UpdateMovieCollectionRequest $request, int $id): JsonResponse
     {
-        $movie = MediaItem::findOrFail($id);
+        $movie = MediaItem::findOrFail((int) $id);
         $validated = $request->validated();
 
         $newColName = trim($validated['collection_name'] ?? '');

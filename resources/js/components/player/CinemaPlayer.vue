@@ -266,6 +266,8 @@ const changeActiveMedia = (newItem: any) => {
     playback.resetPlaybackRecovery();
     playback.currentTime.value = 0;
     playback.remuxStartOffset.value = 0;
+    // The next item starts from the beginning, never at the resume point of the previous one.
+    playback.pendingInitialSeek.value = 0;
     const exactDur = Number(newItem?.duration_seconds) || 0;
     const fallbackDur = Number(newItem?.runtime_minutes)
         ? Number(newItem.runtime_minutes) * 60

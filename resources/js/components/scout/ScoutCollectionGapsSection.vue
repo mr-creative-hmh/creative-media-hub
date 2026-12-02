@@ -203,7 +203,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                         type: 'collection_movie',
                                     })
                                 "
-                                class="bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md transition active:scale-95"
+                                class="tap-area-y bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md transition active:scale-95"
                             >
                                 <Compass class="h-3.5 w-3.5" />
                                 <span>{{ t('scout.find_torrents') }}</span>

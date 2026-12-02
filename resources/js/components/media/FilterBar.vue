@@ -243,7 +243,7 @@ const curatedVibes = [
                     v-if="hasActiveFilters"
                     type="button"
                     @click="resetAllFilters"
-                    class="text-destructive hover:text-destructive/80 flex cursor-pointer items-center gap-1.5 text-xs font-bold transition-colors"
+                    class="tap-area text-destructive hover:text-destructive/80 flex cursor-pointer items-center gap-1.5 text-xs font-bold transition-colors"
                 >
                     <RotateCcw class="size-3.5" />
                     <span>{{ t('common.clear_filters') }}</span>
@@ -390,7 +390,7 @@ const curatedVibes = [
                         :key="res.key"
                         type="button"
                         @click="selectResolution(res.key)"
-                        class="cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition"
+                        class="tap-area-y cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition"
                         :class="
                             selectedResolution === res.key
                                 ? 'bg-primary text-primary-foreground font-black shadow-xs'
@@ -436,7 +436,7 @@ const curatedVibes = [
                         :key="s.key"
                         type="button"
                         @click="selectSort(s.key)"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition"
+                        class="tap-area-y flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition"
                         :class="
                             selectedSort === s.key
                                 ? 'bg-primary text-primary-foreground font-black shadow-xs'
