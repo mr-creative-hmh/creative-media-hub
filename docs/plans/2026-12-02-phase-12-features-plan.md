@@ -1,6 +1,6 @@
 # Phase 12 — New features and improvements (draft for review, v2)
 
-**Status:** approved (v2). Progress: 12.1 ✅ · 12.2 ✅ · 12.3 ✅
+**Status:** approved (v2). Progress: 12.1 ✅ · 12.2 ✅ · 12.3 ✅ · 12.5 ✅
 **Date:** 2026-12-02
 **Scope:** home/LAN media server (Laravel 13 + Inertia v3 + Vue 3, SQLite, ffmpeg, Herd on Windows).
 
@@ -42,7 +42,7 @@ Every step = code + tests + browser check + one commit.
 **What.** Web app manifest + service worker so phones/tablets/TVs can "Add to home screen", open full-screen, with the app icon and an offline "server not reachable" page. Video is never cached.
 **How.** `vite-plugin-pwa` (**new dependency**) or a hand-written 40-line service worker — recommend the plugin.
 
-### 12.5 Smaller items (each ≤ half a day)
+### 12.5 Smaller items (each ≤ half a day) — ✅ done (health panel lives on the Analytics page)
 - Trailer button on the detail page (`trailer_url` already exists in the data; only the button + player modal are missing).
 - Health page for admins: disk space, missing files, failed jobs, last backup age, worker running.
 - Daily watch-time limit for kids profiles (next to the existing rating/genre rules).
