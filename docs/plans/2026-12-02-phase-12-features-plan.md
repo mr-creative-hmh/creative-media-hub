@@ -36,7 +36,7 @@ Every step = code + tests + browser check + one commit.
 **What.** Per-profile rows on Home: recently added (by `created_at`), because you watched X (same collection → same genres + TMDb "similar" ids already in metadata → same cast/director), top picks for this profile.
 **How.** A `ProfileRecommendationService` scoring local titles only (no external calls at request time), cached per profile for 1 hour, respects parental scope.
 **Tests.** Scoring tests on factory data; parental scope never leaks restricted titles.
-**Result.** "Because you watched X" (shared genres ×2, same collection +5) and "Top picks for you" (genres of the last 30 watches, recent ones weigh more), 12 cards each, deferred prop with a skeleton, cached 1 h per profile + parental tier and refreshed on a new watch. "Recently added" already existed. TMDb similar ids and cast were not used (not stored locally). ~0.17 s on 746 movies + 146 series.
+**Result.** "Because you watched X" (shared genres ×2, same collection +5) and "Top picks for you" (genres of the last 30 watches, recent ones weigh more), 12 cards each, deferred prop with a skeleton, cached 1 h per profile + parental tier and refreshed on a new watch. "Recently added" already existed. TMDb similar ids are not stored, and the cast table holds only 7 people, so neither is used yet. ~0.17 s on 746 movies + 146 series.
 
 ### 12.4 Install as an app (PWA) — effort: 1 day
 **What.** Web app manifest + service worker so phones/tablets/TVs can "Add to home screen", open full-screen, with the app icon and an offline "server not reachable" page. Video is never cached.
