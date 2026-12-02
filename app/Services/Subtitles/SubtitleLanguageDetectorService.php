@@ -325,13 +325,10 @@ class SubtitleLanguageDetectorService
             }
         }
 
-        // 2. Check if already valid UTF-8
+        // 2. Valid UTF-8 is kept as is: legacy CP1256 Arabic is almost never valid UTF-8, while
+        // re-decoding real UTF-8 (e.g. "♪" in English tracks) as CP1256 turns it into Arabic mojibake.
         if (mb_check_encoding($raw, 'UTF-8')) {
-            // Check if it might be CP1256 misread as UTF-8 (Arabic Windows encoding commonly used in subtitles)
-            preg_match_all('/[\x{0600}-\x{06FF}]/u', $raw, $arMatches);
-            if (count($arMatches[0] ?? []) > 5) {
-                return $raw;
-            }
+            return $raw;
         }
 
         // 3. Try Arabic CP1256 conversion first if contains typical CP1256 high-order bytes
