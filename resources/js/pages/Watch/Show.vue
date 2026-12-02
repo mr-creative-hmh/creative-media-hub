@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import GlobalToaster from '@/components/common/GlobalToaster.vue';
 import CinemaPlayer from '@/components/player/CinemaPlayer.vue';
@@ -32,11 +33,15 @@ const close = () => {
     router.visit(props.backUrl);
 };
 
+/** Tab title of the item that is playing (follows next/previous episodes). */
+const pageTitle = ref<string>(props.item.title);
+
 /**
  * Next/previous playlist item: update the address (so refresh/bookmark open the right title)
  * without adding history entries, so Back still returns to where playback started.
  */
 const onChangeItem = (item: any) => {
+    pageTitle.value = item?.title || pageTitle.value;
     window.history.replaceState(
         window.history.state,
         '',
@@ -47,7 +52,7 @@ const onChangeItem = (item: any) => {
 
 <template>
     <div class="fixed inset-0 bg-black">
-        <Head :title="item.title" />
+        <Head :title="pageTitle" />
         <CinemaPlayer
             :item="item"
             :playlist="playlist"
