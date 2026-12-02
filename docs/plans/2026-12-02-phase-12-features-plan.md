@@ -1,6 +1,6 @@
 # Phase 12 — New features and improvements (draft for review, v2)
 
-**Status:** approved (v2). Progress: 12.1 ✅ · 12.2 ✅ · 12.3 ✅ · 12.5 ✅
+**Status:** approved (v2). Progress: 12.1 ✅ · 12.2 ✅ · 12.3 ✅ · 12.5 ✅ · B.3 ✅
 **Date:** 2026-12-02
 **Scope:** home/LAN media server (Laravel 13 + Inertia v3 + Vue 3, SQLite, ffmpeg, Herd on Windows).
 
@@ -56,7 +56,7 @@ Every step = code + tests + browser check + one commit.
 
 1. **Lighter streams for weak devices** — an "Auto (data saver)" quality that transcodes to 720p/4 Mbps H.264 with hardware encoding when the GPU supports it (ffmpeg `h264_nvenc`/`h264_qsv`/`h264_amf`), via the existing remux/MSE pipeline. Effort: 2 days.
 2. **Library scan speed** — measure first (timing on the real library); likely wins: skip unchanged files by size+mtime, batch DB writes in transactions. Effort: 1 day.
-3. **Seek preview generation** — generate preview frames in the background after import instead of on first seek. Effort: 0.5 day.
+3. **Seek preview generation** — generate preview frames in the background after import instead of on first seek. Effort: 0.5 day. ✅ done (`media:generate-seek-previews`, started after every scan; ~45 s and ~2 MB per movie)
 
 ---
 

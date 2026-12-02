@@ -93,6 +93,27 @@ class SeekPreviewTest extends TestCase
         );
     }
 
+    public function test_the_background_command_pre_generates_frames_so_seeking_needs_no_ffmpeg(): void
+    {
+        // Stand-in for the one-pass ffmpeg run: writes frames 1..3 (buckets 0, 10, 20) into the %d pattern's folder.
+        Process::fake(function (PendingProcess $process) {
+            $pattern = (string) end($process->command);
+            foreach ([1, 2, 3] as $n) {
+                File::put(str_replace('%d', (string) $n, $pattern), 'jpeg bytes');
+            }
+
+            return Process::result();
+        });
+        $movie = MediaItem::create(['title' => 'Preview Movie', 'file_path' => $this->videoPath]);
+
+        $this->artisan('media:generate-seek-previews')->assertSuccessful();
+        $this->artisan('media:generate-seek-previews')->assertSuccessful();
+        Process::assertRanTimes(fn (PendingProcess $process): bool => in_array('nokey', $process->command, true), 1);
+
+        $this->get(route('stream.preview.movie', ['mediaItem' => $movie->id, 't' => 25]))->assertOk();
+        Process::assertRanTimes(fn (): bool => true, 1);
+    }
+
     /**
      * Stand-in for ffmpeg: writes a small file to the output path (the last argument).
      */

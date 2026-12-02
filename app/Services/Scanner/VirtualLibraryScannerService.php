@@ -18,6 +18,7 @@ use App\Services\Organizer\FilesystemScannerService;
 use App\Services\Organizer\SceneNameParserService;
 use App\Services\Subtitles\EmbeddedSubtitleDetectorService;
 use App\Services\Subtitles\SubtitleLanguageDetectorService;
+use App\Support\BackgroundArtisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -218,6 +219,16 @@ class VirtualLibraryScannerService
     }
 
     /**
+     * After a scan, fill in seek bar previews for new files in a detached process.
+     */
+    protected function startSeekPreviewGeneration(): void
+    {
+        if (config('media.background_worker', true)) {
+            app(BackgroundArtisan::class)->run('media:generate-seek-previews');
+        }
+    }
+
+    /**
      * Process the next scan batch. Only one batch runs at a time; concurrent callers get the current
      * progress back instead of scanning (and inserting) the same files twice.
      *
@@ -293,6 +304,7 @@ class VirtualLibraryScannerService
                     'level' => 'success',
                     'message' => 'Library scan completed successfully!',
                 ];
+                $this->startSeekPreviewGeneration();
                 Cache::put('virtual_scanner_job_status', $jobData, now()->addHours(6));
             }
 
@@ -378,6 +390,7 @@ class VirtualLibraryScannerService
                 'level' => 'success',
                 'message' => 'All files processed and indexed successfully!',
             ];
+            $this->startSeekPreviewGeneration();
         }
 
         // Check if an asynchronous pause or cancel occurred while this batch was running

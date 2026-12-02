@@ -16,6 +16,9 @@ class SeekPreviewService
 
     public const WIDTH = 240;
 
+    /** Written once generateAll() has filled the folder. */
+    private const COMPLETE_MARKER = 'complete';
+
     /**
      * Absolute path of the cached JPEG for the bucket containing $seconds, or null when no frame
      * could be extracted (e.g. past the end of the file or ffmpeg missing).
@@ -45,6 +48,60 @@ class SeekPreviewService
         ]);
 
         return is_file($framePath) && File::size($framePath) > 0 ? $framePath : null;
+    }
+
+    /**
+     * Whether every frame of this file version was already generated in the background.
+     */
+    public function hasAllFrames(string $videoPath): bool
+    {
+        return File::exists($this->cacheDirectoryFor($videoPath).'/'.self::COMPLETE_MARKER);
+    }
+
+    /**
+     * Extract every bucket's frame in one ffmpeg pass (keyframes only, so it is quick), so the
+     * first seek never waits on ffmpeg. Returns the number of frames written.
+     */
+    public function generateAll(string $videoPath): int
+    {
+        if (! is_file($videoPath)) {
+            return 0;
+        }
+
+        $directory = $this->cacheDirectoryFor($videoPath);
+        $workDirectory = "{$directory}/.work";
+        File::ensureDirectoryExists($workDirectory);
+
+        Process::timeout(1800)->run([
+            FfmpegLocatorService::getFfmpegPath() ?? 'ffmpeg',
+            '-nostdin',
+            '-loglevel', 'error',
+            '-skip_frame', 'nokey',
+            '-i', $videoPath,
+            '-an', '-sn',
+            '-vf', 'fps=1/'.self::BUCKET_SECONDS.',scale='.self::WIDTH.':-2',
+            '-q:v', '7',
+            '-y', "{$workDirectory}/%d.jpg",
+        ]);
+
+        // ffmpeg numbers frames from 1; frame n covers the bucket starting at (n - 1) * BUCKET_SECONDS.
+        $written = 0;
+        foreach (File::files($workDirectory) as $file) {
+            $index = (int) $file->getBasename('.jpg');
+            if ($index < 1 || $file->getSize() === 0) {
+                continue;
+            }
+
+            File::move($file->getPathname(), $directory.'/'.(($index - 1) * self::BUCKET_SECONDS).'.jpg');
+            $written++;
+        }
+        File::deleteDirectory($workDirectory);
+
+        if ($written > 0) {
+            File::put($directory.'/'.self::COMPLETE_MARKER, (string) $written);
+        }
+
+        return $written;
     }
 
     /**
