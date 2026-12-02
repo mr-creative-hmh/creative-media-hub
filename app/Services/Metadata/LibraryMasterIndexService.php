@@ -21,12 +21,24 @@ class LibraryMasterIndexService
 
     protected MetadataAggregator $aggregator;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $moviesIndex = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $seriesIndex = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $collectionsIndex = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $popularCache = null;
 
     public function __construct(TmdbProvider $tmdb, MetadataAggregator $aggregator)
@@ -85,6 +97,9 @@ class LibraryMasterIndexService
     // IN-MEMORY FAST LOOKUPS (< 1ms)
     // =========================================================================
 
+    /**
+     * @return array<mixed>
+     */
     public function lookupMovie(string $title, ?int $year = null, ?int $tmdbId = null): ?array
     {
         $this->loadMoviesIndex();
@@ -120,6 +135,9 @@ class LibraryMasterIndexService
         return null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function lookupSeries(string $title, ?int $year = null, ?int $tmdbId = null): ?array
     {
         $this->loadSeriesIndex();
@@ -147,6 +165,9 @@ class LibraryMasterIndexService
         return null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function lookupEpisode(int|string $seriesIdentifier, int $seasonNumber, int $episodeNumber): ?array
     {
         $series = is_numeric($seriesIdentifier)
@@ -162,6 +183,9 @@ class LibraryMasterIndexService
         return $series['episodes'][$epKey] ?? null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getExtendedCollection(int|string $collectionId): ?array
     {
         $this->loadCollectionsIndex();
@@ -178,6 +202,9 @@ class LibraryMasterIndexService
         return null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getAllExtendedCollections(): array
     {
         $this->loadCollectionsIndex();
@@ -189,6 +216,9 @@ class LibraryMasterIndexService
     // DYNAMIC ADD / UPDATE APIS
     // =========================================================================
 
+    /**
+     * @param  array<mixed>  $data
+     */
     public function addOrUpdateMovie(array $data): void
     {
         $this->loadMoviesIndex();
@@ -227,6 +257,9 @@ class LibraryMasterIndexService
         $this->saveJson('movies_master_index.json', $this->moviesIndex);
     }
 
+    /**
+     * @param  array<mixed>  $data
+     */
     public function addOrUpdateSeries(array $data): void
     {
         $this->loadSeriesIndex();
@@ -260,6 +293,9 @@ class LibraryMasterIndexService
         $this->saveJson('series_master_index.json', $this->seriesIndex);
     }
 
+    /**
+     * @param  array<mixed>  $collectionData
+     */
     public function addOrUpdateCollection(array $collectionData): void
     {
         $this->loadCollectionsIndex();
@@ -276,6 +312,8 @@ class LibraryMasterIndexService
     /**
      * Enrich movies in database that are missing collection metadata,
      * using the MediaCollectionResolverService and TMDb.
+     *
+     * @return array<mixed>
      */
     public function enrichMissingCollections(?callable $logger = null): array
     {
@@ -345,6 +383,8 @@ class LibraryMasterIndexService
 
     /**
      * Query TMDB & web translation to fill all database nulls, generic titles, and missing images.
+     *
+     * @return array<mixed>
      */
     public function enrichMissingDatabaseMetadata(?callable $logger = null): array
     {
@@ -519,6 +559,8 @@ class LibraryMasterIndexService
 
     /**
      * Build the entire master index from local DB + web enrichment + popular pre-seeding.
+     *
+     * @return array<mixed>
      */
     public function buildMasterIndex(bool $enrichFromWeb = true, bool $includePopular = true, ?callable $logger = null): array
     {
@@ -568,6 +610,9 @@ class LibraryMasterIndexService
         return $summary;
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function compileExtendedCollections(bool $enrichFromWeb, callable $log): array
     {
         $collections = [];
@@ -766,6 +811,9 @@ class LibraryMasterIndexService
         return $collections;
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function compileMoviesIndex(callable $log): array
     {
         $byTmdb = [];
@@ -828,6 +876,9 @@ class LibraryMasterIndexService
         ];
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function compileSeriesIndex(callable $log): array
     {
         $byTmdb = [];
@@ -912,6 +963,9 @@ class LibraryMasterIndexService
         ];
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function compilePopularCache(callable $log): array
     {
         $key = config('services.tmdb.key') ?: AppSetting::get('tmdb_api_key');
@@ -1064,6 +1118,9 @@ class LibraryMasterIndexService
         return $this->translateText($fallbackTitle);
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function fetchTmdbSeasonData(int $seriesTmdbId, int $seasonNumber, string $lang): ?array
     {
         $key = config('services.tmdb.key') ?: AppSetting::get('tmdb_api_key');
@@ -1151,6 +1208,9 @@ class LibraryMasterIndexService
         $this->popularCache = File::exists($file) ? json_decode(File::get($file), true) : ['movies_by_tmdb' => [], 'movies_by_slug' => [], 'series_by_tmdb' => [], 'series_by_slug' => []];
     }
 
+    /**
+     * @param  array<mixed>  $data
+     */
     protected function saveJson(string $filename, array $data): void
     {
         File::put($this->indexPath.'/'.$filename, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));

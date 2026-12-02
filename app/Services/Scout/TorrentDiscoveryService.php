@@ -22,6 +22,9 @@ class TorrentDiscoveryService
 
     protected const APIBAY_URL = 'https://apibay.org/q.php';
 
+    /**
+     * @var array<mixed>
+     */
     protected array $trackers = [
         'udp://tracker.opentrackr.org:1337/announce',
         'udp://open.demonii.com:1337/announce',
@@ -48,6 +51,8 @@ class TorrentDiscoveryService
 
     /**
      * Search torrents for a movie.
+     *
+     * @return array<mixed>
      */
     public function searchMovieTorrents(string $title, ?int $year = null, ?string $imdbId = null, ?int $tmdbId = null, bool $isAnimated = false, bool $cleanOnly = false, ?string $originalTitle = null): array
     {
@@ -209,6 +214,8 @@ class TorrentDiscoveryService
 
     /**
      * Search torrents for a specific episode.
+     *
+     * @return array<mixed>
      */
     public function searchEpisodeTorrents(
         string $seriesTitle,
@@ -318,6 +325,8 @@ class TorrentDiscoveryService
 
     /**
      * Search torrents for an entire season pack.
+     *
+     * @return array<mixed>
      */
     public function searchSeasonTorrents(
         string $seriesTitle,
@@ -430,6 +439,8 @@ class TorrentDiscoveryService
 
     /**
      * Parse streams from Torrentio response.
+     *
+     * @return array<mixed>
      */
     protected function parseTorrentioResponse($res, string $fallbackTitle): array
     {
@@ -492,6 +503,8 @@ class TorrentDiscoveryService
 
     /**
      * Parse EZTV response.
+     *
+     * @return array<mixed>
      */
     protected function parseEztvResponse($res, int $season, ?int $episode = null): array
     {
@@ -548,6 +561,8 @@ class TorrentDiscoveryService
 
     /**
      * Parse YTS response.
+     *
+     * @return array<mixed>
      */
     protected function parseYtsResponse($res, ?int $year): array
     {
@@ -601,6 +616,8 @@ class TorrentDiscoveryService
 
     /**
      * Parse Apibay response.
+     *
+     * @return array<mixed>
      */
     protected function parseApibayResponse($res): array
     {
@@ -648,6 +665,8 @@ class TorrentDiscoveryService
 
     /**
      * Fetch streams from Torrentio.
+     *
+     * @return array<mixed>
      */
     protected function fetchFromTorrentio(string $path, string $fallbackTitle): array
     {
@@ -665,6 +684,8 @@ class TorrentDiscoveryService
 
     /**
      * Fetch from EZTV API.
+     *
+     * @return array<mixed>
      */
     protected function fetchFromEztv(string $numericImdb, int $season, int $episode): array
     {
@@ -685,6 +706,8 @@ class TorrentDiscoveryService
 
     /**
      * Fetch from YTS mirror.
+     *
+     * @return array<mixed>
      */
     protected function fetchFromYts(string $title, ?int $year): array
     {
@@ -714,6 +737,8 @@ class TorrentDiscoveryService
 
     /**
      * Fetch from Apibay with optional category filtering (e.g. 201,207 for Movies, 205,208 for TV Shows).
+     *
+     * @return array<mixed>
      */
     protected function fetchFromApibay(string $query, ?string $category = null): array
     {
@@ -789,6 +814,8 @@ class TorrentDiscoveryService
 
     /**
      * Parse resolution and quality from title string.
+     *
+     * @return array<mixed>
      */
     protected function extractQualityTag(string $title): array
     {
@@ -821,6 +848,8 @@ class TorrentDiscoveryService
     /**
      * Extract detailed torrent site specifications from release title and context.
      * Extracts resolution, source type, video codec, audio specs, HDR, languages, subs, and release group.
+     *
+     * @return array<mixed>
      */
     public function extractTechnicalSpecs(string $title, ?string $rawContext = null): array
     {
@@ -986,6 +1015,9 @@ class TorrentDiscoveryService
 
     /**
      * Format a torrent item with standard keys, seed health, speed tier, and rich technical specs.
+     *
+     * @param  array<mixed>  $technicalSpecs
+     * @return array<mixed>
      */
     protected function formatTorrentItem(
         string $title,
@@ -1047,6 +1079,9 @@ class TorrentDiscoveryService
     /**
      * Rank results by seeders and remove duplicate hashes.
      * Prioritizes active verified seeds over dead torrents (0 seeds).
+     *
+     * @param  array<mixed>  $items
+     * @return array<mixed>
      */
     protected function rankAndDeduplicate(array $items): array
     {
@@ -1092,6 +1127,6 @@ class TorrentDiscoveryService
             $unique[0]['is_top_choice'] = true;
         }
 
-        return array_values($unique);
+        return $unique;
     }
 }

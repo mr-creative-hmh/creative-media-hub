@@ -19,22 +19,43 @@ use Illuminate\Support\Facades\Log;
 
 class PhysicalOrganizerService
 {
+    /**
+     * @var array<mixed>
+     */
     protected array $claimedDestinations = [];
 
     protected SceneNameParserService $parser;
 
     protected MediaCollectionResolverService $collectionResolver;
 
+    /**
+     * @var array<mixed>
+     */
     protected static ?array $seriesCache = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $seriesYearCache = [];
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $episodesBySeries = [];
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $movieCache = [];
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $onlineSeriesCache = [];
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $onlineSeasonCache = [];
 
     protected const CACHE_KEY = 'organizer_execution_state';
@@ -59,6 +80,10 @@ class PhysicalOrganizerService
         self::$onlineSeasonCache = [];
     }
 
+    /**
+     * @param  array<mixed>  $scannedFiles
+     * @return array<mixed>
+     */
     public function generateDryRun(array $scannedFiles, string $targetRoot, ?string $moviePattern = null, ?string $seriesPattern = null, string $titleLanguage = 'english'): array
     {
         $moviePattern = $moviePattern ?: AppSetting::get('movie_naming_template', '{Type}/{Genre}/{Collection}/{Title} ({Year})/{Title} ({Year}) [{CleanResolution}].{ext}');
@@ -274,6 +299,8 @@ class PhysicalOrganizerService
 
     /**
      * Resolve online series summary with caching (ID, title, release_year, original_language)
+     *
+     * @return array<mixed>
      */
     public function resolveOnlineSeriesSummary(string $cleanTitle, ?string $year = null, ?string $arabicTitle = null): ?array
     {
@@ -305,6 +332,9 @@ class PhysicalOrganizerService
      * Tier 2: Sibling Batch Co-Occurrence Detection (for flat folders e.g. Downloads/)
      * Tier 3: Multi-Source Online Waterfall (TMDb, Wikipedia, OMDb)
      * Tier 4: Directory / Path Analysis & Known Franchise Dictionary
+     *
+     * @param  array<mixed>  $parsed
+     * @param  array<mixed>  $siblingBatch
      */
     public function resolveCollectionName(
         string $filePath,
@@ -318,6 +348,11 @@ class PhysicalOrganizerService
         return $data['collection_name'] ?? null;
     }
 
+    /**
+     * @param  array<mixed>  $parsed
+     * @param  array<mixed>  $siblingBatch
+     * @return array<mixed>
+     */
     public function resolveCollectionData(
         string $filePath,
         array $parsed,
@@ -339,6 +374,11 @@ class PhysicalOrganizerService
         return $this->collectionResolver->formatCollectionName($name);
     }
 
+    /**
+     * @param  array<mixed>  $file
+     * @param  array<mixed>  $siblingBatchFiles
+     * @return array<mixed>
+     */
     public function generatePlanItem(
         array $file,
         string $targetRoot,
@@ -737,6 +777,8 @@ class PhysicalOrganizerService
      */
     /**
      * Get real-time status of the background plan generation job.
+     *
+     * @return array<mixed>
      */
     public function getPlanJobStatus(): array
     {
@@ -756,6 +798,9 @@ class PhysicalOrganizerService
 
     /**
      * Start background plan generation job (Mirroring Virtual Library Scanner).
+     *
+     * @param  array<mixed>  $options
+     * @return array<mixed>
      */
     public function startPlanJob(
         string $sourcePath,
@@ -884,6 +929,9 @@ class PhysicalOrganizerService
 
     /**
      * Backward-compatibility alias for initPlanGeneration.
+     *
+     * @param  array<mixed>  $options
+     * @return array<mixed>
      */
     public function initPlanGeneration(string $sourcePath, string $targetRoot, ?string $moviePattern = null, ?string $seriesPattern = null, bool $recursive = true, array $options = []): array
     {
@@ -896,6 +944,8 @@ class PhysicalOrganizerService
 
     /**
      * Process next batch of the background plan job (Matches Virtual Scanner Worker).
+     *
+     * @return array<mixed>
      */
     public function processPlanJobBatch(int $batchSize = 15): array
     {
@@ -1068,22 +1118,33 @@ class PhysicalOrganizerService
 
     /**
      * Backward-compatibility alias for processPlanBatch.
+     *
+     * @return array<mixed>
      */
     public function processPlanBatch(int $batchSize = 25): array
     {
         return $this->processPlanJobBatch($batchSize);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getPlanGenerationStatus(): array
     {
         return $this->getPlanJobStatus();
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function cancelPlanGeneration(): array
     {
         return $this->cancelPlanJob();
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function pausePlanJob(): array
     {
         $state = Cache::get(self::PLAN_CACHE_KEY);
@@ -1101,6 +1162,9 @@ class PhysicalOrganizerService
         return ['success' => true, 'status' => $state ?: $this->getPlanJobStatus()];
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function resumePlanJob(): array
     {
         $state = Cache::get(self::PLAN_CACHE_KEY);
@@ -1118,6 +1182,9 @@ class PhysicalOrganizerService
         return ['success' => true, 'status' => $state ?: $this->getPlanJobStatus()];
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function cancelPlanJob(): array
     {
         $state = Cache::get(self::PLAN_CACHE_KEY);
@@ -1191,6 +1258,9 @@ class PhysicalOrganizerService
 
     /**
      * Initialize Batch Execution (Stateful Queue like MediaScanner)
+     *
+     * @param  array<mixed>  $plan
+     * @return array<mixed>
      */
     public function initExecution(array $plan, string $mode = 'move', bool $cleanupEmptyFolders = true): array
     {
@@ -1263,6 +1333,8 @@ class PhysicalOrganizerService
      *
      * Only one batch runs at a time: a second tab or the scheduled watcher asking concurrently gets the
      * current status back instead of moving the same files twice.
+     *
+     * @return array<mixed>
      */
     public function processNextBatch(int $batchSize = 1): array
     {
@@ -1683,6 +1755,10 @@ class PhysicalOrganizerService
         return File::exists($dest) && File::size($dest) === File::size($source);
     }
 
+    /**
+     * @param  array<mixed>  $logs
+     * @param  array<mixed>  $sourceDirs
+     */
     protected function cleanEmptyDirectories(array $sourceDirs, array &$logs): int
     {
         @set_time_limit(0);
@@ -1791,6 +1867,9 @@ class PhysicalOrganizerService
         return $cleanedCount;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getExecutionStatus(): array
     {
         $state = Cache::get(self::CACHE_KEY);
@@ -1822,6 +1901,8 @@ class PhysicalOrganizerService
      */
     /**
      * Pause ongoing execution
+     *
+     * @return array<mixed>
      */
     public function pauseExecution(): array
     {
@@ -1842,6 +1923,8 @@ class PhysicalOrganizerService
 
     /**
      * Resume ongoing execution
+     *
+     * @return array<mixed>
      */
     public function resumeExecution(): array
     {
@@ -1860,6 +1943,9 @@ class PhysicalOrganizerService
         return $this->getExecutionStatus();
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function cancelExecution(): array
     {
         $state = Cache::get(self::CACHE_KEY);
@@ -1881,6 +1967,9 @@ class PhysicalOrganizerService
 
     /**
      * Legacy synchronous execution (for CLI / tests)
+     *
+     * @param  array<mixed>  $plan
+     * @return array<mixed>
      */
     public function execute(array $plan, string $mode = 'move', bool $cleanup = true): array
     {

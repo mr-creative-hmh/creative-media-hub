@@ -40,6 +40,9 @@ class VirtualLibraryScannerService
 
     protected MediaCollectionResolverService $collectionResolver;
 
+    /**
+     * @var array<mixed>
+     */
     protected array $tmdbSeasonCache = [];
 
     public function __construct(
@@ -62,6 +65,9 @@ class VirtualLibraryScannerService
         $this->collectionResolver = $collectionResolver ?: app(MediaCollectionResolverService::class);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getScanStatus(): array
     {
         return Cache::get('virtual_scanner_job_status', [
@@ -77,6 +83,10 @@ class VirtualLibraryScannerService
         ]);
     }
 
+    /**
+     * @param  array<mixed>  $directories
+     * @return array<mixed>
+     */
     public function initScan(array $directories, string $scanMode = 'incremental'): array
     {
         $allFiles = [];
@@ -128,6 +138,9 @@ class VirtualLibraryScannerService
         ];
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function initScanForFolder(string $folderPath, string $typeHint = 'mixed', string $scanMode = 'incremental'): array
     {
         return $this->initScanForPaths([['path' => $folderPath, 'type' => $typeHint]], $scanMode);
@@ -196,6 +209,9 @@ class VirtualLibraryScannerService
         ];
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function processBatch(int $batchSize = 10): array
     {
         return $this->processNextBatch($batchSize);
@@ -204,6 +220,8 @@ class VirtualLibraryScannerService
     /**
      * Process the next scan batch. Only one batch runs at a time; concurrent callers get the current
      * progress back instead of scanning (and inserting) the same files twice.
+     *
+     * @return array<mixed>
      */
     public function processNextBatch(int $batchSize = 10): array
     {
@@ -493,6 +511,9 @@ class VirtualLibraryScannerService
         return $this->processFileItem($fileItem);
     }
 
+    /**
+     * @param  array<mixed>  $file
+     */
     public function processFileItem(array $file): mixed
     {
         $this->lastDuplicateOf = null;
@@ -511,6 +532,10 @@ class VirtualLibraryScannerService
     /**
      * Detects if an incoming video file corresponds to an existing movie that was
      * physically moved/relocated or upgraded in resolution/quality.
+     *
+     * @param  array<mixed>  $file
+     * @param  array<mixed>  $parsed
+     * @param  array<mixed>  $probeData
      */
     protected function detectRelocatedOrUpgradedMovie(array $file, array $parsed, array $probeData, string $resolution, string $videoCodec, string $audioCodec): ?MediaItem
     {
@@ -599,6 +624,10 @@ class VirtualLibraryScannerService
         }
     }
 
+    /**
+     * @param  array<mixed>  $file
+     * @param  array<mixed>  $parsed
+     */
     protected function indexMovie(array $file, array $parsed): MediaItem
     {
         $cleanTitle = $parsed['clean_title'] ?? ($parsed['title'] ?? pathinfo($file['filename'], PATHINFO_FILENAME));
@@ -767,6 +796,10 @@ class VirtualLibraryScannerService
         return $fileSizeBytes <= (int) @filesize($indexedPath);
     }
 
+    /**
+     * @param  array<mixed>  $file
+     * @param  array<mixed>  $parsed
+     */
     protected function indexSeriesEpisode(array $file, array $parsed): Episode
     {
         $rawShowTitle = $parsed['series_title'] ?? ($parsed['clean_title'] ?? 'Unknown Series');
@@ -1035,6 +1068,10 @@ class VirtualLibraryScannerService
         return $processedEpisodes[0] ?? $existingEp;
     }
 
+    /**
+     * @param  array<mixed>  $files
+     * @return array<mixed>
+     */
     protected function filterAlreadyIndexedFiles(array $files): array
     {
         if (empty($files)) {
@@ -1136,6 +1173,9 @@ class VirtualLibraryScannerService
         });
     }
 
+    /**
+     * @param  array<mixed>  $file
+     */
     protected function attachAllSubtitles(mixed $model, array $file): void
     {
         $normalizedVideoPath = str_replace('\\', '/', $file['path'] ?? '');
@@ -1250,6 +1290,9 @@ class VirtualLibraryScannerService
         }
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function enrichMissingMetadata(int $limit = 50): array
     {
         $enrichedCount = 0;
