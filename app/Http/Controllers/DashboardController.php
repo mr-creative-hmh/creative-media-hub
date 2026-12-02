@@ -7,6 +7,8 @@ use App\Models\Episode;
 use App\Models\Genre;
 use App\Models\MediaItem;
 use App\Models\Series;
+use App\Models\User;
+use App\Services\Media\ProfileRecommendationService;
 use App\Services\ParentalControlService;
 use App\Support\ByteFormatter;
 use Illuminate\Http\Request;
@@ -204,6 +206,11 @@ class DashboardController extends Controller
             'popularSeries' => $popularSeries,
             'stats' => $stats,
             'vibes' => $vibes,
+            'recommendations' => Inertia::defer(
+                fn (): array => $request->user() instanceof User
+                    ? app(ProfileRecommendationService::class)->rowsFor($request->user())
+                    : ['because' => null, 'top_picks' => []],
+            ),
         ]);
     }
 

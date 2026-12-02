@@ -1512,6 +1512,8 @@
         "view_vibe_movies": "أفلام {vibe}",
         "matches_count": "عنصر مطابق",
         "match_rate": "تطابق",
+        "because_you_watched": "لأنك شاهدت {title}",
+        "top_picks": "مختارات لك",
         "no_vibe_matches": "لا توجد وسائط متطابقة حالياً مع هذا المزاج في مكتبتك.",
         "recently_added_movies": "أحدث الأفلام المضافة",
         "top_rated_series": "المسلسلات الأكثر تقييماً",

@@ -6,6 +6,8 @@ import { usePlayer } from '@/composables/usePlayer';
 import HeroBanner from '@/components/media/HeroBanner.vue';
 import WatchHistoryBar from '@/components/layout/WatchHistoryBar.vue';
 import MediaCard from '@/components/media/MediaCard.vue';
+import RecommendationRow from '@/components/media/RecommendationRow.vue';
+import type { RecommendationCard } from '@/components/media/RecommendationRow.vue';
 import {
     Film,
     Tv,
@@ -58,9 +60,36 @@ const props = defineProps<{
         matches?: DashboardMedia[];
         match_count?: number;
     }>;
+    /** Deferred: undefined until the partial reload resolves. */
+    recommendations?: {
+        because: {
+            source: { title: string; title_ar?: string | null };
+            items: RecommendationCard[];
+        } | null;
+        top_picks: RecommendationCard[];
+    };
 }>();
 
 const { t, isRTL } = useI18n();
+
+const becauseHeading = computed(() => {
+    const source = props.recommendations?.because?.source;
+    if (!source) {
+        return '';
+    }
+
+    return t('dashboard.because_you_watched', {
+        title: isRTL.value && source.title_ar ? source.title_ar : source.title,
+    });
+});
+
+const openRecommendation = (item: RecommendationCard) => {
+    if (item.type === 'series') {
+        router.visit(`/series/${item.slug || item.id}`);
+        return;
+    }
+    play(item);
+};
 
 const activeTab = ref<'movies' | 'series'>('movies');
 const selectedMedia = ref<DashboardMedia | null>(null);
@@ -279,6 +308,33 @@ const handleHeroDetails = (item: DashboardMedia) => {
 
         <!-- Watch History Bar (All Media In Progress) -->
         <WatchHistoryBar type="all" @play="play" />
+
+        <!-- Per-profile recommendation rows (deferred) -->
+        <div
+            v-if="recommendations === undefined"
+            class="mb-10 flex gap-4 overflow-hidden"
+            aria-hidden="true"
+        >
+            <div
+                v-for="n in 6"
+                :key="n"
+                class="bg-muted/40 aspect-[2/3] w-36 shrink-0 animate-pulse rounded-2xl sm:w-40"
+            />
+        </div>
+        <template v-else>
+            <RecommendationRow
+                v-if="recommendations.because"
+                :heading="becauseHeading"
+                :items="recommendations.because.items"
+                @select="openRecommendation"
+            />
+            <RecommendationRow
+                v-if="recommendations.top_picks.length > 0"
+                :heading="t('dashboard.top_picks')"
+                :items="recommendations.top_picks"
+                @select="openRecommendation"
+            />
+        </template>
 
         <!-- 3. Curated AI Mood Vibes Interactive Matcher Studio -->
         <div
