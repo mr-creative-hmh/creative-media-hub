@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\MediaItem;
 use App\Models\Series;
+use App\Services\Media\FuzzyTitleSearchService;
 use App\Services\ParentalControlService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,12 +37,16 @@ class SearchController extends Controller
             $prefixTerm = "{$query}%";
             $containsTerm = "%{$query}%";
 
+            // Nothing contains the query: fall back to titles within a typo or two of it.
+            $useFuzzy = ! MediaItem::query()->matchingSearch($query)->exists()
+                && ! Series::query()->matchingSearch($query)->exists();
+            $fuzzy = app(FuzzyTitleSearchService::class);
+
             // 1. Top Matching Movies (up to 5)
             $movies = MediaItem::query()
-                ->where(function ($q) use ($containsTerm) {
-                    $q->where('title', 'like', $containsTerm)
-                        ->orWhere('title_ar', 'like', $containsTerm);
-                })
+                ->tap(fn ($builder) => $useFuzzy
+                    ? $builder->whereIn('id', $fuzzy->closestIds(MediaItem::class, $query, 5))
+                    : $builder->matchingSearch($query))
                 ->select(['id', 'slug', 'title', 'title_ar', 'release_year', 'rating', 'poster_path', 'resolution'])
                 ->orderByRaw('CASE WHEN title LIKE ? THEN 1 WHEN title_ar LIKE ? THEN 2 ELSE 3 END', [$prefixTerm, $prefixTerm])
                 ->orderByDesc('rating')
@@ -109,10 +114,9 @@ class SearchController extends Controller
 
             // 3. Top Matching Series (up to 3)
             $series = Series::query()
-                ->where(function ($q) use ($containsTerm) {
-                    $q->where('title', 'like', $containsTerm)
-                        ->orWhere('title_ar', 'like', $containsTerm);
-                })
+                ->tap(fn ($builder) => $useFuzzy
+                    ? $builder->whereIn('id', $fuzzy->closestIds(Series::class, $query, 3))
+                    : $builder->matchingSearch($query))
                 ->select(['id', 'slug', 'title', 'title_ar', 'release_year', 'rating', 'poster_path'])
                 ->withCount('seasons')
                 ->orderByRaw('CASE WHEN title LIKE ? THEN 1 WHEN title_ar LIKE ? THEN 2 ELSE 3 END', [$prefixTerm, $prefixTerm])

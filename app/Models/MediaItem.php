@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSearchText;
 use App\Models\Scopes\ParentalControlScope;
 use App\Support\CatalogCache;
 use Carbon\CarbonImmutable;
@@ -29,6 +30,7 @@ use Illuminate\Support\Str;
  * @property ?string $poster_path
  * @property ?string $backdrop_path
  * @property ?string $trailer_url
+ * @property ?string $search_text
  * @property float $rating
  * @property int $vote_count
  * @property ?int $runtime_minutes
@@ -74,6 +76,8 @@ class MediaItem extends Model
 {
     /** @use HasFactory<Factory<self>> */
     use HasFactory;
+
+    use HasSearchText;
 
     protected $guarded = [];
 

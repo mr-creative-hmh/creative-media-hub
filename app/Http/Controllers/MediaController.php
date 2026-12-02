@@ -31,8 +31,7 @@ class MediaController extends Controller
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('title_ar', 'like', "%{$search}%")
+                $q->where(fn ($titles) => $titles->matchingSearch((string) $search))
                     ->orWhere('collection_name', 'like', "%{$search}%")
                     ->orWhere('overview', 'like', "%{$search}%")
                     ->orWhereHas('people', fn ($p) => $p->where('name', 'like', "%{$search}%"));
