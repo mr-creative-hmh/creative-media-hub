@@ -642,12 +642,14 @@ class MetadataManagementController extends Controller
                 $candidatePath = $this->findCandidateMoviePath($item);
             }
 
+            $fileSize = $exists ? filesize($filePath) : false;
+
             return response()->json([
                 'success' => true,
                 'exists' => $exists,
                 'current_path' => $filePath,
-                'file_size' => $exists ? filesize($filePath) : null,
-                'size_formatted' => $exists ? ByteFormatter::format(filesize($filePath)) : null,
+                'file_size' => $exists ? $fileSize : null,
+                'size_formatted' => $fileSize !== false ? ByteFormatter::format($fileSize) : null,
                 'candidate_path' => $candidatePath,
             ]);
         } else {

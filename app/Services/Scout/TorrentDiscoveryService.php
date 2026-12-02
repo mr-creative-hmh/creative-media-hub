@@ -442,7 +442,7 @@ class TorrentDiscoveryService
      *
      * @return array<mixed>
      */
-    protected function parseTorrentioResponse($res, string $fallbackTitle): array
+    protected function parseTorrentioResponse(Response|\Throwable $res, string $fallbackTitle): array
     {
         if (! ($res instanceof Response) || ! $res->successful()) {
             return [];
@@ -464,7 +464,7 @@ class TorrentDiscoveryService
             }
 
             $lines = explode("\n", (string) $rawTitle);
-            $releaseName = trim($lines[0] ?? $fallbackTitle);
+            $releaseName = trim($lines[0]);
 
             $seeds = 0;
             $sizeHuman = 'Unknown';
@@ -506,7 +506,7 @@ class TorrentDiscoveryService
      *
      * @return array<mixed>
      */
-    protected function parseEztvResponse($res, int $season, ?int $episode = null): array
+    protected function parseEztvResponse(Response|\Throwable $res, int $season, ?int $episode = null): array
     {
         if (! ($res instanceof Response) || ! $res->successful()) {
             return [];
@@ -564,7 +564,7 @@ class TorrentDiscoveryService
      *
      * @return array<mixed>
      */
-    protected function parseYtsResponse($res, ?int $year): array
+    protected function parseYtsResponse(Response|\Throwable $res, ?int $year): array
     {
         if (! ($res instanceof Response) || ! $res->successful() || $res->json('status') !== 'ok') {
             return [];
@@ -619,7 +619,7 @@ class TorrentDiscoveryService
      *
      * @return array<mixed>
      */
-    protected function parseApibayResponse($res): array
+    protected function parseApibayResponse(Response|\Throwable $res): array
     {
         if (! ($res instanceof Response) || ! $res->successful()) {
             return [];

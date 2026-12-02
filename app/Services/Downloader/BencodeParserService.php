@@ -175,43 +175,7 @@ class BencodeParserService
         foreach ($files as $file) {
             $parts = explode('/', $file['path']);
             $filename = array_pop($parts);
-            $current = &$treeRoot;
-            $currentPath = '';
-
-            foreach ($parts as $folder) {
-                $currentPath = $currentPath ? "{$currentPath}/{$folder}" : $folder;
-                if (! isset($current[$folder])) {
-                    $current[$folder] = [
-                        'type' => 'folder',
-                        'name' => $folder,
-                        'path' => $currentPath,
-                        'size' => 0,
-                        'file_count' => 0,
-                        'video_count' => 0,
-                        'file_indexes' => [],
-                        'children' => [],
-                    ];
-                }
-                $current[$folder]['size'] += $file['size'];
-                $current[$folder]['file_count']++;
-                if (! empty($file['is_video'])) {
-                    $current[$folder]['video_count']++;
-                }
-                $current[$folder]['file_indexes'][] = $file['index'];
-                $current = &$current[$folder]['children'];
-            }
-
-            $current[$filename] = [
-                'type' => 'file',
-                'name' => $filename,
-                'path' => $file['path'],
-                'folder' => $file['folder'] ?? '',
-                'size' => $file['size'],
-                'index' => $file['index'],
-                'is_video' => ! empty($file['is_video']),
-                'is_subtitle' => ! empty($file['is_subtitle']),
-                'extension' => $file['extension'] ?? pathinfo($filename, PATHINFO_EXTENSION),
-            ];
+            $this->addFileToTree($treeRoot, $parts, $filename, $file, '');
         }
 
         $convert = function ($nodes) use (&$convert) {
@@ -235,6 +199,54 @@ class BencodeParserService
     }
 
     /**
+     * Insert one file into the folder tree, creating and updating its parent folder nodes.
+     *
+     * @param  array<string, array<string, mixed>>  $nodes
+     * @param  list<string>  $folders
+     * @param  array<mixed>  $file
+     */
+    private function addFileToTree(array &$nodes, array $folders, string $filename, array $file, string $parentPath): void
+    {
+        if ($folders === []) {
+            $nodes[$filename] = [
+                'type' => 'file',
+                'name' => $filename,
+                'path' => $file['path'],
+                'folder' => $file['folder'] ?? '',
+                'size' => $file['size'],
+                'index' => $file['index'],
+                'is_video' => ! empty($file['is_video']),
+                'is_subtitle' => ! empty($file['is_subtitle']),
+                'extension' => $file['extension'] ?? pathinfo($filename, PATHINFO_EXTENSION),
+            ];
+
+            return;
+        }
+
+        $folder = array_shift($folders);
+        $currentPath = $parentPath ? "{$parentPath}/{$folder}" : $folder;
+        if (! isset($nodes[$folder])) {
+            $nodes[$folder] = [
+                'type' => 'folder',
+                'name' => $folder,
+                'path' => $currentPath,
+                'size' => 0,
+                'file_count' => 0,
+                'video_count' => 0,
+                'file_indexes' => [],
+                'children' => [],
+            ];
+        }
+        $nodes[$folder]['size'] += $file['size'];
+        $nodes[$folder]['file_count']++;
+        if (! empty($file['is_video'])) {
+            $nodes[$folder]['video_count']++;
+        }
+        $nodes[$folder]['file_indexes'][] = $file['index'];
+        $this->addFileToTree($nodes[$folder]['children'], $folders, $filename, $file, $currentPath);
+    }
+
+    /**
      * Parse magnet URI string (magnet:?xt=urn:btih:...)
      *
      * @return array<mixed>
@@ -248,13 +260,13 @@ class BencodeParserService
         $query = substr($magnetUri, 8);
         parse_str($query, $params);
 
-        $xt = $params['xt'] ?? '';
+        $xt = is_string($params['xt'] ?? null) ? $params['xt'] : '';
         $infoHash = '';
         if (preg_match('/urn:btih:([a-fA-F0-9]{40}|[a-zA-Z2-7]{32})/i', $xt, $matches)) {
             $infoHash = strtolower($matches[1]);
         }
 
-        $displayName = $params['dn'] ?? 'Torrent Download';
+        $displayName = is_string($params['dn'] ?? null) ? $params['dn'] : 'Torrent Download';
         $displayName = urldecode(str_replace('+', ' ', $displayName));
 
         // Check if we already cached the downloaded .torrent metadata for this hash

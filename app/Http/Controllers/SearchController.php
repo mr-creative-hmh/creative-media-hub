@@ -88,19 +88,20 @@ class SearchController extends Controller
                 ->orderByDesc('count')
                 ->limit(3)
                 ->get()
-                ->map(function ($item) {
+                ->map(function (MediaItem $item): array {
                     $slug = Str::slug($item->collection_name);
+                    $movieCount = $item->getAttribute('count');
 
                     return [
                         'id' => $slug,
                         'slug' => $slug,
                         'title' => $item->collection_name,
                         'title_ar' => null,
-                        'year' => $item->year,
+                        'year' => $item->getAttribute('year'),
                         'rating' => $item->rating ? round($item->rating, 1) : null,
-                        'poster' => $item->poster,
-                        'quality' => "{$item->count} Movies",
-                        'count' => $item->count,
+                        'poster' => $item->getAttribute('poster'),
+                        'quality' => "{$movieCount} Movies",
+                        'count' => $movieCount,
                         'type' => 'collection',
                         'url' => '/collections/'.$slug,
                     ];

@@ -128,7 +128,7 @@ class DownloadManagerService
     {
         $trimmedUrl = trim($url);
         $isMagnet = str_starts_with($trimmedUrl, 'magnet:?');
-        $isTorrentUrl = str_ends_with(strtolower(parse_url($trimmedUrl, PHP_URL_PATH) ?? ''), '.torrent');
+        $isTorrentUrl = str_ends_with(strtolower(parse_url($trimmedUrl, PHP_URL_PATH) ?: ''), '.torrent');
         $isLocalFile = file_exists($trimmedUrl) && is_readable($trimmedUrl);
 
         $downloadType = ($type === 'torrent' || $isMagnet || $isTorrentUrl || ($isLocalFile && str_ends_with(strtolower($trimmedUrl), '.torrent'))) ? 'torrent' : 'direct';
@@ -155,7 +155,7 @@ class DownloadManagerService
                 }
             }
 
-            $torrentTitle = $parsed['name'] ?? pathinfo(parse_url($trimmedUrl, PHP_URL_PATH) ?? 'Torrent Item', PATHINFO_FILENAME);
+            $torrentTitle = $parsed['name'] ?? pathinfo(parse_url($trimmedUrl, PHP_URL_PATH) ?: 'Torrent Item', PATHINFO_FILENAME);
             $torrentTitle = str_replace(['.', '_'], ' ', $torrentTitle);
             $mediaType = $this->detectMediaType($torrentTitle);
             $suggestedFolder = $mediaType === 'series' ? $destinations['series'] : $destinations['movies'];
@@ -636,7 +636,7 @@ class DownloadManagerService
     {
         $scheme = parse_url($url, PHP_URL_SCHEME);
 
-        return in_array(strtolower($scheme ?? ''), ['http', 'https']);
+        return in_array(strtolower($scheme ?: ''), ['http', 'https']);
     }
 
     protected function processRealDownload(DownloadItem $item, int $chunkBytes): void
@@ -685,7 +685,7 @@ class DownloadManagerService
 
             while (! $body->eof() && $bytesRead < $chunkBytes) {
                 $read = $body->read(65536);
-                if ($read === false || $read === '') {
+                if ($read === '') {
                     break;
                 }
                 $chunkData .= $read;

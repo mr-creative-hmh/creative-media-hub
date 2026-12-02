@@ -366,7 +366,7 @@ class StreamController extends Controller
     /**
      * @return array<mixed>
      */
-    public function buildPlaylistForWatchable($item): array
+    public function buildPlaylistForWatchable(MediaItem|Episode|null $item): array
     {
         return $this->watchHistoryService->buildPlaylistForWatchable($item);
     }
@@ -381,7 +381,7 @@ class StreamController extends Controller
         return $this->remuxService->streamFileRange($path, $request);
     }
 
-    public function streamRemuxFile(string $filePath, Request $request, ?string $videoCodec = null, ?string $audioCodec = null, string $modelType = 'media', int $modelId = 0)
+    public function streamRemuxFile(string $filePath, Request $request, ?string $videoCodec = null, ?string $audioCodec = null, string $modelType = 'media', int $modelId = 0): SymfonyResponse
     {
         return $this->remuxService->streamRemuxFile($filePath, $request, $videoCodec, $audioCodec, $modelType, $modelId);
     }

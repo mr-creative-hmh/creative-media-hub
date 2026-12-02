@@ -236,7 +236,10 @@ class Aria2Service
                     $rpcFlags = '--enable-rpc=true --rpc-listen-all=true --rpc-listen-port=6800 --rpc-secret='.$this->rpcSecret().' --enable-dht=true --enable-peer-exchange=true --bt-enable-lpd=true --seed-time=0 --follow-torrent=mem --quiet=true';
                     if (PHP_OS_FAMILY === 'Windows') {
                         $escapedBin = escapeshellarg($bin);
-                        pclose(popen("start /B \"\" {$escapedBin} {$rpcFlags}", 'r'));
+                        $launcher = popen("start /B \"\" {$escapedBin} {$rpcFlags}", 'r');
+                        if ($launcher !== false) {
+                            pclose($launcher);
+                        }
                     } else {
                         $escapedBin = escapeshellarg($bin);
                         exec("{$escapedBin} {$rpcFlags} > /dev/null 2>&1 &");

@@ -23,10 +23,13 @@ class QualityUpgradeAuditService
 
     protected ?string $ffmpegPath = null;
 
+    /** @var array{movies: array<int, array<string, mixed>>, episodes: array<int, array<string, mixed>>, series_groups: array<int, array<string, mixed>>, total_count: int}|null */
     protected ?array $memoizedLowRes = null;
 
+    /** @var array{items: array<int, array<string, mixed>>, total_count: int, by_category: array<string, int>}|null */
     protected ?array $memoizedPoorQuality = null;
 
+    /** @var array<string, int>|null */
     protected ?array $memoizedUpgradeMetrics = null;
 
     public function __construct()

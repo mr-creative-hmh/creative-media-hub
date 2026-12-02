@@ -784,4 +784,19 @@ class MetadataRenameAndCollectionTest extends TestCase
             File::deleteDirectory($root);
         }
     }
+
+    public function test_fix_match_rejects_a_non_numeric_external_collection_id(): void
+    {
+        $movie = MediaItem::create(['title' => 'Saga Movie']);
+
+        $this->postJson('/api/fix-match/collection', [
+            'media_id' => $movie->id,
+            'media_type' => 'movie',
+            'collection_mode' => 'new',
+            'new_collection_name' => 'Saga',
+            'collection_external_id' => 'abc',
+            'collection_source' => 'tmdb',
+            'reorganize_folder' => false,
+        ])->assertUnprocessable()->assertJsonValidationErrors('collection_external_id');
+    }
 }

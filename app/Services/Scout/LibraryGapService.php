@@ -329,7 +329,7 @@ class LibraryGapService
                 ->keyBy('collection_name');
 
             $namedWithoutId = $allLibraryMovies
-                ->filter(fn ($m) => ! empty($m->collection_name) && (empty($m->collection_id) || (int) $m->collection_id === 0));
+                ->filter(fn ($m) => ! empty($m->collection_name) && empty($m->collection_id));
 
             foreach ($namedWithoutId as $item) {
                 $sibling = $namedWithIdByCollectionName->get($item->collection_name);
@@ -392,7 +392,7 @@ class LibraryGapService
                 }
 
                 $colDetails = Cache::get("scout_tmdb_col_{$colId}");
-                if (empty($colDetails) || empty($colDetails['parts'])) {
+                if (empty($colDetails) || empty($colDetails['parts']) || ! is_array($colDetails['parts'])) {
                     continue;
                 }
 
@@ -453,7 +453,7 @@ class LibraryGapService
                         'movie_title' => $part['title'] ?? '',
                         'original_title' => $part['original_title'] ?? ($part['title'] ?? ''),
                         'part_number' => $partNumber,
-                        'release_year' => ! empty($relDate) ? (int) substr($relDate, 0, 4) : null,
+                        'release_year' => (int) substr($relDate, 0, 4),
                         'release_date' => $relDate,
                         'poster_path' => ! empty($part['poster_path'])
                             ? "https://image.tmdb.org/t/p/w500{$part['poster_path']}"

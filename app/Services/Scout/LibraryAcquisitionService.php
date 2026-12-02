@@ -171,7 +171,7 @@ class LibraryAcquisitionService
         }
 
         // Filter out any file that belongs to another active downloading item
-        $mediaFiles = array_values(array_filter(array_unique($mediaFiles), function ($path) use ($activeDownloadingPaths) {
+        $mediaFiles = array_values(array_filter(array_unique($mediaFiles), function (string $path) use ($activeDownloadingPaths): bool {
             $norm = str_replace('\\', '/', $path);
             foreach ($activeDownloadingPaths as $active) {
                 if ($norm === $active || str_starts_with($norm, rtrim($active, '/').'/')) {
@@ -219,7 +219,7 @@ class LibraryAcquisitionService
             }
         }
 
-        if (empty($sourceDir) && ! empty($mediaFiles)) {
+        if (empty($sourceDir)) {
             $firstDir = dirname($mediaFiles[0]);
             $destFolder = str_replace('\\', '/', $item->destination_folder ?: LibraryPaths::fallbackMovies());
             if ($firstDir && rtrim(str_replace('\\', '/', $firstDir), '/') !== rtrim($destFolder, '/') && File::isDirectory($firstDir)) {
@@ -568,7 +568,7 @@ class LibraryAcquisitionService
 
             // Detect language accurately using SubtitleLanguageDetectorService (content + filename analysis)
             $detection = $subtitleDetector->detectLanguage($subFile, $subFilename);
-            $langCode = $detection['language'] ?? 'und';
+            $langCode = $detection['language'];
 
             if ($langCode === 'und') {
                 $langCode = 'en';

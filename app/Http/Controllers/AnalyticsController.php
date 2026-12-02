@@ -83,8 +83,8 @@ class AnalyticsController extends Controller
             } elseif (str_contains($res, '720')) {
                 $cat = '720p';
             }
-            $resolutions[$cat]['count'] += (int) $row->cnt;
-            $resolutions[$cat]['bytes'] += (int) $row->total_bytes;
+            $resolutions[$cat]['count'] += (int) $row->getAttribute('cnt');
+            $resolutions[$cat]['bytes'] += (int) $row->getAttribute('total_bytes');
         }
         foreach ($resolutions as $k => $data) {
             $resolutions[$k]['formatted'] = ByteFormatter::format($data['bytes']);
@@ -111,8 +111,8 @@ class AnalyticsController extends Controller
             } elseif (str_contains($vc, 'h.264') || str_contains($vc, 'h264') || str_contains($vc, 'avc')) {
                 $cat = 'h264';
             }
-            $codecs[$cat]['count'] += (int) $row->cnt;
-            $codecs[$cat]['bytes'] += (int) $row->total_bytes;
+            $codecs[$cat]['count'] += (int) $row->getAttribute('cnt');
+            $codecs[$cat]['bytes'] += (int) $row->getAttribute('total_bytes');
         }
         foreach ($codecs as $k => $data) {
             $codecs[$k]['formatted'] = ByteFormatter::format($data['bytes']);
