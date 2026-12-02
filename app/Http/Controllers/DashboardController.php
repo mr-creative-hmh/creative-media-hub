@@ -27,7 +27,7 @@ class DashboardController extends Controller
         'id', 'title', 'title_ar', 'slug', 'release_year', 'overview', 'overview_ar',
         'poster_path', 'backdrop_path', 'rating', 'runtime_minutes', 'resolution',
         'video_codec', 'audio_codec', 'file_path', 'folder_path', 'is_favorite',
-        'collection_id', 'collection_id_source', 'collection_name', 'created_at',
+        'collection_id', 'collection_id_source', 'collection_name', 'trailer_url', 'created_at',
     ];
 
     /**

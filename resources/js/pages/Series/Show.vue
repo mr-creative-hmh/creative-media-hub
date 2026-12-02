@@ -14,6 +14,7 @@ import {
     SlidersHorizontal,
     Clock,
     Gamepad2,
+    Clapperboard,
 } from '@lucide/vue';
 import type { Episode, Series } from '@/types';
 
@@ -22,6 +23,11 @@ const { play } = usePlayer();
 const FixMatchModal = defineAsyncComponent(
     () => import('@/components/media/FixMatchModal.vue'),
 );
+const TrailerModal = defineAsyncComponent(
+    () => import('@/components/media/TrailerModal.vue'),
+);
+
+const showTrailer = ref(false);
 
 const props = defineProps<{
     series: Series;
@@ -186,15 +192,32 @@ const playEpisode = (
                 <span>{{ t('series.title') }}</span>
             </Link>
 
-            <button
-                type="button"
-                @click="showFixMatch = true"
-                class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-95"
-            >
-                <SlidersHorizontal class="text-primary h-3.5 w-3.5" />
-                <span>{{ t('series.fix_match') }}</span>
-            </button>
+            <div class="flex items-center gap-2">
+                <button
+                    v-if="series.trailer_url"
+                    type="button"
+                    @click="showTrailer = true"
+                    class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-95"
+                >
+                    <Clapperboard class="text-primary h-3.5 w-3.5" />
+                    <span>{{ t('common.trailer') }}</span>
+                </button>
+                <button
+                    type="button"
+                    @click="showFixMatch = true"
+                    class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-95"
+                >
+                    <SlidersHorizontal class="text-primary h-3.5 w-3.5" />
+                    <span>{{ t('series.fix_match') }}</span>
+                </button>
+            </div>
         </div>
+        <TrailerModal
+            v-if="showTrailer && series.trailer_url"
+            :url="series.trailer_url"
+            :title="series.title"
+            @close="showTrailer = false"
+        />
 
         <!-- Series Hero Banner Card -->
         <div

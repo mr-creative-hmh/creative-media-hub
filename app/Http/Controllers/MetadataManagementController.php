@@ -310,6 +310,7 @@ class MetadataManagementController extends Controller
                 'imdb_id' => $details['imdb_id'] ?? $movie->imdb_id,
                 'poster_path' => $details['poster_path'] ?? $movie->poster_path,
                 'backdrop_path' => $details['backdrop_path'] ?? $movie->backdrop_path,
+                'trailer_url' => $details['trailer_url'] ?? $movie->trailer_url,
                 'collection_name' => $details['collection_name'] ?? TmdbProvider::inferCollectionFromTitle($cleanTitle),
                 'rating' => $details['rating'] ?? $movie->rating,
                 'runtime_minutes' => $details['runtime_minutes'] ?? $movie->runtime_minutes,
@@ -365,6 +366,7 @@ class MetadataManagementController extends Controller
                 'imdb_id' => $details['imdb_id'] ?? $series->imdb_id,
                 'poster_path' => $details['poster_path'] ?? $series->poster_path,
                 'backdrop_path' => $details['backdrop_path'] ?? $series->backdrop_path,
+                'trailer_url' => $details['trailer_url'] ?? $series->trailer_url,
                 'rating' => $details['rating'] ?? $series->rating,
                 'status' => $details['status'] ?? $series->status,
                 'network' => $details['network'] ?? $series->network,
@@ -438,6 +440,7 @@ class MetadataManagementController extends Controller
                 'imdb_id' => $meta['imdb_id'] ?? $item->imdb_id,
                 'poster_path' => $meta['poster_path'] ?? $item->poster_path,
                 'backdrop_path' => $meta['backdrop_path'] ?? $item->backdrop_path,
+                'trailer_url' => $meta['trailer_url'] ?? $item->trailer_url,
                 'collection_name' => $meta['collection_name'] ?? TmdbProvider::inferCollectionFromTitle($cleanTitle),
                 'rating' => $meta['rating'] ?? $item->rating,
                 'runtime_minutes' => $meta['runtime_minutes'] ?? $item->runtime_minutes,
@@ -464,6 +467,7 @@ class MetadataManagementController extends Controller
                 'imdb_id' => $meta['imdb_id'] ?? $item->imdb_id,
                 'poster_path' => $meta['poster_path'] ?? $item->poster_path,
                 'backdrop_path' => $meta['backdrop_path'] ?? $item->backdrop_path,
+                'trailer_url' => $meta['trailer_url'] ?? $item->trailer_url,
                 'rating' => $meta['rating'] ?? $item->rating,
             ]);
 

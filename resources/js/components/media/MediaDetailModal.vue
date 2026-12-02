@@ -16,12 +16,16 @@ import {
     Sparkles,
     SlidersHorizontal,
     Layers,
+    Clapperboard,
 } from '@lucide/vue';
 import type { MediaItem } from '@/types';
 
 type DetailItem = Partial<MediaItem> & { id: number; title: string };
 
 const FixMatchModal = defineAsyncComponent(() => import('./FixMatchModal.vue'));
+const TrailerModal = defineAsyncComponent(() => import('./TrailerModal.vue'));
+
+const showTrailer = ref(false);
 
 const props = withDefaults(
     defineProps<{
@@ -206,6 +210,16 @@ onUnmounted(() => {
                                 </button>
 
                                 <button
+                                    v-if="currentItem.trailer_url"
+                                    type="button"
+                                    @click="showTrailer = true"
+                                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-3 text-xs font-bold transition hover:bg-white/10 active:scale-95"
+                                >
+                                    <Clapperboard class="text-primary size-4" />
+                                    <span>{{ t('common.trailer') }}</span>
+                                </button>
+
+                                <button
                                     type="button"
                                     @click="openFixMatchWithTab('search')"
                                     class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-3 text-xs font-bold transition hover:bg-white/10 active:scale-95"
@@ -379,6 +393,12 @@ onUnmounted(() => {
                 type="movie"
                 @close="showFixMatch = false"
                 @updated="handleMetadataUpdated"
+            />
+            <TrailerModal
+                v-if="showTrailer && currentItem.trailer_url"
+                :url="currentItem.trailer_url"
+                :title="currentItem.title"
+                @close="showTrailer = false"
             />
         </div>
     </Teleport>

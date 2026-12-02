@@ -1321,6 +1321,7 @@ class VirtualLibraryScannerService
                         'imdb_id' => $meta['imdb_id'] ?? $movie->imdb_id,
                         'poster_path' => $poster ?? $movie->poster_path,
                         'backdrop_path' => $meta['backdrop_path'] ?? $movie->backdrop_path,
+                        'trailer_url' => $meta['trailer_url'] ?? $movie->trailer_url,
                         'rating' => $meta['rating'] ?? $movie->rating,
                         'runtime_minutes' => $meta['runtime_minutes'] ?? $movie->runtime_minutes,
                     ]);
@@ -1366,6 +1367,7 @@ class VirtualLibraryScannerService
                         'imdb_id' => $meta['imdb_id'] ?? $series->imdb_id,
                         'poster_path' => $poster ?? $series->poster_path,
                         'backdrop_path' => $meta['backdrop_path'] ?? $series->backdrop_path,
+                        'trailer_url' => $meta['trailer_url'] ?? $series->trailer_url,
                         'rating' => $meta['rating'] ?? $series->rating,
                         'release_year' => $series->release_year ?? ($meta['release_year'] ?? $meta['year'] ?? null),
                         'end_year' => $series->end_year ?? ($meta['end_year'] ?? null),
