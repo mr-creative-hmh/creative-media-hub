@@ -198,7 +198,6 @@ class ZeroKeyGenreClassifierService
         'the prestige' => 'Drama',
         'whiplash' => 'Drama',
         'parasite' => 'Drama',
-        'the wolf of wall street' => 'Drama',
         'catch me if you can' => 'Drama',
         'a beautiful mind' => 'Drama',
         'the pianist' => 'Drama',

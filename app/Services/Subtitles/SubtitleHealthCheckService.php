@@ -38,7 +38,7 @@ class SubtitleHealthCheckService
      * Run subtitle health check across directories, prune invalid files, and standardize naming.
      *
      * @param  array{dry_run?: bool, delete_invalid?: bool, auto_rename?: bool, target_path?: ?string}  $options
-     * @return array<mixed>{total_scanned: int, valid_count: int, invalid_count: int, deleted_count: int, renamed_count: int, already_standard_count: int, encoding_fixed_count: int, dry_run: bool, language_breakdown: array, items: array}
+     * @return array{total_scanned: int, valid_count: int, invalid_count: int, deleted_count: int, renamed_count: int, already_standard_count: int, encoding_fixed_count: int, dry_run: bool, language_breakdown: array<mixed>, items: array<mixed>}
      */
     public function checkAndNormalize(array $options = []): array
     {

@@ -137,7 +137,7 @@ class ArtworkDownloadService
         }
 
         // If local file was already present from a previous attempt
-        if (isset($localFilePath) && File::exists($localFilePath) && File::size($localFilePath) > 500) {
+        if (isset($localFilePath, $publicUrl) && File::exists($localFilePath) && File::size($localFilePath) > 500) {
             return $publicUrl;
         }
 

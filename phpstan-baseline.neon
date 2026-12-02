@@ -265,12 +265,6 @@ parameters:
 			path: app/Services/Downloader/DownloadManagerService.php
 
 		-
-			message: '#^Variable \$publicUrl might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Services/Metadata/ArtworkDownloadService.php
-
-		-
 			message: '#^Parameter \#1 \$seriesTmdbId of method App\\Services\\Metadata\\LibraryMasterIndexService\:\:fetchTmdbSeasonData\(\) expects int, string given\.$#'
 			identifier: argument.type
 			count: 2
@@ -367,12 +361,6 @@ parameters:
 			path: app/Services/Organizer/SceneNameParserService.php
 
 		-
-			message: '#^Array has 2 duplicate keys with value ''الثانية والعشرين'' \(''الثانية والعشرين'', ''الثانية والعشرين''\)\.$#'
-			identifier: array.duplicateKey
-			count: 1
-			path: app/Services/Organizer/SceneNameParserService.php
-
-		-
 			message: '#^Negated boolean expression is always true\.$#'
 			identifier: booleanNot.alwaysTrue
 			count: 2
@@ -395,12 +383,6 @@ parameters:
 			identifier: nullCoalesce.variable
 			count: 1
 			path: app/Services/Organizer/SceneNameParserService.php
-
-		-
-			message: '#^Array has 2 duplicate keys with value ''the wolf of wall street'' \(''the wolf of wall street'', ''the wolf of wall street''\)\.$#'
-			identifier: array.duplicateKey
-			count: 1
-			path: app/Services/Organizer/ZeroKeyGenreClassifierService.php
 
 		-
 			message: '#^Method App\\Services\\Scanner\\OrganizedFilesScanService\:\:libraryRoots\(\) should return list\<array\{path\: string, type\: string\}\> but returns array\<int, array\{path\: string, type\: string\}\>\.$#'
@@ -717,18 +699,6 @@ parameters:
 		-
 			message: '#^Access to an undefined property object\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Services/Subtitles/SubtitleHealthCheckService.php
-
-		-
-			message: '#^Method App\\Services\\Subtitles\\SubtitleHealthCheckService\:\:checkAndNormalize\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Services/Subtitles/SubtitleHealthCheckService.php
-
-		-
-			message: '#^PHPDoc tag @return has invalid value \(array\<mixed\>\{total_scanned\: int, valid_count\: int, invalid_count\: int, deleted_count\: int, renamed_count\: int, already_standard_count\: int, encoding_fixed_count\: int, dry_run\: bool, language_breakdown\: array, items\: array\}\)\: Unexpected token "\{", expected TOKEN_HORIZONTAL_WS at offset 249 on line 5$#'
-			identifier: phpDoc.parseError
 			count: 1
 			path: app/Services/Subtitles/SubtitleHealthCheckService.php
 
