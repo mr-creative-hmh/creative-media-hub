@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionButton from '@/components/common/ActionButton.vue';
 import {
     Archive,
     Cpu,
@@ -9,7 +10,6 @@ import {
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { detectAll } from '@/actions/App/Http/Controllers/MediaSegmentController';
-import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
 import { api } from '@/lib/http';
 
@@ -147,15 +147,14 @@ const cards = computed(() => [
                     class="text-accent-300 text-xs font-bold"
                     >{{ t('analytics.health_worker_running') }}</span
                 >
-                <Button
+                <ActionButton
                     v-else-if="
                         introDetection.checked_seasons <
                         introDetection.total_seasons
                     "
+                    :label="t('analytics.health_run_now')"
                     @click="startIntroDetection"
-                >
-                    {{ t('analytics.health_run_now') }}
-                </Button>
+                />
             </div>
         </div>
         <div

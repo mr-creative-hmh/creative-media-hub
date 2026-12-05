@@ -3,7 +3,6 @@ import { ref } from 'vue';
 import { HardDrive, RefreshCw, Trash2, CheckCircle2 } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
 import ActionButton from '@/components/common/ActionButton.vue';
-import { Button } from '@/components/ui/button';
 import { api } from '@/lib/http';
 import {
     mediaCacheStats as mediaCacheStatsRoute,
@@ -86,16 +85,14 @@ const refreshCacheStats = async () => {
                     </p>
                 </div>
             </div>
-            <Button
+            <ActionButton
                 variant="outline"
                 size="icon-sm"
                 class="text-muted-foreground"
-                :title="t('settings_view.refresh_cache_stats')"
-                :aria-label="t('settings_view.refresh_cache_stats')"
+                :icon="RefreshCw"
+                :label="t('settings_view.refresh_cache_stats')"
                 @click="refreshCacheStats"
-            >
-                <RefreshCw />
-            </Button>
+            />
         </div>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">

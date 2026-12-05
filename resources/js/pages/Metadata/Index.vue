@@ -335,7 +335,8 @@ const handleItemUpdated = (updatedItem: MetadataItem) => {
 const errorMessage = (error: unknown, fallback: string): string =>
     isHttpError(error) ? (error.data?.message ?? fallback) : fallback;
 
-const quickReparse = async (item: MetadataItem) => {
+/** Re-parses one row; resolves false on failure so its button shows the error. */
+const quickReparse = async (item: MetadataItem): Promise<boolean> => {
     isOperating.value = true;
     try {
         const data = await api.post<MediaActionResponse>(
@@ -343,12 +344,14 @@ const quickReparse = async (item: MetadataItem) => {
         );
         if (data.success) {
             handleItemUpdated((data.media || data.series) as MetadataItem);
-        } else {
             showToast(
-                data.message || t('metadata_view.reparse_failed'),
-                'danger',
+                data.message || t('media_detail.fix_match.reparse_success'),
+                'success',
             );
+
+            return true;
         }
+        showToast(data.message || t('metadata_view.reparse_failed'), 'danger');
     } catch (e) {
         console.error('Reparse error', e);
         showToast(
@@ -360,9 +363,12 @@ const quickReparse = async (item: MetadataItem) => {
     } finally {
         isOperating.value = false;
     }
+
+    return false;
 };
 
-const quickConvert = async (item: MetadataItem) => {
+/** Converts one row's type; resolves false on failure so its button shows the error. */
+const quickConvert = async (item: MetadataItem): Promise<boolean> => {
     isOperating.value = true;
     try {
         const data = await api.post<MediaActionResponse>(
@@ -374,6 +380,8 @@ const quickConvert = async (item: MetadataItem) => {
                 'info',
             );
             router.reload({ only: ['items', 'pagination', 'stats'] });
+
+            return true;
         } else {
             showToast(
                 data.message || t('metadata_view.convert_failed'),
@@ -391,6 +399,8 @@ const quickConvert = async (item: MetadataItem) => {
     } finally {
         isOperating.value = false;
     }
+
+    return false;
 };
 
 const confirmRenameFile = (item: MetadataItem) => {
@@ -892,38 +902,30 @@ const triggerBatchEnrich = async () => {
                             </Button>
 
                             <!-- Quick Re-Parse -->
-                            <Button
+                            <ActionButton
                                 variant="outline"
                                 size="icon-sm"
                                 class="text-ink-soft hover:text-accent-300"
                                 :disabled="isOperating"
-                                :title="t('metadata_view.reparse_hint')"
-                                :aria-label="t('metadata_view.reparse_hint')"
-                                @click="quickReparse(item)"
-                            >
-                                <Repeat />
-                            </Button>
+                                :label="t('metadata_view.reparse_hint')"
+                                @click="() => quickReparse(item)"
+                                :icon="Repeat"
+                            />
 
                             <!-- Quick Convert Type -->
-                            <Button
+                            <ActionButton
                                 variant="outline"
                                 size="icon-sm"
                                 class="text-accent-300 hover:bg-accent-500/20 hover:text-accent-300"
                                 :disabled="isOperating"
-                                @click="quickConvert(item)"
-                                :title="
+                                @click="() => quickConvert(item)"
+                                :label="
                                     item.type === 'movie'
                                         ? t('metadata_view.convert_to_series')
                                         : t('metadata_view.convert_to_movie')
                                 "
-                                :aria-label="
-                                    item.type === 'movie'
-                                        ? t('metadata_view.convert_to_series')
-                                        : t('metadata_view.convert_to_movie')
-                                "
-                            >
-                                <ArrowRightLeft />
-                            </Button>
+                                :icon="ArrowRightLeft"
+                            />
 
                             <!-- Delete Index from Library -->
                             <Button

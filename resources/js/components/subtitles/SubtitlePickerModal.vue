@@ -453,9 +453,11 @@ watch(
                             : 'Try adjusting or shortening your search query keywords above, or switch language.'
                     }}
                 </p>
-                <Button variant="outline" @click="fetchSubtitles">
-                    {{ t('subtitles.retry_search') }}
-                </Button>
+                <ActionButton
+                    variant="outline"
+                    :label="t('subtitles.retry_search')"
+                    @click="fetchSubtitles"
+                />
 
                 <!-- Instant Arabic Translation Fallback Box -->
                 <div

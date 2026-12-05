@@ -15,6 +15,7 @@ import { Button, type ButtonVariants } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import type { ActionPreset, ActionState } from '@/composables/useActionState';
 import { useLocale } from '@/composables/useLocale';
+import { actionOutcome } from '@/lib/actionOutcome';
 import { cn } from '@/lib/utils';
 
 const props = withDefaults(
@@ -271,9 +272,14 @@ async function handleClick(event: MouseEvent): Promise<void> {
     }
 
     try {
-        await result;
+        const outcome = actionOutcome(await result);
         if (props.state === undefined) {
-            triggerTempState('success', props.successDurationMs);
+            triggerTempState(
+                outcome,
+                outcome === 'error'
+                    ? props.errorDurationMs
+                    : props.successDurationMs,
+            );
         }
     } catch {
         if (props.state === undefined) {

@@ -415,14 +415,17 @@ onMounted(() => {
             :badge="`${props.missingSubtitles?.length || 0} ${t('subtitles.missing')}`"
         >
             <template v-if="activeMainTab === 'missing'" #actions>
-                <Button @click="downloadAllMissing('ar')">
-                    <Download />
-                    <span>{{ t('subtitles.download_all_arabic') }}</span>
-                </Button>
-                <Button variant="outline" @click="downloadAllMissing('en')">
-                    <Download />
-                    <span>{{ t('subtitles.download_all_english') }}</span>
-                </Button>
+                <ActionButton
+                    action="download"
+                    :label="t('subtitles.download_all_arabic')"
+                    @click="() => downloadAllMissing('ar')"
+                />
+                <ActionButton
+                    variant="outline"
+                    action="download"
+                    :label="t('subtitles.download_all_english')"
+                    @click="() => downloadAllMissing('en')"
+                />
             </template>
         </PageBanner>
 

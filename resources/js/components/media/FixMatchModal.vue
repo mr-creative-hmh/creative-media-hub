@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue';
+import { useToast } from '@/composables/useToast';
 import { useI18n } from '@/i18n/useI18n';
 import { api, isHttpError } from '@/lib/http';
 import {
@@ -58,7 +59,10 @@ const searchQuery = ref('');
 const searchYear = ref<string>('');
 const directIdInput = ref('');
 const isSearching = ref(false);
+const toast = useToast();
 const isSaving = ref(false);
+/** The search result being applied, so only its button shows the spinner. */
+const applyingResultId = ref<string | number | null>(null);
 const isRenaming = ref(false);
 const searchResults = ref<MetadataSearchResult[]>([]);
 const searchError = ref('');
@@ -357,6 +361,7 @@ const applyMatch = async (result: MetadataSearchResult) => {
         return;
     }
     isSaving.value = true;
+    applyingResultId.value = result.id ?? result.tmdb_id ?? null;
     searchError.value = '';
 
     const endpoint = isSeriesType.value
@@ -384,13 +389,18 @@ const applyMatch = async (result: MetadataSearchResult) => {
             await renamePhysicalFile();
         }
         emit('updated', updated);
+        toast.success(
+            t('media_detail.fix_match.apply_success', { title: result.title }),
+        );
         closeModal();
     } catch (e) {
         searchError.value = isHttpError(e)
             ? t('media_detail.fix_match.apply_failed')
             : t('media_detail.fix_match.apply_error');
+        toast.error(searchError.value);
     } finally {
         isSaving.value = false;
+        applyingResultId.value = null;
     }
 };
 
@@ -512,6 +522,7 @@ const saveManualEdit = async () => {
             :search-results="searchResults"
             :is-searching="isSearching"
             :is-saving="isSaving"
+            :applying-result-id="applyingResultId"
             @search="performSearch"
             @apply="applyMatch"
         />

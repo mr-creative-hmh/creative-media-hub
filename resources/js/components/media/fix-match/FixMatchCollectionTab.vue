@@ -11,7 +11,6 @@ import {
     Unlink,
 } from '@lucide/vue';
 import ActionButton from '@/components/common/ActionButton.vue';
-import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
 import { api, isHttpError } from '@/lib/http';
 import { list as collectionsList } from '@/routes/api/collections';
@@ -261,14 +260,13 @@ fetchCollectionList();
                     </p>
                 </div>
             </div>
-            <Button
+            <ActionButton
                 variant="destructive"
-                :disabled="isSavingCollection"
+                :icon="Unlink"
+                :loading="isSavingCollection"
+                :label="t('media_detail.fix_match.detach_movie')"
                 @click="unlinkCollection"
-            >
-                <Unlink class="size-3.5" />
-                <span>{{ t('media_detail.fix_match.detach_movie') }}</span>
-            </Button>
+            />
         </div>
         <div
             v-else

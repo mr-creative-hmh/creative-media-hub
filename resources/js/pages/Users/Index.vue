@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionButton from '@/components/common/ActionButton.vue';
 import { ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
@@ -209,10 +210,10 @@ const handleKidsToggle = () => {
     }
 };
 
-const handleCreateUser = async () => {
+const handleCreateUser = async (): Promise<boolean> => {
     if (!form.value.name || !form.value.username) {
         toastError(t('users.name_username_required'));
-        return;
+        return false;
     }
 
     saving.value = true;
@@ -225,6 +226,8 @@ const handleCreateUser = async () => {
             users.value.push(data.user);
             showCreateModal.value = false;
             toastSuccess(data.message || t('users.saved_success'));
+
+            return true;
         } else {
             toastError(data.message || t('users.create_failed'));
         }
@@ -233,11 +236,13 @@ const handleCreateUser = async () => {
     } finally {
         saving.value = false;
     }
+
+    return false;
 };
 
-const handleUpdateUser = async () => {
+const handleUpdateUser = async (): Promise<boolean> => {
     if (!selectedUser.value) {
-        return;
+        return false;
     }
 
     saving.value = true;
@@ -255,6 +260,8 @@ const handleUpdateUser = async () => {
             }
             showEditModal.value = false;
             toastSuccess(data.message || t('users.saved_success'));
+
+            return true;
         } else {
             toastError(data.message || t('users.update_failed'));
         }
@@ -263,11 +270,13 @@ const handleUpdateUser = async () => {
     } finally {
         saving.value = false;
     }
+
+    return false;
 };
 
-const handleResetPin = async () => {
+const handleResetPin = async (): Promise<boolean> => {
     if (!selectedUser.value) {
-        return;
+        return false;
     }
 
     saving.value = true;
@@ -286,6 +295,8 @@ const handleResetPin = async () => {
             }
             showResetPinModal.value = false;
             toastSuccess(data.message || t('users.pin_updated'));
+
+            return true;
         } else {
             toastError(data.message || t('users.pin_update_failed'));
         }
@@ -294,11 +305,13 @@ const handleResetPin = async () => {
     } finally {
         saving.value = false;
     }
+
+    return false;
 };
 
-const handleDeleteUser = async () => {
+const handleDeleteUser = async (): Promise<boolean> => {
     if (!userToDelete.value) {
-        return;
+        return false;
     }
 
     saving.value = true;
@@ -313,6 +326,8 @@ const handleDeleteUser = async () => {
             showDeleteModal.value = false;
             userToDelete.value = null;
             toastSuccess(data.message || t('users.deleted'));
+
+            return true;
         } else {
             toastError(data.message || t('users.delete_failed'));
         }
@@ -321,6 +336,8 @@ const handleDeleteUser = async () => {
     } finally {
         saving.value = false;
     }
+
+    return false;
 };
 </script>
 
@@ -791,21 +808,18 @@ const handleDeleteUser = async () => {
                         >
                             {{ t('common.cancel') }}
                         </Button>
-                        <Button
+                        <ActionButton
                             variant="gradient"
-                            :disabled="saving"
+                            action="save"
+                            :loading="saving"
+                            :loading-text="t('users.saving')"
+                            :label="t('users.save_profile')"
                             @click="
                                 showCreateModal
                                     ? handleCreateUser()
                                     : handleUpdateUser()
                             "
-                        >
-                            {{
-                                saving
-                                    ? t('users.saving')
-                                    : t('users.save_profile')
-                            }}
-                        </Button>
+                        />
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -854,17 +868,12 @@ const handleDeleteUser = async () => {
                         >
                             {{ t('common.cancel') }}
                         </Button>
-                        <Button
-                            variant="default"
-                            :disabled="saving"
+                        <ActionButton
+                            :loading="saving"
+                            :loading-text="t('users.updating')"
+                            :label="t('users.update_pin')"
                             @click="handleResetPin"
-                        >
-                            {{
-                                saving
-                                    ? t('users.updating')
-                                    : t('users.update_pin')
-                            }}
-                        </Button>
+                        />
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -901,13 +910,13 @@ const handleDeleteUser = async () => {
                         >
                             {{ t('common.cancel') }}
                         </Button>
-                        <Button
+                        <ActionButton
                             variant="destructive"
-                            :disabled="saving"
+                            action="delete"
+                            :loading="saving"
+                            :label="t('common.delete')"
                             @click="handleDeleteUser"
-                        >
-                            {{ t('common.delete') || 'Delete' }}
-                        </Button>
+                        />
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

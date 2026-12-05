@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionButton from '@/components/common/ActionButton.vue';
 import { ref } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { Button } from '@/components/ui/button';
@@ -581,22 +582,23 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
 
         <!-- Launch Dry-Run Button -->
         <div class="flex justify-end pt-2">
-            <Button
-                type="button"
+            <ActionButton
                 variant="gradient"
                 size="lg"
-                :disabled="
+                :loading="
                     isGeneratingPlan ||
                     ['generating', 'scanning'].includes(
                         planJobStatus?.status ?? '',
-                    ) ||
-                    planJobStatus?.status === 'paused'
+                    )
                 "
+                :disabled="planJobStatus?.status === 'paused'"
+                :label="t('organizer.start_safe_dry_run_simulation')"
                 @click="emit('start-dry-run')"
             >
-                <Sparkles class="fill-current" />
-                {{ t('organizer.start_safe_dry_run_simulation') }}
-            </Button>
+                <template #icon>
+                    <Sparkles class="fill-current" />
+                </template>
+            </ActionButton>
         </div>
     </div>
 </template>

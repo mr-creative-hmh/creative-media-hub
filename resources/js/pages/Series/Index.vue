@@ -45,6 +45,22 @@ const props = defineProps<{
 
 const { t, isRTL } = useI18n();
 
+/** How many seasons a series card reports. */
+const seasonCount = (series: {
+    seasons_count?: number | null;
+    seasons?: unknown[] | null;
+}): number => series.seasons_count ?? series.seasons?.length ?? 1;
+
+/** "1 Season" / "3 Seasons": the badge's tooltip and screen-reader text. */
+const seasonsLabel = (series: {
+    seasons_count?: number | null;
+    seasons?: unknown[] | null;
+}): string => {
+    const count = seasonCount(series);
+
+    return `${count} ${count === 1 ? t('common.season') : t('common.seasons')}`;
+};
+
 const isAdmin = useIsAdmin();
 
 /** Whether the list is narrowed by a search or filter (sorting alone does not count). */
@@ -238,17 +254,25 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
 
                         <!-- Seasons Count Badge & Favorite Toggle -->
                         <div
-                            class="pointer-events-none absolute inset-x-2.5 top-2.5 z-30 flex items-center justify-between"
+                            class="pointer-events-none absolute inset-x-2.5 top-2.5 z-30 flex items-center justify-between gap-1.5"
                         >
                             <span
-                                class="cinema-badge border-primary/35 text-primary text-2xs pointer-events-auto flex items-center gap-1 border bg-black/75 tabular-nums"
+                                class="cinema-badge border-primary/35 text-primary text-2xs pointer-events-auto flex shrink-0 items-center gap-1 border bg-black/75 whitespace-nowrap tabular-nums"
+                                :title="seasonsLabel(s)"
                             >
-                                <Layers class="size-3" />
-                                {{ s.seasons_count ?? s.seasons?.length ?? 1 }}
-                                {{ t('common.seasons') }}
+                                <Layers
+                                    class="size-3 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                <span aria-hidden="true">{{
+                                    seasonCount(s)
+                                }}</span>
+                                <span class="sr-only">{{
+                                    seasonsLabel(s)
+                                }}</span>
                             </span>
                             <div
-                                class="pointer-events-auto flex items-center gap-1.5"
+                                class="pointer-events-auto flex shrink-0 items-center gap-1.5"
                             >
                                 <RatingBadge
                                     v-if="s.rating"

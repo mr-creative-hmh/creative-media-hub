@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActionButton from '@/components/common/ActionButton.vue';
 import { ref, computed, WritableComputedRef } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
@@ -135,13 +136,13 @@ const handleSaveSettings = async () => {
             <Button variant="outline" @click="emit('close')">
                 {{ t('common.close') }}
             </Button>
-            <Button :disabled="isSavingSettings" @click="handleSaveSettings">
-                {{
-                    isSavingSettings
-                        ? t('downloader.saving')
-                        : t('downloader.save_settings')
-                }}
-            </Button>
+            <ActionButton
+                action="save"
+                :loading="isSavingSettings"
+                :loading-text="t('downloader.saving')"
+                :label="t('downloader.save_settings')"
+                @click="handleSaveSettings"
+            />
         </template>
     </BaseModal>
 </template>

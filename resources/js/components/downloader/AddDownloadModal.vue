@@ -280,17 +280,18 @@ const handleAddSubmit = async () => {
                     class="text-accent-300 focus:border-accent-500 h-11 flex-1 rounded-xl border border-white/15 bg-white/[0.04] px-4 font-mono text-xs outline-none"
                 />
 
-                <Button
-                    type="button"
+                <ActionButton
                     variant="outline"
                     class="h-11"
-                    :disabled="isInspecting || !newUrl.trim()"
-                    :title="t('downloader.inspect_url_and_parse_files')"
+                    :loading="isInspecting"
+                    :disabled="!newUrl.trim()"
+                    :label="t('downloader.inspect')"
                     @click="handleInspectUrl"
                 >
-                    <Sparkles class="text-accent-400 size-3.5" />
-                    <span>{{ t('downloader.inspect') }}</span>
-                </Button>
+                    <template #icon>
+                        <Sparkles class="text-accent-400 size-3.5" />
+                    </template>
+                </ActionButton>
 
                 <ActionButton
                     v-if="downloadMode === 'torrent'"
@@ -428,17 +429,18 @@ const handleAddSubmit = async () => {
             <Button variant="ghost" @click="emit('close')">
                 {{ t('common.close') }}
             </Button>
-            <Button
+            <ActionButton
+                action="download"
+                :loading="isSubmitting"
+                :loading-text="t('downloader.start_download')"
                 :disabled="
-                    isSubmitting ||
                     !newTitle.trim() ||
                     (downloadMode === 'torrent' &&
                         selectedFileIndexes.length === 0)
                 "
+                :label="t('downloader.start_download')"
                 @click="handleAddSubmit"
-            >
-                {{ t('downloader.start_download') }}
-            </Button>
+            />
         </template>
     </BaseModal>
 </template>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Check, Film, Search, Star } from '@lucide/vue';
 import ActionButton from '@/components/common/ActionButton.vue';
-import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
 import type { MetadataSearchResult } from './types';
 
@@ -9,6 +8,8 @@ defineProps<{
     searchResults: MetadataSearchResult[];
     isSearching: boolean;
     isSaving: boolean;
+    /** The result being applied; only its button shows the spinner. */
+    applyingResultId?: string | number | null;
 }>();
 
 const searchQuery = defineModel<string>('searchQuery', { required: true });
@@ -136,14 +137,17 @@ const { t } = useI18n();
                             </div>
                         </div>
                     </div>
-                    <Button
+                    <ActionButton
                         size="sm"
+                        :icon="Check"
+                        :label="t('media_detail.fix_match.apply')"
+                        :loading="
+                            isSaving &&
+                            applyingResultId === (res.id ?? res.tmdb_id)
+                        "
                         :disabled="isSaving"
                         @click="emit('apply', res)"
-                    >
-                        <Check class="size-3.5" />
-                        <span>{{ t('media_detail.fix_match.apply') }}</span>
-                    </Button>
+                    />
                 </div>
             </div>
         </div>
