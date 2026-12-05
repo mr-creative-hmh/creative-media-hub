@@ -1,4 +1,5 @@
 import { ref, computed, nextTick, type Ref } from 'vue';
+import { canSeekInElement } from '@/lib/player/elementSeek';
 import { MseBackendClient } from '@/lib/player/webEngine/mseBackendClient';
 import {
     getBrowserCodecCapabilities,
@@ -779,24 +780,19 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         }
 
         if (isRemuxStream.value) {
-            if (videoRef.value) {
-                const localTarget = clamped - remuxStartOffset.value;
-                if (localTarget >= 0) {
-                    const buffered = videoRef.value.buffered;
-                    for (let i = 0; i < buffered.length; i++) {
-                        if (
-                            localTarget >= buffered.start(i) &&
-                            buffered.end(i) - localTarget >= 0.25
-                        ) {
-                            videoRef.value.currentTime = localTarget;
-                            videoRef.value.playbackRate = playbackRate.value;
-                            if (videoRef.value.paused) {
-                                videoRef.value.play().catch(() => {});
-                            }
-                            return;
-                        }
-                    }
+            if (
+                videoRef.value &&
+                canSeekInElement(
+                    videoRef.value,
+                    clamped - remuxStartOffset.value,
+                )
+            ) {
+                videoRef.value.currentTime = clamped - remuxStartOffset.value;
+                videoRef.value.playbackRate = playbackRate.value;
+                if (videoRef.value.paused) {
+                    videoRef.value.play().catch(() => {});
                 }
+                return;
             }
             isBuffering.value = true;
             const seekToken = ++currentSeekToken;

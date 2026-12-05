@@ -26,9 +26,8 @@ This one cause produces most of what you see:
 
 Two things are already in good shape:
 
-- **RTL** is mostly done: logical `ms/me/start/end` are used almost everywhere. Two exceptions remain:
-  - The player forces `dir="ltr"` on its whole root, so its header, modals and drawer never flip for Arabic.
-  - There are about 12 stray `right-*`, `pr-1` and `text-right` uses.
+- **RTL** is mostly done: logical `ms/me/start/end` are used almost everywhere outside the player. About 12 stray `right-*`, `pr-1` and `text-right` uses remain.
+- **The player is fixed left-to-right in every language, by decision (2026-12-05).** Playback looks and works the same in English and Arabic: the seek bar fills left to right and ⏪ stays on the left. Only its text is translated. The physical `left/right` classes inside `components/player/*` are therefore correct and stay as they are.
 - **Reduced motion** is handled by a global rule (`resources/css/app.css:1164`).
 
 ## The button rule (answers "full button vs icon button")
@@ -146,10 +145,11 @@ Also in this phase:
 
 ### Phase 5 — Player
 
-- **RTL:**
-  - Remove the root `dir="ltr"` (`CinemaPlayer.vue:546`). Keep LTR only on the scrubber and time display.
-  - Convert `right-*` / `border-l` in `CinemaControlsBar.vue:188,254`, `CinemaEqualizerModal.vue:111,152,193`, `CinemaDiagnosticsHud.vue:31`, `CinemaPlaylistDrawer.vue:46` and `BandersnatchPlayer.vue:537,604`.
-  - Keep the double-tap seek sides physical on purpose, and add a comment saying so.
+- **Direction: keep the player fixed LTR in every language.**
+  - Keep the root `dir="ltr"` (`CinemaPlayer.vue:546`) and add a comment saying it is on purpose.
+  - Arabic text inside the player still needs `dir="auto"` on its own text (titles, subtitle names, translated labels), so words read correctly inside the LTR layout.
+  - Exclude `components/player/*` from the Phase 8 physical-direction check.
+- **Seek fixed (done 2026-12-05):** seeking back on the server remux stream jumped to the start and then froze. The browser can't seek inside that stream (`seekable` is empty, `Accept-Ranges: none`), so jumping in the element made Chrome re-request it from the start. Seeks now restart the stream at the target unless the element can really seek there (`lib/player/elementSeek.ts`).
 - **`PlayerIconButton`:**
   - 44px, 56px on TV.
   - One radius, a focus ring, a required label, and an optional `pressed` prop.
@@ -204,7 +204,7 @@ Also in this phase:
 
 Extend the Phase 0 source-scan test so it fails on:
 
-- physical direction classes (`ml-`, `mr-`, `pl-`, `pr-`, `left-N`, `right-N`, `text-left`, `text-right`, `border-l`, `border-r`) outside an allow-list (scrubber, seek feedback)
+- physical direction classes (`ml-`, `mr-`, `pl-`, `pr-`, `left-N`, `right-N`, `text-left`, `text-right`, `border-l`, `border-r`) outside `components/player/*`, which stays LTR on purpose
 - `fixed inset-0` outside `AppDialog`
 - raw palette colors (`red-`, `blue-`, `cyan-`, `slate-`) in components
 - icon-only buttons without `aria-label`
