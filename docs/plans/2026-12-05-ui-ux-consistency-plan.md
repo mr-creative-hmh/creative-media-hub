@@ -149,6 +149,8 @@ Also in this phase:
 
 ### Phase 5 — Player
 
+- **Done 2026-12-05:** `PlayerIconButton`, the ⚙ settings popover, the accessible speed menu, i18n, the 5s auto-hide, the resume banner and the seek feedback.
+
 - **Direction: keep the player fixed LTR in every language.**
   - Keep the root `dir="ltr"` (`CinemaPlayer.vue:546`) and add a comment saying it is on purpose.
   - Arabic text inside the player still needs `dir="auto"` on its own text (titles, subtitle names, translated labels), so words read correctly inside the LTR layout.
@@ -182,6 +184,8 @@ Also in this phase:
 
 ### Phase 6 — Responsive
 
+- **Done 2026-12-05:** tables become card lists below sm; the stepper is compact on phones; the listed tap targets are 44px.
+
 - Wide tables become stacked cards below sm, through `DataTableCard`: `Subtitles/Index.vue:845`, `OrganizerDryRunStep.vue:326`, `Analytics/Index.vue:751`.
 - `DownloadStageStepper.vue:70`: below sm, show a compact "Stage 3 of 5 · Name" instead of fixed `min-w-[90px]` steps.
 - `MediaDetailModal`: full-width sheet on phones (no `my-8`).
@@ -198,6 +202,8 @@ Also in this phase:
 
 ### Phase 7 — UX safety
 
+- **Done 2026-12-05:** watch-history removal waits behind an Undo toast (`lib/deferredAction.ts`); clearing the cache asks first; clear-all can be undone (inline Undo in TorrentFileSelector, because it sits inside a dialog); toasts stay clickable over dialogs; the badge bumps only when its count changes.
+
 - Removing a single watch-history item gets an **Undo** in the toast (`WatchHistory/Index.vue:242`). It currently deletes at once, while "Clear all" asks first.
 - Add a confirm step before clearing the media cache (`MediaCacheSection.vue:36`).
 - Add undo to the "clear all" actions in `BackupSectionPicker.vue:87` and `TorrentFileSelector.vue:149`.
@@ -205,6 +211,8 @@ Also in this phase:
 - Make the sidebar badge pulse only when its count changes, not all the time (`Sidebar.vue:380`).
 
 ### Phase 8 — Keep it from drifting back
+
+- **Done 2026-12-05:** `tests/Unit/DesignDriftTest.php` fails on physical direction classes, on `fixed inset-0` outside the dialog components, and on raw palette colours. `IconButtonLabelTest.php` already covers unlabeled icon buttons.
 
 Extend the Phase 0 source-scan test so it fails on:
 
@@ -214,6 +222,14 @@ Extend the Phase 0 source-scan test so it fails on:
 - icon-only buttons without `aria-label`
 
 Then record the button and modal rules with `record-rule` in `.ai/rules`, so future work follows them.
+
+## Standing rules (until they can be recorded in `.ai/rules`)
+
+- Action buttons use `Button` or `ActionButton`. Async actions use `ActionButton`, which shows a spinner and then success or error; resolving `false` means it failed. Icon-only buttons need a label.
+- Dialogs use `BaseModal`, `ConfirmModal`, or `PlayerPanel` inside the player. Do not hand-build a `fixed inset-0` overlay.
+- Use logical direction classes everywhere except `components/player/*`, which is LTR on purpose.
+- Use theme tokens, not raw palette colours.
+- Destructive single-item actions get an Undo; bulk destructive actions ask first.
 
 ## Effort and order
 

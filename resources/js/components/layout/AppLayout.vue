@@ -171,7 +171,7 @@ onUnmounted(() => {
                             </span>
                         </div>
                         <div
-                            class="flex items-center gap-2 text-center sm:text-right"
+                            class="flex items-center gap-2 text-center sm:text-end"
                         >
                             <span class="text-muted-foreground font-medium">
                                 {{ t('created_by') }}

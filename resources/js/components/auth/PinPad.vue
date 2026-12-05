@@ -134,13 +134,13 @@ onBeforeUnmount(() => {
                 </span>
                 <span
                     v-if="profile.role === 'admin'"
-                    class="bg-primary text-primary-foreground text-2xs absolute -right-1 -bottom-1 rounded-md px-1.5 py-0.5 font-mono font-black tracking-wider uppercase shadow-md"
+                    class="bg-primary text-primary-foreground text-2xs absolute -end-1 -bottom-1 rounded-md px-1.5 py-0.5 font-mono font-black tracking-wider uppercase shadow-md"
                 >
                     {{ t('auth.admin_badge') || 'Admin' }}
                 </span>
                 <span
                     v-else-if="profile.is_kids"
-                    class="bg-warning-500 text-2xs text-surface absolute -right-1 -bottom-1 rounded-md px-1.5 py-0.5 font-mono font-black tracking-wider uppercase shadow-md"
+                    class="bg-warning-500 text-2xs text-surface absolute -end-1 -bottom-1 rounded-md px-1.5 py-0.5 font-mono font-black tracking-wider uppercase shadow-md"
                 >
                     {{ t('auth.kids_badge') || 'Kids' }}
                 </span>

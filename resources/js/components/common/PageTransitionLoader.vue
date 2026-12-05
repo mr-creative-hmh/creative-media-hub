@@ -57,17 +57,17 @@ onBeforeUnmount(() => {
     <transition name="cinema-island">
         <div
             v-if="isNavigating"
-            class="pointer-events-none fixed top-4 left-1/2 z-[99999] flex -translate-x-1/2 items-center select-none"
+            class="pointer-events-none fixed inset-x-0 top-4 z-[99999] mx-auto flex w-fit items-center select-none"
             :dir="isRTL ? 'rtl' : 'ltr'"
         >
             <!-- Ambient Glow -->
             <div
-                class="from-accent-500/30 absolute -inset-1 animate-pulse rounded-full bg-gradient-to-r via-accent-500/30 to-accent-500/30 blur-md"
+                class="from-accent-500/30 via-accent-500/30 to-accent-500/30 absolute -inset-1 animate-pulse rounded-full bg-gradient-to-r blur-md"
             ></div>
 
             <!-- Island Capsule -->
             <div
-                class="border-accent-500/40 relative flex items-center gap-2.5 rounded-full border bg-surface/90 px-3.5 py-1.5 shadow-[0_8px_32px_rgba(6,182,212,0.3)] backdrop-blur-2xl"
+                class="border-accent-500/40 bg-surface/90 relative flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 shadow-[0_8px_32px_rgba(6,182,212,0.3)] backdrop-blur-2xl"
             >
                 <!-- Mini Holographic Orbit Spinner -->
                 <div
@@ -79,11 +79,11 @@ onBeforeUnmount(() => {
                     ></div>
                     <!-- Cyan Spinning Comet -->
                     <div
-                        class="border-1.5 border-t-accent-400 border-r-accent-300 absolute inset-0 animate-spin rounded-full border-transparent"
+                        class="border-1.5 border-t-accent-400 border-e-accent-300 absolute inset-0 animate-spin rounded-full border-transparent"
                     ></div>
                     <!-- Violet Counter-Spinning Comet -->
                     <div
-                        class="animate-spin-reverse absolute inset-0.5 rounded-full border border-transparent border-b-accent-400"
+                        class="animate-spin-reverse border-b-accent-400 absolute inset-0.5 rounded-full border border-transparent"
                     ></div>
                     <!-- Core Glowing Dot -->
                     <div
@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
 
                 <!-- Localized Status Label -->
                 <span
-                    class="font-sans text-xs font-bold tracking-wide text-ink"
+                    class="text-ink font-sans text-xs font-bold tracking-wide"
                 >
                     {{ t('common.loading_page') }}
                 </span>
@@ -104,7 +104,7 @@ onBeforeUnmount(() => {
                         class="animate-bar-1 bg-accent-400 w-0.5 rounded-full"
                     ></span>
                     <span
-                        class="animate-bar-2 w-0.5 rounded-full bg-accent-400"
+                        class="animate-bar-2 bg-accent-400 w-0.5 rounded-full"
                     ></span>
                     <span
                         class="animate-bar-3 bg-accent-300 w-0.5 rounded-full"

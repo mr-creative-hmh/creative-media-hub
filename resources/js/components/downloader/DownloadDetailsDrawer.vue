@@ -274,7 +274,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
             </span>
 
             <div
-                class="custom-scrollbar max-h-56 space-y-1.5 overflow-y-auto pr-1"
+                class="custom-scrollbar max-h-56 space-y-1.5 overflow-y-auto pe-1"
             >
                 <div
                     v-for="file in getItemFiles(item)"
@@ -339,7 +339,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
 
             <div
                 v-if="getItemLogs(item).length > 0"
-                class="custom-scrollbar max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-white/5 bg-black/40 p-3 pr-1 font-mono text-xs"
+                class="custom-scrollbar max-h-40 space-y-1.5 overflow-y-auto rounded-xl border border-white/5 bg-black/40 p-3 pe-1 font-mono text-xs"
             >
                 <div
                     v-for="(log, lIdx) in getItemLogs(item)"
