@@ -240,7 +240,7 @@ const inputClass =
 
                     <label class="flex items-center gap-2 text-xs">
                         <span
-                            class="text-muted-foreground sr-only sm:not-sr-only"
+                            class="text-muted-foreground sr-only sm:not-sr-only sm:whitespace-nowrap"
                         >
                             {{ t('media_detail.fix_match.season_language') }}
                         </span>
@@ -279,7 +279,7 @@ const inputClass =
                     <li
                         v-for="episode in season.episodes"
                         :key="episode.id"
-                        class="grid grid-cols-[2.5rem_1fr] items-center gap-2 px-3 py-2.5 sm:grid-cols-[2.5rem_1fr_1fr_auto] sm:px-4"
+                        class="grid grid-cols-[2.5rem_1fr] items-center gap-2 px-3 py-2.5 sm:grid-cols-[2.5rem_1fr_1fr_2rem] sm:px-4"
                     >
                         <span
                             class="text-muted-foreground text-xs font-bold tabular-nums"
@@ -315,7 +315,7 @@ const inputClass =
                         />
                         <ActionButton
                             action="save"
-                            size="sm"
+                            size="icon-sm"
                             class="col-start-2 justify-self-end sm:col-start-auto"
                             :disabled="!isDirty(episode)"
                             :label="t('common.save')"

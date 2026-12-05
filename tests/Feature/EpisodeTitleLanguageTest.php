@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Episode;
 use App\Models\Season;
 use App\Models\Series;
+use App\Services\Metadata\EpisodeTitleLanguageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -82,6 +83,21 @@ class EpisodeTitleLanguageTest extends TestCase
         // Null hands the season back to the series setting.
         $this->putJson("/api/seasons/{$complete->id}/episode-title-language", ['language' => null])->assertOk();
         $this->assertSame(['أ', 'ب'], $this->shownArabicTitles($complete));
+    }
+
+    public function test_an_arabic_title_copied_across_a_season_is_kept_only_on_the_first_episode(): void
+    {
+        $series = Series::create(['title' => 'Brooklyn']);
+        $copied = $this->season($series, 1, ['أ', 'أ', 'أ']);
+        $genuine = $this->season($series, 2, ['ب', 'ج']);
+
+        $cleared = app(EpisodeTitleLanguageService::class)->clearCopiedArabicTitles();
+
+        $this->assertSame(2, $cleared);
+        $stored = $copied->episodes()->orderBy('episode_number')->get()->map(fn (Episode $episode) => $episode->storedArabicTitle())->all();
+        $this->assertSame(['أ', null, null], $stored);
+        $this->assertSame([null, null, null], $this->shownArabicTitles($copied));
+        $this->assertSame(['ب', 'ج'], $this->shownArabicTitles($genuine));
     }
 
     public function test_the_editor_lists_stored_titles_and_rejects_unknown_languages(): void

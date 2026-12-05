@@ -67,6 +67,44 @@ class EpisodeTitleLanguageService
     }
 
     /**
+     * Clears Arabic titles that were copied onto other episodes of the same season.
+     *
+     * An earlier enrichment pass wrote the season premiere's Arabic title onto every episode of
+     * the season. When one Arabic title is shared by episodes with different English titles, only
+     * the first episode keeps it; the others become missing, so the season falls back to English.
+     *
+     * @return int how many episodes were cleared
+     */
+    public function clearCopiedArabicTitles(): int
+    {
+        $copies = Episode::query()
+            ->whereNotNull('title_ar')
+            ->where('title_ar', '!=', '')
+            ->select('season_id', 'title_ar')
+            ->groupBy('season_id', 'title_ar')
+            ->havingRaw('count(distinct lower(title)) > 1')
+            ->get();
+
+        $cleared = 0;
+
+        foreach ($copies as $copy) {
+            $episodes = Episode::query()
+                ->where('season_id', $copy->season_id)
+                ->where('title_ar', $copy->getAttributes()['title_ar'])
+                ->orderBy('episode_number')
+                ->pluck('id');
+
+            $cleared += Episode::query()->whereIn('id', $episodes->slice(1))->update(['title_ar' => null]);
+
+            if ($season = Season::find($copy->season_id)) {
+                $this->refreshSeason($season);
+            }
+        }
+
+        return $cleared;
+    }
+
+    /**
      * Re-applies the rule to the whole library, e.g. after a backup restore.
      */
     public function refreshAll(): void
