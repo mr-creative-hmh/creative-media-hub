@@ -312,9 +312,9 @@ onUnmounted(() => {
             >
                 <div
                     v-if="!query && !isLoading"
-                    class="border-border/80 text-muted-foreground pointer-events-none hidden items-center gap-0.5 rounded-lg border bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] select-none sm:flex"
+                    class="border-border/80 text-muted-foreground text-2xs pointer-events-none hidden items-center gap-0.5 rounded-lg border bg-white/[0.05] px-1.5 py-0.5 font-mono select-none sm:flex"
                 >
-                    <span class="text-[11px]">⌘</span>K
+                    <span class="text-2xs">⌘</span>K
                 </div>
 
                 <Loader2
@@ -370,7 +370,7 @@ onUnmounted(() => {
                     v-else-if="!isLoading && totalResults === 0"
                     class="text-muted-foreground space-y-1.5 p-6 text-center"
                 >
-                    <p class="text-xs font-medium text-ink-soft sm:text-sm">
+                    <p class="text-ink-soft text-xs font-medium sm:text-sm">
                         {{ t('search.no_matches_for') }}
                         <span class="font-bold text-white">"{{ query }}"</span>
                     </p>
@@ -387,7 +387,7 @@ onUnmounted(() => {
                     <!-- 1. Movies Section -->
                     <div v-if="movies.length > 0" class="p-2">
                         <div
-                            class="text-primary flex items-center justify-between px-3 py-1.5 text-[11px] font-black tracking-wider uppercase"
+                            class="text-primary text-2xs flex items-center justify-between px-3 py-1.5 font-black tracking-wider uppercase"
                         >
                             <span class="flex items-center gap-1.5">
                                 <Film class="h-3 w-3" />
@@ -413,7 +413,7 @@ onUnmounted(() => {
                             >
                                 <!-- Poster Thumbnail -->
                                 <div
-                                    class="border-border/60 relative h-14 w-10 shrink-0 overflow-hidden rounded-lg border bg-surface-overlay shadow-sm"
+                                    class="border-border/60 bg-surface-overlay relative h-14 w-10 shrink-0 overflow-hidden rounded-lg border shadow-sm"
                                 >
                                     <img
                                         v-if="movie.poster"
@@ -424,7 +424,7 @@ onUnmounted(() => {
                                     />
                                     <div
                                         v-else
-                                        class="flex h-full w-full items-center justify-center text-ink-faint"
+                                        class="text-ink-faint flex h-full w-full items-center justify-center"
                                     >
                                         <Film class="h-5 w-5" />
                                     </div>
@@ -461,7 +461,7 @@ onUnmounted(() => {
                                     <div class="mt-1.5 flex items-center gap-2">
                                         <div
                                             v-if="movie.rating"
-                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-black"
+                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 text-2xs flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-black"
                                         >
                                             <Star
                                                 class="fill-warning-400 h-2.5 w-2.5"
@@ -470,7 +470,7 @@ onUnmounted(() => {
                                         </div>
 
                                         <span
-                                            class="rounded-md border px-1.5 py-0.5 text-[11px] font-black tracking-wider uppercase"
+                                            class="text-2xs rounded-md border px-1.5 py-0.5 font-black tracking-wider uppercase"
                                             :class="
                                                 movie.quality === '4K'
                                                     ? 'border-warning-500/30 bg-warning-500/20 text-warning-300'
@@ -483,7 +483,7 @@ onUnmounted(() => {
                                         </span>
 
                                         <span
-                                            class="text-muted-foreground ms-auto text-[11px] font-medium"
+                                            class="text-muted-foreground text-2xs ms-auto font-medium"
                                         >
                                             {{ t('media.movie') }}
                                         </span>
@@ -510,7 +510,7 @@ onUnmounted(() => {
                     <!-- 2. Movie Collections Section -->
                     <div v-if="collections.length > 0" class="p-2">
                         <div
-                            class="text-warning-400 flex items-center justify-between px-3 py-1.5 text-[11px] font-black tracking-wider uppercase"
+                            class="text-warning-400 text-2xs flex items-center justify-between px-3 py-1.5 font-black tracking-wider uppercase"
                         >
                             <span class="flex items-center gap-1.5">
                                 <Layers class="h-3 w-3" />
@@ -538,7 +538,7 @@ onUnmounted(() => {
                             >
                                 <!-- Poster Thumbnail -->
                                 <div
-                                    class="border-border/60 relative h-14 w-10 shrink-0 overflow-hidden rounded-lg border bg-surface-overlay shadow-sm"
+                                    class="border-border/60 bg-surface-overlay relative h-14 w-10 shrink-0 overflow-hidden rounded-lg border shadow-sm"
                                 >
                                     <img
                                         v-if="col.poster"
@@ -549,7 +549,7 @@ onUnmounted(() => {
                                     />
                                     <div
                                         v-else
-                                        class="flex h-full w-full items-center justify-center text-ink-faint"
+                                        class="text-ink-faint flex h-full w-full items-center justify-center"
                                     >
                                         <Layers class="h-5 w-5" />
                                     </div>
@@ -575,7 +575,7 @@ onUnmounted(() => {
                                     <div class="mt-1.5 flex items-center gap-2">
                                         <div
                                             v-if="col.rating"
-                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-black"
+                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 text-2xs flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-black"
                                         >
                                             <Star
                                                 class="fill-warning-400 h-2.5 w-2.5"
@@ -584,13 +584,13 @@ onUnmounted(() => {
                                         </div>
 
                                         <span
-                                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-md border px-1.5 py-0.5 text-[11px] font-black"
+                                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs rounded-md border px-1.5 py-0.5 font-black"
                                         >
                                             {{ col.quality }}
                                         </span>
 
                                         <span
-                                            class="text-muted-foreground ms-auto text-[11px] font-medium"
+                                            class="text-muted-foreground text-2xs ms-auto font-medium"
                                         >
                                             {{ t('search.collection_badge') }}
                                         </span>
@@ -617,7 +617,7 @@ onUnmounted(() => {
                     <!-- 3. TV Series Section -->
                     <div v-if="series.length > 0" class="p-2">
                         <div
-                            class="flex items-center justify-between px-3 py-1.5 text-[11px] font-black tracking-wider text-accent-400 uppercase"
+                            class="text-2xs text-accent-400 flex items-center justify-between px-3 py-1.5 font-black tracking-wider uppercase"
                         >
                             <span class="flex items-center gap-1.5">
                                 <Tv class="h-3 w-3" />
@@ -637,13 +637,13 @@ onUnmounted(() => {
                                 :class="
                                     allItems[selectedIndex]?.id === show.id &&
                                     allItems[selectedIndex]?.type === 'series'
-                                        ? 'border border-accent-500/30 bg-accent-500/15'
+                                        ? 'border-accent-500/30 bg-accent-500/15 border'
                                         : 'border border-transparent hover:bg-white/5'
                                 "
                             >
                                 <!-- Poster Thumbnail -->
                                 <div
-                                    class="border-border/60 relative h-14 w-10 shrink-0 overflow-hidden rounded-lg border bg-surface-overlay shadow-sm"
+                                    class="border-border/60 bg-surface-overlay relative h-14 w-10 shrink-0 overflow-hidden rounded-lg border shadow-sm"
                                 >
                                     <img
                                         v-if="show.poster"
@@ -654,7 +654,7 @@ onUnmounted(() => {
                                     />
                                     <div
                                         v-else
-                                        class="flex h-full w-full items-center justify-center text-ink-faint"
+                                        class="text-ink-faint flex h-full w-full items-center justify-center"
                                     >
                                         <Tv class="h-5 w-5" />
                                     </div>
@@ -664,7 +664,7 @@ onUnmounted(() => {
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-2">
                                         <h4
-                                            class="truncate text-xs font-bold text-white transition-colors group-hover:text-accent-400 sm:text-sm"
+                                            class="group-hover:text-accent-400 truncate text-xs font-bold text-white transition-colors sm:text-sm"
                                         >
                                             {{ show.title }}
                                         </h4>
@@ -691,7 +691,7 @@ onUnmounted(() => {
                                     <div class="mt-1.5 flex items-center gap-2">
                                         <div
                                             v-if="show.rating"
-                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-black"
+                                            class="border-warning-400/20 bg-warning-400/10 text-warning-400 text-2xs flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-black"
                                         >
                                             <Star
                                                 class="fill-warning-400 h-2.5 w-2.5"
@@ -700,13 +700,13 @@ onUnmounted(() => {
                                         </div>
 
                                         <span
-                                            class="rounded-md border border-accent-500/30 bg-accent-500/20 px-1.5 py-0.5 font-mono text-[11px] font-black text-accent-300"
+                                            class="border-accent-500/30 bg-accent-500/20 text-2xs text-accent-300 rounded-md border px-1.5 py-0.5 font-mono font-black"
                                         >
                                             {{ show.quality }}
                                         </span>
 
                                         <span
-                                            class="text-muted-foreground ms-auto text-[11px] font-medium"
+                                            class="text-muted-foreground text-2xs ms-auto font-medium"
                                         >
                                             {{ t('search.series_badge') }}
                                         </span>
@@ -715,7 +715,7 @@ onUnmounted(() => {
 
                                 <!-- Arrow indicator on hover -->
                                 <div
-                                    class="text-muted-foreground shrink-0 px-1 transition-colors group-hover:text-accent-400"
+                                    class="text-muted-foreground group-hover:text-accent-400 shrink-0 px-1 transition-colors"
                                 >
                                     <ArrowLeft
                                         v-if="isRTL"
@@ -744,7 +744,7 @@ onUnmounted(() => {
                                 t('search.view_all_results_for', { query })
                             }}</span>
                             <span
-                                class="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[11px]"
+                                class="text-2xs rounded-md bg-white/10 px-1.5 py-0.5 font-mono"
                                 >Enter ↵</span
                             >
                         </button>

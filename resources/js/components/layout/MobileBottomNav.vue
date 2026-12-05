@@ -133,7 +133,7 @@ const isCurrentUrl = (pattern: string) => {
                     />
                     <span
                         v-if="jobsBadge"
-                        class="absolute -end-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[11px] leading-none font-black tabular-nums"
+                        class="text-2xs absolute -end-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono leading-none font-black tabular-nums"
                         :class="
                             isAnyRunning
                                 ? 'bg-primary text-primary-foreground'

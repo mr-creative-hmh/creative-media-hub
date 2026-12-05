@@ -113,7 +113,7 @@ const { t } = useI18n();
                     >
                         <div class="flex items-center gap-2 truncate">
                             <span
-                                class="shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-bold uppercase"
+                                class="text-2xs shrink-0 rounded border px-1.5 py-0.5 font-bold uppercase"
                                 :class="
                                     ['ar', 'ara', 'arabic'].includes(
                                         (sub.language || '').toLowerCase(),
@@ -129,7 +129,7 @@ const { t } = useI18n();
                             }}</span>
                             <span
                                 v-if="sub.source_type === 'ai_translated'"
-                                class="border-success-500/30 bg-success-500/20 text-success-300 shrink-0 rounded border px-1.5 py-0.5 text-[11px]"
+                                class="border-success-500/30 bg-success-500/20 text-success-300 text-2xs shrink-0 rounded border px-1.5 py-0.5"
                             >
                                 AI Arabic
                             </span>
@@ -138,19 +138,19 @@ const { t } = useI18n();
                                     sub.is_embedded ||
                                     sub.source_type === 'embedded'
                                 "
-                                class="border-accent-500/30 bg-accent-500/20 text-accent-300 shrink-0 rounded border px-1.5 py-0.5 text-[11px]"
+                                class="border-accent-500/30 bg-accent-500/20 text-accent-300 text-2xs shrink-0 rounded border px-1.5 py-0.5"
                             >
                                 {{ t('player.embedded') }}
                             </span>
                             <span
                                 v-else
-                                class="border-accent-500/30 bg-accent-500/15 text-accent-300 shrink-0 rounded border px-1.5 py-0.5 text-[11px]"
+                                class="border-accent-500/30 bg-accent-500/15 text-accent-300 text-2xs shrink-0 rounded border px-1.5 py-0.5"
                             >
                                 {{ t('player.downloaded') }}
                             </span>
                             <span
                                 v-if="sub.format"
-                                class="text-ink-soft shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[11px] uppercase"
+                                class="text-ink-soft text-2xs shrink-0 rounded bg-white/10 px-1.5 py-0.5 uppercase"
                             >
                                 {{ sub.format }}
                             </span>

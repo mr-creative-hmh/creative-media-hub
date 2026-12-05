@@ -377,7 +377,7 @@ onMounted(() => {
                                 {{ t('collections.studio_title') }}
                             </h2>
                             <span
-                                class="border-accent-500/30 bg-accent-500/20 text-accent-300 rounded-md border px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase"
+                                class="border-accent-500/30 bg-accent-500/20 text-accent-300 text-2xs rounded-md border px-2 py-0.5 font-bold tracking-wider uppercase"
                             >
                                 Permanent Fix
                             </span>
@@ -425,7 +425,7 @@ onMounted(() => {
                 :class="
                     actionFeedback.type === 'success'
                         ? 'border-success-500/30 bg-success-950/70 text-success-300'
-                        : 'border-red-500/30 bg-red-950/70 text-red-300'
+                        : 'border-danger-500/30 bg-danger-950/70 text-danger-300'
                 "
             >
                 <div class="flex items-center gap-2">
@@ -433,7 +433,7 @@ onMounted(() => {
                         v-if="actionFeedback.type === 'success'"
                         class="text-success-400 h-4 w-4"
                     />
-                    <AlertCircle v-else class="h-4 w-4 text-red-400" />
+                    <AlertCircle v-else class="text-danger-400 h-4 w-4" />
                     <span>{{ actionFeedback.message }}</span>
                 </div>
                 <button
@@ -519,7 +519,7 @@ onMounted(() => {
                             class="group flex cursor-pointer items-center gap-3 rounded-2xl border p-2.5 transition"
                             :class="
                                 selectedCollection?.slug === col.slug
-                                    ? 'border-accent-500/50 bg-cyan-950/40 shadow-md'
+                                    ? 'border-accent-500/50 bg-accent-950/40 shadow-md'
                                     : 'border-white/5 bg-white/[0.02] hover:border-white/10 hover:bg-white/[0.06]'
                             "
                         >
@@ -559,7 +559,7 @@ onMounted(() => {
                                     ></span>
                                 </div>
                                 <div
-                                    class="text-muted-foreground mt-1 flex items-center gap-2 text-[11px]"
+                                    class="text-muted-foreground text-2xs mt-1 flex items-center gap-2"
                                 >
                                     <span
                                         >{{ col.movies_count }}
@@ -617,7 +617,7 @@ onMounted(() => {
                                     </h3>
                                     <span
                                         v-if="selectedCollection.collection_id"
-                                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold"
+                                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 text-2xs rounded-md border px-2 py-0.5 font-mono font-bold"
                                     >
                                         TMDb #{{
                                             selectedCollection.collection_id
@@ -682,7 +682,7 @@ onMounted(() => {
                     <!-- Metadata Edit Section (Collapsible) -->
                     <div
                         v-if="isEditingMetadata"
-                        class="border-accent-500/30 space-y-3 rounded-2xl border bg-cyan-950/20 p-4"
+                        class="border-accent-500/30 bg-accent-950/20 space-y-3 rounded-2xl border p-4"
                     >
                         <h4
                             class="text-accent-300 text-xs font-black tracking-wider uppercase"
@@ -692,7 +692,7 @@ onMounted(() => {
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                                 <label
-                                    class="text-muted-foreground mb-1 block text-[11px] font-bold uppercase"
+                                    class="text-muted-foreground text-2xs mb-1 block font-bold uppercase"
                                     >{{
                                         t('collections.collection_name')
                                     }}</label
@@ -705,7 +705,7 @@ onMounted(() => {
                             </div>
                             <div>
                                 <label
-                                    class="text-muted-foreground mb-1 block text-[11px] font-bold uppercase"
+                                    class="text-muted-foreground text-2xs mb-1 block font-bold uppercase"
                                     >{{
                                         t('collections.tmdb_collection_id')
                                     }}</label
@@ -794,12 +794,12 @@ onMounted(() => {
                                         </h5>
                                         <p
                                             v-if="movie.title_ar"
-                                            class="text-muted-foreground truncate text-[11px]"
+                                            class="text-muted-foreground text-2xs truncate"
                                         >
                                             {{ movie.title_ar }}
                                         </p>
                                         <div
-                                            class="text-muted-foreground mt-1 flex items-center gap-2 text-[11px]"
+                                            class="text-muted-foreground text-2xs mt-1 flex items-center gap-2"
                                         >
                                             <span v-if="movie.release_year">{{
                                                 movie.release_year
@@ -816,7 +816,7 @@ onMounted(() => {
                                 <!-- 1-Click Remove / Detach Button -->
                                 <button
                                     @click="detachMovie(movie)"
-                                    class="shrink-0 cursor-pointer rounded-xl border border-red-500/20 bg-red-500/10 p-2 text-red-400 transition hover:bg-red-500/25 hover:text-red-300"
+                                    class="border-danger-500/20 bg-danger-500/10 text-danger-400 hover:bg-danger-500/25 hover:text-danger-300 shrink-0 cursor-pointer rounded-xl border p-2 transition"
                                     :title="
                                         t('collections.remove_from_collection')
                                     "
@@ -895,14 +895,14 @@ onMounted(() => {
                                         >
                                         <span
                                             v-if="resMovie.collection_name"
-                                            class="text-warning-400 block truncate text-[11px]"
+                                            class="text-warning-400 text-2xs block truncate"
                                         >
                                             {{ t('collections.currently_in') }}
                                             {{ resMovie.collection_name }}
                                         </span>
                                         <span
                                             v-else
-                                            class="text-ink-muted block text-[11px]"
+                                            class="text-ink-muted text-2xs block"
                                         >
                                             {{
                                                 t('collections.standalone_film')

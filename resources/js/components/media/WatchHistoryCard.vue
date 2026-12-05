@@ -213,7 +213,7 @@ const subtitlesCount = computed(() => {
                 <button
                     type="button"
                     @click.stop="(e) => emit('play-interactive', item, e)"
-                    class="from-danger-600 shadow-danger-600/50 hover:from-danger-500 flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r to-red-500 px-2.5 py-1.5 text-xs font-bold text-white shadow-xl transition-transform hover:scale-105 hover:to-red-400 active:scale-95"
+                    class="from-danger-600 shadow-danger-600/50 hover:from-danger-500 to-danger-500 hover:to-danger-400 flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-2.5 py-1.5 text-xs font-bold text-white shadow-xl transition-transform hover:scale-105 active:scale-95"
                     :title="t('watch_history.launch_interactive')"
                 >
                     <Gamepad2 class="size-3.5" />
@@ -241,7 +241,7 @@ const subtitlesCount = computed(() => {
                 >
                     <span
                         v-if="isInteractive"
-                        class="to-danger-500 shadow-danger-600/30 pointer-events-auto flex animate-pulse items-center gap-1 rounded-md bg-gradient-to-r from-red-600 px-2 py-0.5 text-[11px] font-black tracking-wider text-white uppercase shadow-lg backdrop-blur-md"
+                        class="to-danger-500 shadow-danger-600/30 from-danger-600 text-2xs pointer-events-auto flex animate-pulse items-center gap-1 rounded-md bg-gradient-to-r px-2 py-0.5 font-black tracking-wider text-white uppercase shadow-lg backdrop-blur-md"
                     >
                         <Gamepad2 class="size-3" />
                         <span>{{ t('watch_history.interactive') }}</span>
@@ -249,7 +249,7 @@ const subtitlesCount = computed(() => {
 
                     <span
                         v-else-if="isEpisode"
-                        class="border-primary/35 bg-primary/90 text-primary-foreground pointer-events-auto flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-black tracking-wider tabular-nums shadow-md backdrop-blur-md"
+                        class="border-primary/35 bg-primary/90 text-primary-foreground text-2xs pointer-events-auto flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono font-black tracking-wider tabular-nums shadow-md backdrop-blur-md"
                     >
                         <Tv class="size-3" />
                         <span>{{ episodeCode }}</span>
@@ -257,7 +257,7 @@ const subtitlesCount = computed(() => {
 
                     <span
                         v-else-if="isCollection"
-                        class="bg-warning-500/90 text-surface pointer-events-auto flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-black tracking-wider uppercase shadow-md backdrop-blur-md"
+                        class="bg-warning-500/90 text-surface text-2xs pointer-events-auto flex items-center gap-1 rounded-md px-2 py-0.5 font-black tracking-wider uppercase shadow-md backdrop-blur-md"
                     >
                         <Layers class="size-3" />
                         <span class="max-w-[120px] truncate">{{
@@ -268,7 +268,7 @@ const subtitlesCount = computed(() => {
 
                     <span
                         v-else
-                        class="border-primary/35 text-primary pointer-events-auto flex items-center gap-1 rounded-md border bg-black/70 px-2 py-0.5 text-[11px] font-bold tracking-wider backdrop-blur-md"
+                        class="border-primary/35 text-primary text-2xs pointer-events-auto flex items-center gap-1 rounded-md border bg-black/70 px-2 py-0.5 font-bold tracking-wider backdrop-blur-md"
                     >
                         <Film class="size-3" />
                         <span>{{ t('media.movie') }}</span>
@@ -293,7 +293,7 @@ const subtitlesCount = computed(() => {
                 class="pointer-events-none absolute end-2.5 bottom-2.5 z-30"
             >
                 <span
-                    class="text-ink flex items-center gap-1 rounded-md border border-white/10 bg-black/80 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums shadow-sm backdrop-blur-md"
+                    class="text-ink text-2xs flex items-center gap-1 rounded-md border border-white/10 bg-black/80 px-2 py-0.5 font-mono font-bold tabular-nums shadow-sm backdrop-blur-md"
                 >
                     <Clock class="text-primary size-2.5" />
                     <span>{{ remainingText }}</span>
@@ -324,7 +324,7 @@ const subtitlesCount = computed(() => {
                 <div class="flex shrink-0 items-center gap-1">
                     <span
                         v-if="subtitlesCount > 0"
-                        class="border-success-500/30 bg-success-500/10 text-success-400 flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums"
+                        class="border-success-500/30 bg-success-500/10 text-success-400 text-2xs flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono font-bold tabular-nums"
                         :title="
                             t('watch_history.subtitles_available', {
                                 count: subtitlesCount,
@@ -336,7 +336,7 @@ const subtitlesCount = computed(() => {
                     </span>
                     <span
                         v-if="item.resolution"
-                        class="border-border/80 bg-muted/40 text-primary shrink-0 rounded border px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
+                        class="border-border/80 bg-muted/40 text-primary text-2xs shrink-0 rounded border px-1.5 py-0.5 font-mono tabular-nums"
                     >
                         {{ item.resolution }}
                     </span>
@@ -349,7 +349,7 @@ const subtitlesCount = computed(() => {
                 class="flex min-w-0 items-center gap-1.5 text-xs"
             >
                 <span
-                    class="border-primary/25 bg-primary/15 text-primary inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums"
+                    class="border-primary/25 bg-primary/15 text-primary text-2xs inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 font-mono font-bold tabular-nums"
                 >
                     {{ episodeCode }}
                 </span>
@@ -400,7 +400,7 @@ const subtitlesCount = computed(() => {
 
                 <div class="flex items-center gap-1.5">
                     <span
-                        class="border-border/80 bg-muted/40 text-foreground rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums"
+                        class="border-border/80 bg-muted/40 text-foreground text-2xs rounded border px-1.5 py-0.5 font-mono font-bold tabular-nums"
                     >
                         {{ item.percent }}%
                     </span>

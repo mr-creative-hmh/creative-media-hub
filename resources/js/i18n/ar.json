@@ -134,7 +134,8 @@
         "select_all": "تحديد الكل",
         "select_item": "تحديد",
         "decrease": "إنقاص",
-        "increase": "زيادة"
+        "increase": "زيادة",
+        "pagination": "التنقل بين الصفحات"
     },
     "media": {
         "continue_watching": "متابعة المشاهدة",

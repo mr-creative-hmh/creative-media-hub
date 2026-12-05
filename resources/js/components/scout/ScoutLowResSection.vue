@@ -241,7 +241,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                 <Film class="h-4 w-4" />
                 <span>{{ t('scout.library_movies_below_720p') }}</span>
                 <span
-                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-full border px-2 py-0.5 text-[11px]"
+                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs rounded-full border px-2 py-0.5"
                     >{{ filteredLowResMovies.length }}</span
                 >
             </h3>
@@ -274,7 +274,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                 <Film class="h-6 w-6" />
                             </div>
                             <span
-                                class="py-0.2 bg-warning-500 text-surface absolute -end-1.5 -bottom-1.5 rounded px-1.5 text-[11px] font-black shadow"
+                                class="bg-warning-500 text-surface text-2xs absolute -end-1.5 -bottom-1.5 rounded px-1.5 font-black shadow"
                             >
                                 {{ m.current_resolution }}
                             </span>
@@ -309,20 +309,20 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                         m.video_codec &&
                                         m.video_codec !== 'Unknown'
                                     "
-                                    class="font-mono text-[11px]"
+                                    class="text-2xs font-mono"
                                     >{{ m.video_codec }}</span
                                 >
                             </div>
                             <p
                                 v-if="m.file_path"
-                                class="text-ink-muted truncate font-mono text-[11px]"
+                                class="text-ink-muted text-2xs truncate font-mono"
                                 :title="m.file_path"
                             >
                                 {{ m.file_path }}
                             </p>
                             <div class="flex items-center gap-1.5 pt-0.5">
                                 <span
-                                    class="border-accent-500/30 bg-accent-500/15 text-accent-300 rounded border px-1.5 py-0.5 text-[11px] font-bold"
+                                    class="border-accent-500/30 bg-accent-500/15 text-accent-300 text-2xs rounded border px-1.5 py-0.5 font-bold"
                                 >
                                     {{ t('scout.target_1080p_bluray') }}
                                 </span>
@@ -367,7 +367,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                     <Tv class="h-4 w-4" />
                     <span>{{ t('scout.tv_episodes_below_720p') }}</span>
                     <span
-                        class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-full border px-2 py-0.5 text-[11px]"
+                        class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs rounded-full border px-2 py-0.5"
                         >{{ filteredLowResEpisodes.length }}</span
                     >
                 </h3>
@@ -440,7 +440,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                     <Tv class="h-6 w-6" />
                                 </div>
                                 <span
-                                    class="py-0.2 bg-warning-500 text-surface absolute -end-1.5 -bottom-1.5 rounded px-1.5 text-[11px] font-black shadow"
+                                    class="bg-warning-500 text-surface text-2xs absolute -end-1.5 -bottom-1.5 rounded px-1.5 font-black shadow"
                                 >
                                     {{ group.worst_resolution }}
                                 </span>
@@ -457,7 +457,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                     class="text-muted-foreground flex flex-wrap items-center gap-2 text-xs"
                                 >
                                     <span
-                                        class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-md border px-2 py-0.5 text-[11px] font-black"
+                                        class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs rounded-md border px-2 py-0.5 font-black"
                                     >
                                         {{ group.episode_count }}
                                         {{ t('scout.episodes') }}
@@ -509,7 +509,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                 class="flex min-w-0 flex-1 items-center gap-2.5"
                             >
                                 <span
-                                    class="border-accent-500/30 bg-accent-500/20 text-accent-300 shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-black"
+                                    class="border-accent-500/30 bg-accent-500/20 text-accent-300 text-2xs shrink-0 rounded border px-1.5 py-0.5 font-black"
                                 >
                                     {{ ep.episode_code }}
                                 </span>
@@ -521,7 +521,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                         {{ ep.episode_title }}
                                     </p>
                                     <p
-                                        class="text-muted-foreground truncate font-mono text-[11px]"
+                                        class="text-muted-foreground text-2xs truncate font-mono"
                                         :title="ep.file_path"
                                     >
                                         {{ ep.current_resolution }}
@@ -593,7 +593,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                     <Tv class="h-6 w-6" />
                                 </div>
                                 <span
-                                    class="py-0.2 bg-warning-500 text-surface absolute -end-1.5 -bottom-1.5 rounded px-1.5 text-[11px] font-black shadow"
+                                    class="bg-warning-500 text-surface text-2xs absolute -end-1.5 -bottom-1.5 rounded px-1.5 font-black shadow"
                                 >
                                     {{ ep.current_resolution }}
                                 </span>
@@ -602,7 +602,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                             <div class="min-w-0 flex-1 space-y-1">
                                 <div class="flex items-center gap-1.5">
                                     <span
-                                        class="py-0.2 border-accent-500/30 bg-accent-500/20 text-accent-300 shrink-0 rounded border px-1.5 text-[11px] font-black"
+                                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 text-2xs shrink-0 rounded border px-1.5 font-black"
                                     >
                                         {{ ep.episode_code }}
                                     </span>
@@ -638,7 +638,7 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                             ep.video_codec &&
                                             ep.video_codec !== 'Unknown'
                                         "
-                                        class="font-mono text-[11px]"
+                                        class="text-2xs font-mono"
                                         >{{ ep.video_codec }}</span
                                     >
                                 </div>

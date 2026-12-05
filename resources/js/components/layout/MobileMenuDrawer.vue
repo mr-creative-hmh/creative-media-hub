@@ -336,7 +336,7 @@ onUnmounted(() => {
                                 </div>
                                 <div class="mt-1 flex items-center gap-1.5">
                                     <span
-                                        class="border-primary/25 bg-primary/15 text-primary rounded-full border px-2 py-0.5 font-mono text-[11px] font-extrabold uppercase"
+                                        class="border-primary/25 bg-primary/15 text-primary text-2xs rounded-full border px-2 py-0.5 font-mono font-extrabold uppercase"
                                     >
                                         {{
                                             isAdmin
@@ -346,7 +346,7 @@ onUnmounted(() => {
                                     </span>
                                     <span
                                         v-if="user.is_kids"
-                                        class="border-warning-500/25 bg-warning-500/15 text-warning-400 rounded-full border px-2 py-0.5 font-mono text-[11px] font-extrabold uppercase"
+                                        class="border-warning-500/25 bg-warning-500/15 text-warning-400 text-2xs rounded-full border px-2 py-0.5 font-mono font-extrabold uppercase"
                                     >
                                         {{ t('auth.kids_badge') }}
                                     </span>
@@ -376,7 +376,7 @@ onUnmounted(() => {
                         >
                             <button
                                 type="button"
-                                class="text-muted-foreground/85 hover:text-foreground mb-2 flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-start text-[11px] font-black tracking-wider uppercase transition-colors"
+                                class="text-muted-foreground/85 hover:text-foreground text-2xs mb-2 flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-start font-black tracking-wider uppercase transition-colors"
                                 :aria-expanded="isSectionOpen(section)"
                                 @click="toggleSection(section)"
                             >
@@ -448,7 +448,7 @@ onUnmounted(() => {
                     >
                         <div class="flex items-center justify-between px-1">
                             <span
-                                class="text-muted-foreground text-[11px] font-bold"
+                                class="text-muted-foreground text-2xs font-bold"
                             >
                                 {{ t('nav.brand_accent') }}
                             </span>

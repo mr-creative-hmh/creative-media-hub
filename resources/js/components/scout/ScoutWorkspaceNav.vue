@@ -60,7 +60,7 @@ const { t } = useI18n();
                     <Compass class="size-4" />
                     <span>{{ t('scout.library_gaps_radar') }}</span>
                     <span
-                        class="rounded-full px-2 py-0.5 text-[11px] font-black tabular-nums"
+                        class="text-2xs rounded-full px-2 py-0.5 font-black tabular-nums"
                         :class="
                             navMode === 'gaps'
                                 ? 'bg-primary-foreground/20 text-primary-foreground'
@@ -88,7 +88,7 @@ const { t } = useI18n();
                     <ArrowDownUp class="size-4" />
                     <span>{{ t('scout.quality_upgrades') }}</span>
                     <span
-                        class="rounded-full px-2 py-0.5 text-[11px] font-black tabular-nums"
+                        class="text-2xs rounded-full px-2 py-0.5 font-black tabular-nums"
                         :class="
                             navMode === 'upgrades'
                                 ? 'bg-primary-foreground/20 text-primary-foreground'
@@ -134,7 +134,7 @@ const { t } = useI18n();
                             ? t('scout.filter_upgrade_titles')
                             : t('scout.filter_gap_titles')
                     "
-                    class="cf-field w-full rounded-xl py-2 ps-10 pe-4 text-xs"
+                    class="cf-field w-full ps-10 pe-4 text-xs"
                 />
             </div>
         </div>
@@ -170,7 +170,7 @@ const { t } = useI18n();
                 <Tv class="h-3.5 w-3.5" />
                 <span>{{ t('scout.tab_series') }}</span>
                 <span
-                    class="bg-accent-500/20 text-accent-300 rounded-full px-1.5 py-0.5 text-[11px] font-black"
+                    class="bg-accent-500/20 text-accent-300 text-2xs rounded-full px-1.5 py-0.5 font-black"
                 >
                     {{ seriesGaps.length }}
                 </span>
@@ -188,7 +188,7 @@ const { t } = useI18n();
                 <Film class="h-3.5 w-3.5" />
                 <span>{{ t('scout.tab_collections') }}</span>
                 <span
-                    class="bg-accent-500/20 text-accent-300 rounded-full px-1.5 py-0.5 text-[11px] font-black"
+                    class="bg-accent-500/20 text-accent-300 text-2xs rounded-full px-1.5 py-0.5 font-black"
                 >
                     {{ collectionGaps.length }}
                 </span>
@@ -206,7 +206,7 @@ const { t } = useI18n();
                 <Clock class="h-3.5 w-3.5" />
                 <span>{{ t('scout.tab_episodes') }}</span>
                 <span
-                    class="bg-accent-500/20 text-accent-300 rounded-full px-1.5 py-0.5 text-[11px] font-black"
+                    class="bg-accent-500/20 text-accent-300 text-2xs rounded-full px-1.5 py-0.5 font-black"
                 >
                     {{ metrics.missing_episodes_count || 0 }}
                 </span>
@@ -224,7 +224,7 @@ const { t } = useI18n();
                 <Award class="h-3.5 w-3.5" />
                 <span>{{ t('scout.missing_movies') }}</span>
                 <span
-                    class="bg-accent-500/20 text-accent-300 rounded-full px-1.5 py-0.5 text-[11px] font-black"
+                    class="bg-accent-500/20 text-accent-300 text-2xs rounded-full px-1.5 py-0.5 font-black"
                 >
                     {{ metrics.missing_movies_count || 0 }}
                 </span>
@@ -242,17 +242,17 @@ const { t } = useI18n();
                     'flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition',
                     activeTab === 'all_upgrades'
                         ? 'border-warning-400/60 from-danger-500 to-warning-500 shadow-warning-500/20 bg-gradient-to-r font-black text-white shadow-md'
-                        : 'border-white/10 bg-white/5 text-ink-soft hover:bg-white/10 hover:text-white',
+                        : 'text-ink-soft border-white/10 bg-white/5 hover:bg-white/10 hover:text-white',
                 ]"
             >
                 <Flame class="h-3.5 w-3.5" />
                 <span>{{ t('scout.all_quality_upgrades') }}</span>
                 <span
-                    class="rounded-full px-2 py-0.5 text-[11px] font-black"
+                    class="text-2xs rounded-full px-2 py-0.5 font-black"
                     :class="
                         activeTab === 'all_upgrades'
                             ? 'bg-black/30 text-white'
-                            : 'bg-white/10 text-ink-soft'
+                            : 'text-ink-soft bg-white/10'
                     "
                 >
                     {{
@@ -274,7 +274,7 @@ const { t } = useI18n();
                 <AlertTriangle class="h-3.5 w-3.5" />
                 <span>{{ t('scout.cam_hc_forensic_rips') }}</span>
                 <span
-                    class="rounded-full px-2 py-0.5 text-[11px] font-black"
+                    class="text-2xs rounded-full px-2 py-0.5 font-black"
                     :class="
                         activeTab === 'poor_quality'
                             ? 'bg-black/30 text-white'
@@ -290,17 +290,17 @@ const { t } = useI18n();
                 :class="[
                     'flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition',
                     activeTab === 'low_resolution'
-                        ? 'border-warning-400 bg-warning-500 shadow-warning-500/20 font-black text-surface shadow-md'
+                        ? 'border-warning-400 bg-warning-500 shadow-warning-500/20 text-surface font-black shadow-md'
                         : 'border-warning-500/30 bg-warning-500/10 text-warning-400 hover:bg-warning-500/20 hover:text-white',
                 ]"
             >
                 <ArrowDownUp class="h-3.5 w-3.5" />
                 <span>{{ t('scout.low_resolution') }}</span>
                 <span
-                    class="rounded-full px-2 py-0.5 text-[11px] font-black"
+                    class="text-2xs rounded-full px-2 py-0.5 font-black"
                     :class="
                         activeTab === 'low_resolution'
-                            ? 'bg-black/20 text-surface'
+                            ? 'text-surface bg-black/20'
                             : 'bg-warning-500/20 text-warning-300'
                     "
                 >

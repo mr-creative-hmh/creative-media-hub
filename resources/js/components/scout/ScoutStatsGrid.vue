@@ -147,7 +147,7 @@ const { t } = useI18n();
                         0
                     }}</span>
                     <span
-                        class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded border px-1.5 py-0.5 text-[11px] font-bold"
+                        class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs rounded border px-1.5 py-0.5 font-bold"
                         >&lt;720p</span
                     >
                 </div>
@@ -180,7 +180,7 @@ const { t } = useI18n();
                         0
                     }}</span>
                     <span
-                        class="border-danger-500/30 bg-danger-500/20 text-danger-300 rounded border px-1.5 py-0.5 text-[11px] font-bold"
+                        class="border-danger-500/30 bg-danger-500/20 text-danger-300 text-2xs rounded border px-1.5 py-0.5 font-bold"
                         >{{ t('scout.cam_hc') }}</span
                     >
                 </div>

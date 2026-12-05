@@ -151,7 +151,7 @@ const moveDown = (index: number) => {
                                 {{ prov.name }}
                             </h4>
                             <span
-                                class="cinema-badge text-[11px] font-bold"
+                                class="cinema-badge text-2xs font-bold"
                                 :class="
                                     prov.badgeColor === 'emerald'
                                         ? 'border-success-500/30 bg-success-500/20 text-success-300'
@@ -166,7 +166,7 @@ const moveDown = (index: number) => {
                             <!-- Test Feedback Status Badge -->
                             <span
                                 v-if="testResults[prov.id]"
-                                class="cinema-badge flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums"
+                                class="cinema-badge text-2xs flex items-center gap-1 font-mono font-bold tabular-nums"
                                 :class="
                                     testResults[prov.id].success
                                         ? 'border-success-500/30 bg-success-500/20 text-success-300'

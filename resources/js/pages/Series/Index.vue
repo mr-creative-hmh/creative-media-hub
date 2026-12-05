@@ -3,7 +3,9 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { usePlayer } from '@/composables/usePlayer';
+import FavoriteToggle from '@/components/media/FavoriteToggle.vue';
 import HeroBanner from '@/components/media/HeroBanner.vue';
+import RatingBadge from '@/components/media/RatingBadge.vue';
 import WatchHistoryBar from '@/components/layout/WatchHistoryBar.vue';
 import FilterBar from '@/components/media/FilterBar.vue';
 import Pagination from '@/components/common/Pagination.vue';
@@ -12,16 +14,7 @@ import MotionList from '@/components/motion/MotionList.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import { useIsAdmin } from '@/composables/useIsAdmin';
 import { index as scannerRoute } from '@/routes/scanner';
-import {
-    Tv,
-    Star,
-    Layers,
-    ScanLine,
-    Plus,
-    Heart,
-    SearchX,
-    RotateCcw,
-} from '@lucide/vue';
+import { Tv, Layers, ScanLine, Plus, SearchX, RotateCcw } from '@lucide/vue';
 import { api } from '@/lib/http';
 import { favorite } from '@/routes/series';
 import type { Episode, Genre, Paginated, Series } from '@/types';
@@ -259,7 +252,7 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
                             class="pointer-events-none absolute inset-x-2.5 top-2.5 z-30 flex items-center justify-between"
                         >
                             <span
-                                class="cinema-badge border-primary/35 text-primary pointer-events-auto flex items-center gap-1 border bg-black/75 text-[11px] tabular-nums"
+                                class="cinema-badge border-primary/35 text-primary text-2xs pointer-events-auto flex items-center gap-1 border bg-black/75 tabular-nums"
                             >
                                 <Layers class="size-3" />
                                 {{ s.seasons_count ?? s.seasons?.length ?? 1 }}
@@ -268,45 +261,15 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
                             <div
                                 class="pointer-events-auto flex items-center gap-1.5"
                             >
-                                <div
+                                <RatingBadge
                                     v-if="s.rating"
-                                    class="text-warning-300 flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[11px] font-bold tabular-nums backdrop-blur-xs"
-                                >
-                                    <Star class="size-3 fill-current" />
-                                    <span>{{ s.rating }}</span>
-                                </div>
-                                <!-- 44px hit area around a 28px visual circle -->
-                                <button
-                                    type="button"
-                                    @click.prevent.stop="
-                                        handleToggleFavorite(s)
-                                    "
-                                    class="group/fav z-40 -m-2 flex size-11 cursor-pointer items-center justify-center rounded-full"
-                                    :title="
-                                        s.is_favorite
-                                            ? t('media.remove_from_favorites')
-                                            : t('media.add_to_favorites')
-                                    "
-                                    :aria-label="
-                                        s.is_favorite
-                                            ? t('media.remove_from_favorites')
-                                            : t('media.add_to_favorites')
-                                    "
-                                    :aria-pressed="!!s.is_favorite"
-                                >
-                                    <span
-                                        class="flex size-7 items-center justify-center rounded-full border border-white/10 bg-black/75 shadow-md backdrop-blur-xs transition group-hover/fav:scale-115 group-hover/fav:bg-black/90 group-active/fav:scale-90"
-                                    >
-                                        <Heart
-                                            class="size-3.5 transition-colors"
-                                            :class="
-                                                s.is_favorite
-                                                    ? 'fill-red-500 text-red-500'
-                                                    : 'text-white group-hover/fav:text-red-400'
-                                            "
-                                        />
-                                    </span>
-                                </button>
+                                    :rating="s.rating"
+                                    class="backdrop-blur-xs"
+                                />
+                                <FavoriteToggle
+                                    :active="!!s.is_favorite"
+                                    @toggle="handleToggleFavorite(s)"
+                                />
                             </div>
                         </div>
                     </div>
@@ -325,12 +288,12 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
                             <span>{{ s.release_year }}</span>
                             <span
                                 v-if="s.resolution"
-                                class="text-primary font-mono text-[11px] font-bold"
+                                class="text-primary text-2xs font-mono font-bold"
                                 >{{ s.resolution }}</span
                             >
                             <span
                                 v-else
-                                class="text-primary text-[11px] font-bold tracking-wider uppercase"
+                                class="text-primary text-2xs font-bold tracking-wider uppercase"
                                 >{{ t('series.title') }}</span
                             >
                         </div>

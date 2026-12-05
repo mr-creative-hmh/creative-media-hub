@@ -582,7 +582,7 @@ onUnmounted(() => {
                                 )
                             }}</span>
                             <span
-                                class="cinema-badge border-primary/35 bg-primary/15 text-primary border text-[11px] tabular-nums"
+                                class="cinema-badge border-primary/35 bg-primary/15 text-primary text-2xs border tabular-nums"
                             >
                                 {{ scanStatus.processed_files }} /
                                 {{ scanStatus.total_files }}
@@ -697,7 +697,7 @@ onUnmounted(() => {
                                 </h4>
                                 <div class="mt-1 flex items-center gap-2">
                                     <span
-                                        class="cinema-badge border-primary/35 bg-primary/15 text-primary border text-[11px]"
+                                        class="cinema-badge border-primary/35 bg-primary/15 text-primary text-2xs border"
                                     >
                                         {{
                                             dir.type === 'movies'
@@ -796,7 +796,7 @@ onUnmounted(() => {
                                 'scanner_view.e_g_d_movies_or_c_users_hasan_videos',
                             )
                         "
-                        class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border ps-10 pe-4 text-xs focus:outline-none"
+                        class="cf-field placeholder:text-muted-foreground w-full ps-10 pe-4 text-xs"
                     />
                     <FolderPlus
                         class="text-muted-foreground pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2"
@@ -845,7 +845,7 @@ onUnmounted(() => {
                 </div>
 
                 <!-- Filter badges -->
-                <div class="flex items-center gap-1 text-[11px]">
+                <div class="text-2xs flex items-center gap-1">
                     <button
                         v-for="flt in [
                             'all',

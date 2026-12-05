@@ -313,7 +313,7 @@ watch(
                             }}</span>
                             <span
                                 v-if="media?.imdb_id"
-                                class="border-primary/30 bg-primary/10 text-primary rounded border px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
+                                class="border-primary/30 bg-primary/10 text-primary text-2xs rounded border px-1.5 py-0.5 font-mono tabular-nums"
                             >
                                 {{ media.imdb_id }}
                             </span>
@@ -357,7 +357,7 @@ watch(
                         @click="setLanguage('ar')"
                     >
                         <span>🇪🇬 / 🇸🇦 العربية</span>
-                        <span class="text-[11px] opacity-80">(Arabic)</span>
+                        <span class="text-2xs opacity-80">(Arabic)</span>
                     </button>
                     <button
                         type="button"
@@ -370,7 +370,7 @@ watch(
                         @click="setLanguage('en')"
                     >
                         <span>🇬🇧 English</span>
-                        <span class="text-[11px] opacity-80">(الإنجليزية)</span>
+                        <span class="text-2xs opacity-80">(الإنجليزية)</span>
                     </button>
                 </div>
 
@@ -387,7 +387,7 @@ watch(
                             v-model="searchQuery"
                             type="text"
                             :placeholder="t('subtitles.title_or_keywords')"
-                            class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border ps-9 pe-4 text-xs transition focus:outline-none"
+                            class="cf-field placeholder:text-muted-foreground w-full ps-9 pe-4 text-xs"
                         />
                     </div>
                     <button
@@ -496,9 +496,7 @@ watch(
                                 t('subtitles.instant_translation_title')
                             }}</span>
                         </div>
-                        <p
-                            class="text-muted-foreground text-center text-xs"
-                        >
+                        <p class="text-muted-foreground text-center text-xs">
                             {{ t('subtitles.instant_translation_desc') }}
                         </p>
                         <button
@@ -531,7 +529,7 @@ watch(
                         <div class="flex flex-wrap items-center gap-2">
                             <!-- Provider Badge -->
                             <span
-                                class="rounded-md border px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase"
+                                class="text-2xs rounded-md border px-2 py-0.5 font-bold tracking-wide uppercase"
                                 :class="{
                                     'border-primary/30 bg-primary/10 text-primary':
                                         sub.provider.includes('SubSense') ||
@@ -551,14 +549,14 @@ watch(
 
                             <!-- Format Badge -->
                             <span
-                                class="border-border/80 bg-muted/60 text-foreground rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold uppercase"
+                                class="border-border/80 bg-muted/60 text-foreground text-2xs rounded-md border px-2 py-0.5 font-mono font-bold uppercase"
                             >
                                 {{ sub.format || 'SRT' }}
                             </span>
 
                             <!-- Language Badge -->
                             <span
-                                class="bg-muted/40 text-muted-foreground rounded-md px-2 py-0.5 text-[11px] font-semibold"
+                                class="bg-muted/40 text-muted-foreground text-2xs rounded-md px-2 py-0.5 font-semibold"
                             >
                                 {{
                                     sub.language === 'ar' ||
@@ -571,7 +569,7 @@ watch(
                             <!-- Rating/Downloads if available -->
                             <span
                                 v-if="sub.rating && sub.rating > 0"
-                                class="text-warning-400 flex items-center gap-1 text-[11px] font-bold tabular-nums"
+                                class="text-warning-400 text-2xs flex items-center gap-1 font-bold tabular-nums"
                             >
                                 <Star
                                     class="fill-warning-400 text-warning-400 h-3 w-3"
@@ -580,7 +578,7 @@ watch(
                             </span>
                             <span
                                 v-if="sub.downloads && sub.downloads > 0"
-                                class="text-muted-foreground text-[11px] tabular-nums"
+                                class="text-muted-foreground text-2xs tabular-nums"
                             >
                                 · {{ sub.downloads.toLocaleString() }}
                                 {{ t('subtitles.downloads') }}

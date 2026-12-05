@@ -158,7 +158,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                 <div class="flex items-start justify-between">
                     <div class="flex items-center gap-3.5">
                         <div
-                            class="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-500/15 text-accent-400"
+                            class="bg-accent-500/15 text-accent-400 flex h-12 w-12 items-center justify-center rounded-2xl"
                         >
                             <FolderSearch class="h-6 w-6" />
                         </div>
@@ -213,7 +213,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                         "
                         type="text"
                         placeholder="e.g. D:/Downloads"
-                        class="cf-field border-border/80 bg-card/80 text-foreground focus:border-primary h-10 w-full rounded-xl border px-4 font-mono text-xs focus:outline-none"
+                        class="cf-field w-full px-4 font-mono text-xs"
                     />
                 </div>
 
@@ -236,7 +236,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                         "
                         type="text"
                         placeholder="e.g. H:/Entertainment"
-                        class="cf-field border-border/80 bg-card/80 text-foreground focus:border-primary h-10 w-full rounded-xl border px-4 font-mono text-xs focus:outline-none"
+                        class="cf-field w-full px-4 font-mono text-xs"
                     />
                 </div>
             </div>
@@ -265,7 +265,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                 >
                     <div class="mb-2 flex items-center justify-between">
                         <span
-                            class="border-primary/30 bg-primary/15 text-primary rounded-md border px-2 py-0.5 text-[11px] font-bold"
+                            class="border-primary/30 bg-primary/15 text-primary text-2xs rounded-md border px-2 py-0.5 font-bold"
                         >
                             {{ strat.tag }}
                         </span>
@@ -326,7 +326,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                             "
                             type="text"
                             dir="ltr"
-                            class="cf-field border-border/80 bg-card/80 text-primary focus:border-primary h-10 w-full rounded-xl border px-3.5 font-mono text-xs focus:outline-none"
+                            class="cf-field text-primary w-full px-3.5 font-mono text-xs"
                         />
                     </div>
                     <div class="space-y-1.5">
@@ -345,7 +345,7 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                             "
                             type="text"
                             dir="ltr"
-                            class="cf-field border-border/80 bg-card/80 text-primary focus:border-primary h-10 w-full rounded-xl border px-3.5 font-mono text-xs focus:outline-none"
+                            class="cf-field text-primary w-full px-3.5 font-mono text-xs"
                         />
                     </div>
                 </div>

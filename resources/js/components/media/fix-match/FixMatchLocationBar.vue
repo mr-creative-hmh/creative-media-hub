@@ -33,7 +33,7 @@ const { t } = useI18n();
             />
             <div class="min-w-0 flex-1">
                 <span
-                    class="text-muted-foreground mb-0.5 block text-[11px] font-bold tracking-wider uppercase"
+                    class="text-muted-foreground text-2xs mb-0.5 block font-bold tracking-wider uppercase"
                 >
                     {{ t('media_detail.fix_match.disk_location') }}
                 </span>

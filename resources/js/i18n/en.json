@@ -134,7 +134,8 @@
         "select_all": "Select all",
         "select_item": "Select",
         "decrease": "Decrease",
-        "increase": "Increase"
+        "increase": "Increase",
+        "pagination": "Pagination"
     },
     "media": {
         "continue_watching": "Continue Watching",

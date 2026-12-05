@@ -146,7 +146,7 @@ const handleLogout = () => {
                     class="text-primary size-4 shrink-0 animate-bounce"
                 />
                 <span
-                    class="bg-primary/25 py-0.2 text-primary-foreground rounded-md px-1.5 font-mono text-[11px] font-black"
+                    class="bg-primary/25 text-primary-foreground text-2xs rounded-md px-1.5 font-mono font-black"
                 >
                     {{ activeDownloads.length }}
                 </span>
@@ -183,7 +183,7 @@ const handleLogout = () => {
                         {{ t('nav.jobs') }}
                     </span>
                     <span
-                        class="bg-card/60 py-0.2 rounded-md px-1.5 font-mono text-[11px]"
+                        class="bg-card/60 text-2xs rounded-md px-1.5 font-mono"
                     >
                         {{ activeJobsCount }}
                     </span>

@@ -395,7 +395,7 @@ const handleDeleteUser = async () => {
                                 </span>
                                 <span
                                     v-if="user.role === 'admin'"
-                                    class="py-0.2 bg-primary text-primary-foreground absolute -end-1 -bottom-1 rounded-md px-1.5 font-mono text-[11px] font-black uppercase shadow-sm"
+                                    class="bg-primary text-primary-foreground text-2xs absolute -end-1 -bottom-1 rounded-md px-1.5 font-mono font-black uppercase shadow-sm"
                                 >
                                     {{ t('auth.admin_badge') || 'Admin' }}
                                 </span>
@@ -404,7 +404,7 @@ const handleDeleteUser = async () => {
                             <!-- Badges -->
                             <div class="flex flex-col items-end gap-1.5">
                                 <span
-                                    class="rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wider uppercase shadow-xs"
+                                    class="text-2xs rounded-full px-2.5 py-0.5 font-mono font-bold tracking-wider uppercase shadow-xs"
                                     :class="
                                         user.role === 'admin'
                                             ? 'bg-primary/15 text-primary border-primary/30 border'
@@ -420,7 +420,7 @@ const handleDeleteUser = async () => {
 
                                 <span
                                     v-if="user.is_kids"
-                                    class="border-warning-500/30 bg-warning-500/15 text-warning-400 rounded-full border px-2 py-0.5 font-mono text-[11px] font-bold uppercase"
+                                    class="border-warning-500/30 bg-warning-500/15 text-warning-400 text-2xs rounded-full border px-2 py-0.5 font-mono font-bold uppercase"
                                 >
                                     {{
                                         t('users.kids_profile_badge') ||
@@ -479,7 +479,7 @@ const handleDeleteUser = async () => {
                                     }}</span>
                                 </span>
                                 <span
-                                    class="bg-muted text-warning-300 rounded px-1.5 py-0.5 font-mono text-[11px] font-bold"
+                                    class="bg-muted text-warning-300 text-2xs rounded px-1.5 py-0.5 font-mono font-bold"
                                 >
                                     {{ user.max_content_rating || 'ALL' }}
                                 </span>
@@ -502,7 +502,7 @@ const handleDeleteUser = async () => {
                                     <span
                                         v-for="bg in user.blocked_genres"
                                         :key="bg"
-                                        class="py-0.2 bg-destructive/15 text-destructive border-destructive/25 rounded border px-1.5 text-[11px]"
+                                        class="bg-destructive/15 text-destructive border-destructive/25 text-2xs rounded border px-1.5"
                                     >
                                         {{ bg }}
                                     </span>
@@ -616,7 +616,7 @@ const handleDeleteUser = async () => {
                                     v-model="form.name"
                                     type="text"
                                     :placeholder="t('users.name_placeholder')"
-                                    class="cf-field w-full rounded-xl px-3.5 py-2.5 text-sm"
+                                    class="cf-field w-full px-3.5 text-sm"
                                 />
                             </div>
 
@@ -632,7 +632,7 @@ const handleDeleteUser = async () => {
                                     :placeholder="
                                         t('users.username_placeholder')
                                     "
-                                    class="cf-field w-full rounded-xl px-3.5 py-2.5 font-mono text-sm"
+                                    class="cf-field w-full px-3.5 font-mono text-sm"
                                 />
                             </div>
                         </div>
@@ -646,7 +646,7 @@ const handleDeleteUser = async () => {
                             </label>
                             <select
                                 v-model="form.role"
-                                class="cf-field w-full rounded-xl px-3.5 py-2.5 text-sm"
+                                class="cf-field w-full px-3.5 text-sm"
                             >
                                 <option value="user">
                                     {{ t('users.role_user') }}
@@ -671,7 +671,7 @@ const handleDeleteUser = async () => {
                                 :placeholder="
                                     t('users.pin_example_placeholder')
                                 "
-                                class="cf-field w-full rounded-xl px-3.5 py-2.5 font-mono text-sm"
+                                class="cf-field w-full px-3.5 font-mono text-sm"
                             />
                         </div>
 
@@ -718,7 +718,7 @@ const handleDeleteUser = async () => {
                                 </label>
                                 <select
                                     v-model="form.max_content_rating"
-                                    class="cf-field w-full rounded-xl px-3.5 py-2.5 text-sm"
+                                    class="cf-field w-full px-3.5 text-sm"
                                 >
                                     <option value="ALL">
                                         {{ t('users.rating_all') }}
@@ -749,7 +749,7 @@ const handleDeleteUser = async () => {
                                 <select
                                     id="daily-watch-limit"
                                     v-model="form.daily_watch_limit_minutes"
-                                    class="cf-field w-full rounded-xl px-3.5 py-2.5 text-sm"
+                                    class="cf-field w-full px-3.5 text-sm"
                                 >
                                     <option :value="null">
                                         {{ t('users.daily_limit_none') }}
@@ -862,7 +862,7 @@ const handleDeleteUser = async () => {
                             type="password"
                             maxlength="8"
                             :placeholder="t('users.new_pin_placeholder')"
-                            class="cf-field w-full rounded-xl px-3.5 py-2.5 font-mono text-sm"
+                            class="cf-field w-full px-3.5 font-mono text-sm"
                         />
                     </div>
 

@@ -354,9 +354,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                         <Sparkles class="size-5" />
                     </div>
                     <div>
-                        <h2
-                            class="text-foreground text-lg font-black tracking-tight sm:text-xl"
-                        >
+                        <h2 class="section-title">
                             {{ t('media.vibes') }}
                         </h2>
                         <p class="text-muted-foreground mt-0.5 text-xs">
@@ -431,7 +429,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                         }}
                     </p>
                     <span
-                        class="cinema-badge border-primary/30 bg-primary/15 text-primary border text-[11px] tabular-nums"
+                        class="cinema-badge border-primary/30 bg-primary/15 text-primary text-2xs border tabular-nums"
                     >
                         {{ activeVibe.match_count || 0 }}
                         {{ t('dashboard.matches_count') }}
@@ -472,13 +470,13 @@ const handleHeroDetails = (item: DashboardMedia) => {
                                 class="absolute inset-x-2 top-2 flex items-center justify-between"
                             >
                                 <span
-                                    class="cinema-badge bg-primary text-primary-foreground text-[11px] font-black tabular-nums shadow-sm"
+                                    class="cinema-badge bg-primary text-primary-foreground text-2xs font-black tabular-nums shadow-sm"
                                 >
                                     {{ 94 + (item.id % 6) }}%
                                     {{ t('dashboard.match_rate') }}
                                 </span>
                                 <span
-                                    class="cinema-badge bg-black/75 text-[11px] text-ink-soft uppercase"
+                                    class="cinema-badge text-2xs text-ink-soft bg-black/75 uppercase"
                                 >
                                     {{ item.type }}
                                 </span>
@@ -509,7 +507,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                                 }}
                             </h4>
                             <div
-                                class="text-muted-foreground mt-1 flex items-center justify-between text-[11px] tabular-nums"
+                                class="text-muted-foreground text-2xs mt-1 flex items-center justify-between tabular-nums"
                             >
                                 <span>{{ item.release_year }}</span>
                                 <span
@@ -622,7 +620,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                             class="absolute inset-x-2.5 top-2.5 flex items-center justify-between"
                         >
                             <span
-                                class="cinema-badge border-primary/35 text-primary flex items-center gap-1 border bg-black/75 text-[11px] tabular-nums"
+                                class="cinema-badge border-primary/35 text-primary text-2xs flex items-center gap-1 border bg-black/75 tabular-nums"
                             >
                                 <Layers class="size-3" />
                                 {{ s.seasons?.length || 1 }}
@@ -630,7 +628,7 @@ const handleHeroDetails = (item: DashboardMedia) => {
                             </span>
                             <div
                                 v-if="s.rating"
-                                class="text-warning-300 flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[11px] font-bold tabular-nums"
+                                class="text-warning-300 text-2xs flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 font-bold tabular-nums"
                             >
                                 <Star class="size-3 fill-current" />
                                 <span>{{ s.rating }}</span>
@@ -647,11 +645,11 @@ const handleHeroDetails = (item: DashboardMedia) => {
                             {{ isRTL && s.title_ar ? s.title_ar : s.title }}
                         </h3>
                         <div
-                            class="text-muted-foreground mt-1 flex items-center justify-between text-[11px] tabular-nums"
+                            class="text-muted-foreground text-2xs mt-1 flex items-center justify-between tabular-nums"
                         >
                             <span>{{ s.release_year }}</span>
                             <span
-                                class="text-primary text-[11px] font-bold tracking-wider uppercase"
+                                class="text-primary text-2xs font-bold tracking-wider uppercase"
                                 >{{ t('series.title') }}</span
                             >
                         </div>

@@ -95,10 +95,7 @@ const formatDuration = (sec?: number) => {
                             class="h-full w-full object-cover"
                             loading="lazy"
                         />
-                        <div
-                            v-else
-                            class="text-ink-muted text-[11px] font-bold"
-                        >
+                        <div v-else class="text-ink-muted text-2xs font-bold">
                             {{
                                 item.episode_number
                                     ? `EP ${item.episode_number}`
@@ -136,7 +133,7 @@ const formatDuration = (sec?: number) => {
                             </span>
                             <span
                                 v-if="item.resolution"
-                                class="py-0.2 text-ink-soft rounded bg-white/10 px-1.5 text-[11px]"
+                                class="text-ink-soft text-2xs rounded bg-white/10 px-1.5"
                             >
                                 {{ item.resolution }}
                             </span>

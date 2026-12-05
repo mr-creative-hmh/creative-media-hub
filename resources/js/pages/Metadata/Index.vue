@@ -658,7 +658,7 @@ const triggerBatchEnrich = async () => {
                         {{ t('metadata_view.unmatched') }}
                         <span
                             v-if="stats.unmatched_count"
-                            class="py-0.2 ms-1 rounded-full bg-black/25 px-1.5 text-[11px] tabular-nums"
+                            class="text-2xs ms-1 rounded-full bg-black/25 px-1.5 tabular-nums"
                         >
                             {{ stats.unmatched_count }}
                         </span>
@@ -724,7 +724,7 @@ const triggerBatchEnrich = async () => {
                         @keyup.enter="handleSearch"
                         type="text"
                         :placeholder="t('metadata_view.search_placeholder')"
-                        class="cf-field w-full rounded-2xl py-2.5 ps-10 pe-4 font-mono text-xs"
+                        class="cf-field w-full ps-10 pe-4 font-mono text-xs"
                     />
                 </div>
             </div>
@@ -789,7 +789,7 @@ const triggerBatchEnrich = async () => {
                             <div class="min-w-0 flex-1 space-y-1.5">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span
-                                        class="rounded-md px-2 py-0.5 text-[11px] font-black uppercase"
+                                        class="text-2xs rounded-md px-2 py-0.5 font-black uppercase"
                                         :class="
                                             item.type === 'series'
                                                 ? 'border-accent-500/30 bg-accent-500/20 text-accent-300 border'
@@ -819,7 +819,7 @@ const triggerBatchEnrich = async () => {
 
                                     <span
                                         v-if="item.release_year"
-                                        class="text-ink-soft rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-semibold"
+                                        class="text-ink-soft text-2xs rounded bg-white/[0.06] px-1.5 py-0.5 font-semibold"
                                     >
                                         {{ item.release_year }}
                                     </span>
@@ -828,7 +828,7 @@ const triggerBatchEnrich = async () => {
                                 <!-- Status Badges -->
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span
-                                        class="flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold"
+                                        class="text-2xs flex items-center gap-1 rounded-md px-2 py-0.5 font-bold"
                                         :class="
                                             item.is_matched
                                                 ? 'border-success-500/20 bg-success-500/10 text-success-400 border'
@@ -850,7 +850,7 @@ const triggerBatchEnrich = async () => {
                                     </span>
 
                                     <span
-                                        class="flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold"
+                                        class="text-2xs flex items-center gap-1 rounded-md px-2 py-0.5 font-bold"
                                         :class="
                                             item.has_arabic
                                                 ? 'border-accent-500/20 bg-accent-500/10 text-accent-300 border'
@@ -869,7 +869,7 @@ const triggerBatchEnrich = async () => {
 
                                     <span
                                         v-if="item.collection_name"
-                                        class="border-accent-500/20 bg-accent-500/10 text-accent-300 inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-bold"
+                                        class="border-accent-500/20 bg-accent-500/10 text-accent-300 text-2xs inline-flex items-center gap-1 rounded border px-2 py-0.5 font-bold"
                                     >
                                         <Layers class="h-2.5 w-2.5" />
                                         <span>{{ item.collection_name }}</span>

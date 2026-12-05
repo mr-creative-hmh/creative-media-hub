@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
-import { Play, Star, Heart } from '@lucide/vue';
+import { Play } from '@lucide/vue';
+import FavoriteToggle from '@/components/media/FavoriteToggle.vue';
+import RatingBadge from '@/components/media/RatingBadge.vue';
 import type { MediaItem, Series } from '@/types';
 
 /** A movie or a series card (both share id/title/poster/rating). */
@@ -21,12 +23,6 @@ const hasEnSub = props.item.subtitles?.some((s) => s.language === 'en');
 
 const displayTitle = computed<string>(() =>
     isRTL.value && props.item.title_ar ? props.item.title_ar : props.item.title,
-);
-
-const favoriteLabel = computed<string>(() =>
-    props.item.is_favorite
-        ? t('media.remove_from_favorites')
-        : t('media.add_to_favorites'),
 );
 </script>
 
@@ -60,33 +56,16 @@ const favoriteLabel = computed<string>(() =>
             >
                 <span
                     v-if="item.resolution"
-                    class="cinema-badge border-primary/35 text-primary pointer-events-auto border bg-black/75 font-mono text-[11px] tabular-nums"
+                    class="cinema-badge border-primary/35 text-primary text-2xs pointer-events-auto border bg-black/75 font-mono tabular-nums"
                 >
                     {{ item.resolution }}
                 </span>
                 <span v-else aria-hidden="true"></span>
-                <!-- 44px hit area around a 28px visual circle -->
-                <button
-                    type="button"
-                    @click.stop="emit('toggleFavorite', item)"
-                    class="group/fav pointer-events-auto z-40 -m-2 flex size-11 cursor-pointer items-center justify-center rounded-full"
-                    :title="favoriteLabel"
-                    :aria-label="favoriteLabel"
-                    :aria-pressed="!!item.is_favorite"
-                >
-                    <span
-                        class="flex size-7 items-center justify-center rounded-full border border-white/10 bg-black/75 shadow-md transition group-hover/fav:scale-115 group-hover/fav:bg-black/90 group-active/fav:scale-90"
-                    >
-                        <Heart
-                            class="size-3.5 transition-colors"
-                            :class="
-                                item.is_favorite
-                                    ? 'fill-red-500 text-red-500'
-                                    : 'text-white group-hover/fav:text-red-400'
-                            "
-                        />
-                    </span>
-                </button>
+                <FavoriteToggle
+                    class="pointer-events-auto"
+                    :active="!!item.is_favorite"
+                    @toggle="emit('toggleFavorite', item)"
+                />
             </div>
 
             <!-- Subtitle Badges on Poster (z-30, strictly above hover overlay) -->
@@ -96,28 +75,25 @@ const favoriteLabel = computed<string>(() =>
                 <div class="pointer-events-auto flex items-center gap-1">
                     <span
                         v-if="hasArSub"
-                        class="bg-success-500/90 rounded px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm"
+                        class="bg-success-500/90 text-2xs rounded px-1.5 py-0.5 font-bold text-white shadow-sm"
                         :title="t('media.arabic_subtitles_available')"
                     >
                         AR
                     </span>
                     <span
                         v-if="hasEnSub"
-                        class="rounded bg-blue-500/90 px-1.5 py-0.5 text-[11px] font-bold text-white shadow-sm"
+                        class="bg-info-500/90 text-2xs rounded px-1.5 py-0.5 font-bold text-white shadow-sm"
                         :title="t('media.english_subtitles_available')"
                     >
                         EN
                     </span>
                 </div>
 
-                <!-- Rating -->
-                <div
+                <RatingBadge
                     v-if="item.rating"
-                    class="text-warning-300 pointer-events-auto flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[11px] font-bold tabular-nums"
-                >
-                    <Star class="size-3 fill-current" />
-                    <span>{{ item.rating }}</span>
-                </div>
+                    :rating="item.rating"
+                    class="pointer-events-auto"
+                />
             </div>
 
             <!-- Quick Play Overlay: hover / keyboard focus on desktop, always visible on touch (only the button is tappable there) -->

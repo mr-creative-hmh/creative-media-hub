@@ -399,7 +399,7 @@ function handleReset() {
                             }}</span>
                             <span
                                 v-if="item.is_manually_edited"
-                                class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-full border px-2 py-0.5 text-[11px] font-bold"
+                                class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs rounded-full border px-2 py-0.5 font-bold"
                             >
                                 {{ t('organizer.edited') }}
                             </span>
@@ -432,7 +432,7 @@ function handleReset() {
                     class="cf-glass border-border/70 space-y-1 rounded-2xl border p-3.5"
                 >
                     <div
-                        class="text-muted-foreground text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground text-2xs font-bold tracking-wider uppercase"
                     >
                         {{ t('organizer.current_source_path_on_disk') }}
                     </div>
@@ -566,7 +566,7 @@ function handleReset() {
                         <input
                             v-model="customCategory"
                             type="text"
-                            class="cf-field border-primary/40 bg-card/80 text-primary focus:border-primary h-10 w-full rounded-xl border px-3.5 font-mono text-xs focus:outline-none"
+                            class="cf-field border-primary/40 text-primary w-full px-3.5 font-mono text-xs"
                             :placeholder="
                                 type === 'series'
                                     ? 'e.g. TV Shows/Anime or Cartoons'
@@ -590,7 +590,7 @@ function handleReset() {
                         <input
                             v-model="cleanTitle"
                             type="text"
-                            class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border px-3.5 focus:outline-none"
+                            class="cf-field placeholder:text-muted-foreground w-full px-3.5"
                             :placeholder="
                                 type === 'series'
                                     ? 'e.g. Breaking Bad'
@@ -608,7 +608,7 @@ function handleReset() {
                             v-model="year"
                             type="text"
                             maxlength="4"
-                            class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border px-3.5 font-mono tabular-nums focus:outline-none"
+                            class="cf-field placeholder:text-muted-foreground w-full px-3.5 font-mono tabular-nums"
                             placeholder="e.g. 2024"
                         />
                     </div>
@@ -623,7 +623,7 @@ function handleReset() {
                                 v-if="genre"
                                 type="button"
                                 @click="clearGenre"
-                                class="text-destructive cursor-pointer text-[11px] font-bold transition-colors hover:brightness-110"
+                                class="text-destructive text-2xs cursor-pointer font-bold transition-colors hover:brightness-110"
                             >
                                 {{ t('common.clear') }}
                             </button>
@@ -634,7 +634,7 @@ function handleReset() {
                                 v-model="genre"
                                 @focus="isGenreDropdownOpen = true"
                                 type="text"
-                                class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border ps-3.5 pe-8 focus:outline-none"
+                                class="cf-field placeholder:text-muted-foreground w-full ps-3.5 pe-8"
                                 placeholder="e.g. Action, Drama, Sci-Fi"
                             />
                             <button
@@ -729,7 +729,7 @@ function handleReset() {
                                 type="number"
                                 min="1"
                                 max="99"
-                                class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border px-3.5 font-mono tabular-nums focus:outline-none"
+                                class="cf-field placeholder:text-muted-foreground w-full px-3.5 font-mono tabular-nums"
                                 placeholder="1"
                             />
                         </div>
@@ -743,7 +743,7 @@ function handleReset() {
                                 type="number"
                                 min="1"
                                 max="999"
-                                class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border px-3.5 font-mono tabular-nums focus:outline-none"
+                                class="cf-field placeholder:text-muted-foreground w-full px-3.5 font-mono tabular-nums"
                                 placeholder="1"
                             />
                         </div>
@@ -755,7 +755,7 @@ function handleReset() {
                             <input
                                 v-model="episodeTitle"
                                 type="text"
-                                class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border px-3.5 focus:outline-none"
+                                class="cf-field placeholder:text-muted-foreground w-full px-3.5"
                                 placeholder="e.g. Pilot, Ozymandias"
                             />
                         </div>
@@ -773,7 +773,7 @@ function handleReset() {
                                 t('organizer.movie_collection_franchise')
                             }}</span>
                             <span
-                                class="text-muted-foreground text-[11px] font-normal"
+                                class="text-muted-foreground text-2xs font-normal"
                             >
                                 {{
                                     t(
@@ -785,7 +785,7 @@ function handleReset() {
                         <input
                             v-model="collectionName"
                             type="text"
-                            class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border px-3.5 focus:outline-none"
+                            class="cf-field placeholder:text-muted-foreground w-full px-3.5"
                             placeholder="e.g. Harry Potter Collection, Marvel Cinematic Universe"
                         />
                     </div>
@@ -816,7 +816,7 @@ function handleReset() {
                         <input
                             v-model="manualDestinationPath"
                             type="text"
-                            class="cf-field border-primary/50 bg-card/80 text-primary focus:border-primary h-10 w-full rounded-xl border px-3.5 font-mono text-xs focus:outline-none"
+                            class="cf-field border-primary/50 text-primary w-full px-3.5 font-mono text-xs"
                             :placeholder="calculatedDestination"
                         />
                     </div>
@@ -836,7 +836,7 @@ function handleReset() {
                             }}</span>
                         </span>
                         <div
-                            class="flex items-center gap-1.5 font-mono text-[11px]"
+                            class="text-2xs flex items-center gap-1.5 font-mono"
                         >
                             <span
                                 class="border-primary/35 bg-primary/15 text-primary rounded-md border px-2 py-0.5"
@@ -885,7 +885,7 @@ function handleReset() {
                                 >{{ sub.destination }}</span
                             >
                             <span
-                                class="border-primary/30 bg-primary/10 text-primary shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-bold uppercase"
+                                class="border-primary/30 bg-primary/10 text-primary text-2xs shrink-0 rounded border px-1.5 py-0.5 font-bold uppercase"
                             >
                                 {{ sub.language || 'und' }}
                             </span>

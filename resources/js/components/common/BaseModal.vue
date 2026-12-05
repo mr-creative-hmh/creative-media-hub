@@ -22,6 +22,8 @@ const props = withDefaults(
         size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
         maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
         showCloseButton?: boolean;
+        /** Full screen on phones. Defaults to on for lg and wider dialogs, which do not fit a phone as a card. */
+        sheetOnMobile?: boolean;
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -32,6 +34,7 @@ const props = withDefaults(
         size: undefined,
         maxWidth: 'lg',
         showCloseButton: true,
+        sheetOnMobile: undefined,
         class: undefined,
     },
 );
@@ -42,6 +45,10 @@ const emit = defineEmits<{
 }>();
 
 const resolvedSize = computed(() => props.size ?? props.maxWidth ?? 'lg');
+
+const resolvedSheetOnMobile = computed(
+    () => props.sheetOnMobile ?? !['sm', 'md'].includes(resolvedSize.value),
+);
 
 const { locale } = useLocale();
 
@@ -65,6 +72,7 @@ function handleOpenChange(value: boolean) {
             :aria-label="modalAriaLabel"
             :size="resolvedSize"
             :show-close-button="showCloseButton"
+            :sheet-on-mobile="resolvedSheetOnMobile"
             :class="
                 cn(
                     'flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0',

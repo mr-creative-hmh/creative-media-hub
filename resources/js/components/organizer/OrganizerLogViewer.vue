@@ -81,7 +81,7 @@ watch(
                     log.time
                 }}</span>
                 <span
-                    class="shrink-0 rounded px-1 text-[11px] font-bold uppercase"
+                    class="text-2xs shrink-0 rounded px-1 font-bold uppercase"
                     :class="{
                         'bg-accent-500/20 text-accent-300':
                             log.level === 'info',

@@ -33,7 +33,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
     <div class="space-y-4">
         <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-                <Film class="h-5 w-5 text-accent-400" />
+                <Film class="text-accent-400 h-5 w-5" />
                 <h2 class="text-xl font-black tracking-tight text-white">
                     {{ t('scout.incomplete_movie_franchises') }}
                 </h2>
@@ -57,7 +57,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
             <div
                 v-for="cg in paginatedCollectionGaps"
                 :key="cg.collection_id"
-                class="glass-panel flex flex-col justify-between space-y-5 overflow-hidden rounded-3xl border border-white/10 bg-surface-raised/40 p-6 transition hover:border-accent-500/30"
+                class="glass-panel bg-surface-raised/40 hover:border-accent-500/30 flex flex-col justify-between space-y-5 overflow-hidden rounded-3xl border border-white/10 p-6 transition"
             >
                 <!-- Collection Header -->
                 <div class="flex items-start gap-4">
@@ -75,7 +75,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                     />
                     <div
                         v-else
-                        class="flex h-28 w-20 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-surface text-ink-faint"
+                        class="bg-surface text-ink-faint flex h-28 w-20 shrink-0 items-center justify-center rounded-2xl border border-white/10"
                     >
                         <Film class="h-8 w-8" />
                     </div>
@@ -86,7 +86,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                 {{ cg.collection_name }}
                             </h3>
                             <span
-                                class="shrink-0 rounded-full border border-accent-500/30 bg-accent-500/20 px-2.5 py-0.5 text-xs font-black text-accent-300"
+                                class="border-accent-500/30 bg-accent-500/20 text-accent-300 shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-black"
                             >
                                 {{ cg.completion_percent }}%
                             </span>
@@ -95,10 +95,10 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                         <!-- Completion Bar -->
                         <div class="space-y-1 pt-1">
                             <div
-                                class="h-2 w-full overflow-hidden rounded-full border border-white/5 bg-surface"
+                                class="bg-surface h-2 w-full overflow-hidden rounded-full border border-white/5"
                             >
                                 <div
-                                    class="to-accent-400 h-full rounded-full bg-gradient-to-r from-accent-500 transition-all duration-500"
+                                    class="to-accent-400 from-accent-500 h-full rounded-full bg-gradient-to-r transition-all duration-500"
                                     :style="{
                                         width: `${cg.completion_percent}%`,
                                     }"
@@ -122,7 +122,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
 
                 <!-- Saga Breakdown (Parts with In Library vs Missing Badges) -->
                 <div class="space-y-2.5 border-t border-white/5 pt-2">
-                    <div class="text-xs font-bold text-ink-soft">
+                    <div class="text-ink-soft text-xs font-bold">
                         {{ t('scout.franchise_films_owned_vs_missing') }}
                     </div>
 
@@ -160,7 +160,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                         </h4>
                                         <span
                                             v-if="part.release_year"
-                                            class="text-muted-foreground text-[11px] font-semibold"
+                                            class="text-muted-foreground text-2xs font-semibold"
                                         >
                                             ({{ part.release_year }})
                                         </span>
@@ -170,7 +170,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                     <div class="flex items-center gap-2">
                                         <span
                                             v-if="part.in_library"
-                                            class="border-success-500/20 bg-success-500/10 text-success-400 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold"
+                                            class="border-success-500/20 bg-success-500/10 text-success-400 text-2xs inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-bold"
                                         >
                                             <CheckCircle2
                                                 class="text-success-400 h-3 w-3"
@@ -181,7 +181,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                         </span>
                                         <span
                                             v-else
-                                            class="border-warning-500/30 bg-warning-500/10 text-warning-400 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold"
+                                            class="border-warning-500/30 bg-warning-500/10 text-warning-400 text-2xs inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-bold"
                                         >
                                             <XCircle
                                                 class="text-warning-400 h-3 w-3"
@@ -203,7 +203,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                         type: 'collection_movie',
                                     })
                                 "
-                                class="tap-area-y bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-surface shadow-md transition active:scale-95"
+                                class="tap-area-y bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 text-surface flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold shadow-md transition active:scale-95"
                             >
                                 <Compass class="h-3.5 w-3.5" />
                                 <span>{{ t('scout.find_torrents') }}</span>

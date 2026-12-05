@@ -119,7 +119,7 @@ const { t } = useI18n();
             </div>
 
             <div
-                class="text-ink-muted truncate border-t border-white/10 pt-2 text-[11px]"
+                class="text-ink-muted text-2xs truncate border-t border-white/10 pt-2"
                 :title="streamUrl"
             >
                 <span class="text-muted-foreground block font-bold"

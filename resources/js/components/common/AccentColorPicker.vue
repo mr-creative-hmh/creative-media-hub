@@ -39,7 +39,7 @@ const selectPalette = (key: AccentColor) => {
         <button
             @click="isOpen = !isOpen"
             type="button"
-            class="group tap-area-y hover:border-primary/40 focus-visible:ring-primary/30 relative flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-ink-soft shadow-sm transition hover:bg-white/[0.06] hover:text-white focus-visible:ring-2 focus-visible:outline-none active:scale-95"
+            class="group tap-area-y hover:border-primary/40 focus-visible:ring-primary/30 text-ink-soft relative flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-semibold shadow-sm transition hover:bg-white/[0.06] hover:text-white focus-visible:ring-2 focus-visible:outline-none active:scale-95"
             :title="t('accent_theme.change_accent')"
             :aria-expanded="isOpen"
         >
@@ -55,7 +55,7 @@ const selectPalette = (key: AccentColor) => {
             />
             <span
                 v-if="!compact"
-                class="hidden max-w-[90px] truncate text-ink sm:inline-block"
+                class="text-ink hidden max-w-[90px] truncate sm:inline-block"
             >
                 {{ t(activePalette.nameKey) }}
             </span>
@@ -96,7 +96,7 @@ const selectPalette = (key: AccentColor) => {
                         {{ t('accent_theme.title') }}
                     </span>
                     <span
-                        class="text-muted-foreground font-mono text-[11px] tracking-widest uppercase"
+                        class="text-muted-foreground text-2xs font-mono tracking-widest uppercase"
                     >
                         {{ ACCENT_PALETTES.length }}
                     </span>
@@ -143,7 +143,7 @@ const selectPalette = (key: AccentColor) => {
                                     {{ t(palette.nameKey) }}
                                 </span>
                                 <span
-                                    class="text-muted-foreground mt-0.5 truncate text-[11px] leading-tight"
+                                    class="text-muted-foreground text-2xs mt-0.5 truncate leading-tight"
                                 >
                                     {{ t(palette.descKey) }}
                                 </span>

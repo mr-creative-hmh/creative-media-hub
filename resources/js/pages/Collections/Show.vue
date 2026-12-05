@@ -361,9 +361,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
             <section class="space-y-4">
                 <div class="flex items-center justify-between gap-3">
                     <div class="space-y-1">
-                        <h2
-                            class="text-foreground text-xl font-black tracking-tight lg:text-2xl"
-                        >
+                        <h2 class="section-title">
                             {{ t('collections.owned_movies_title') }}
                         </h2>
                         <p class="text-muted-foreground text-xs">
@@ -417,7 +415,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                             <!-- Resolution Badge -->
                             <div
                                 v-if="movie.resolution"
-                                class="border-primary/35 text-primary absolute end-2.5 top-2.5 rounded-md border bg-black/75 px-2 py-0.5 text-[11px] font-black tabular-nums backdrop-blur-md"
+                                class="border-primary/35 text-primary text-2xs absolute end-2.5 top-2.5 rounded-md border bg-black/75 px-2 py-0.5 font-black tabular-nums backdrop-blur-md"
                             >
                                 {{ movie.resolution }}
                             </div>
@@ -522,9 +520,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                             <Sparkles class="h-3.5 w-3.5" />
                             <span>{{ t('collections.expansion_title') }}</span>
                         </div>
-                        <h2
-                            class="text-foreground text-xl font-black tracking-tight lg:text-2xl"
-                        >
+                        <h2 class="section-title">
                             {{ t('collections.missing_from_library') }}
                         </h2>
                     </div>
@@ -571,7 +567,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                 <Film class="h-8 w-8" />
                             </div>
                             <div
-                                class="border-warning-500/30 text-warning-300 absolute end-2 top-2 rounded-md border bg-black/80 px-2 py-0.5 text-[11px] font-black tabular-nums"
+                                class="border-warning-500/30 text-warning-300 text-2xs absolute end-2 top-2 rounded-md border bg-black/80 px-2 py-0.5 font-black tabular-nums"
                             >
                                 {{ part.release_year || t('collections.tba') }}
                             </div>
@@ -593,7 +589,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                 </h4>
                                 <p
                                     v-if="isRTL && part.title_ar"
-                                    class="text-muted-foreground line-clamp-1 text-[11px]"
+                                    class="text-muted-foreground text-2xs line-clamp-1"
                                 >
                                     {{ part.title }}
                                 </p>

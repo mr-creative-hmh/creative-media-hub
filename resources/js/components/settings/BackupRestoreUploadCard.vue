@@ -79,9 +79,7 @@ watch(selectedFile, (file) => {
                                 : t('settings_view.choose_backup_file')
                         }}
                     </div>
-                    <span
-                        class="text-muted-foreground text-[11px] tabular-nums"
-                    >
+                    <span class="text-muted-foreground text-2xs tabular-nums">
                         {{
                             selectedFile
                                 ? formatBytes(selectedFile.size)
@@ -110,7 +108,7 @@ watch(selectedFile, (file) => {
                         <div class="font-black">
                             {{ t('settings_view.restore_mode_overwrite') }}
                         </div>
-                        <span class="mt-0.5 block text-[11px] opacity-75">{{
+                        <span class="text-2xs mt-0.5 block opacity-75">{{
                             t('settings_view.restore_mode_overwrite_hint')
                         }}</span>
                     </button>
@@ -128,7 +126,7 @@ watch(selectedFile, (file) => {
                         <div class="font-black">
                             {{ t('settings_view.restore_mode_merge') }}
                         </div>
-                        <span class="mt-0.5 block text-[11px] opacity-75">{{
+                        <span class="text-2xs mt-0.5 block opacity-75">{{
                             t('settings_view.restore_mode_merge_hint')
                         }}</span>
                     </button>

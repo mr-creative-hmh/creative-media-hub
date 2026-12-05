@@ -43,7 +43,7 @@ const openDiscoverTorrentModal = (item: ScoutItem, seasonNum?: number) =>
                     <div>
                         <div class="flex items-center gap-2">
                             <span
-                                class="border-accent-500/30 bg-accent-500/20 text-accent-300 rounded-md border px-2 py-0.5 text-[11px] font-black"
+                                class="border-accent-500/30 bg-accent-500/20 text-accent-300 text-2xs rounded-md border px-2 py-0.5 font-black"
                             >
                                 {{ t('scout.series_seasons') }}
                             </span>
@@ -124,7 +124,7 @@ const openDiscoverTorrentModal = (item: ScoutItem, seasonNum?: number) =>
                     <div class="flex items-center gap-2">
                         <span
                             v-if="s.in_library"
-                            class="border-success-500/20 bg-success-500/10 text-success-400 flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-black"
+                            class="border-success-500/20 bg-success-500/10 text-success-400 text-2xs flex items-center gap-1 rounded-xl border px-2.5 py-1 font-black"
                         >
                             <CheckCircle2 class="h-3 w-3" />
                             <span>{{ t('scout.owned') }}</span>

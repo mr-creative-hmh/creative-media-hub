@@ -220,7 +220,7 @@ fetchCollectionList();
         <!-- Status Banner -->
         <div
             v-if="item?.collection_name"
-            class="border-accent-500/30 flex flex-col justify-between gap-4 rounded-2xl border bg-gradient-to-r from-cyan-950/40 via-surface-raised to-accent-950/30 p-4 shadow-lg shadow-cyan-950/20 sm:flex-row sm:items-center"
+            class="border-accent-500/30 from-accent-950/40 via-surface-raised to-accent-950/30 shadow-accent-950/20 flex flex-col justify-between gap-4 rounded-2xl border bg-gradient-to-r p-4 shadow-lg sm:flex-row sm:items-center"
         >
             <div class="flex min-w-0 items-center gap-3">
                 <div
@@ -231,13 +231,13 @@ fetchCollectionList();
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <span
-                            class="text-accent-400 text-[11px] font-extrabold tracking-wider uppercase"
+                            class="text-accent-400 text-2xs font-extrabold tracking-wider uppercase"
                             >{{
                                 t('media_detail.fix_match.linked_collection')
                             }}</span
                         >
                         <span
-                            class="border-success-500/30 bg-success-500/20 text-success-300 rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold"
+                            class="border-success-500/30 bg-success-500/20 text-success-300 text-2xs rounded border px-1.5 py-0.5 font-mono font-bold"
                         >
                             {{
                                 item.collection_id_source
@@ -272,7 +272,7 @@ fetchCollectionList();
         </div>
         <div
             v-else
-            class="flex items-center gap-3 rounded-2xl border border-white/10 bg-surface-raised/80 p-4"
+            class="bg-surface-raised/80 flex items-center gap-3 rounded-2xl border border-white/10 p-4"
         >
             <AlertCircle class="text-warning-400 h-5 w-5 shrink-0" />
             <div>
@@ -287,7 +287,7 @@ fetchCollectionList();
 
         <!-- Mode Selection -->
         <div
-            class="flex items-center gap-2 rounded-xl border border-white/5 bg-surface-raised/80 p-1"
+            class="bg-surface-raised/80 flex items-center gap-2 rounded-xl border border-white/5 p-1"
         >
             <button
                 type="button"
@@ -330,11 +330,11 @@ fetchCollectionList();
                         :placeholder="
                             t('media_detail.fix_match.search_collections')
                         "
-                        class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 py-2 ps-9 pe-3 text-xs text-white focus:outline-none"
+                        class="focus:border-accent-500 bg-surface-raised/90 w-full rounded-xl border border-white/10 py-2 ps-9 pe-3 text-xs text-white focus:outline-none"
                     />
                 </div>
                 <span
-                    class="text-muted-foreground shrink-0 rounded-xl border border-white/5 bg-surface-raised/60 px-2.5 py-1.5 font-mono text-xs"
+                    class="text-muted-foreground bg-surface-raised/60 shrink-0 rounded-xl border border-white/5 px-2.5 py-1.5 font-mono text-xs"
                 >
                     {{ filteredCollections.length }}
                     {{ t('media_detail.fix_match.collections_lower') }}
@@ -352,7 +352,7 @@ fetchCollectionList();
             </div>
             <div
                 v-else-if="filteredCollections.length === 0"
-                class="rounded-xl border border-white/5 bg-surface-raised/40 py-8 text-center text-xs text-ink-muted"
+                class="bg-surface-raised/40 text-ink-muted rounded-xl border border-white/5 py-8 text-center text-xs"
             >
                 {{ t('collections.no_matches') }}
             </div>
@@ -365,7 +365,7 @@ fetchCollectionList();
                     :class="
                         selectedExistingCollection === col.name
                             ? 'border-accent-500 bg-accent-500/15 text-white shadow-sm'
-                            : 'border-white/5 bg-surface-raised/50 text-ink-soft hover:bg-surface-raised'
+                            : 'bg-surface-raised/50 text-ink-soft hover:bg-surface-raised border-white/5'
                     "
                 >
                     <div class="flex min-w-0 items-center gap-2.5">
@@ -382,7 +382,7 @@ fetchCollectionList();
                                 col.name
                             }}</span>
                             <div
-                                class="text-muted-foreground flex items-center gap-2 font-mono text-[11px]"
+                                class="text-muted-foreground text-2xs flex items-center gap-2 font-mono"
                             >
                                 <span v-if="col.id"
                                     >ID: {{ col.id }} ({{
@@ -400,7 +400,7 @@ fetchCollectionList();
                     </div>
                     <div
                         v-if="selectedExistingCollection === col.name"
-                        class="bg-accent-500 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-surface"
+                        class="bg-accent-500 text-surface flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
                     >
                         <Check class="h-3.5 w-3.5 stroke-[3]" />
                     </div>
@@ -411,7 +411,7 @@ fetchCollectionList();
         <!-- New Collection Form -->
         <div
             v-if="collectionMode === 'new'"
-            class="space-y-3 rounded-xl border border-white/5 bg-surface-raised/50 p-4"
+            class="bg-surface-raised/50 space-y-3 rounded-xl border border-white/5 p-4"
         >
             <div>
                 <label
@@ -424,7 +424,7 @@ fetchCollectionList();
                     v-model="newCollectionName"
                     type="text"
                     placeholder="e.g. Bad Boys Collection"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 bg-surface-raised/90 w-full rounded-xl border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                 />
             </div>
             <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -438,7 +438,7 @@ fetchCollectionList();
                         v-model="collectionExternalId"
                         type="text"
                         placeholder="e.g. 14890"
-                        class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 font-mono text-xs text-white focus:outline-none"
+                        class="focus:border-accent-500 bg-surface-raised/90 w-full rounded-xl border border-white/10 px-3 py-2 font-mono text-xs text-white focus:outline-none"
                     />
                 </div>
                 <div>
@@ -449,7 +449,7 @@ fetchCollectionList();
                     </label>
                     <select
                         v-model="collectionSource"
-                        class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-xs text-white focus:outline-none"
+                        class="focus:border-accent-500 bg-surface-raised/90 w-full rounded-xl border border-white/10 px-3 py-2 text-xs text-white focus:outline-none"
                     >
                         <option value="tmdb">TMDB</option>
                         <option value="imdb">IMDb</option>
@@ -462,17 +462,17 @@ fetchCollectionList();
 
         <!-- Reorganize Physical Folder Checkbox -->
         <div
-            class="flex items-start gap-3 rounded-xl border border-white/10 bg-surface-raised/70 p-3.5"
+            class="bg-surface-raised/70 flex items-start gap-3 rounded-xl border border-white/10 p-3.5"
         >
             <input
                 id="reorgCheck"
                 v-model="reorganizeDiskFolder"
                 type="checkbox"
-                class="text-accent-500 focus:ring-accent-500 mt-0.5 h-4 w-4 cursor-pointer rounded border-white/20 bg-surface"
+                class="text-accent-500 focus:ring-accent-500 bg-surface mt-0.5 h-4 w-4 cursor-pointer rounded border-white/20"
             />
             <label
                 for="reorgCheck"
-                class="cursor-pointer text-xs text-ink-soft select-none"
+                class="text-ink-soft cursor-pointer text-xs select-none"
             >
                 <span class="block font-bold text-white">{{
                     t('media_detail.fix_match.reorganize_folder')

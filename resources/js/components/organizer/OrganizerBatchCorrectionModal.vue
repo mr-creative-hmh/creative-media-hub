@@ -315,7 +315,7 @@ function handleApply() {
                         v-if="applySeriesTitle"
                         v-model="seriesTitleVal"
                         type="text"
-                        class="cf-field border-border/80 bg-card/80 text-foreground focus:border-primary h-10 w-full rounded-xl border px-3 focus:outline-none"
+                        class="cf-field w-full px-3"
                         placeholder="e.g. Breaking Bad"
                     />
                 </div>
@@ -342,7 +342,7 @@ function handleApply() {
                         type="number"
                         min="1"
                         max="99"
-                        class="cf-field border-border/80 bg-card/80 text-foreground focus:border-primary h-10 w-full rounded-xl border px-3 font-mono tabular-nums focus:outline-none"
+                        class="cf-field w-full px-3 font-mono tabular-nums"
                         placeholder="1"
                     />
                 </div>
@@ -367,7 +367,7 @@ function handleApply() {
                         v-if="applyCollection"
                         v-model="collectionVal"
                         type="text"
-                        class="cf-field border-border/80 bg-card/80 text-foreground focus:border-primary h-10 w-full rounded-xl border px-3 focus:outline-none"
+                        class="cf-field w-full px-3"
                         placeholder="e.g. Harry Potter Collection"
                     />
                 </div>
@@ -391,7 +391,7 @@ function handleApply() {
                             v-if="applyGenre && genreVal"
                             type="button"
                             @click="clearBatchGenre"
-                            class="text-destructive cursor-pointer text-[11px] font-bold hover:brightness-110"
+                            class="text-destructive text-2xs cursor-pointer font-bold hover:brightness-110"
                         >
                             {{ t('common.clear') }}
                         </button>
@@ -400,7 +400,7 @@ function handleApply() {
                     <template v-if="applyGenre">
                         <div class="space-y-1.5 pt-1">
                             <div
-                                class="text-muted-foreground flex items-center gap-1 text-[11px] font-bold"
+                                class="text-muted-foreground text-2xs flex items-center gap-1 font-bold"
                             >
                                 <Tag class="text-primary h-3 w-3" />
                                 <span>{{
@@ -416,7 +416,7 @@ function handleApply() {
                                     type="button"
                                     @click="selectBatchGenre(g)"
                                     :class="[
-                                        'flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold transition',
+                                        'text-2xs flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-0.5 font-bold transition',
                                         isGenreActive(g)
                                             ? 'border-primary bg-primary/20 text-primary ring-primary/50 shadow-sm ring-1'
                                             : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/35 hover:text-foreground',
@@ -435,7 +435,7 @@ function handleApply() {
                             <input
                                 v-model="genreVal"
                                 type="text"
-                                class="cf-field border-border/80 bg-card/80 text-foreground focus:border-primary h-10 w-full rounded-xl border ps-3 pe-8 focus:outline-none"
+                                class="cf-field w-full ps-3 pe-8"
                                 placeholder="e.g. Action, Drama, Sci-Fi"
                             />
                             <button
@@ -457,7 +457,7 @@ function handleApply() {
                     class="border-primary/35 bg-primary/10 space-y-1.5 rounded-2xl border p-3.5"
                 >
                     <div
-                        class="text-primary flex items-center gap-1 text-[11px] font-bold"
+                        class="text-primary text-2xs flex items-center gap-1 font-bold"
                     >
                         <ArrowRight class="h-3 w-3 rtl:rotate-180" />
                         <span>{{

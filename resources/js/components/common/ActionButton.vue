@@ -28,7 +28,13 @@ const props = withDefaults(
         size?: ButtonVariants['size'];
         type?: 'button' | 'submit' | 'reset';
         disabled?: boolean;
+        /**
+         * The button's name. Shown as text, except on icon sizes and below the `collapse`
+         * breakpoint, where it becomes the aria-label and tooltip instead.
+         */
         label?: string;
+        /** Show only the icon below this breakpoint (secondary toolbar actions on phones). */
+        collapse?: 'sm' | 'md' | 'lg';
         loadingText?: string;
         successText?: string;
         errorText?: string;
@@ -49,6 +55,7 @@ const props = withDefaults(
         type: 'button',
         disabled: false,
         label: undefined,
+        collapse: undefined,
         loadingText: undefined,
         successText: undefined,
         errorText: undefined,
@@ -115,13 +122,29 @@ const effectiveState = computed<ActionState>(() => {
     return 'idle';
 });
 
-const isIconOnly = computed(
+const isIconSize = computed(
     () =>
-        (props.size === 'icon' ||
-            props.size === 'icon-sm' ||
-            props.size === 'icon-lg') &&
-        !slots.default &&
-        !props.label,
+        props.size === 'icon' ||
+        props.size === 'icon-sm' ||
+        props.size === 'icon-lg',
+);
+
+const isIconOnly = computed(() => isIconSize.value && !slots.default);
+
+/** Icon-only (always, or on small screens): the label still names the button. */
+const accessibleLabel = computed(() =>
+    props.label && (isIconOnly.value || props.collapse)
+        ? props.label
+        : undefined,
+);
+
+const collapseClass = computed(
+    () =>
+        ({
+            sm: 'hidden sm:inline',
+            md: 'hidden md:inline',
+            lg: 'hidden lg:inline',
+        })[props.collapse ?? 'sm'],
 );
 
 const presetConfig = computed(() => {
@@ -262,6 +285,8 @@ async function handleClick(event: MouseEvent): Promise<void> {
         :size="size"
         :disabled="disabled || effectiveState === 'loading'"
         :aria-busy="effectiveState === 'loading' ? 'true' : undefined"
+        :aria-label="accessibleLabel"
+        :title="accessibleLabel"
         :data-action-state="effectiveState"
         :class="
             cn(
@@ -303,7 +328,11 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 />
                 <slot name="icon" />
                 <slot>
-                    <span v-if="label">{{ label }}</span>
+                    <span
+                        v-if="label && !isIconOnly"
+                        :class="collapse ? collapseClass : undefined"
+                        >{{ label }}</span
+                    >
                 </slot>
             </span>
 
@@ -320,7 +349,11 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 "
             >
                 <Spinner class="size-4 shrink-0" />
-                <span v-if="!isIconOnly" class="tabular-nums">
+                <span
+                    v-if="!isIconOnly"
+                    class="tabular-nums"
+                    :class="collapse ? collapseClass : undefined"
+                >
                     {{ resolvedLoadingText }}
                 </span>
             </span>
@@ -338,7 +371,11 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 "
             >
                 <Check class="size-4 shrink-0" aria-hidden="true" />
-                <span v-if="!isIconOnly">{{ resolvedSuccessText }}</span>
+                <span
+                    v-if="!isIconOnly"
+                    :class="collapse ? collapseClass : undefined"
+                    >{{ resolvedSuccessText }}</span
+                >
             </span>
 
             <!-- Error Layer -->
@@ -354,7 +391,11 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 "
             >
                 <AlertCircle class="size-4 shrink-0" aria-hidden="true" />
-                <span v-if="!isIconOnly">{{ resolvedErrorText }}</span>
+                <span
+                    v-if="!isIconOnly"
+                    :class="collapse ? collapseClass : undefined"
+                    >{{ resolvedErrorText }}</span
+                >
             </span>
         </span>
 

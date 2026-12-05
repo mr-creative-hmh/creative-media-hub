@@ -38,7 +38,7 @@ const { t } = useI18n();
                     v-model="ffmpegPath"
                     type="text"
                     placeholder="ffmpeg or C:\ffmpeg\bin\ffmpeg.exe"
-                    class="cf-field w-full rounded-xl px-4 py-2.5 text-xs"
+                    class="cf-field w-full px-4 text-xs"
                 />
             </div>
 
@@ -51,7 +51,7 @@ const { t } = useI18n();
                 <select
                     id="settings-default-language"
                     v-model="defaultLanguage"
-                    class="cf-field bg-card w-full rounded-xl px-4 py-2.5 text-xs font-bold"
+                    class="cf-field bg-card w-full px-4 text-xs font-bold"
                 >
                     <option value="ar">العربية (Arabic) - Default</option>
                     <option value="en">English</option>

@@ -41,7 +41,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
             <div
                 v-for="ep in paginatedEpisodes"
                 :key="ep.id"
-                class="glass-panel hover:border-accent-500/30 flex items-center justify-between gap-4 rounded-2xl border border-white/5 bg-surface-raised/40 p-4 transition"
+                class="glass-panel hover:border-accent-500/30 bg-surface-raised/40 flex items-center justify-between gap-4 rounded-2xl border border-white/5 p-4 transition"
             >
                 <div class="flex min-w-0 items-center gap-3.5">
                     <img
@@ -58,13 +58,13 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                     />
                     <div
                         v-else
-                        class="flex h-16 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-surface text-ink-faint"
+                        class="bg-surface text-ink-faint flex h-16 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10"
                     >
                         <Tv class="h-5 w-5" />
                     </div>
                     <div class="min-w-0 space-y-1">
                         <span
-                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 rounded-md border px-2 py-0.5 text-[11px] font-black"
+                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs rounded-md border px-2 py-0.5 font-black"
                         >
                             {{ ep.episode_code }}
                         </span>
@@ -78,7 +78,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                     : ep.episode_title
                             }}
                         </p>
-                        <span class="block text-xs text-ink-muted">
+                        <span class="text-ink-muted block text-xs">
                             {{ t('scout.aired_2') }}
                             {{ ep.air_date }}
                         </span>
@@ -87,7 +87,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
 
                 <button
                     @click="openTorrentModal({ ...ep, type: 'episode' })"
-                    class="bg-warning-500 shadow-warning-500/20 hover:bg-warning-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-surface shadow-md transition active:scale-95"
+                    class="bg-warning-500 shadow-warning-500/20 hover:bg-warning-400 text-surface flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold shadow-md transition active:scale-95"
                 >
                     <Compass class="h-3.5 w-3.5" />
                     <span>{{ t('scout.torrents') }}</span>

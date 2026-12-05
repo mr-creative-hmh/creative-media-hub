@@ -671,7 +671,7 @@ onMounted(() => {
                         type="text"
                         v-model="checkerCustomPath"
                         placeholder="e.g. H:\Entertainment\Movies\Inception (2010)"
-                        class="cf-field border-border/80 bg-card/80 text-primary focus:border-primary focus:ring-primary/20 h-11 w-full rounded-xl border px-4 font-mono text-xs outline-none focus:ring-2"
+                        class="cf-field text-primary w-full px-4 font-mono text-xs"
                     />
                 </div>
             </div>
@@ -750,14 +750,14 @@ onMounted(() => {
                 </div>
 
                 <div
-                    class="cf-glass rounded-2xl border border-accent-500/30 bg-accent-500/5 p-4 text-center"
+                    class="cf-glass border-accent-500/30 bg-accent-500/5 rounded-2xl border p-4 text-center"
                 >
                     <span
                         class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
                         >{{ t('subtitles.already_standard') }}</span
                     >
                     <span
-                        class="mt-1 block font-mono text-2xl font-black text-accent-400 tabular-nums"
+                        class="text-accent-400 mt-1 block font-mono text-2xl font-black tabular-nums"
                         >{{
                             healthResults.already_standard_count ??
                             healthResults.summary?.already_standard_count ??
@@ -832,7 +832,7 @@ onMounted(() => {
                             :placeholder="
                                 t('subtitles.filter_files_or_language')
                             "
-                            class="cf-field border-border/80 bg-card/80 text-foreground focus:border-primary h-9 w-full rounded-xl border ps-9 pe-3 text-xs font-semibold focus:outline-none"
+                            class="cf-field w-full ps-9 pe-3 text-xs font-semibold"
                         />
                     </div>
                 </div>
@@ -847,7 +847,7 @@ onMounted(() => {
                         >
                             <thead>
                                 <tr
-                                    class="border-border/70 bg-muted/30 text-muted-foreground border-b font-mono text-[11px] tracking-wider uppercase"
+                                    class="border-border/70 bg-muted/30 text-muted-foreground text-2xs border-b font-mono tracking-wider uppercase"
                                 >
                                     <th class="px-4 py-3 text-start font-bold">
                                         {{ t('subtitles.file_name') }}
@@ -881,7 +881,7 @@ onMounted(() => {
                                             {{ item.file_name }}
                                         </div>
                                         <div
-                                            class="text-muted-foreground mt-0.5 truncate text-[11px]"
+                                            class="text-muted-foreground text-2xs mt-0.5 truncate"
                                             :title="item.original_path"
                                         >
                                             {{ item.original_path }}
@@ -891,7 +891,7 @@ onMounted(() => {
                                                 item.issues &&
                                                 item.issues.length > 0
                                             "
-                                            class="text-destructive mt-1 flex items-center gap-1.5 text-[11px] font-bold"
+                                            class="text-destructive text-2xs mt-1 flex items-center gap-1.5 font-bold"
                                         >
                                             <AlertTriangle
                                                 class="h-3 w-3 shrink-0"
@@ -905,7 +905,7 @@ onMounted(() => {
                                     <!-- Status -->
                                     <td class="px-4 py-3 whitespace-nowrap">
                                         <span
-                                            class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider uppercase"
+                                            class="text-2xs inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono font-bold tracking-wider uppercase"
                                             :class="
                                                 item.is_valid
                                                     ? 'border-success-500/30 bg-success-500/20 text-success-400 border'
@@ -943,7 +943,7 @@ onMounted(() => {
                                                 >
                                                 <span
                                                     v-if="item.confidence"
-                                                    class="text-muted-foreground font-mono text-[11px] tabular-nums"
+                                                    class="text-muted-foreground text-2xs font-mono tabular-nums"
                                                     >{{
                                                         Math.round(
                                                             item.confidence *
@@ -961,7 +961,7 @@ onMounted(() => {
                                     >
                                         <div>{{ item.cue_count }} cues</div>
                                         <div
-                                            class="text-muted-foreground/75 text-[11px]"
+                                            class="text-muted-foreground/75 text-2xs"
                                         >
                                             {{ formatBytes(item.file_size) }}
                                         </div>
@@ -1015,7 +1015,7 @@ onMounted(() => {
                                                 }}</span>
                                             </div>
                                             <span
-                                                class="text-success-400 text-[11px]"
+                                                class="text-success-400 text-2xs"
                                                 >{{
                                                     t('subtitles.renamed')
                                                 }}</span
@@ -1025,20 +1025,20 @@ onMounted(() => {
                                             v-else-if="
                                                 item.action === 'would_rename'
                                             "
-                                            class="text-xs font-bold text-accent-400"
+                                            class="text-accent-400 text-xs font-bold"
                                         >
                                             <div
                                                 class="flex items-center gap-1"
                                             >
                                                 <Tag
-                                                    class="h-3.5 w-3.5 shrink-0 text-accent-400"
+                                                    class="text-accent-400 h-3.5 w-3.5 shrink-0"
                                                 />
                                                 <span class="truncate">{{
                                                     item.target_filename
                                                 }}</span>
                                             </div>
                                             <span
-                                                class="text-muted-foreground text-[11px]"
+                                                class="text-muted-foreground text-2xs"
                                                 >{{
                                                     t(
                                                         'subtitles.target_standard_name',
@@ -1097,7 +1097,7 @@ onMounted(() => {
                         v-model="filterText"
                         type="text"
                         :placeholder="t('subtitles.filter_media_items')"
-                        class="cf-field border-border/80 bg-card/80 text-foreground focus:border-primary h-10 w-full rounded-xl border ps-9 pe-3 text-xs font-semibold focus:outline-none"
+                        class="cf-field w-full ps-9 pe-3 text-xs font-semibold"
                     />
                 </div>
 
@@ -1190,11 +1190,11 @@ onMounted(() => {
                             class="mb-2 flex items-center justify-between gap-2"
                         >
                             <span
-                                class="cinema-badge text-[11px] font-bold"
+                                class="cinema-badge text-2xs font-bold"
                                 :class="
                                     item.type === 'movie'
                                         ? 'border-primary/30 bg-primary/15 text-primary border'
-                                        : 'border border-accent-500/30 bg-accent-500/15 text-accent-300'
+                                        : 'border-accent-500/30 bg-accent-500/15 text-accent-300 border'
                                 "
                             >
                                 {{
@@ -1204,7 +1204,7 @@ onMounted(() => {
                                 }}
                             </span>
                             <span
-                                class="text-muted-foreground font-mono text-[11px] tabular-nums"
+                                class="text-muted-foreground text-2xs font-mono tabular-nums"
                             >
                                 {{ item.year || item.season_info || '' }}
                             </span>
@@ -1366,7 +1366,7 @@ onMounted(() => {
                         :placeholder="
                             t('subtitles.search_movie_or_series_title')
                         "
-                        class="cf-field border-border/80 bg-card/80 text-foreground focus:border-primary h-11 w-full rounded-2xl border ps-10 pe-4 text-sm font-semibold focus:outline-none"
+                        class="cf-field w-full ps-10 pe-4 text-sm font-semibold"
                     />
                 </div>
 
@@ -1437,7 +1437,7 @@ onMounted(() => {
                                 class="text-muted-foreground mt-0.5 flex items-center gap-2 text-xs tabular-nums"
                             >
                                 <span
-                                    class="cinema-badge border-primary/30 bg-primary/10 text-primary border text-[11px]"
+                                    class="cinema-badge border-primary/30 bg-primary/10 text-primary text-2xs border"
                                     >{{ sub.provider }}</span
                                 >
                                 <span

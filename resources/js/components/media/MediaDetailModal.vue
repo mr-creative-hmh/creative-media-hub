@@ -260,7 +260,7 @@ onUnmounted(() => {
                             <Layers class="text-primary size-4 shrink-0" />
                             <div class="min-w-0">
                                 <span
-                                    class="text-primary block text-[11px] font-bold tracking-wider uppercase"
+                                    class="text-primary text-2xs block font-bold tracking-wider uppercase"
                                 >
                                     {{ t('media_detail.part_of_collection') }}
                                 </span>
@@ -313,12 +313,9 @@ onUnmounted(() => {
                                         t('media_detail.standalone_movie')
                                     }}</span
                                 >
-                                <span
-                                    class="text-muted-foreground text-xs"
-                                    >{{
-                                        t('media_detail.link_franchise_hint')
-                                    }}</span
-                                >
+                                <span class="text-muted-foreground text-xs">{{
+                                    t('media_detail.link_franchise_hint')
+                                }}</span>
                             </div>
                         </div>
                         <button
@@ -337,7 +334,7 @@ onUnmounted(() => {
                     >
                         <div>
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('media.resolution') }}</span
                             >
                             <span
@@ -347,7 +344,7 @@ onUnmounted(() => {
                         </div>
                         <div>
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('media.video_codec') }}</span
                             >
                             <span
@@ -357,7 +354,7 @@ onUnmounted(() => {
                         </div>
                         <div>
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('media.audio_codec') }}</span
                             >
                             <span
@@ -369,11 +366,11 @@ onUnmounted(() => {
                         </div>
                         <div>
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('media_detail.local_path') }}</span
                             >
                             <span
-                                class="text-muted-foreground block truncate font-mono text-[11px]"
+                                class="text-muted-foreground text-2xs block truncate font-mono"
                                 >{{
                                     currentItem.file_path ||
                                     t('media_detail.indexed')

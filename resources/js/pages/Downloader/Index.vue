@@ -225,7 +225,7 @@ const handleStop = async (item: DownloadItem) => {
                         "
                         type="button"
                         @click="stopDaemon"
-                        class="ms-1 cursor-pointer rounded-full border border-red-500/40 bg-red-500/20 px-2 py-0.5 text-[11px] font-bold text-red-300 transition hover:bg-red-500/30"
+                        class="border-danger-500/40 bg-danger-500/20 text-2xs text-danger-300 hover:bg-danger-500/30 ms-1 cursor-pointer rounded-full border px-2 py-0.5 font-bold transition"
                         :title="t('downloader.stop_engine_and_free_ram')"
                     >
                         {{ t('downloader.stop') }}

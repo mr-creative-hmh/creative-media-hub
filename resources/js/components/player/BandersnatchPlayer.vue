@@ -457,7 +457,7 @@ onBeforeUnmount(() => {
 
                     <div class="flex items-center gap-2">
                         <span
-                            class="border-danger-500/50 bg-danger-600/30 text-danger-400 animate-pulse rounded-md border px-2 py-0.5 font-mono text-[10px] font-black tracking-wider uppercase"
+                            class="border-danger-500/50 bg-danger-600/30 text-danger-400 text-2xs animate-pulse rounded-md border px-2 py-0.5 font-mono font-black tracking-wider uppercase"
                         >
                             INTERACTIVE
                         </span>
@@ -566,7 +566,7 @@ onBeforeUnmount(() => {
 
                 <div>
                     <div
-                        class="mb-1 flex items-center justify-between font-mono text-[11px]"
+                        class="text-2xs mb-1 flex items-center justify-between font-mono"
                     >
                         <span class="text-muted-foreground">{{
                             t('player.bandersnatch.audio_delay_label')
@@ -595,11 +595,11 @@ onBeforeUnmount(() => {
                 <div class="flex items-center justify-between pt-1">
                     <button
                         @click="updateAudioDelay(0)"
-                        class="text-ink-soft cursor-pointer rounded bg-white/10 px-2 py-1 text-[10px] hover:bg-white/20"
+                        class="text-ink-soft text-2xs cursor-pointer rounded bg-white/10 px-2 py-1 hover:bg-white/20"
                     >
                         {{ t('player.bandersnatch.reset_delay') }}
                     </button>
-                    <span class="text-ink-muted font-mono text-[9px]"
+                    <span class="text-ink-muted text-2xs font-mono"
                         >Direct Range Streaming</span
                     >
                 </div>
@@ -622,7 +622,7 @@ onBeforeUnmount(() => {
                         {{ t('player.subtitle_tracks') }}
                     </span>
                     <div class="flex items-center gap-2">
-                        <span class="text-muted-foreground text-[10px]"
+                        <span class="text-muted-foreground text-2xs"
                             >{{ availableSubtitles.length }}
                             {{ t('player.bandersnatch.available') }}</span
                         >
@@ -669,7 +669,7 @@ onBeforeUnmount(() => {
                     >
                         <div class="flex items-center gap-1.5 truncate">
                             <span
-                                class="rounded bg-black/40 px-1 py-0.5 text-[10px] uppercase"
+                                class="text-2xs rounded bg-black/40 px-1 py-0.5 uppercase"
                                 >{{ sub.language || 'CC' }}</span
                             >
                             <span class="truncate">{{
@@ -677,7 +677,7 @@ onBeforeUnmount(() => {
                             }}</span>
                             <span
                                 v-if="sub.is_default"
-                                class="text-ink-soft rounded bg-white/15 px-1.5 py-0.5 font-mono text-[9px]"
+                                class="text-ink-soft text-2xs rounded bg-white/15 px-1.5 py-0.5 font-mono"
                                 >{{ t('player.default_track') }}</span
                             >
                         </div>
@@ -695,7 +695,7 @@ onBeforeUnmount(() => {
                 >
                     <!-- Font Size -->
                     <div class="flex items-center justify-between">
-                        <span class="text-muted-foreground text-[11px]">{{
+                        <span class="text-muted-foreground text-2xs">{{
                             t('player.font_size')
                         }}</span>
                         <div
@@ -710,7 +710,7 @@ onBeforeUnmount(() => {
                                 ] as const"
                                 :key="size"
                                 @click="setSubtitleFontSize(size)"
-                                class="cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold uppercase transition"
+                                class="text-2xs cursor-pointer rounded px-2 py-0.5 font-bold uppercase transition"
                                 :class="
                                     subtitleFontSize === size
                                         ? 'bg-accent-600 text-white'
@@ -724,7 +724,7 @@ onBeforeUnmount(() => {
 
                     <!-- Font Family / Style (Cairo, Jakarta, System) -->
                     <div class="flex items-center justify-between">
-                        <span class="text-muted-foreground text-[11px]">{{
+                        <span class="text-muted-foreground text-2xs">{{
                             t('player.font_style')
                         }}</span>
                         <div
@@ -738,7 +738,7 @@ onBeforeUnmount(() => {
                                 ] as const"
                                 :key="font.id"
                                 @click="setSubtitleFont(font.id)"
-                                class="cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold transition"
+                                class="text-2xs cursor-pointer rounded px-2 py-0.5 font-bold transition"
                                 :class="
                                     subtitleFont === font.id
                                         ? 'bg-accent-600 text-white'
@@ -752,7 +752,7 @@ onBeforeUnmount(() => {
 
                     <!-- Subtitle Delay Sync -->
                     <div class="flex items-center justify-between">
-                        <span class="text-muted-foreground text-[11px]">{{
+                        <span class="text-muted-foreground text-2xs">{{
                             t('player.timing_sync')
                         }}</span>
                         <div class="flex items-center gap-1.5 font-mono">
@@ -780,7 +780,7 @@ onBeforeUnmount(() => {
                             <button
                                 v-if="subtitleDelay !== 0"
                                 @click="resetSubtitleDelay"
-                                class="text-muted-foreground ms-1 cursor-pointer text-[10px] hover:text-white"
+                                class="text-muted-foreground text-2xs ms-1 cursor-pointer hover:text-white"
                             >
                                 {{ t('player.bandersnatch.reset') }}
                             </button>
@@ -942,7 +942,7 @@ onBeforeUnmount(() => {
                         </div>
                         <button
                             @click.stop="backspaceDigit"
-                            class="text-muted-foreground mt-3 cursor-pointer text-[11px] hover:text-white"
+                            class="text-muted-foreground text-2xs mt-3 cursor-pointer hover:text-white"
                         >
                             {{ t('player.bandersnatch.backspace') }}
                         </button>

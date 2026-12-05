@@ -124,7 +124,7 @@ const handleSliderInput = (e: Event) => {
                     class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-start transition"
                     :class="
                         bassBoost
-                            ? 'border-accent-500/40 bg-accent-500/20 shadow-accent-500/10 text-cyan-200 shadow-lg'
+                            ? 'border-accent-500/40 bg-accent-500/20 shadow-accent-500/10 text-accent-200 shadow-lg'
                             : 'text-ink-soft border-white/5 bg-white/5 hover:bg-white/10'
                     "
                 >

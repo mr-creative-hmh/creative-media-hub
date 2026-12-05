@@ -336,7 +336,7 @@ const resetWorkflow = () => {
                             "
                         >
                             <span
-                                class="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 text-[11px] tabular-nums"
+                                class="text-2xs flex h-5 w-5 items-center justify-center rounded-full bg-black/20 tabular-nums"
                                 >1</span
                             >
                             <span>{{ t('organizer.configure') }}</span>
@@ -357,7 +357,7 @@ const resetWorkflow = () => {
                             "
                         >
                             <span
-                                class="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 text-[11px] tabular-nums"
+                                class="text-2xs flex h-5 w-5 items-center justify-center rounded-full bg-black/20 tabular-nums"
                                 >2</span
                             >
                             <span>{{ t('organizer.review_plan') }}</span>
@@ -374,7 +374,7 @@ const resetWorkflow = () => {
                             "
                         >
                             <span
-                                class="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 text-[11px] tabular-nums"
+                                class="text-2xs flex h-5 w-5 items-center justify-center rounded-full bg-black/20 tabular-nums"
                                 >3</span
                             >
                             <span>{{ t('organizer.execute') }}</span>
@@ -565,7 +565,7 @@ const resetWorkflow = () => {
                                     />
                                 </div>
                                 <p
-                                    class="text-muted-foreground text-[11px] leading-relaxed"
+                                    class="text-muted-foreground text-2xs leading-relaxed"
                                 >
                                     {{ t('organizer.mode_move_desc') }}
                                 </p>
@@ -590,7 +590,7 @@ const resetWorkflow = () => {
                                     />
                                 </div>
                                 <p
-                                    class="text-muted-foreground text-[11px] leading-relaxed"
+                                    class="text-muted-foreground text-2xs leading-relaxed"
                                 >
                                     {{ t('organizer.mode_copy_desc') }}
                                 </p>

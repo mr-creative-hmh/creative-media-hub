@@ -55,7 +55,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
             <div
                 v-for="sg in paginatedSeriesGaps"
                 :key="sg.series_id"
-                class="glass-panel hover:border-accent-500/30 flex flex-col justify-between space-y-5 overflow-hidden rounded-3xl border border-white/10 bg-surface-raised/40 p-6 transition"
+                class="glass-panel hover:border-accent-500/30 bg-surface-raised/40 flex flex-col justify-between space-y-5 overflow-hidden rounded-3xl border border-white/10 p-6 transition"
             >
                 <!-- Show Header -->
                 <div class="flex items-start gap-4">
@@ -73,7 +73,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                     />
                     <div
                         v-else
-                        class="flex h-28 w-20 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-surface text-ink-faint"
+                        class="bg-surface text-ink-faint flex h-28 w-20 shrink-0 items-center justify-center rounded-2xl border border-white/10"
                     >
                         <Tv class="h-8 w-8" />
                     </div>
@@ -99,7 +99,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                         <!-- Completion Bar -->
                         <div class="space-y-1 pt-1">
                             <div
-                                class="h-2 w-full overflow-hidden rounded-full border border-white/5 bg-surface"
+                                class="bg-surface h-2 w-full overflow-hidden rounded-full border border-white/5"
                             >
                                 <div
                                     class="h-full rounded-full transition-all duration-500"
@@ -137,7 +137,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                 <!-- Missing Content Breakdown -->
                 <div class="space-y-2.5 border-t border-white/5 pt-2">
                     <div
-                        class="flex items-center justify-between text-xs font-bold text-ink-soft"
+                        class="text-ink-soft flex items-center justify-between text-xs font-bold"
                     >
                         <span>{{ t('scout.available_missing_content') }}</span>
                         <button
@@ -167,12 +167,12 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                     <div
                         v-for="sGap in sg.missing_seasons"
                         :key="sGap.id"
-                        class="flex items-center justify-between gap-3 rounded-2xl border border-accent-500/30 bg-black/40 p-3"
+                        class="border-accent-500/30 flex items-center justify-between gap-3 rounded-2xl border bg-black/40 p-3"
                     >
                         <div class="space-y-0.5">
                             <div class="flex items-center gap-2">
                                 <span
-                                    class="rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 text-[11px] font-black text-accent-300"
+                                    class="border-accent-500/30 bg-accent-500/20 text-2xs text-accent-300 rounded-md border px-2 py-0.5 font-black"
                                 >
                                     {{ sGap.season_name }}
                                 </span>
@@ -197,7 +197,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                     type: 'season',
                                 })
                             "
-                            class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-accent-500 px-3.5 py-1.5 text-xs font-black text-white shadow-md shadow-accent-500/20 transition hover:bg-accent-400 active:scale-95"
+                            class="bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-black text-white shadow-md transition active:scale-95"
                         >
                             <Compass class="h-3.5 w-3.5" />
                             <span>{{ t('scout.find_season_pack') }}</span>
@@ -215,7 +215,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                         <div class="min-w-0 space-y-0.5">
                             <div class="flex items-center gap-2">
                                 <span
-                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-black"
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs shrink-0 rounded-md border px-2 py-0.5 font-black"
                                 >
                                     {{ ep.episode_code }}
                                 </span>
@@ -252,7 +252,7 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                     type: 'episode',
                                 })
                             "
-                            class="tap-area-y bg-warning-500 shadow-warning-500/20 hover:bg-warning-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-surface shadow-md transition active:scale-95"
+                            class="tap-area-y bg-warning-500 shadow-warning-500/20 hover:bg-warning-400 text-surface flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold shadow-md transition active:scale-95"
                         >
                             <Compass class="h-3.5 w-3.5" />
                             <span>{{ t('scout.find_episode') }}</span>

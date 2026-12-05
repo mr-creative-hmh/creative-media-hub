@@ -266,7 +266,7 @@ const navigateToEnginePage = (path: string) => {
                                 }}
                             </h2>
                             <span
-                                class="flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-black tracking-wider uppercase tabular-nums"
+                                class="text-2xs flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-black tracking-wider uppercase tabular-nums"
                                 :class="
                                     isAnyRunning
                                         ? 'border-primary/40 bg-primary/20 text-primary animate-pulse border'
@@ -552,7 +552,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.scan_state') }}</span
                             >
                             <span
@@ -564,7 +564,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.indexed_files') }}</span
                             >
                             <span
@@ -577,7 +577,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.completion') }}</span
                             >
                             <span
@@ -589,7 +589,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.current_stream') }}</span
                             >
                             <span
@@ -629,7 +629,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.moving_files') }}</span
                             >
                             <span
@@ -641,7 +641,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.files_moved') }}</span
                             >
                             <span
@@ -653,7 +653,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.completion') }}</span
                             >
                             <span
@@ -665,7 +665,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.current_action') }}</span
                             >
                             <span
@@ -698,7 +698,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.plan_state') }}</span
                             >
                             <span
@@ -710,7 +710,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.items_analyzed') }}</span
                             >
                             <span
@@ -723,7 +723,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.plan_progress') }}</span
                             >
                             <span
@@ -735,7 +735,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.current_action') }}</span
                             >
                             <span
@@ -772,7 +772,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('common.status') }}</span
                             >
                             <span
@@ -784,7 +784,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.scanned') }}</span
                             >
                             <span
@@ -797,7 +797,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.utf_8_fixed') }}</span
                             >
                             <span
@@ -811,7 +811,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.renamed') }}</span
                             >
                             <span
@@ -825,7 +825,7 @@ const navigateToEnginePage = (path: string) => {
                             class="cf-glass border-border/70 rounded-2xl border p-3"
                         >
                             <span
-                                class="text-muted-foreground block text-[11px] font-bold uppercase"
+                                class="text-muted-foreground text-2xs block font-bold uppercase"
                                 >{{ t('jobs.deleted_bad') }}</span
                             >
                             <span
@@ -875,7 +875,7 @@ const navigateToEnginePage = (path: string) => {
                             <button
                                 type="button"
                                 @click="copyTerminalLogs"
-                                class="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1 rounded-lg bg-white/5 px-2 py-0.5 text-[11px] font-bold transition hover:bg-white/10"
+                                class="text-muted-foreground hover:text-foreground text-2xs flex cursor-pointer items-center gap-1 rounded-lg bg-white/5 px-2 py-0.5 font-bold transition hover:bg-white/10"
                                 :title="t('jobs.copy_logs')"
                             >
                                 <Check
@@ -891,7 +891,7 @@ const navigateToEnginePage = (path: string) => {
                             </button>
 
                             <!-- Level Filters -->
-                            <div class="flex items-center gap-1 text-[11px]">
+                            <div class="text-2xs flex items-center gap-1">
                                 <button
                                     v-for="flt in [
                                         'all',

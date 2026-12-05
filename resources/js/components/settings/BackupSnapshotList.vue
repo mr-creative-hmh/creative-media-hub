@@ -68,7 +68,7 @@ const backupDownloadUrl = (filename: string): string =>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2">
                             <span
-                                class="py-0.2 rounded px-1.5 text-[11px] font-black uppercase"
+                                class="text-2xs rounded px-1.5 font-black uppercase"
                                 :class="
                                     backup.extension === 'json'
                                         ? 'border-primary/30 bg-primary/15 text-primary border'
@@ -85,7 +85,7 @@ const backupDownloadUrl = (filename: string): string =>
                             </span>
                         </div>
                         <div
-                            class="text-muted-foreground mt-1 flex items-center gap-2 font-mono text-[11px] tabular-nums"
+                            class="text-muted-foreground text-2xs mt-1 flex items-center gap-2 font-mono tabular-nums"
                         >
                             <span>{{ backup.size_formatted }}</span>
                             <span>•</span>

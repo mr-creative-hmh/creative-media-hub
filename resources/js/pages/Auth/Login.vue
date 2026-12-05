@@ -236,13 +236,13 @@ onMounted(() => {
                                 <!-- Role Badges -->
                                 <span
                                     v-if="profile.role === 'admin'"
-                                    class="bg-primary text-primary-foreground absolute -top-2 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-black tracking-wider uppercase shadow-md"
+                                    class="bg-primary text-primary-foreground text-2xs absolute -top-2 rounded-full px-2.5 py-0.5 font-mono font-black tracking-wider uppercase shadow-md"
                                 >
                                     {{ t('auth.admin_badge') }}
                                 </span>
                                 <span
                                     v-else-if="profile.is_kids"
-                                    class="bg-warning-500 absolute -top-2 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-black tracking-wider text-surface uppercase shadow-md"
+                                    class="bg-warning-500 text-2xs text-surface absolute -top-2 rounded-full px-2.5 py-0.5 font-mono font-black tracking-wider uppercase shadow-md"
                                 >
                                     {{ t('auth.kids_badge') }}
                                 </span>

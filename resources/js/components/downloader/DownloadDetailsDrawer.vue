@@ -188,7 +188,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                 class="rounded-lg border border-white/10 bg-white/5 p-2.5"
             >
                 <span
-                    class="text-muted-foreground mb-1 block font-sans text-[11px] font-bold uppercase"
+                    class="text-muted-foreground text-2xs mb-1 block font-sans font-bold uppercase"
                     >InfoHash</span
                 >
                 <div class="flex items-center justify-between gap-1">
@@ -217,7 +217,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                 class="rounded-lg border border-white/10 bg-white/5 p-2.5"
             >
                 <span
-                    class="text-muted-foreground mb-1 block font-sans text-[11px] font-bold uppercase"
+                    class="text-muted-foreground text-2xs mb-1 block font-sans font-bold uppercase"
                     >Aria2 GID</span
                 >
                 <span class="text-accent-300 text-xs">{{
@@ -230,7 +230,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                 class="rounded-lg border border-white/10 bg-white/5 p-2.5"
             >
                 <span
-                    class="text-muted-foreground mb-1 block font-sans text-[11px] font-bold uppercase"
+                    class="text-muted-foreground text-2xs mb-1 block font-sans font-bold uppercase"
                     >{{ t('downloader.piece_size') }}</span
                 >
                 <span class="text-ink-soft text-xs">
@@ -245,7 +245,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                 class="rounded-lg border border-white/10 bg-white/5 p-2.5"
             >
                 <span
-                    class="text-muted-foreground mb-1 block font-sans text-[11px] font-bold uppercase"
+                    class="text-muted-foreground text-2xs mb-1 block font-sans font-bold uppercase"
                     >{{ t('downloader.organized_library_path') }}</span
                 >
                 <span
@@ -296,7 +296,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                                 ></div>
                             </div>
                             <span
-                                class="text-accent-400 font-mono text-[11px] font-bold"
+                                class="text-accent-400 text-2xs font-mono font-bold"
                                 >{{ file.percent }}%</span
                             >
                         </div>
@@ -327,7 +327,7 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                 </span>
                 <span
                     v-if="getItemLogs(item).length > 0"
-                    class="text-ink-muted font-mono text-[11px]"
+                    class="text-ink-muted text-2xs font-mono"
                 >
                     {{ getItemLogs(item).length }}
                     {{ t('downloader.events') }}
@@ -343,11 +343,11 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                     :key="lIdx"
                     class="flex items-start gap-2 py-0.5 leading-relaxed"
                 >
-                    <span class="text-ink-muted mt-0.5 shrink-0 text-[11px]">{{
+                    <span class="text-ink-muted text-2xs mt-0.5 shrink-0">{{
                         log.time
                     }}</span>
                     <span
-                        class="py-0.2 shrink-0 rounded px-1.5 text-[11px] font-bold uppercase"
+                        class="text-2xs shrink-0 rounded px-1.5 font-bold uppercase"
                         :class="{
                             'border-accent-500/30 bg-accent-500/20 text-accent-300 border':
                                 log.stage === 'download' ||

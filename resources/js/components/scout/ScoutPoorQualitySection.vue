@@ -65,7 +65,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
     <div class="space-y-6">
         <!-- Forensic CAM / HC Header Card -->
         <div
-            class="glass-panel border-danger-500/30 from-danger-950/40 space-y-4 rounded-3xl border bg-gradient-to-r via-surface-raised/60 to-surface-raised/80 p-6"
+            class="glass-panel border-danger-500/30 from-danger-950/40 via-surface-raised/60 to-surface-raised/80 space-y-4 rounded-3xl border bg-gradient-to-r p-6"
         >
             <div
                 class="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center"
@@ -95,7 +95,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                             </span>
                         </div>
                         <p
-                            class="max-w-3xl text-xs leading-relaxed text-ink-soft"
+                            class="text-ink-soft max-w-3xl text-xs leading-relaxed"
                         >
                             {{
                                 t('scout.multi_layer_forensic_engine_detecting')
@@ -233,7 +233,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
             <div
                 v-for="it in paginatedPoorQualityItems"
                 :key="`pq_${it.type}_${it.id}`"
-                class="glass-panel group border-danger-500/25 hover:border-danger-500/60 hover:shadow-danger-500/10 flex flex-col justify-between gap-4 rounded-3xl border bg-surface-raised/60 p-5 transition hover:shadow-xl"
+                class="glass-panel group border-danger-500/25 hover:border-danger-500/60 hover:shadow-danger-500/10 bg-surface-raised/60 flex flex-col justify-between gap-4 rounded-3xl border p-5 transition hover:shadow-xl"
             >
                 <div class="space-y-3">
                     <!-- Top Row: Issue Badges -->
@@ -241,10 +241,10 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                         class="flex flex-wrap items-center justify-between gap-2"
                     >
                         <span
-                            class="flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-black tracking-wider uppercase"
+                            class="text-2xs flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-black tracking-wider uppercase"
                             :class="
                                 it.flag_category === 'cam_recorded'
-                                    ? 'border-red-500/30 bg-red-500/20 text-red-300'
+                                    ? 'border-danger-500/30 bg-danger-500/20 text-danger-300'
                                     : it.flag_category === 'hardcoded_subs'
                                       ? 'border-warning-500/30 bg-warning-500/20 text-warning-300'
                                       : 'border-danger-500/30 bg-danger-500/20 text-danger-300'
@@ -257,10 +257,10 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                         </span>
 
                         <span
-                            class="rounded-md px-2 py-0.5 text-[11px] font-black uppercase"
+                            class="text-2xs rounded-md px-2 py-0.5 font-black uppercase"
                             :class="
                                 it.severity === 'high'
-                                    ? 'border border-red-500/30 bg-red-500/20 text-red-400'
+                                    ? 'border-danger-500/30 bg-danger-500/20 text-danger-400 border'
                                     : 'border-warning-500/30 bg-warning-500/20 text-warning-400 border'
                             "
                         >
@@ -287,7 +287,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                             />
                             <div
                                 v-else
-                                class="flex h-20 w-14 items-center justify-center rounded-xl border border-white/10 bg-surface text-ink-faint"
+                                class="bg-surface text-ink-faint flex h-20 w-14 items-center justify-center rounded-xl border border-white/10"
                             >
                                 <Film
                                     v-if="it.type === 'movie'"
@@ -297,7 +297,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                             </div>
                             <span
                                 v-if="it.current_resolution"
-                                class="py-0.2 bg-danger-600 absolute -end-1.5 -bottom-1.5 rounded border border-white/10 px-1.5 text-[11px] font-black text-white shadow"
+                                class="bg-danger-600 text-2xs absolute -end-1.5 -bottom-1.5 rounded border border-white/10 px-1.5 font-black text-white shadow"
                             >
                                 {{ it.current_resolution }}
                             </span>
@@ -312,7 +312,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                             </h4>
                             <p
                                 v-if="it.series_title && it.type === 'episode'"
-                                class="truncate text-xs font-semibold text-accent-300"
+                                class="text-accent-300 truncate text-xs font-semibold"
                             >
                                 {{ it.series_title }}
                             </p>
@@ -335,14 +335,14 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                                         it.video_codec &&
                                         it.video_codec !== 'Unknown'
                                     "
-                                    class="py-0.2 rounded border border-white/10 bg-white/5 px-1.5 font-mono text-[11px] text-ink-soft"
+                                    class="text-2xs text-ink-soft rounded border border-white/10 bg-white/5 px-1.5 font-mono"
                                 >
                                     {{ it.video_codec }}
                                 </span>
                             </div>
                             <p
                                 v-if="it.file_path"
-                                class="truncate font-mono text-[11px] text-ink-muted"
+                                class="text-2xs text-ink-muted truncate font-mono"
                                 :title="it.file_path"
                             >
                                 {{ it.file_path }}
@@ -355,14 +355,12 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                         class="space-y-1 rounded-xl border border-white/10 bg-black/50 p-2.5 font-mono text-xs"
                     >
                         <div
-                            class="text-muted-foreground flex items-center gap-1 text-[11px] font-bold tracking-wider uppercase"
+                            class="text-muted-foreground text-2xs flex items-center gap-1 font-bold tracking-wider uppercase"
                         >
                             <Eye class="text-danger-400 h-3 w-3" />
                             <span>{{ t('scout.forensic_evidence') }}</span>
                         </div>
-                        <p
-                            class="text-xs leading-snug break-words text-ink"
-                        >
+                        <p class="text-ink text-xs leading-snug break-words">
                             {{ it.evidence }}
                         </p>
                     </div>
@@ -371,7 +369,7 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                 <!-- Action Button -->
                 <button
                     @click="openUpgradeTorrentModal(it, 'poor_quality')"
-                    class="from-danger-500 shadow-danger-500/20 hover:from-danger-400 mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r to-red-600 py-2.5 text-xs font-black text-white shadow-lg transition hover:to-red-500 active:scale-95"
+                    class="from-danger-500 shadow-danger-500/20 hover:from-danger-400 to-danger-600 hover:to-danger-500 mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r py-2.5 text-xs font-black text-white shadow-lg transition active:scale-95"
                     :title="t('scout.find_clean_1080p_4k_web_dl_or_bluray')"
                 >
                     <ShieldCheck class="h-4 w-4 text-white" />

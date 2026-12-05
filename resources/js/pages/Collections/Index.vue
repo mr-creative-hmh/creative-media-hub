@@ -363,7 +363,7 @@ const paginatedCollections = computed(() => {
                                 {{ total_collections }}
                             </div>
                             <div
-                                class="text-muted-foreground mt-0.5 text-[11px] font-semibold tracking-wider uppercase"
+                                class="text-muted-foreground text-2xs mt-0.5 font-semibold tracking-wider uppercase"
                             >
                                 {{ t('collections.stat_collections') }}
                             </div>
@@ -377,7 +377,7 @@ const paginatedCollections = computed(() => {
                                 {{ total_franchise_movies }}
                             </div>
                             <div
-                                class="text-muted-foreground mt-0.5 text-[11px] font-semibold tracking-wider uppercase"
+                                class="text-muted-foreground text-2xs mt-0.5 font-semibold tracking-wider uppercase"
                             >
                                 {{ t('collections.stat_total_films') }}
                             </div>
@@ -406,7 +406,7 @@ const paginatedCollections = computed(() => {
                             v-model="searchQuery"
                             type="text"
                             :placeholder="t('collections.search_placeholder')"
-                            class="cf-field border-border/80 bg-background/60 text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20 h-10 w-full rounded-2xl border py-2 ps-10 pe-9 text-xs focus:ring-2 focus:outline-none sm:text-sm"
+                            class="cf-field placeholder:text-muted-foreground w-full ps-10 pe-9 text-xs sm:text-sm"
                         />
                         <button
                             v-if="searchQuery"
@@ -720,7 +720,7 @@ const paginatedCollections = computed(() => {
                                             col.missing_parts &&
                                             col.missing_parts.length > 0
                                         "
-                                        class="border-warning-500/30 bg-warning-500/15 text-warning-300 shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums"
+                                        class="border-warning-500/30 bg-warning-500/15 text-warning-300 text-2xs shrink-0 rounded-md border px-2 py-0.5 font-bold tabular-nums"
                                     >
                                         {{
                                             t('collections.missing_count', {
@@ -741,7 +741,7 @@ const paginatedCollections = computed(() => {
                                                   )) as MovieItem[]
                                         ).slice(0, 3)"
                                         :key="m.id"
-                                        class="border-border/70 bg-muted/40 text-muted-foreground max-w-[140px] truncate rounded-md border px-2 py-0.5 text-[11px] font-medium"
+                                        class="border-border/70 bg-muted/40 text-muted-foreground text-2xs max-w-[140px] truncate rounded-md border px-2 py-0.5 font-medium"
                                     >
                                         {{ m.title }}
                                     </span>
@@ -752,7 +752,7 @@ const paginatedCollections = computed(() => {
                                                 : Object.keys(col.movies || {})
                                                       .length) > 3
                                         "
-                                        class="border-primary/30 bg-primary/15 text-primary rounded-md border px-1.5 py-0.5 text-[11px] font-bold tabular-nums"
+                                        class="border-primary/30 bg-primary/15 text-primary text-2xs rounded-md border px-1.5 py-0.5 font-bold tabular-nums"
                                     >
                                         +{{
                                             (Array.isArray(col.movies)

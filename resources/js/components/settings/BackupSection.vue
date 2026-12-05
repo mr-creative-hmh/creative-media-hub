@@ -352,7 +352,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                     >
                         <span>{{ t('settings_view.backup_title') }}</span>
                         <span
-                            class="border-primary/30 bg-primary/15 text-primary rounded-full border px-2 py-0.5 text-[11px] font-black uppercase"
+                            class="border-primary/30 bg-primary/15 text-primary text-2xs rounded-full border px-2 py-0.5 font-black uppercase"
                         >
                             {{ t('settings_view.backup_badge') }}
                         </span>
@@ -402,7 +402,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                 class="border-border/80 bg-card/50 rounded-2xl border p-3.5 tabular-nums"
             >
                 <span
-                    class="text-muted-foreground block text-[11px] font-bold uppercase"
+                    class="text-muted-foreground text-2xs block font-bold uppercase"
                     >{{ t('settings_view.stat_movies') }}</span
                 >
                 <div class="text-foreground mt-1 font-mono text-xl font-black">
@@ -413,7 +413,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                 class="border-border/80 bg-card/50 rounded-2xl border p-3.5 tabular-nums"
             >
                 <span
-                    class="text-muted-foreground block text-[11px] font-bold uppercase"
+                    class="text-muted-foreground text-2xs block font-bold uppercase"
                     >{{ t('settings_view.stat_series') }}</span
                 >
                 <div class="text-primary mt-1 font-mono text-xl font-black">
@@ -427,7 +427,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                 class="border-border/80 bg-card/50 rounded-2xl border p-3.5 tabular-nums"
             >
                 <span
-                    class="text-muted-foreground block text-[11px] font-bold uppercase"
+                    class="text-muted-foreground text-2xs block font-bold uppercase"
                     >{{ t('settings_view.stat_subtitles') }}</span
                 >
                 <div class="text-foreground mt-1 font-mono text-xl font-black">
@@ -438,7 +438,7 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                 class="border-border/80 bg-card/50 rounded-2xl border p-3.5 tabular-nums"
             >
                 <span
-                    class="text-muted-foreground block text-[11px] font-bold uppercase"
+                    class="text-muted-foreground text-2xs block font-bold uppercase"
                     >{{ t('settings_view.stat_snapshots') }}</span
                 >
                 <div class="text-success-400 mt-1 font-mono text-xl font-black">

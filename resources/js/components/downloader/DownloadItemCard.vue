@@ -97,7 +97,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                             {{ item.title }}
                         </h4>
                         <span
-                            class="rounded-full px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider uppercase"
+                            class="text-2xs rounded-full px-2 py-0.5 font-mono font-bold tracking-wider uppercase"
                             :class="{
                                 'border-accent-500/30 bg-accent-500/20 text-accent-300 border':
                                     item.status === 'downloading',
@@ -105,7 +105,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                                     item.status === 'completed',
                                 'border-warning-500/30 bg-warning-500/20 text-warning-300 border':
                                     item.status === 'paused',
-                                'border border-blue-500/30 bg-blue-500/20 text-blue-300':
+                                'border-info-500/30 bg-info-500/20 text-info-300 border':
                                     item.status === 'queued',
                                 'border-danger-500/30 bg-danger-500/20 text-danger-300 border':
                                     item.status === 'failed',
@@ -115,7 +115,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                         </span>
                         <span
                             v-if="item.download_type === 'torrent'"
-                            class="border-accent-500/30 bg-accent-500/20 text-accent-300 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold"
+                            class="border-accent-500/30 bg-accent-500/20 text-accent-300 text-2xs rounded-md border px-2 py-0.5 font-mono font-bold"
                         >
                             🧲 Torrent
                         </span>
@@ -127,7 +127,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                                 (item.status === 'downloading' ||
                                     item.status === 'paused')
                             "
-                            class="flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold"
+                            class="text-2xs flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono font-bold"
                             :class="
                                 (item.num_seeders || 0) > 0
                                     ? 'border-success-500/30 bg-success-500/10 text-success-300'
@@ -154,7 +154,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                                 (item.status === 'downloading' ||
                                     item.status === 'paused')
                             "
-                            class="flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold"
+                            class="text-2xs flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono font-bold"
                             :class="
                                 (item.connections || 0) > 0
                                     ? 'border-accent-500/30 bg-accent-500/10 text-accent-300'
@@ -243,7 +243,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                                     item.destination_folder ||
                                     item.destination_path
                                 "
-                                class="text-ink-muted max-w-xs truncate text-[11px]"
+                                class="text-ink-muted text-2xs max-w-xs truncate"
                                 :title="
                                     item.destination_folder ||
                                     item.destination_path

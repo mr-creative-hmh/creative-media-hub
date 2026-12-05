@@ -411,7 +411,7 @@ const handleAddSubmit = async () => {
                                     t('downloader.destination_download_folder')
                                 }}</label
                             >
-                            <span class="text-ink-muted text-[11px]">
+                            <span class="text-ink-muted text-2xs">
                                 {{
                                     t(
                                         'downloader.preserves_internal_folder_layout',
@@ -437,7 +437,7 @@ const handleAddSubmit = async () => {
                                         {{ t('downloader.default_library') }}
                                     </div>
                                     <div
-                                        class="text-muted-foreground truncate text-[11px]"
+                                        class="text-muted-foreground text-2xs truncate"
                                     >
                                         {{ defaultTargetFolder }}
                                     </div>
@@ -459,9 +459,7 @@ const handleAddSubmit = async () => {
                                     <div class="text-xs font-bold">
                                         {{ t('downloader.custom_folder') }}
                                     </div>
-                                    <div
-                                        class="text-muted-foreground text-[11px]"
-                                    >
+                                    <div class="text-muted-foreground text-2xs">
                                         {{ t('downloader.select_custom_path') }}
                                     </div>
                                 </div>
@@ -473,7 +471,7 @@ const handleAddSubmit = async () => {
                                 type="text"
                                 v-model="customFolder"
                                 placeholder="e.g. D:\Downloads\Special"
-                                class="border-accent-500/40 focus:border-accent-400 h-10 w-full rounded-xl border bg-white/[0.04] px-3 font-mono text-xs text-cyan-200 outline-none"
+                                class="border-accent-500/40 focus:border-accent-400 text-accent-200 h-10 w-full rounded-xl border bg-white/[0.04] px-3 font-mono text-xs outline-none"
                             />
                         </div>
                     </div>

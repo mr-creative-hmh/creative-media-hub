@@ -133,7 +133,7 @@ const filteredTabs = computed(() => {
                     class="cf-glass border-border/80 sticky top-24 space-y-2 rounded-3xl border p-4"
                 >
                     <div
-                        class="border-border/70 text-muted-foreground mb-2 border-b px-3 py-2 text-[11px] font-black tracking-wider uppercase"
+                        class="border-border/70 text-muted-foreground text-2xs mb-2 border-b px-3 py-2 font-black tracking-wider uppercase"
                     >
                         {{ t('docs.architectural_chapters') }}
                     </div>
@@ -146,7 +146,7 @@ const filteredTabs = computed(() => {
                             v-model="searchQuery"
                             type="search"
                             :placeholder="t('docs.filter_chapters')"
-                            class="cf-field w-full rounded-xl py-2 ps-9 pe-3 text-xs"
+                            class="cf-field w-full ps-9 pe-3 text-xs"
                         />
                     </div>
 
@@ -277,7 +277,7 @@ const filteredTabs = computed(() => {
                             <h3
                                 class="text-foreground flex items-center gap-2 text-sm font-bold tracking-wider uppercase"
                             >
-                                <Layers class="h-4 w-4 text-accent-400" />
+                                <Layers class="text-accent-400 h-4 w-4" />
                                 <span>{{
                                     t(
                                         'docs.module_responsibilities_directory_map',
@@ -307,7 +307,7 @@ const filteredTabs = computed(() => {
                                     class="border-border/70 cf-glass space-y-1.5 rounded-2xl border p-4"
                                 >
                                     <span
-                                        class="block font-mono font-bold text-accent-400"
+                                        class="text-accent-400 block font-mono font-bold"
                                         >app/Services/Organizer/</span
                                     >
                                     <p class="text-foreground/85">
@@ -364,7 +364,7 @@ const filteredTabs = computed(() => {
                         <div
                             class="border-border/70 flex items-center gap-3 border-b pb-4"
                         >
-                            <Activity class="h-6 w-6 text-accent-400" />
+                            <Activity class="text-accent-400 h-6 w-6" />
                             <div>
                                 <h2
                                     class="text-foreground text-xl font-black sm:text-2xl"
@@ -401,7 +401,7 @@ const filteredTabs = computed(() => {
                                     }}</span>
                                 </h3>
                                 <span
-                                    class="bg-accent-500/10 text-accent-400 rounded px-2 py-0.5 font-mono text-[11px]"
+                                    class="bg-accent-500/10 text-accent-400 text-2xs rounded px-2 py-0.5 font-mono"
                                     >SceneNameParserService</span
                                 >
                             </div>
@@ -441,7 +441,7 @@ const filteredTabs = computed(() => {
                                     class="text-foreground flex items-center gap-2 text-sm font-bold"
                                 >
                                     <span
-                                        class="flex h-6 w-6 items-center justify-center rounded-lg bg-accent-500/20 text-xs font-black text-accent-400"
+                                        class="bg-accent-500/20 text-accent-400 flex h-6 w-6 items-center justify-center rounded-lg text-xs font-black"
                                         >2</span
                                     >
                                     <span>{{
@@ -451,7 +451,7 @@ const filteredTabs = computed(() => {
                                     }}</span>
                                 </h3>
                                 <span
-                                    class="rounded bg-accent-500/10 px-2 py-0.5 font-mono text-[11px] text-accent-400"
+                                    class="bg-accent-500/10 text-2xs text-accent-400 rounded px-2 py-0.5 font-mono"
                                     >StreamController</span
                                 >
                             </div>
@@ -475,7 +475,7 @@ const filteredTabs = computed(() => {
                                     class="text-foreground flex items-center gap-2 text-sm font-bold"
                                 >
                                     <span
-                                        class="flex h-6 w-6 items-center justify-center rounded-lg bg-accent-500/20 text-xs font-black text-accent-400"
+                                        class="bg-accent-500/20 text-accent-400 flex h-6 w-6 items-center justify-center rounded-lg text-xs font-black"
                                         >3</span
                                     >
                                     <span>{{
@@ -485,7 +485,7 @@ const filteredTabs = computed(() => {
                                     }}</span>
                                 </h3>
                                 <span
-                                    class="rounded bg-accent-500/10 px-2 py-0.5 font-mono text-[11px] text-accent-400"
+                                    class="bg-accent-500/10 text-2xs text-accent-400 rounded px-2 py-0.5 font-mono"
                                     >CollectionController</span
                                 >
                             </div>
@@ -519,7 +519,7 @@ const filteredTabs = computed(() => {
                                     }}</span>
                                 </h3>
                                 <span
-                                    class="bg-success-500/10 text-success-400 rounded px-2 py-0.5 font-mono text-[11px]"
+                                    class="bg-success-500/10 text-success-400 text-2xs rounded px-2 py-0.5 font-mono"
                                     >PhysicalOrganizerService</span
                                 >
                             </div>
@@ -661,10 +661,10 @@ const filteredTabs = computed(() => {
                             </div>
 
                             <div
-                                class="space-y-2 rounded-2xl border border-accent-500/20 bg-accent-500/5 p-5"
+                                class="border-accent-500/20 bg-accent-500/5 space-y-2 rounded-2xl border p-5"
                             >
                                 <h4
-                                    class="flex items-center gap-2 text-sm font-bold text-accent-400"
+                                    class="text-accent-400 flex items-center gap-2 text-sm font-bold"
                                 >
                                     <FolderSync class="h-4 w-4" />
                                     <span>{{
@@ -723,7 +723,7 @@ const filteredTabs = computed(() => {
                                     </p>
                                 </div>
                                 <span
-                                    class="bg-accent-500/20 text-accent-300 rounded-xl px-2.5 py-1 text-[11px] font-bold"
+                                    class="bg-accent-500/20 text-accent-300 text-2xs rounded-xl px-2.5 py-1 font-bold"
                                     >Primary API</span
                                 >
                             </div>
@@ -741,7 +741,7 @@ const filteredTabs = computed(() => {
                                     </p>
                                 </div>
                                 <span
-                                    class="bg-warning-500/20 text-warning-300 rounded-xl px-2.5 py-1 text-[11px] font-bold"
+                                    class="bg-warning-500/20 text-warning-300 text-2xs rounded-xl px-2.5 py-1 font-bold"
                                     >IMDb Scores</span
                                 >
                             </div>
@@ -759,7 +759,7 @@ const filteredTabs = computed(() => {
                                     </p>
                                 </div>
                                 <span
-                                    class="rounded-xl bg-accent-500/20 px-2.5 py-1 text-[11px] font-bold text-accent-300"
+                                    class="bg-accent-500/20 text-2xs text-accent-300 rounded-xl px-2.5 py-1 font-bold"
                                     >Anime Engine</span
                                 >
                             </div>
@@ -777,7 +777,7 @@ const filteredTabs = computed(() => {
                                     </p>
                                 </div>
                                 <span
-                                    class="bg-success-500/20 text-success-300 rounded-xl px-2.5 py-1 text-[11px] font-bold"
+                                    class="bg-success-500/20 text-success-300 text-2xs rounded-xl px-2.5 py-1 font-bold"
                                     >Bilingual Hub</span
                                 >
                             </div>
@@ -832,9 +832,7 @@ const filteredTabs = computed(() => {
                                     <div class="text-accent-400 font-bold">
                                         Space / K
                                     </div>
-                                    <div
-                                        class="text-muted-foreground text-[11px]"
-                                    >
+                                    <div class="text-muted-foreground text-2xs">
                                         {{ t('docs.play_pause') }}
                                     </div>
                                 </div>
@@ -844,9 +842,7 @@ const filteredTabs = computed(() => {
                                     <div class="text-accent-400 font-bold">
                                         F
                                     </div>
-                                    <div
-                                        class="text-muted-foreground text-[11px]"
-                                    >
+                                    <div class="text-muted-foreground text-2xs">
                                         {{ t('docs.fullscreen') }}
                                     </div>
                                 </div>
@@ -856,9 +852,7 @@ const filteredTabs = computed(() => {
                                     <div class="text-accent-400 font-bold">
                                         Left / Right
                                     </div>
-                                    <div
-                                        class="text-muted-foreground text-[11px]"
-                                    >
+                                    <div class="text-muted-foreground text-2xs">
                                         {{ t('docs.seek_5s') }}
                                     </div>
                                 </div>
@@ -868,9 +862,7 @@ const filteredTabs = computed(() => {
                                     <div class="text-accent-400 font-bold">
                                         M
                                     </div>
-                                    <div
-                                        class="text-muted-foreground text-[11px]"
-                                    >
+                                    <div class="text-muted-foreground text-2xs">
                                         {{ t('docs.mute_audio') }}
                                     </div>
                                 </div>
@@ -890,9 +882,7 @@ const filteredTabs = computed(() => {
                                             t('docs.zero_cpu_direct_streaming')
                                         }}
                                     </div>
-                                    <p
-                                        class="text-muted-foreground text-xs"
-                                    >
+                                    <p class="text-muted-foreground text-xs">
                                         {{
                                             t(
                                                 'docs.hardware_accelerated_http_206_streaming',
@@ -904,15 +894,13 @@ const filteredTabs = computed(() => {
                                     class="border-border/70 cf-glass space-y-1.5 rounded-2xl border p-4"
                                 >
                                     <div
-                                        class="text-xs font-bold text-accent-400"
+                                        class="text-accent-400 text-xs font-bold"
                                     >
                                         {{
                                             t('docs.subtitle_typography_studio')
                                         }}
                                     </div>
-                                    <p
-                                        class="text-muted-foreground text-xs"
-                                    >
+                                    <p class="text-muted-foreground text-xs">
                                         {{
                                             t(
                                                 'docs.native_cairo_jakarta_fonts_high',
@@ -928,9 +916,7 @@ const filteredTabs = computed(() => {
                                     >
                                         {{ t('docs.media_cache_maintenance') }}
                                     </div>
-                                    <p
-                                        class="text-muted-foreground text-xs"
-                                    >
+                                    <p class="text-muted-foreground text-xs">
                                         {{
                                             t(
                                                 'docs.real_time_cache_monitoring_1',
@@ -951,7 +937,7 @@ const filteredTabs = computed(() => {
                         <div
                             class="border-border/70 flex items-center gap-3 border-b pb-4"
                         >
-                            <Layers class="h-6 w-6 text-accent-400" />
+                            <Layers class="text-accent-400 h-6 w-6" />
                             <div>
                                 <h2
                                     class="text-foreground text-xl font-black sm:text-2xl"
@@ -1001,9 +987,9 @@ const filteredTabs = computed(() => {
                                     >
                                 </div>
                                 <div
-                                    class="bg-background/80 rounded-xl border border-accent-500/30 p-3"
+                                    class="bg-background/80 border-accent-500/30 rounded-xl border p-3"
                                 >
-                                    <span class="font-bold text-accent-400"
+                                    <span class="text-accent-400 font-bold"
                                         >// Arabic TV Series Pattern:</span
                                     >
                                     <span class="text-foreground/85"

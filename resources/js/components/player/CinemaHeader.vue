@@ -71,14 +71,14 @@ const displayYear = computed(() => {
                 <div class="flex items-center gap-2">
                     <span
                         v-if="isEpisode"
-                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold"
+                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 text-2xs flex items-center gap-1 rounded-md border px-2 py-0.5 font-bold"
                     >
                         <Tv class="h-2.5 w-2.5" />
                         {{ t('media.tv_show') }}
                     </span>
                     <span
                         v-else
-                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold"
+                        class="border-accent-500/30 bg-accent-500/20 text-accent-300 text-2xs flex items-center gap-1 rounded-md border px-2 py-0.5 font-bold"
                     >
                         <Film class="h-2.5 w-2.5" />
                         {{ t('media.movie') }}
@@ -103,7 +103,7 @@ const displayYear = computed(() => {
             <!-- Resolution Badge -->
             <span
                 v-if="liveResolution || displayResolution"
-                class="border-accent-500/30 bg-accent-500/10 text-accent-400 rounded-lg border px-2 py-1 text-[11px] font-bold shadow-sm sm:text-xs"
+                class="border-accent-500/30 bg-accent-500/10 text-accent-400 text-2xs rounded-lg border px-2 py-1 font-bold shadow-sm sm:text-xs"
             >
                 {{ liveResolution || displayResolution }}
             </span>
@@ -111,7 +111,7 @@ const displayYear = computed(() => {
             <!-- K-Lite Shader Preset Toggle -->
             <button
                 @click="emit('toggle-shader')"
-                class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[11px] font-bold backdrop-blur-md transition sm:px-2.5 sm:py-1.5 sm:text-xs"
+                class="text-2xs flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 font-bold backdrop-blur-md transition sm:px-2.5 sm:py-1.5 sm:text-xs"
                 :class="
                     shaderPreset && shaderPreset !== 'standard'
                         ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-accent-500/10 hover:bg-accent-500/30 shadow-md'
@@ -138,7 +138,7 @@ const displayYear = computed(() => {
             <button
                 type="button"
                 @click="emit('toggle-data-saver')"
-                class="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[11px] font-bold backdrop-blur-md transition sm:px-3 sm:py-1.5 sm:text-xs"
+                class="text-2xs flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 font-bold backdrop-blur-md transition sm:px-3 sm:py-1.5 sm:text-xs"
                 :class="
                     dataSaver
                         ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 hover:bg-accent-500/30'
@@ -157,7 +157,7 @@ const displayYear = computed(() => {
             <!-- Stream Engine Mode Toggle -->
             <button
                 @click="emit('toggle-stream')"
-                class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 text-[11px] font-bold backdrop-blur-md transition sm:px-3 sm:py-1.5 sm:text-xs"
+                class="text-2xs flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 font-bold backdrop-blur-md transition sm:px-3 sm:py-1.5 sm:text-xs"
                 :class="{
                     'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-accent-500/10 hover:bg-accent-500/30 shadow-md':
                         engineMode === 'web' || (!engineMode && isRemuxStream),
@@ -199,7 +199,7 @@ const displayYear = computed(() => {
             <!-- Close Button -->
             <button
                 @click="emit('close')"
-                class="rounded-full bg-white/10 p-2 text-white backdrop-blur-md transition hover:bg-red-500/20 hover:text-red-400 active:scale-95 sm:p-2.5"
+                class="hover:bg-danger-500/20 hover:text-danger-400 rounded-full bg-white/10 p-2 text-white backdrop-blur-md transition active:scale-95 sm:p-2.5"
                 :title="t('common.close')"
                 :aria-label="t('common.close')"
             >

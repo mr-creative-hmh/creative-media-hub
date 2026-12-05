@@ -27,9 +27,7 @@ const { isRTL } = useI18n();
 
 <template>
     <section class="mb-10" :aria-label="heading">
-        <h2
-            class="text-foreground mb-4 text-lg font-black tracking-tight sm:text-xl"
-        >
+        <h2 class="section-title mb-4">
             {{ heading }}
         </h2>
         <div
@@ -65,10 +63,12 @@ const { isRTL } = useI18n();
                     <h3
                         class="text-foreground group-hover:text-primary truncate text-xs font-bold transition-colors"
                     >
-                        {{ isRTL && item.title_ar ? item.title_ar : item.title }}
+                        {{
+                            isRTL && item.title_ar ? item.title_ar : item.title
+                        }}
                     </h3>
                     <div
-                        class="text-muted-foreground mt-1 flex items-center justify-between text-[11px] tabular-nums"
+                        class="text-muted-foreground text-2xs mt-1 flex items-center justify-between tabular-nums"
                     >
                         <span>{{ item.release_year }}</span>
                         <span

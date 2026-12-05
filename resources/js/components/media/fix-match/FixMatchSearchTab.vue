@@ -33,7 +33,7 @@ const { t } = useI18n();
                     @keyup.enter="emit('search')"
                     type="text"
                     placeholder="e.g. The Dark Knight, Fast and Furious, Inception..."
-                    class="cf-field w-full rounded-xl px-3.5 py-2.5 text-sm"
+                    class="cf-field w-full px-3.5 text-sm"
                 />
             </div>
             <div>
@@ -46,7 +46,7 @@ const { t } = useI18n();
                     @keyup.enter="emit('search')"
                     type="text"
                     placeholder="2024"
-                    class="cf-field w-full rounded-xl px-3.5 py-2.5 text-center text-sm tabular-nums"
+                    class="cf-field w-full px-3.5 text-center text-sm tabular-nums"
                 />
             </div>
         </div>

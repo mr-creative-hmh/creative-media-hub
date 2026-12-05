@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { ChevronLeft, ChevronRight } from '@lucide/vue';
+import PaginationBar from '@/components/common/PaginationBar.vue';
 import { useI18n } from '@/i18n/useI18n';
 
 const props = withDefaults(
@@ -22,7 +22,7 @@ const emit = defineEmits<{
     (e: 'update:perPage', perPage: number): void;
 }>();
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
 
 const safePerPage = computed(() => Math.max(1, props.perPage));
 
@@ -116,26 +116,36 @@ const onPerPageChange = (event: Event) => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 };
+
+const pageItems = computed(() =>
+    visiblePages.value.map((item) =>
+        item === '...'
+            ? { label: '...' }
+            : {
+                  label: String(item),
+                  page: item,
+                  active: item === safeCurrentPage.value,
+              },
+    ),
+);
 </script>
 
 <template>
-    <div
+    <PaginationBar
         v-if="shouldShow"
-        class="border-border/70 flex flex-col items-center justify-between gap-4 border-t pt-6 pb-2 sm:flex-row"
+        :summary="counterText"
+        :previous="{ page: safeCurrentPage > 1 ? safeCurrentPage - 1 : null }"
+        :next="{
+            page: safeCurrentPage < lastPage ? safeCurrentPage + 1 : null,
+        }"
+        :pages="pageItems"
+        @select="goToPage"
     >
-        <!-- Info Counter + Optional Per-Page Selector -->
-        <div class="flex flex-wrap items-center gap-3">
-            <span
-                class="text-muted-foreground text-xs font-medium tabular-nums"
-            >
-                {{ counterText }}
-            </span>
-
+        <template v-if="perPageOptions && perPageOptions.length > 0" #extra>
             <select
-                v-if="perPageOptions && perPageOptions.length > 0"
                 :value="perPage"
                 :aria-label="t('common.items_per_page')"
-                class="cf-field border-border/80 bg-background/80 text-foreground h-9 rounded-xl border px-2.5 text-xs font-semibold tabular-nums"
+                class="cf-field border-border/80 bg-background/80 text-foreground h-10 rounded-xl border px-2.5 text-xs font-semibold tabular-nums"
                 @change="onPerPageChange"
             >
                 <option
@@ -146,77 +156,6 @@ const onPerPageChange = (event: Event) => {
                     {{ t('common.per_page_option', { count: option }) }}
                 </option>
             </select>
-        </div>
-
-        <!-- Page Buttons -->
-        <div class="flex flex-wrap items-center justify-center gap-1.5">
-            <!-- Previous Button -->
-            <button
-                type="button"
-                :disabled="safeCurrentPage <= 1"
-                :title="t('common.previous')"
-                :aria-label="t('common.previous')"
-                class="flex min-h-10 items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold transition focus-visible:ring-2 focus-visible:outline-none"
-                :class="
-                    safeCurrentPage <= 1
-                        ? 'border-border/40 bg-muted/20 text-muted-foreground/40 cursor-not-allowed opacity-50 select-none'
-                        : 'cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:ring-primary/30 cursor-pointer shadow-sm active:scale-95'
-                "
-                @click="goToPage(safeCurrentPage - 1)"
-            >
-                <component
-                    :is="isRTL ? ChevronRight : ChevronLeft"
-                    class="h-4 w-4"
-                />
-                <span class="hidden sm:inline">{{ t('common.previous') }}</span>
-            </button>
-
-            <!-- Page Number Chips -->
-            <template
-                v-for="(item, idx) in visiblePages"
-                :key="`${item}-${idx}`"
-            >
-                <button
-                    v-if="item !== '...'"
-                    type="button"
-                    class="focus-visible:ring-primary/30 flex size-9 min-w-9 cursor-pointer items-center justify-center rounded-xl text-xs tabular-nums transition focus-visible:ring-2 focus-visible:outline-none active:scale-95"
-                    :class="
-                        item === safeCurrentPage
-                            ? 'bg-primary text-primary-foreground shadow-primary/25 font-bold shadow-sm'
-                            : 'cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground border'
-                    "
-                    @click="goToPage(item)"
-                >
-                    {{ item }}
-                </button>
-                <span
-                    v-else
-                    class="text-muted-foreground/40 flex size-9 min-w-8 items-center justify-center text-xs font-bold tabular-nums select-none"
-                >
-                    ...
-                </span>
-            </template>
-
-            <!-- Next Button -->
-            <button
-                type="button"
-                :disabled="safeCurrentPage >= lastPage"
-                :title="t('common.next')"
-                :aria-label="t('common.next')"
-                class="flex min-h-10 items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold transition focus-visible:ring-2 focus-visible:outline-none"
-                :class="
-                    safeCurrentPage >= lastPage
-                        ? 'border-border/40 bg-muted/20 text-muted-foreground/40 cursor-not-allowed opacity-50 select-none'
-                        : 'cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:ring-primary/30 cursor-pointer shadow-sm active:scale-95'
-                "
-                @click="goToPage(safeCurrentPage + 1)"
-            >
-                <span class="hidden sm:inline">{{ t('common.next') }}</span>
-                <component
-                    :is="isRTL ? ChevronLeft : ChevronRight"
-                    class="h-4 w-4"
-                />
-            </button>
-        </div>
-    </div>
+        </template>
+    </PaginationBar>
 </template>

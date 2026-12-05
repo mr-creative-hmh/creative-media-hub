@@ -182,6 +182,29 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The one keyboard focus ring for custom controls (shared buttons already include it). */
+@utility focus-ring {
+    &:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px
+            color-mix(in oklab, var(--ring) 50%, transparent);
+    }
+}
+
+/* Heading of a section inside a page (rows, groups, panels). */
+@utility section-title {
+    font-size: var(--text-lg);
+    line-height: var(--text-lg--line-height);
+    font-weight: 900;
+    letter-spacing: -0.025em;
+    color: var(--foreground);
+
+    @media (width >= 40rem) {
+        font-size: var(--text-xl);
+        line-height: var(--text-xl--line-height);
+    }
+}
+
 @theme {
     --font-sans:
         'Outfit', 'Plus Jakarta Sans', 'Cairo', ui-sans-serif, system-ui,
@@ -305,6 +328,18 @@
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
+
+    /*
+     * Radius by role, one per kind of element (rounded-control / rounded-card / rounded-modal):
+     * buttons, inputs and selects; cards and panels; dialogs and sheets. Chips use rounded-full.
+     */
+    --radius-control: 0.75rem;
+    --radius-card: 1rem;
+    --radius-modal: 1.5rem;
+
+    /* Smallest text size: badges, uppercase meta labels. Nothing in the app goes below this. */
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: 1rem;
 
     /* CreativeFlow Semantic Color Tokens */
     --color-background: var(--background);

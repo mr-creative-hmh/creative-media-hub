@@ -257,7 +257,7 @@ const playEpisode = (
                         </span>
                         <span
                             v-if="series.release_year"
-                            class="cinema-badge border border-white/15 bg-black/70 font-mono text-ink tabular-nums"
+                            class="cinema-badge text-ink border border-white/15 bg-black/70 font-mono tabular-nums"
                         >
                             {{ series.release_year
                             }}<template
@@ -278,7 +278,7 @@ const playEpisode = (
                         <span
                             v-for="g in series.genres?.slice(0, 4)"
                             :key="g.id"
-                            class="cinema-badge border border-white/15 bg-black/70 text-ink"
+                            class="cinema-badge text-ink border border-white/15 bg-black/70"
                         >
                             {{ isRTL && g.name_ar ? g.name_ar : g.name_en }}
                         </span>
@@ -295,7 +295,7 @@ const playEpisode = (
                     </h1>
 
                     <p
-                        class="line-clamp-3 max-w-3xl text-xs leading-relaxed text-ink drop-shadow sm:text-sm"
+                        class="text-ink line-clamp-3 max-w-3xl text-xs leading-relaxed drop-shadow sm:text-sm"
                     >
                         {{
                             isRTL && series.overview_ar
@@ -359,7 +359,7 @@ const playEpisode = (
                     class="cf-glass group border-border/80 hover:border-primary/50 flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-xl"
                 >
                     <div
-                        class="relative aspect-video w-full overflow-hidden bg-surface"
+                        class="bg-surface relative aspect-video w-full overflow-hidden"
                     >
                         <img
                             :src="
@@ -386,7 +386,7 @@ const playEpisode = (
                                 @click.stop="
                                     launchInteractiveBandersnatch(ep, $event)
                                 "
-                                class="from-danger-600 shadow-danger-600/50 hover:from-danger-500 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r to-red-600 px-3 py-2 text-xs font-black text-white shadow-xl transition hover:scale-105 hover:to-red-500 active:scale-95"
+                                class="from-danger-600 shadow-danger-600/50 hover:from-danger-500 to-danger-600 hover:to-danger-500 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r px-3 py-2 text-xs font-black text-white shadow-xl transition hover:scale-105 active:scale-95"
                             >
                                 <Gamepad2 class="h-4 w-4" />
                                 <span>{{
@@ -396,7 +396,7 @@ const playEpisode = (
                             <button
                                 type="button"
                                 @click.stop="playEpisode(ep, play)"
-                                class="flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-white/10 px-3 py-1 text-[11px] font-medium text-ink transition-colors hover:bg-white/20 hover:text-white"
+                                class="text-2xs text-ink flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-white/10 px-3 py-1 font-medium transition-colors hover:bg-white/20 hover:text-white"
                             >
                                 <Play class="h-3 w-3 fill-current" />
                                 <span>{{ t('series.normal_playback') }}</span>
@@ -416,14 +416,14 @@ const playEpisode = (
                         <!-- Episode Number / Interactive Badge -->
                         <span
                             v-if="isBandersnatch(ep)"
-                            class="cinema-badge to-danger-600 absolute start-2.5 top-2.5 flex animate-pulse items-center gap-1 border border-red-400 bg-gradient-to-r from-red-600 text-[11px] font-black tracking-wider text-white shadow-lg shadow-red-500/40"
+                            class="cinema-badge to-danger-600 border-danger-400 from-danger-600 text-2xs shadow-danger-500/40 absolute start-2.5 top-2.5 flex animate-pulse items-center gap-1 border bg-gradient-to-r font-black tracking-wider text-white shadow-lg"
                         >
                             <Gamepad2 class="h-3.5 w-3.5" />
                             <span>{{ t('series.interactive_badge') }}</span>
                         </span>
                         <span
                             v-else
-                            class="cinema-badge border-primary/40 text-primary absolute start-2.5 top-2.5 border bg-black/80 text-[11px] font-bold tabular-nums"
+                            class="cinema-badge border-primary/40 text-primary text-2xs absolute start-2.5 top-2.5 border bg-black/80 font-bold tabular-nums"
                         >
                             {{
                                 t('series.ep_number', {
@@ -438,7 +438,7 @@ const playEpisode = (
                         >
                             <span
                                 v-if="ep.subtitles && ep.subtitles.length > 0"
-                                class="cinema-badge border-success-500/40 text-success-400 flex items-center gap-0.5 border bg-black/80 text-[11px] tabular-nums"
+                                class="cinema-badge border-success-500/40 text-success-400 text-2xs flex items-center gap-0.5 border bg-black/80 tabular-nums"
                             >
                                 <Subtitles class="h-2.5 w-2.5" />
                                 <span>{{ ep.subtitles.length }} CC</span>
@@ -447,7 +447,7 @@ const playEpisode = (
                                 v-if="
                                     ep.resolution && ep.resolution !== 'Unknown'
                                 "
-                                class="cinema-badge border-primary/40 text-primary border bg-black/80 text-[11px] tabular-nums"
+                                class="cinema-badge border-primary/40 text-primary text-2xs border bg-black/80 tabular-nums"
                             >
                                 {{ ep.resolution }}
                             </span>
@@ -488,7 +488,7 @@ const playEpisode = (
                                         : t('series.ready_to_stream')
                                 }}</span>
                             </span>
-                            <span class="font-mono text-[11px]">{{
+                            <span class="text-2xs font-mono">{{
                                 ep.video_codec || 'HEVC'
                             }}</span>
                         </div>

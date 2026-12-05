@@ -386,7 +386,7 @@ onMounted(() => {
                         type="text"
                         v-model="searchQuery"
                         :placeholder="t('watch_history.search_placeholder')"
-                        class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20 h-10 w-full rounded-2xl border ps-10 pe-9 font-sans text-xs transition focus:ring-2 focus:outline-none"
+                        class="cf-field placeholder:text-muted-foreground w-full ps-10 pe-9 font-sans text-xs"
                     />
                     <button
                         v-if="searchQuery"
@@ -457,9 +457,7 @@ onMounted(() => {
                             >
                                 <Film class="h-4 w-4" />
                             </div>
-                            <h2
-                                class="text-foreground text-lg font-black tracking-wide"
-                            >
+                            <h2 class="section-title">
                                 {{ t('watch_history.movies_section') }}
                             </h2>
                             <span
@@ -515,9 +513,7 @@ onMounted(() => {
                             >
                                 <Layers class="h-4 w-4" />
                             </div>
-                            <h2
-                                class="text-foreground text-lg font-black tracking-wide"
-                            >
+                            <h2 class="section-title">
                                 {{ t('watch_history.collections_section') }}
                             </h2>
                             <span
@@ -573,9 +569,7 @@ onMounted(() => {
                             >
                                 <Tv class="h-4 w-4" />
                             </div>
-                            <h2
-                                class="text-foreground text-lg font-black tracking-wide"
-                            >
+                            <h2 class="section-title">
                                 {{ t('watch_history.series_section') }}
                             </h2>
                             <span

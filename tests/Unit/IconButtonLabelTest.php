@@ -38,10 +38,12 @@ class IconButtonLabelTest extends TestCase
                 <button :aria-label="t('common.close')"><X /></button>
                 <button><Play /><span class="hidden sm:inline">{{ t('player.play') }}</span></button>
                 <button><Play />{{ t('player.play') }}</button>
+                <ActionButton size="icon" :icon="X" />
+                <ActionButton size="icon" :icon="X" :label="t('common.close')" />
             </template>
             VUE;
 
-        $this->assertSame([2, 4], $this->unlabeledButtons($template));
+        $this->assertEqualsCanonicalizing([2, 4, 6], $this->unlabeledButtons($template));
     }
 
     /**
@@ -57,6 +59,15 @@ class IconButtonLabelTest extends TestCase
         preg_match_all('/<(button|Link)\b((?:[^>"\']|"[^"]*"|\'[^\']*\')*)>/s', $source, $matches, PREG_OFFSET_CAPTURE, $templateStart);
 
         $lines = [];
+
+        // The shared ActionButton names itself from `label`; an icon size without one has no name.
+        preg_match_all('/<ActionButton\b((?:[^>"\']|"[^"]*"|\'[^\']*\')*)>/s', $source, $actionButtons, PREG_OFFSET_CAPTURE, $templateStart);
+        foreach ($actionButtons[1] as [$attributes, $offset]) {
+            if (preg_match('/\bsize="icon/', $attributes) && ! preg_match('/\b(:?label|:?aria-label)=/', $attributes)) {
+                $lines[] = substr_count($source, "\n", 0, $offset) + 1;
+            }
+        }
+
         foreach ($matches[0] as $index => [$tag, $offset]) {
             $name = $matches[1][$index][0];
             $attributes = $matches[2][$index][0];
@@ -64,7 +75,8 @@ class IconButtonLabelTest extends TestCase
                 continue;
             }
 
-            $close = strpos($source, "</{$name}>", $offset);
+            // The formatter may break a closing tag as "</Link\n>".
+            $close = preg_match("/<\/{$name}\s*>/", $source, $closing, PREG_OFFSET_CAPTURE, $offset) ? $closing[0][1] : false;
             $inner = $close === false ? '' : substr($source, $offset + strlen($tag), $close - $offset - strlen($tag));
             $visible = preg_replace('/<(\w+)[^>]*class="[^"]*\b(hidden (sm|md|lg|xl):(inline|block|flex|inline-flex|inline-block)|sr-only)\b[^"]*"[^>]*>.*?<\/\1>/s', '', $inner);
             $visible = preg_replace('/<!--.*?-->|<[^>]+>/s', '', (string) $visible);

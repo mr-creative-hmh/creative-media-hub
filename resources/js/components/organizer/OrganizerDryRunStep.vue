@@ -312,7 +312,7 @@ const handleBatchEdit = () => {
                         v-model="searchQuery"
                         type="text"
                         :placeholder="t('organizer.search_title_or_path')"
-                        class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border ps-9 pe-4 text-xs focus:outline-none"
+                        class="cf-field placeholder:text-muted-foreground w-full ps-9 pe-4 text-xs"
                     />
                 </div>
             </div>
@@ -409,13 +409,13 @@ const handleBatchEdit = () => {
                                 >
                                     <span
                                         v-if="item.type === 'movie'"
-                                        class="border-primary/30 bg-primary/15 text-primary rounded border px-1.5 py-0.5 text-[11px] font-bold"
+                                        class="border-primary/30 bg-primary/15 text-primary text-2xs rounded border px-1.5 py-0.5 font-bold"
                                     >
                                         Movie
                                     </span>
                                     <span
                                         v-else
-                                        class="border-accent-500/30 bg-accent-500/15 text-accent-300 rounded border px-1.5 py-0.5 text-[11px] font-bold"
+                                        class="border-accent-500/30 bg-accent-500/15 text-accent-300 text-2xs rounded border px-1.5 py-0.5 font-bold"
                                     >
                                         TV
                                     </span>
@@ -457,7 +457,7 @@ const handleBatchEdit = () => {
                             >
                                 <span
                                     v-if="item.is_manually_edited"
-                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 me-1 rounded border px-1.5 py-0.5 text-[11px] font-bold"
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs me-1 rounded border px-1.5 py-0.5 font-bold"
                                 >
                                     Edited
                                 </span>
@@ -468,28 +468,28 @@ const handleBatchEdit = () => {
                             <td class="p-3 text-center">
                                 <span
                                     v-if="item.status === 'ready'"
-                                    class="border-success-500/30 bg-success-500/20 text-success-300 inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold"
+                                    class="border-success-500/30 bg-success-500/20 text-success-300 text-2xs inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-bold"
                                 >
                                     <CheckCircle2 class="h-3 w-3" />
                                     Ready
                                 </span>
                                 <span
                                     v-else-if="item.status === 'conflict'"
-                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold"
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-bold"
                                 >
                                     <AlertTriangle class="h-3 w-3" />
                                     Conflict
                                 </span>
                                 <span
                                     v-else-if="item.status === 'warning'"
-                                    class="inline-flex items-center gap-1 rounded-lg border border-orange-500/30 bg-orange-500/20 px-2 py-1 text-[11px] font-bold text-orange-300"
+                                    class="text-2xs inline-flex items-center gap-1 rounded-lg border border-orange-500/30 bg-orange-500/20 px-2 py-1 font-bold text-orange-300"
                                 >
                                     <AlertTriangle class="h-3 w-3" />
                                     Warning
                                 </span>
                                 <span
                                     v-else
-                                    class="border-border bg-muted/50 text-muted-foreground inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold"
+                                    class="border-border bg-muted/50 text-muted-foreground text-2xs inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-bold"
                                 >
                                     <XCircle class="h-3 w-3" />
                                     Skipped
