@@ -195,12 +195,13 @@ class Episode extends Model
      * The Arabic title as the UI should see it: none when the season shows English titles,
      * so a season never mixes the two languages. Writes are unchanged.
      *
-     * @return Attribute<?string, never>
+     * @return Attribute<?string, ?string>
      */
     protected function titleAr(): Attribute
     {
         return Attribute::make(
             get: fn (?string $value): ?string => $this->prefers_english_title ? null : $value,
+            set: fn (?string $value): ?string => $value,
         );
     }
 
