@@ -8,6 +8,7 @@ import {
     nextTick,
 } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
+import { playerItemTitle } from '@/lib/mediaTitle';
 import { useToast } from '@/composables/useToast';
 import CinemaLoader from '@/components/player/CinemaLoader.vue';
 import CinemaHeader from '@/components/player/CinemaHeader.vue';
@@ -496,8 +497,8 @@ watch(playback.timeLimitReached, (reached) => {
     }
 });
 
-const nextItemTitle = computed(
-    () => currentPlaylist.value[currentIndex.value + 1]?.title ?? '',
+const nextItemTitle = computed(() =>
+    playerItemTitle(currentPlaylist.value[currentIndex.value + 1], isRTL.value),
 );
 
 const disableUpNext = () => {

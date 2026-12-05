@@ -1,17 +1,9 @@
 <script setup lang="ts">
-import ActionButton from '@/components/common/ActionButton.vue';
-import {
-    Archive,
-    Cpu,
-    FileX,
-    HardDrive,
-    ServerCrash,
-    SkipForward,
-} from '@lucide/vue';
-import { computed, ref } from 'vue';
-import { detectAll } from '@/actions/App/Http/Controllers/MediaSegmentController';
+import IntroDetectionCard from '@/components/analytics/IntroDetectionCard.vue';
+import type { IntroDetection } from '@/components/analytics/IntroDetectionCard.vue';
+import { Archive, Cpu, FileX, HardDrive, ServerCrash } from '@lucide/vue';
+import { computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
-import { api } from '@/lib/http';
 
 type HealthStatus = 'ok' | 'warning' | 'critical';
 
@@ -30,34 +22,13 @@ export interface SystemHealth {
         age_days: number | null;
         status: HealthStatus;
     };
-    intro_detection: {
-        checked_seasons: number;
-        total_seasons: number;
-        running: boolean;
-        status: HealthStatus;
-    };
+    intro_detection: IntroDetection;
     worker: { running: boolean; active_jobs: string[]; status: HealthStatus };
 }
 
 const props = defineProps<{ health: SystemHealth }>();
 
 const { t } = useI18n();
-
-const introDetection = computed(() => props.health.intro_detection);
-const introStarted = ref(false);
-const introRunning = computed(
-    () => introDetection.value.running || introStarted.value,
-);
-
-/** Start the library-wide intro / credits run (it skips seasons already checked). */
-const startIntroDetection = async (): Promise<void> => {
-    introStarted.value = true;
-    try {
-        await api.post(detectAll());
-    } catch {
-        introStarted.value = false;
-    }
-};
 
 const statusClass: Record<HealthStatus, string> = {
     ok: 'border-border/80',
@@ -124,40 +95,6 @@ const cards = computed(() => [
 <template>
     <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <div
-            class="cf-glass col-span-2 rounded-2xl border p-4 md:col-span-1"
-            :class="statusClass[introDetection.status]"
-        >
-            <div
-                class="text-muted-foreground mb-2 flex items-center gap-2 text-xs font-bold"
-            >
-                <SkipForward class="size-4" />
-                {{ t('analytics.health_intro_detection') }}
-            </div>
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-foreground text-sm font-black tabular-nums">
-                    {{
-                        t('analytics.health_seasons_checked', {
-                            checked: introDetection.checked_seasons,
-                            total: introDetection.total_seasons,
-                        })
-                    }}
-                </span>
-                <span
-                    v-if="introRunning"
-                    class="text-accent-300 text-xs font-bold"
-                    >{{ t('analytics.health_worker_running') }}</span
-                >
-                <ActionButton
-                    v-else-if="
-                        introDetection.checked_seasons <
-                        introDetection.total_seasons
-                    "
-                    :label="t('analytics.health_run_now')"
-                    @click="startIntroDetection"
-                />
-            </div>
-        </div>
-        <div
             v-for="card in cards"
             :key="card.key"
             :title="card.title"
@@ -184,8 +121,11 @@ const cards = computed(() => [
                     "
                     :aria-label="card.status"
                 />
-                <span class="truncate tabular-nums">{{ card.value }}</span>
+                <span class="line-clamp-2 break-words tabular-nums">{{
+                    card.value
+                }}</span>
             </div>
         </div>
+        <IntroDetectionCard :detection="health.intro_detection" />
     </div>
 </template>

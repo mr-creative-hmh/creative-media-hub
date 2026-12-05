@@ -22,6 +22,12 @@ class SharedAudioSegmentMatcher
     /** A run may bridge non-matching gaps up to this many points (~3.5 s). */
     protected const MAX_GAP_POINTS = 28;
 
+    /**
+     * Values seen more often than this in one fingerprint (silence, a constant hum) say nothing
+     * about alignment, and voting on them would cost every pair of their positions.
+     */
+    protected const MAX_VALUE_REPEATS = 16;
+
     /** How many of the most-voted alignments are scanned for runs. */
     protected const CANDIDATE_SHIFTS = 6;
 
@@ -40,9 +46,12 @@ class SharedAudioSegmentMatcher
             return null;
         }
 
+        // Silence matches silence; counting it would carry a run past the end of the music.
+        $silent = array_filter(array_count_values($first), fn (int $count): bool => $count > self::MAX_VALUE_REPEATS);
+
         $best = null;
         foreach ($this->candidateShifts($first, $second) as $shift) {
-            $run = $this->longestRunAtShift($first, $second, $shift);
+            $run = $this->longestRunAtShift($first, $second, $shift, $silent);
             if ($run !== null && $this->isSilence($first, $run)) {
                 continue;
             }
@@ -82,6 +91,8 @@ class SharedAudioSegmentMatcher
             $positions[$value][] = $index;
         }
 
+        $positions = array_filter($positions, fn (array $indexes): bool => count($indexes) <= self::MAX_VALUE_REPEATS);
+
         $votes = [];
         foreach ($first as $index => $value) {
             foreach ($positions[$value] ?? [] as $otherIndex) {
@@ -98,9 +109,10 @@ class SharedAudioSegmentMatcher
     /**
      * @param  list<int>  $first
      * @param  list<int>  $second
+     * @param  array<int, int>  $silent  values that never count as a match
      * @return array{start: int, length: int, matched: int, shift: int}|null
      */
-    protected function longestRunAtShift(array $first, array $second, int $shift): ?array
+    protected function longestRunAtShift(array $first, array $second, int $shift, array $silent = []): ?array
     {
         $from = max(0, $shift);
         $to = min(count($first), count($second) + $shift);
@@ -111,7 +123,7 @@ class SharedAudioSegmentMatcher
         $matched = 0;
 
         for ($i = $from; $i < $to; $i++) {
-            if ($this->bitDifference($first[$i], $second[$i - $shift]) > self::MAX_BIT_DIFFERENCE) {
+            if (isset($silent[$first[$i]]) || $this->bitDifference($first[$i], $second[$i - $shift]) > self::MAX_BIT_DIFFERENCE) {
                 continue;
             }
 

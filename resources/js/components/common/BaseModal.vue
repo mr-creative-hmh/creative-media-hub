@@ -95,7 +95,7 @@ function handleOpenChange(value: boolean) {
         >
             <DialogHeader
                 v-if="title || resolvedSubtitle || icon || $slots.header"
-                class="border-border/70 shrink-0 border-b px-5 pe-12 pt-5 pb-4 sm:px-6"
+                class="border-border/70 shrink-0 border-b ps-5 pe-14 pt-5 pb-4 sm:ps-6"
             >
                 <slot name="header">
                     <div class="flex min-w-0 items-center gap-3">

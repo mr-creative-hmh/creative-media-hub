@@ -11,6 +11,7 @@ import { useOrganizerPlan } from './useOrganizerPlan';
 import { useOrganizerExecution } from './useOrganizerExecution';
 import { useSubtitleJob } from './useSubtitleJob';
 import { useDownloader } from './useDownloader';
+import { useSegmentDetectionJob } from './useSegmentDetectionJob';
 
 export function useActivityCenter() {
     const {
@@ -45,6 +46,12 @@ export function useActivityCenter() {
         cancelHealthJob,
     } = useSubtitleJob();
     const { activeDownloads } = useDownloader();
+    const {
+        isSegmentRunning,
+        isSegmentPaused,
+        startSegmentJob,
+        pauseSegmentJob,
+    } = useSegmentDetectionJob();
 
     // The organizer tab covers both planning and moving files.
     const isOrganizerRunning = computed(
@@ -62,6 +69,7 @@ export function useActivityCenter() {
         if (isScanning.value || isScanPaused.value) count++;
         if (isOrganizerRunning.value || isOrganizerPaused.value) count++;
         if (isSubtitleRunning.value || isSubtitlePaused.value) count++;
+        if (isSegmentRunning.value) count++;
         return count;
     });
 
@@ -70,7 +78,8 @@ export function useActivityCenter() {
         () =>
             isScanning.value ||
             isOrganizerRunning.value ||
-            isSubtitleRunning.value,
+            isSubtitleRunning.value ||
+            isSegmentRunning.value,
     );
     const isAnyRunning = computed(
         () => isAnyJobRunning.value || activeDownloadsCount.value > 0,
@@ -79,7 +88,8 @@ export function useActivityCenter() {
         () =>
             isScanPaused.value ||
             isOrganizerPaused.value ||
-            isSubtitlePaused.value,
+            isSubtitlePaused.value ||
+            isSegmentPaused.value,
     );
     const isAnyActive = computed(() => activeJobsCount.value > 0);
 
@@ -94,6 +104,8 @@ export function useActivityCenter() {
                 rawOpen('organizer');
             } else if (isSubtitleRunning.value || isSubtitlePaused.value) {
                 rawOpen('subtitles');
+            } else if (isSegmentRunning.value) {
+                rawOpen('segments');
             } else {
                 rawOpen('scanner');
             }
@@ -111,6 +123,7 @@ export function useActivityCenter() {
         if (isAnalyzing.value) promises.push(pausePlanJob());
         if (isMoving.value) promises.push(pauseMove());
         if (isSubtitleRunning.value) promises.push(pauseHealthJob());
+        if (isSegmentRunning.value) promises.push(pauseSegmentJob());
         await Promise.allSettled(promises);
     };
 
@@ -120,6 +133,7 @@ export function useActivityCenter() {
         if (isPlanPaused.value) promises.push(resumePlanJob());
         if (isMovePaused.value) promises.push(resumeMove());
         if (isSubtitlePaused.value) promises.push(resumeHealthJob());
+        if (isSegmentPaused.value) promises.push(startSegmentJob());
         await Promise.allSettled(promises);
     };
 

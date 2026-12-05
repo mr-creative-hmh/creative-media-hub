@@ -20,8 +20,11 @@ class IntroCreditsDetectionService
     /** Credits are searched in the last five minutes. */
     protected const CREDITS_WINDOW_SECONDS = 300;
 
-    /** A shared stretch longer than this at the start is a recap or a reused scene, not an intro. */
-    protected const MAX_INTRO_SECONDS = 180;
+    /**
+     * A shared stretch longer than this at the start is a recap or a reused scene, not an intro.
+     * Long title songs (many Arabic series run about three minutes) must still fit.
+     */
+    protected const MAX_INTRO_SECONDS = 300;
 
     public function __construct(
         protected AudioFingerprintService $fingerprints,
@@ -29,9 +32,13 @@ class IntroCreditsDetectionService
     ) {}
 
     /**
-     * @return array{episodes: int, intros: int, credits: int}
+     * @param  (\Closure(int $done, int $total): bool)|null  $afterEpisode  told after each episode; returning false stops
+     *                                                                      the season early, which is then left unchecked
+     * @return array{episodes: int, intros: int, credits: int, stopped: bool} intros and credits count the
+     *                                                                        episodes that have one after the pass,
+     *                                                                        including ones found before
      */
-    public function detectSeason(Season $season, bool $force = false): array
+    public function detectSeason(Season $season, bool $force = false, ?\Closure $afterEpisode = null): array
     {
         $episodes = $season->episodes()
             ->with('segments')
@@ -42,7 +49,7 @@ class IntroCreditsDetectionService
                 && is_file($episode->file_path))
             ->values();
 
-        $summary = ['episodes' => $episodes->count(), 'intros' => 0, 'credits' => 0];
+        $summary = ['episodes' => $episodes->count(), 'intros' => 0, 'credits' => 0, 'stopped' => false];
         if ($episodes->count() < 2) {
             $season->forceFill(['segments_checked_at' => now()])->save();
 
@@ -67,6 +74,12 @@ class IntroCreditsDetectionService
         };
 
         foreach ($episodes as $index => $episode) {
+            if ($afterEpisode !== null && $index > 0 && ! $afterEpisode($index, $episodes->count())) {
+                $summary['stopped'] = true;
+
+                return $summary;
+            }
+
             $neighbours = array_filter([$episodes->get($index + 1), $episodes->get($index - 1)]);
             $existing = $episode->segments->keyBy('type');
             // Both already set (and not forced): nothing to compute for this episode.
@@ -104,12 +117,37 @@ class IntroCreditsDetectionService
                         'source' => MediaSegment::SOURCE_AUTO,
                     ],
                 );
-                $summary[$type === MediaSegment::TYPE_INTRO ? 'intros' : 'credits']++;
             }
+        }
+
+        $have = MediaSegment::query()
+            ->whereIn('episode_id', $episodes->pluck('id'))
+            ->selectRaw('type, count(*) as total')
+            ->groupBy('type')
+            ->pluck('total', 'type');
+        $summary['intros'] = (int) ($have[MediaSegment::TYPE_INTRO] ?? 0);
+        $summary['credits'] = (int) ($have[MediaSegment::TYPE_CREDITS] ?? 0);
+
+        if ($afterEpisode !== null) {
+            $afterEpisode($episodes->count(), $episodes->count());
         }
 
         $season->forceFill(['segments_checked_at' => now()])->save();
 
         return $summary;
+    }
+
+    /**
+     * Puts checked seasons that got no intro at all back in line, so the next library-wide run
+     * looks for their intros again. Credits already found are kept; only missing ones are redone.
+     *
+     * @return int how many seasons were put back
+     */
+    public function requeueSeasonsWithoutIntros(): int
+    {
+        return Season::query()
+            ->whereNotNull('segments_checked_at')
+            ->whereDoesntHave('episodes.segments', fn ($segments) => $segments->where('type', MediaSegment::TYPE_INTRO))
+            ->update(['segments_checked_at' => null]);
     }
 }

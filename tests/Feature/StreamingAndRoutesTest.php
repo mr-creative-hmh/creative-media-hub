@@ -11,6 +11,7 @@ use App\Models\WatchHistory;
 use App\Services\Media\FfmpegLocatorService;
 use App\Services\Streaming\StreamMseService;
 use App\Services\Streaming\StreamRemuxService;
+use App\Services\Streaming\WatchHistoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\TestCase;
@@ -401,6 +402,26 @@ class StreamingAndRoutesTest extends TestCase
     {
         $response = $this->get('/watch-history');
         $response->assertStatus(200);
+    }
+
+    public function test_each_playlist_episode_carries_the_series_title_in_both_languages(): void
+    {
+        $series = Series::create(['title' => 'Silicon Valley', 'title_ar' => 'وادي السيليكون', 'release_year' => 2014]);
+        $untranslated = Series::create(['title' => 'Untranslated', 'title_ar' => '', 'release_year' => 2014]);
+
+        foreach ([$series, $untranslated] as $show) {
+            $season = Season::create(['series_id' => $show->id, 'season_number' => 1]);
+            foreach ([1, 2] as $number) {
+                Episode::create(['series_id' => $show->id, 'season_id' => $season->id, 'episode_number' => $number, 'title' => "Episode {$number}"]);
+            }
+        }
+
+        $playlist = app(WatchHistoryService::class)->buildPlaylistForWatchable(Episode::where('series_id', $series->id)->first());
+        $this->assertSame('Silicon Valley', $playlist[1]['series_title']);
+        $this->assertSame('وادي السيليكون', $playlist[1]['series_title_ar']);
+
+        $playlist = app(WatchHistoryService::class)->buildPlaylistForWatchable(Episode::where('series_id', $untranslated->id)->first());
+        $this->assertSame('Untranslated', $playlist[1]['series_title_ar']);
     }
 
     public function test_continue_watching_attaches_playlist_for_episodes_and_collections(): void

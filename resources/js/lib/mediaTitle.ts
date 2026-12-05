@@ -238,3 +238,20 @@ export function formatSeasonEpisodeTitle(
 ): string {
     return formatEpisodeTitle(item, { ...options, includeSeriesName: false });
 }
+
+/**
+ * The title the player shows for a playlist item (header, Up Next): episodes get the full
+ * "Series - Season - Episode" form, other items their own title, in the viewer's language.
+ */
+export function playerItemTitle(
+    item: (EpisodeTitleSource & { type?: string | null }) | null | undefined,
+    isRTL: boolean,
+): string {
+    if (!item) return '';
+
+    if (item.type === 'episode') {
+        return formatEpisodeTitle(item, { isRTL, includeSeriesName: true });
+    }
+
+    return (isRTL && item.title_ar) || item.title || '';
+}

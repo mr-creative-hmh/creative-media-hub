@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 
-export type ActivityTab = 'scanner' | 'organizer' | 'subtitles';
+export type ActivityTab = 'scanner' | 'organizer' | 'subtitles' | 'segments';
 
 export const isActivityCenterOpen = ref(false);
 export const activeActivityTab = ref<ActivityTab>('scanner');
