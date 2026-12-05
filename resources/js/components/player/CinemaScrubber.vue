@@ -170,7 +170,7 @@ onBeforeUnmount(() => clearTimeout(previewTimer));
                 />
             </div>
             <span
-                class="rounded-lg border border-white/20 bg-surface-raised/90 px-2.5 py-1 font-mono text-xs font-bold text-white tabular-nums shadow-xl backdrop-blur-md"
+                class="bg-surface-raised/90 rounded-lg border border-white/20 px-2.5 py-1 font-mono text-xs font-bold text-white tabular-nums shadow-xl backdrop-blur-md"
             >
                 {{ formatTime(pointerTime) }}
             </span>

@@ -23,23 +23,19 @@ const { t } = useI18n();
         size="md"
         @close="emit('close')"
     >
-        <div class="space-y-3 text-xs leading-relaxed text-ink-soft">
+        <div class="text-ink-soft space-y-3 text-xs leading-relaxed">
             <div
                 class="space-y-1 rounded-xl border border-white/10 bg-white/5 p-3"
             >
                 <span class="text-accent-400 block font-bold"
                     >1.
                     {{
-                        t(
-                            'downloader.torrent_inspection_and_folder_tree',
-                        )
+                        t('downloader.torrent_inspection_and_folder_tree')
                     }}</span
                 >
                 <p class="text-muted-foreground">
                     {{
-                        t(
-                            'downloader.inspects_the_full_torrent_hierarchy_and',
-                        )
+                        t('downloader.inspects_the_full_torrent_hierarchy_and')
                     }}
                 </p>
             </div>
@@ -47,19 +43,15 @@ const { t } = useI18n();
             <div
                 class="space-y-1 rounded-xl border border-white/10 bg-white/5 p-3"
             >
-                <span class="block font-bold text-accent-400"
+                <span class="text-accent-400 block font-bold"
                     >2.
                     {{
-                        t(
-                            'downloader.direct_bittorrent_and_stream_engine',
-                        )
+                        t('downloader.direct_bittorrent_and_stream_engine')
                     }}</span
                 >
                 <p class="text-muted-foreground">
                     {{
-                        t(
-                            'downloader.downloads_real_files_with_genuine_chunk',
-                        )
+                        t('downloader.downloads_real_files_with_genuine_chunk')
                     }}
                 </p>
             </div>
@@ -68,15 +60,10 @@ const { t } = useI18n();
                 class="space-y-1 rounded-xl border border-white/10 bg-white/5 p-3"
             >
                 <span class="text-success-400 block font-bold"
-                    >3.
-                    {{ t('downloader.optional_disk_organizer') }}</span
+                    >3. {{ t('downloader.optional_disk_organizer') }}</span
                 >
                 <p class="text-muted-foreground">
-                    {{
-                        t(
-                            'downloader.your_files_stay_in_their_original',
-                        )
-                    }}
+                    {{ t('downloader.your_files_stay_in_their_original') }}
                 </p>
             </div>
         </div>

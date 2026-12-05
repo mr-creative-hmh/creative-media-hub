@@ -6,15 +6,15 @@ Scope: every page in `resources/js/pages` and every component folder. Four read-
 
 The parts the app needs already exist, but pages don't use them.
 
-| Shared piece | Used by | Hand-rolled instead |
-|---|---|---|
-| `common/ActionButton.vue` | 0 components | ~300 raw `<button>` elements, each with its own classes |
-| `ui/button` | 3 files | — |
-| `common/BaseModal.vue` | 0 files | 22 files build their own `fixed inset-0` overlay |
-| `ui/dialog` (focus trap, Esc) | 6 files | — |
-| `common/EmptyState.vue` | 0 admin pages | each page writes its own empty block |
-| `MediaCard` | Movies, Dashboard | Series, Collections and WatchHistory each have their own card |
-| `Pagination` / `ClientPagination` | two parallel components | — |
+| Shared piece                      | Used by                 | Hand-rolled instead                                           |
+| --------------------------------- | ----------------------- | ------------------------------------------------------------- |
+| `common/ActionButton.vue`         | 0 components            | ~300 raw `<button>` elements, each with its own classes       |
+| `ui/button`                       | 3 files                 | —                                                             |
+| `common/BaseModal.vue`            | 0 files                 | 22 files build their own `fixed inset-0` overlay              |
+| `ui/dialog` (focus trap, Esc)     | 6 files                 | —                                                             |
+| `common/EmptyState.vue`           | 0 admin pages           | each page writes its own empty block                          |
+| `MediaCard`                       | Movies, Dashboard       | Series, Collections and WatchHistory each have their own card |
+| `Pagination` / `ClientPagination` | two parallel components | —                                                             |
 
 This one cause produces most of what you see:
 
@@ -34,13 +34,13 @@ Two things are already in good shape:
 
 One rule for the whole app. `<AppButton>` enforces it, so a page can't drift from it.
 
-| Kind of action | Phone (< sm) | Tablet / desktop | Examples |
-|---|---|---|---|
-| **Primary** (one per view) | icon + text, full width in forms and sheets | icon + text | Scan, Save, Add download, Play |
-| **Secondary toolbar action** | icon only, 44px, `aria-label` and tooltip from the same `label` prop | icon + text | Resync, Manage franchises, Details, Filters |
-| **Universal icon** | icon only | icon only | Close, Back, Play/Pause, Favorite, More (⋯), prev/next page |
-| **Destructive** | always text (with icon) | always text | Delete, Clear history, Clear cache |
-| **More than 3 secondary actions** | extra ones go into a ⋯ overflow menu | inline | admin page toolbars, player header |
+| Kind of action                    | Phone (< sm)                                                         | Tablet / desktop | Examples                                                    |
+| --------------------------------- | -------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------- |
+| **Primary** (one per view)        | icon + text, full width in forms and sheets                          | icon + text      | Scan, Save, Add download, Play                              |
+| **Secondary toolbar action**      | icon only, 44px, `aria-label` and tooltip from the same `label` prop | icon + text      | Resync, Manage franchises, Details, Filters                 |
+| **Universal icon**                | icon only                                                            | icon only        | Close, Back, Play/Pause, Favorite, More (⋯), prev/next page |
+| **Destructive**                   | always text (with icon)                                              | always text      | Delete, Clear history, Clear cache                          |
+| **More than 3 secondary actions** | extra ones go into a ⋯ overflow menu                                 | inline           | admin page toolbars, player header                          |
 
 Sizes:
 
@@ -50,12 +50,12 @@ Sizes:
 
 Radius:
 
-| Element | Radius |
-|---|---|
-| controls | `rounded-xl` |
-| cards | `rounded-2xl` |
+| Element           | Radius                                                    |
+| ----------------- | --------------------------------------------------------- |
+| controls          | `rounded-xl`                                              |
+| cards             | `rounded-2xl`                                             |
 | modals and sheets | `rounded-3xl` (none on phones, where they go full-screen) |
-| chips and badges | `rounded-full` |
+| chips and badges  | `rounded-full`                                            |
 
 ## Plan
 
@@ -66,19 +66,19 @@ Phases are in order. Each phase is its own commit with tests and its own build c
 These fix real problems now and need no new components.
 
 - Add `:aria-label` to every button whose text is `hidden sm:inline`, and to icon-only buttons that only have a `title`:
-  - `Pagination.vue:65,75,111,121` and `ClientPagination.vue:155,212`
-  - `Collections/Index.vue:531,546`
-  - `Sidebar.vue:503`
-  - `Navbar.vue:92` (plus `aria-expanded`)
-  - `MobileMenuDrawer.vue:354`
-  - `DownloadItemCard.vue:352` (plus `aria-expanded`)
-  - `AddDownloadModal.vue:344`
-  - `ScoutLowResSection.vue:336,480,489`
-  - `ScoutPoorQualitySection.vue:375`
-  - `DownloadDetailsDrawer.vue:203`
-  - `CinemaHeader.vue:62,196`
-  - `CinemaPlaylistDrawer.vue:64`
-  - `CinemaDiagnosticsHud.vue:42`
+    - `Pagination.vue:65,75,111,121` and `ClientPagination.vue:155,212`
+    - `Collections/Index.vue:531,546`
+    - `Sidebar.vue:503`
+    - `Navbar.vue:92` (plus `aria-expanded`)
+    - `MobileMenuDrawer.vue:354`
+    - `DownloadItemCard.vue:352` (plus `aria-expanded`)
+    - `AddDownloadModal.vue:344`
+    - `ScoutLowResSection.vue:336,480,489`
+    - `ScoutPoorQualitySection.vue:375`
+    - `DownloadDetailsDrawer.vue:203`
+    - `CinemaHeader.vue:62,196`
+    - `CinemaPlaylistDrawer.vue:64`
+    - `CinemaDiagnosticsHud.vue:42`
 - Add labels to inputs that only have a placeholder: `Scanner/Index.vue:791,807` and `Metadata/Index.vue:721`.
 - `WatchHistoryCard.vue:283`: show the remove button on `focus-visible` / `group-focus-within`, not only on hover.
 - Add `aria-pressed` to the player shader and engine toggles (`CinemaHeader.vue:111,160`).
@@ -101,17 +101,17 @@ These fix real problems now and need no new components.
 ### Phase 2 — Shared parts (build once, used everywhere after)
 
 1. **`AppButton`**: merge `ui/button` and `ActionButton` into one component.
-   - Variants: primary, secondary, ghost, danger.
-   - Sizes: sm, md, lg, icon.
-   - Loading and success states, taken from ActionButton.
-   - Built-in focus ring.
-   - `label` prop: required when icon-only, and rendered as `aria-label` plus a tooltip.
-   - `collapse="sm"` prop: icon-only below sm while keeping the label for screen readers. This puts the button rule above in code.
+    - Variants: primary, secondary, ghost, danger.
+    - Sizes: sm, md, lg, icon.
+    - Loading and success states, taken from ActionButton.
+    - Built-in focus ring.
+    - `label` prop: required when icon-only, and rendered as `aria-label` plus a tooltip.
+    - `collapse="sm"` prop: icon-only below sm while keeping the label for screen readers. This puts the button rule above in code.
 2. **`AppDialog`**, built on `ui/dialog`, which already has the focus trap and Esc.
-   - Sizes: sm, md, lg, full.
-   - Header, body and footer slots, one surface, `rounded-3xl`.
-   - Full-screen sheet below sm, using `h-dvh`, not `92vh`.
-   - Rebuild `BaseModal` and `ConfirmModal` on top of it, and delete the dead code paths.
+    - Sizes: sm, md, lg, full.
+    - Header, body and footer slots, one surface, `rounded-3xl`.
+    - Full-screen sheet below sm, using `h-dvh`, not `92vh`.
+    - Rebuild `BaseModal` and `ConfirmModal` on top of it, and delete the dead code paths.
 3. **`AppPagination`**: one view shared by link mode (server) and click mode (client), with labelled prev/next.
 4. **`MediaCard`** gets `type="series"` and badge slots, plus extracted `FavoriteToggle` and `RatingBadge`. This removes the duplicated favorite-circle classes (`MediaCard.vue:78` vs `Series/Index.vue:298`).
 5. **`EmptyState`** and card-shaped skeletons on every grid: add a `WatchHistoryCardSkeleton`, and add skeletons to Collections and Dashboard.
@@ -135,11 +135,11 @@ In priority order:
 
 Go in this order so each commit is reviewable. The shell comes first because it shows on every page.
 
-| Step | Files |
-|---|---|
-| 1. Shell | Navbar, Sidebar, MobileMenuDrawer, MobileBottomNav, LiveSearchDropdown, Login and PinPad (merge their duplicate back button) |
-| 2. Browse | Dashboard, Movies, Series (switch to `MediaCard`), Series/Show, Collections, WatchHistory, FilterBar, FixMatch* |
-| 3. Admin | Scanner (14 raw buttons), Metadata (13), Subtitles (11), Organizer, Downloader, Scout, Settings, Users, Analytics, Docs |
+| Step      | Files                                                                                                                        |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 1. Shell  | Navbar, Sidebar, MobileMenuDrawer, MobileBottomNav, LiveSearchDropdown, Login and PinPad (merge their duplicate back button) |
+| 2. Browse | Dashboard, Movies, Series (switch to `MediaCard`), Series/Show, Collections, WatchHistory, FilterBar, FixMatch*              |
+| 3. Admin  | Scanner (14 raw buttons), Metadata (13), Subtitles (11), Organizer, Downloader, Scout, Settings, Users, Analytics, Docs      |
 
 Also in this phase:
 
@@ -152,34 +152,34 @@ Also in this phase:
 - **Done 2026-12-05:** `PlayerIconButton`, the ⚙ settings popover, the accessible speed menu, i18n, the 5s auto-hide, the resume banner and the seek feedback.
 
 - **Direction: keep the player fixed LTR in every language.**
-  - Keep the root `dir="ltr"` (`CinemaPlayer.vue:546`) and add a comment saying it is on purpose.
-  - Arabic text inside the player still needs `dir="auto"` on its own text (titles, subtitle names, translated labels), so words read correctly inside the LTR layout.
-  - Exclude `components/player/*` from the Phase 8 physical-direction check.
+    - Keep the root `dir="ltr"` (`CinemaPlayer.vue:546`) and add a comment saying it is on purpose.
+    - Arabic text inside the player still needs `dir="auto"` on its own text (titles, subtitle names, translated labels), so words read correctly inside the LTR layout.
+    - Exclude `components/player/*` from the Phase 8 physical-direction check.
 - **Seek fixed (done 2026-12-05):** seeking back on the server remux stream jumped to the start and then froze. The browser can't seek inside that stream (`seekable` is empty, `Accept-Ranges: none`), so jumping in the element made Chrome re-request it from the start. Seeks now restart the stream at the target unless the element can really seek there (`lib/player/elementSeek.ts`).
 - **`PlayerIconButton`:**
-  - 44px, 56px on TV.
-  - One radius, a focus ring, a required label, and an optional `pressed` prop.
-  - Replaces the mixed header and control-bar buttons. Today these are 24–36px and use rounded-xl, -2xl and -full.
+    - 44px, 56px on TV.
+    - One radius, a focus ring, a required label, and an optional `pressed` prop.
+    - Replaces the mixed header and control-bar buttons. Today these are 24–36px and use rounded-xl, -2xl and -full.
 - **Header crowding at 375px:**
-  - Move shader, data saver and engine into one ⚙ settings popover.
-  - The header keeps back, title, resolution and close.
+    - Move shader, data saver and engine into one ⚙ settings popover.
+    - The header keeps back, title, resolution and close.
 - **Speed menu** (`CinemaControlsBar.vue:236`):
-  - Add `aria-expanded` and `aria-haspopup`.
-  - Make the options `menuitemradio`.
-  - Close on Esc and on a click outside.
+    - Add `aria-expanded` and `aria-haspopup`.
+    - Make the options `menuitemradio`.
+    - Close on Esc and on a click outside.
 - **i18n** for strings that are still hardcoded English:
-  - engine labels and tooltips (`CinemaHeader.vue:170-179`)
-  - shader names (`CinemaHeader.vue:125`, duplicated at `CinemaPlayer.vue:193`)
-  - the diagnostics HUD
-  - "No Subtitles Found", "English", "Downloaded", "Subtitle"
-  - the font name "System"
-  - the Subtitles page placeholder (`Subtitles/Index.vue:673`)
+    - engine labels and tooltips (`CinemaHeader.vue:170-179`)
+    - shader names (`CinemaHeader.vue:125`, duplicated at `CinemaPlayer.vue:193`)
+    - the diagnostics HUD
+    - "No Subtitles Found", "English", "Downloaded", "Subtitle"
+    - the font name "System"
+    - the Subtitles page placeholder (`Subtitles/Index.vue:673`)
 - **Controls auto-hide:**
-  - Raise it from 3.5s to about 5s.
-  - Reset it on keydown and focusin as well as the mouse, for TV remotes and keyboards.
+    - Raise it from 3.5s to about 5s.
+    - Reset it on keydown and focusin as well as the mouse, for TV remotes and keyboards.
 - **Resume banner:**
-  - Make it 44px.
-  - Pause the 10s auto-dismiss while it is focused or hovered.
+    - Make it 44px.
+    - Pause the 10s auto-dismiss while it is focused or hovered.
 - **Seek feedback:** drop `animate-pulse`.
 
 ### Phase 6 — Responsive
@@ -191,13 +191,13 @@ Also in this phase:
 - `MediaDetailModal`: full-width sheet on phones (no `my-8`).
 - `CinemaDiagnosticsHud`: `max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-auto`.
 - Bring the small tap targets up to 44px:
-  - `HeroBanner.vue:309`
-  - `WatchHistoryCard.vue:283`
-  - `LiveSearchDropdown.vue:325`
-  - `MobileMenuDrawer.vue:377`
-  - `DownloadItemCard.vue:363`
-  - `Collections/Index.vue:534,549`
-  - `CinemaControlsBar.vue:80`
+    - `HeroBanner.vue:309`
+    - `WatchHistoryCard.vue:283`
+    - `LiveSearchDropdown.vue:325`
+    - `MobileMenuDrawer.vue:377`
+    - `DownloadItemCard.vue:363`
+    - `Collections/Index.vue:534,549`
+    - `CinemaControlsBar.vue:80`
 - Check every page at 375 / 768 / 1280 / 1920 px in the browser, in both EN and AR.
 
 ### Phase 7 — UX safety
@@ -233,16 +233,16 @@ Then record the button and modal rules with `record-rule` in `.ai/rules`, so fut
 
 ## Effort and order
 
-| Phase | Size | Risk |
-|---|---|---|
-| 0 Accessibility quick wins | S (½ day) | none |
-| 1 Tokens | S | low |
-| 2 Shared parts | M | low, new files only |
-| 3 Modals | L (22 files) | medium, focus and close behavior changes |
-| 4 Buttons | L (~300 sites) | low per page, done page by page |
-| 5 Player | M | medium, the player is used most |
-| 6 Responsive | M | low |
-| 7 UX safety | S | low |
-| 8 Guards | S | none |
+| Phase                      | Size           | Risk                                     |
+| -------------------------- | -------------- | ---------------------------------------- |
+| 0 Accessibility quick wins | S (½ day)      | none                                     |
+| 1 Tokens                   | S              | low                                      |
+| 2 Shared parts             | M              | low, new files only                      |
+| 3 Modals                   | L (22 files)   | medium, focus and close behavior changes |
+| 4 Buttons                  | L (~300 sites) | low per page, done page by page          |
+| 5 Player                   | M              | medium, the player is used most          |
+| 6 Responsive               | M              | low                                      |
+| 7 UX safety                | S              | low                                      |
+| 8 Guards                   | S              | none                                     |
 
 Recommended start: Phases 0 → 1 → 2. After them every later phase is mechanical, and Phase 0 fixes the accessibility problems straight away.

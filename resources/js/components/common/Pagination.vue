@@ -20,13 +20,11 @@ const { t } = useI18n();
 
 /** Laravel's first and last links are previous / next; the ones between are the pages. */
 const pages = computed(() =>
-    props.links
-        .slice(1, -1)
-        .map((link) => ({
-            label: link.label,
-            active: link.active,
-            href: link.url,
-        })),
+    props.links.slice(1, -1).map((link) => ({
+        label: link.label,
+        active: link.active,
+        href: link.url,
+    })),
 );
 
 const summary = computed(() =>

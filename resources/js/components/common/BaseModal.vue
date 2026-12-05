@@ -83,7 +83,9 @@ function handleOpenChange(value: boolean) {
             @pointer-down-outside="
                 (event) => !dismissible && event.preventDefault()
             "
-            @interact-outside="(event) => !dismissible && event.preventDefault()"
+            @interact-outside="
+                (event) => !dismissible && event.preventDefault()
+            "
             :class="
                 cn(
                     'flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0',

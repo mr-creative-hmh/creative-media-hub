@@ -186,8 +186,7 @@
 @utility focus-ring {
     &:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 3px
-            color-mix(in oklab, var(--ring) 50%, transparent);
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
     }
 }
 
@@ -739,11 +738,25 @@ html[data-accent='blue'] {
      * common 28–36px buttons) without changing the layout. Positioning utilities still win.
      */
     @media (pointer: coarse) {
-        :where(button, [role='button'], a[href], select, [role='tab'], [role='switch']) {
+        :where(
+            button,
+            [role='button'],
+            a[href],
+            select,
+            [role='tab'],
+            [role='switch']
+        ) {
             position: relative;
         }
 
-        :where(button, [role='button'], a[href], select, [role='tab'], [role='switch'])::after {
+        :where(
+            button,
+            [role='button'],
+            a[href],
+            select,
+            [role='tab'],
+            [role='switch']
+        )::after {
             content: '';
             position: absolute;
             inset: -8px;

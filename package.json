@@ -1,55 +1,55 @@
 {
-  "$schema": "https://www.schemastore.org/package.json",
-  "name": "creative-media-hub",
-  "version": "1.0.0",
-  "description": "Creative Media Hub - Next-Generation Personal Streaming Server & Cinema Player",
-  "author": "Eng. Hasan Mohammad Hasan",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "build": "vite build",
-    "build:ssr": "vite build && vite build --ssr",
-    "dev": "vite",
-    "check": "vp check",
-    "check:fix": "vp check --fix",
-    "types:check": "vue-tsc --noEmit"
-  },
-  "dependencies": {
-    "@fontsource/cairo": "^5.3.0",
-    "@fontsource/outfit": "^5.3.0",
-    "@fontsource/plus-jakarta-sans": "^5.3.0",
-    "@inertiajs/vite": "^3.0.0",
-    "@inertiajs/vue3": "^3.0.0",
-    "@lucide/vue": "^1.17.0",
-    "@vueuse/core": "^15.0.0",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "jassub": "^2.5.38",
-    "laravel-vite-plugin": "^3.0.0",
-    "reka-ui": "^2.11.0",
-    "tailwind-merge": "^3.7.1",
-    "tailwindcss": "^4.1.1",
-    "tw-animate-css": "^1.2.5",
-    "vue": "^3.5.13",
-    "vue-sonner": "^2.0.9"
-  },
-  "devDependencies": {
-    "@laravel/vite-plugin-wayfinder": "^0.1.3",
-    "@tailwindcss/vite": "^4.1.11",
-    "@types/node": "^24.0.0",
-    "@vitejs/plugin-vue": "^6.0.0",
-    "concurrently": "^10.0.3",
-    "typescript": "^5.9.3",
-    "vite": "^8.0.0",
-    "vite-plugin-pwa": "^2.0.0",
-    "vite-plus": "^1.7.0",
-    "vue-tsc": "^3.3.14"
-  },
-  "optionalDependencies": {
-    "@laravel/multiplex": "^0.4.1",
-    "@tailwindcss/oxide-linux-x64-gnu": "^4.0.1",
-    "@tailwindcss/oxide-win32-x64-msvc": "^4.0.1",
-    "lightningcss-linux-x64-gnu": "^1.29.1",
-    "lightningcss-win32-x64-msvc": "^1.29.1"
-  }
+    "$schema": "https://www.schemastore.org/package.json",
+    "name": "creative-media-hub",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Creative Media Hub - Next-Generation Personal Streaming Server & Cinema Player",
+    "author": "Eng. Hasan Mohammad Hasan",
+    "type": "module",
+    "scripts": {
+        "build": "vite build",
+        "build:ssr": "vite build && vite build --ssr",
+        "dev": "vite",
+        "check": "vp check",
+        "check:fix": "vp check --fix",
+        "types:check": "vue-tsc --noEmit"
+    },
+    "dependencies": {
+        "@fontsource/cairo": "^5.3.0",
+        "@fontsource/outfit": "^5.3.0",
+        "@fontsource/plus-jakarta-sans": "^5.3.0",
+        "@inertiajs/vite": "^3.0.0",
+        "@inertiajs/vue3": "^3.0.0",
+        "@lucide/vue": "^1.17.0",
+        "@vueuse/core": "^15.0.0",
+        "class-variance-authority": "^0.7.1",
+        "clsx": "^2.1.1",
+        "jassub": "^2.5.38",
+        "laravel-vite-plugin": "^3.0.0",
+        "reka-ui": "^2.11.0",
+        "tailwind-merge": "^3.7.1",
+        "tailwindcss": "^4.1.1",
+        "tw-animate-css": "^1.2.5",
+        "vue": "^3.5.13",
+        "vue-sonner": "^2.0.9"
+    },
+    "devDependencies": {
+        "@laravel/vite-plugin-wayfinder": "^0.1.3",
+        "@tailwindcss/vite": "^4.1.11",
+        "@types/node": "^24.0.0",
+        "@vitejs/plugin-vue": "^6.0.0",
+        "concurrently": "^10.0.3",
+        "typescript": "^5.9.3",
+        "vite": "^8.0.0",
+        "vite-plugin-pwa": "^2.0.0",
+        "vite-plus": "^1.7.0",
+        "vue-tsc": "^3.3.14"
+    },
+    "optionalDependencies": {
+        "@laravel/multiplex": "^0.4.1",
+        "@tailwindcss/oxide-linux-x64-gnu": "^4.0.1",
+        "@tailwindcss/oxide-win32-x64-msvc": "^4.0.1",
+        "lightningcss-linux-x64-gnu": "^1.29.1",
+        "lightningcss-win32-x64-msvc": "^1.29.1"
+    }
 }
