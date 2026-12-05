@@ -138,7 +138,7 @@ const displayYear = computed(() => {
             <button
                 type="button"
                 @click="emit('toggle-data-saver')"
-                class="text-2xs flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 font-bold backdrop-blur-md transition sm:px-3 sm:py-1.5 sm:text-xs"
+                class="text-2xs flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 font-bold backdrop-blur-md transition sm:px-2.5 sm:py-1.5 sm:text-xs"
                 :class="
                     dataSaver
                         ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 hover:bg-accent-500/30'
@@ -157,7 +157,7 @@ const displayYear = computed(() => {
             <!-- Stream Engine Mode Toggle -->
             <button
                 @click="emit('toggle-stream')"
-                class="text-2xs flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 font-bold backdrop-blur-md transition sm:px-3 sm:py-1.5 sm:text-xs"
+                class="text-2xs flex cursor-pointer items-center gap-1.5 rounded-xl border px-2 py-1 font-bold backdrop-blur-md transition sm:px-2.5 sm:py-1.5 sm:text-xs"
                 :class="{
                     'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-accent-500/10 hover:bg-accent-500/30 shadow-md':
                         engineMode === 'web' || (!engineMode && isRemuxStream),

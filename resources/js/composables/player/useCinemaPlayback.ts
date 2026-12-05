@@ -1,5 +1,6 @@
 import { ref, computed, nextTick, type Ref } from 'vue';
 import { canSeekInElement } from '@/lib/player/elementSeek';
+import { createRelativeSeekQueue } from '@/lib/player/relativeSeekQueue';
 import { MseBackendClient } from '@/lib/player/webEngine/mseBackendClient';
 import {
     getBrowserCodecCapabilities,
@@ -693,6 +694,9 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
 
     let currentSeekToken = 0;
 
+    /** Where the user asked to go while a server-stream seek reloads (it starts at an earlier keyframe). */
+    let intendedSeekTarget: number | null = null;
+
     const executeSeek = async (targetSecs: number) => {
         const clamped = Math.max(
             0,
@@ -796,6 +800,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             }
             isBuffering.value = true;
             const seekToken = ++currentSeekToken;
+            intendedSeekTarget = clamped;
             const actualTarget = await resolveStreamStart(clamped);
 
             if (seekToken !== currentSeekToken) return;
@@ -825,22 +830,20 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         }
     };
 
-    let seekDebounceTimer: ReturnType<typeof setTimeout> | undefined;
+    const relativeSeeks = createRelativeSeekQueue({
+        // While a server stream reloads, count from where the user asked to go, not the keyframe.
+        currentTime: () => intendedSeekTarget ?? currentTime.value,
+        duration: () => duration.value,
+        run: (target) => void executeSeek(target),
+        // Each server-stream seek restarts ffmpeg, so wait a little longer to group presses.
+        delayMs: () => (isRemuxStream.value ? 450 : 150),
+    });
     const seekRelative = (seconds: number) => {
-        const current = currentTime.value;
-        const target = Math.max(
-            0,
-            Math.min(duration.value || 0, current + seconds),
-        );
+        const target = relativeSeeks.add(seconds);
         currentTime.value = target;
         if (options.onTimeUpdateCallback) {
             options.onTimeUpdateCallback(target);
         }
-
-        clearTimeout(seekDebounceTimer);
-        seekDebounceTimer = setTimeout(() => {
-            void executeSeek(currentTime.value);
-        }, 150);
     };
 
     const updateBufferProgress = () => {
@@ -877,12 +880,18 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
     const onTimeUpdate = () => {
         if (!videoRef.value) return;
 
+        // A queued relative seek owns the displayed time until it runs.
+        if (relativeSeeks.pendingTarget() !== null) {
+            return;
+        }
+
         const rawCurrent = videoRef.value.currentTime;
         if (isSeekPending.value) {
             if (rawCurrent > 1.0) {
                 return;
             }
             isSeekPending.value = false;
+            intendedSeekTarget = null;
         }
 
         if (
