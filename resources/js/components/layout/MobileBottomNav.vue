@@ -102,7 +102,7 @@ const isCurrentUrl = (pattern: string) => {
                     class="mt-0.5 max-w-full truncate text-center text-xs leading-tight"
                     :class="
                         isCurrentUrl(item.pattern)
-                            ? 'font-black'
+                            ? 'font-semibold'
                             : 'font-semibold'
                     "
                 >

@@ -4,6 +4,9 @@ import { Head, Link } from '@inertiajs/vue3';
 import { usePlayer } from '@/composables/usePlayer';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import MotionList from '@/components/motion/MotionList.vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { seasonLabel } from '@/lib/seasonLabel';
+import type { SeasonNames } from '@/lib/seasonLabel';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
 import {
@@ -38,6 +41,9 @@ const { t, isRTL } = useI18n();
 
 const selectedSeasonId = ref<number>(props.series.seasons?.[0]?.id || 0);
 const showFixMatch = ref(false);
+
+const seasonName = (season: SeasonNames): string =>
+    seasonLabel(season, isRTL.value, t('series.season'));
 
 const selectedSeason = () => {
     return (
@@ -193,18 +199,21 @@ const playEpisode = (
             </Button>
 
             <div class="flex items-center gap-2">
-                <Button
+                <ActionButton
                     v-if="series.trailer_url"
                     variant="outline"
+                    collapse="sm"
+                    :icon="Clapperboard"
+                    :label="t('common.trailer')"
                     @click="showTrailer = true"
-                >
-                    <Clapperboard class="text-primary size-3.5" />
-                    <span>{{ t('common.trailer') }}</span>
-                </Button>
-                <Button variant="outline" @click="showFixMatch = true">
-                    <SlidersHorizontal class="text-primary size-3.5" />
-                    <span>{{ t('series.fix_match') }}</span>
-                </Button>
+                />
+                <ActionButton
+                    variant="outline"
+                    collapse="sm"
+                    :icon="SlidersHorizontal"
+                    :label="t('series.fix_match')"
+                    @click="showFixMatch = true"
+                />
             </div>
         </div>
         <TrailerModal
@@ -322,12 +331,7 @@ const playEpisode = (
                             : 'cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground'
                     "
                 >
-                    <span>{{
-                        isRTL && s.title_ar
-                            ? s.title_ar
-                            : s.title ||
-                              `${t('series.season')} ${s.season_number}`
-                    }}</span>
+                    <span>{{ seasonName(s) }}</span>
                     <span
                         class="rounded-full px-2 py-0.5 font-mono text-xs font-semibold tabular-nums"
                         :class="
