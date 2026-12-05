@@ -7,6 +7,8 @@ import { formatBytes } from '@/lib/formatters';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import PageBanner from '@/components/common/PageBanner.vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import { api, isHttpError } from '@/lib/http';
 import { index as metadataIndex } from '@/routes/metadata';
 import {
@@ -28,7 +30,6 @@ import {
     Globe,
     Film,
     Tv,
-    RefreshCw,
     CheckCircle2,
     Check,
     Trash2,
@@ -540,19 +541,14 @@ const triggerBatchEnrich = async () => {
                 :description="t('metadata_view.banner_description')"
             >
                 <template #actions>
-                    <button
-                        type="button"
+                    <ActionButton
+                        variant="gradient"
+                        size="lg"
+                        :icon="Wand2"
+                        :loading="isBatchEnriching"
+                        :label="t('metadata_view.auto_fix_all')"
                         @click="triggerBatchEnrich"
-                        :disabled="isBatchEnriching"
-                        class="bg-primary text-primary-foreground shadow-primary/25 flex shrink-0 cursor-pointer items-center gap-2.5 rounded-2xl px-6 py-3 text-sm font-black shadow-lg transition hover:brightness-105 active:scale-95 disabled:opacity-50"
-                    >
-                        <RefreshCw
-                            v-if="isBatchEnriching"
-                            class="size-4 animate-spin"
-                        />
-                        <Wand2 v-else class="size-4" />
-                        <span>{{ t('metadata_view.auto_fix_all') }}</span>
-                    </button>
+                    />
                 </template>
             </PageBanner>
 
@@ -883,32 +879,38 @@ const triggerBatchEnrich = async () => {
                             class="flex shrink-0 items-center gap-2 self-end md:self-center"
                         >
                             <!-- Rename File on Disk -->
-                            <button
-                                @click="confirmRenameFile(item)"
+                            <Button
+                                variant="outline"
+                                size="icon-sm"
+                                class="text-success-300 hover:bg-success-500/20 hover:text-success-300"
                                 :disabled="isOperating"
-                                class="border-success-500/20 bg-success-500/10 text-success-300 hover:bg-success-500/20 cursor-pointer rounded-xl border p-2.5 text-xs font-bold transition"
                                 :title="t('metadata_view.rename_hint')"
                                 :aria-label="t('metadata_view.rename_hint')"
+                                @click="confirmRenameFile(item)"
                             >
-                                <FileEdit class="h-4 w-4" />
-                            </button>
+                                <FileEdit />
+                            </Button>
 
                             <!-- Quick Re-Parse -->
-                            <button
-                                @click="quickReparse(item)"
+                            <Button
+                                variant="outline"
+                                size="icon-sm"
+                                class="text-ink-soft hover:text-accent-300"
                                 :disabled="isOperating"
-                                class="hover:text-accent-300 text-ink-soft cursor-pointer rounded-xl border border-white/10 bg-white/[0.05] p-2.5 text-xs font-bold transition hover:bg-white/[0.1]"
                                 :title="t('metadata_view.reparse_hint')"
                                 :aria-label="t('metadata_view.reparse_hint')"
+                                @click="quickReparse(item)"
                             >
-                                <Repeat class="h-4 w-4" />
-                            </button>
+                                <Repeat />
+                            </Button>
 
                             <!-- Quick Convert Type -->
-                            <button
-                                @click="quickConvert(item)"
+                            <Button
+                                variant="outline"
+                                size="icon-sm"
+                                class="text-accent-300 hover:bg-accent-500/20 hover:text-accent-300"
                                 :disabled="isOperating"
-                                class="border-accent-500/20 bg-accent-500/10 text-accent-300 hover:bg-accent-500/20 cursor-pointer rounded-xl border p-2.5 text-xs font-bold transition"
+                                @click="quickConvert(item)"
                                 :title="
                                     item.type === 'movie'
                                         ? t('metadata_view.convert_to_series')
@@ -920,29 +922,27 @@ const triggerBatchEnrich = async () => {
                                         : t('metadata_view.convert_to_movie')
                                 "
                             >
-                                <ArrowRightLeft class="h-4 w-4" />
-                            </button>
+                                <ArrowRightLeft />
+                            </Button>
 
                             <!-- Delete Index from Library -->
-                            <button
-                                @click="confirmDeleteItem(item)"
+                            <Button
+                                variant="outline"
+                                size="icon-sm"
+                                class="text-danger-400 hover:bg-danger-500/20 hover:text-danger-300"
                                 :disabled="isOperating"
-                                class="border-danger-500/20 bg-danger-500/10 text-danger-400 hover:bg-danger-500/20 hover:text-danger-300 cursor-pointer rounded-xl border p-2.5 text-xs font-bold transition"
                                 :title="t('metadata_view.remove_hint')"
                                 :aria-label="t('metadata_view.remove_hint')"
+                                @click="confirmDeleteItem(item)"
                             >
-                                <Trash2 class="h-4 w-4" />
-                            </button>
+                                <Trash2 />
+                            </Button>
 
                             <!-- Fix Match Modal Trigger -->
-                            <button
-                                type="button"
-                                @click="openFixMatch(item)"
-                                class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-black shadow-md transition hover:brightness-105 active:scale-95"
-                            >
+                            <Button size="sm" @click="openFixMatch(item)">
                                 <Wand2 class="size-3.5" />
                                 <span>{{ t('metadata_view.fix_match') }}</span>
-                            </button>
+                            </Button>
                         </div>
                     </div>
 
@@ -973,11 +973,12 @@ const triggerBatchEnrich = async () => {
                                 </span>
                             </div>
                         </div>
-                        <button
-                            @click="copyFilePath(item)"
-                            type="button"
-                            class="tap-area-y hover:border-accent-500/30 text-ink-soft flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/5 bg-white/[0.06] px-2.5 py-1 text-xs font-semibold transition hover:bg-white/[0.12] active:scale-95"
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            class="tap-area-y text-ink-soft gap-1"
                             :title="t('metadata_view.copy_path_hint')"
+                            @click="copyFilePath(item)"
                         >
                             <Check
                                 v-if="copiedItemId === item.id"
@@ -992,7 +993,7 @@ const triggerBatchEnrich = async () => {
                                     ? t('metadata_view.copied')
                                     : t('metadata_view.copy')
                             }}</span>
-                        </button>
+                        </Button>
                     </div>
                 </div>
 

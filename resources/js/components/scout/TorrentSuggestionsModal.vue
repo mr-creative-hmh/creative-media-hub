@@ -8,13 +8,13 @@ import {
 } from '@/routes/api/scout';
 import BaseModal from '@/components/common/BaseModal.vue';
 import { Button } from '@/components/ui/button';
+import ActionButton from '@/components/common/ActionButton.vue';
 import { DialogTitle } from '@/components/ui/dialog';
 import type { DownloadStartedPayload, ScoutItem, TorrentResult } from './types';
 import {
     Download,
     Check,
     AlertCircle,
-    Loader2,
     Sparkles,
     HardDrive,
     FolderSync,
@@ -35,7 +35,6 @@ import {
     Minus,
     Plus,
     Search,
-    RefreshCw,
 } from '@lucide/vue';
 
 const props = defineProps<{
@@ -760,16 +759,13 @@ const startDownload = async (torrent: TorrentResult) => {
                     "
                     class="text-foreground placeholder-muted-foreground flex-1 bg-transparent px-2 text-xs font-semibold focus:outline-none"
                 />
-                <button
-                    type="button"
+                <ActionButton
+                    size="sm"
+                    :icon="Search"
+                    :loading="loading"
+                    :label="t('common.search')"
                     @click="fetchTorrents"
-                    :disabled="loading"
-                    class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-black shadow-md transition hover:brightness-105 active:scale-95 disabled:opacity-50"
-                >
-                    <RefreshCw v-if="loading" class="size-3.5 animate-spin" />
-                    <Search v-else class="size-3.5" />
-                    <span>{{ t('common.search') }}</span>
-                </button>
+                />
             </div>
         </div>
 
@@ -1140,23 +1136,37 @@ const startDownload = async (torrent: TorrentResult) => {
                 <!-- Action Buttons -->
                 <div class="flex shrink-0 items-center gap-1.5">
                     <!-- Direct Magnet Client Launcher -->
-                    <a
+                    <Button
                         v-if="torrent.magnet_url"
-                        :href="torrent.magnet_url"
-                        class="hover:text-accent-300 text-ink-soft flex cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-xs font-semibold transition-colors hover:bg-white/10"
-                        :title="
-                            t('scout.open_in_torrent_client_e_g_qbittorrent')
-                        "
+                        as-child
+                        variant="outline"
+                        size="icon-sm"
+                        class="text-ink-soft hover:text-accent-300"
                     >
-                        <ExternalLink class="h-4 w-4" />
-                    </a>
+                        <a
+                            :href="torrent.magnet_url"
+                            :title="
+                                t(
+                                    'scout.open_in_torrent_client_e_g_qbittorrent',
+                                )
+                            "
+                            :aria-label="
+                                t(
+                                    'scout.open_in_torrent_client_e_g_qbittorrent',
+                                )
+                            "
+                        >
+                            <ExternalLink />
+                        </a>
+                    </Button>
 
                     <!-- Copy Magnet Link Button -->
-                    <button
+                    <Button
                         v-if="torrent.magnet_url"
-                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        class="text-ink-soft hover:text-accent-300"
                         @click="copyMagnet(torrent)"
-                        class="hover:text-accent-300 text-ink-soft flex cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-xs font-semibold transition-colors hover:bg-white/10"
                         :title="
                             copiedHash === torrent.info_hash
                                 ? t('scout.magnet_copied')
@@ -1170,43 +1180,38 @@ const startDownload = async (torrent: TorrentResult) => {
                     >
                         <Check
                             v-if="copiedHash === torrent.info_hash"
-                            class="text-success-400 h-4 w-4"
+                            class="text-success-400"
                         />
-                        <Copy v-else class="h-4 w-4" />
-                    </button>
+                        <Copy v-else />
+                    </Button>
 
-                    <button
+                    <Button
                         v-if="downloadedHashes[torrent.info_hash ?? '']"
+                        variant="outline"
+                        size="sm"
+                        class="border-success-500/30 bg-success-500/20 text-success-300 disabled:opacity-100"
                         disabled
-                        class="border-success-500/30 bg-success-500/20 text-success-300 flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold shadow-sm"
                     >
-                        <Check class="text-success-400 h-4 w-4" />
+                        <Check class="text-success-400" />
                         <span>{{ t('scout.queued_2') }}</span>
-                    </button>
+                    </Button>
 
-                    <button
+                    <ActionButton
                         v-else
-                        type="button"
+                        :variant="
+                            getSeeds(torrent) === 0 ? 'outline' : 'default'
+                        "
+                        size="sm"
+                        :class="
+                            getSeeds(torrent) === 0 &&
+                            'text-danger-300 hover:bg-danger-500/30 hover:text-danger-300'
+                        "
+                        :icon="Download"
+                        :loading="downloadingHash === torrent.info_hash"
+                        :loading-text="t('scout.queueing')"
+                        :label="t('common.download')"
                         @click="handleDownloadClick(torrent)"
-                        :disabled="downloadingHash === torrent.info_hash"
-                        :class="[
-                            'flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition active:scale-95 disabled:opacity-50',
-                            getSeeds(torrent) === 0
-                                ? 'border-danger-500/30 bg-danger-500/20 text-danger-300 hover:bg-danger-500/30 border'
-                                : 'bg-primary text-primary-foreground shadow-primary/20 shadow-md hover:brightness-105',
-                        ]"
-                    >
-                        <Loader2
-                            v-if="downloadingHash === torrent.info_hash"
-                            class="h-4 w-4 animate-spin"
-                        />
-                        <Download v-else class="h-4 w-4" />
-                        <span>{{
-                            downloadingHash === torrent.info_hash
-                                ? t('scout.queueing')
-                                : t('common.download')
-                        }}</span>
-                    </button>
+                    />
                 </div>
             </div>
         </div>
@@ -1233,18 +1238,16 @@ const startDownload = async (torrent: TorrentResult) => {
                     </p>
                 </div>
                 <div class="flex items-center justify-center gap-3 pt-2">
-                    <button
-                        @click="zeroSeedWarningTorrent = null"
-                        class="bg-accent-500 hover:bg-accent-400 text-surface cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition-colors"
-                    >
+                    <Button @click="zeroSeedWarningTorrent = null">
                         {{ t('scout.pick_active_release_recommended') }}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        class="text-muted-foreground"
                         @click="confirmZeroSeedDownload"
-                        class="text-muted-foreground cursor-pointer rounded-xl px-4 py-2 text-xs font-medium transition-colors hover:bg-white/10 hover:text-white"
                     >
                         {{ t('scout.proceed_anyway') }}
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

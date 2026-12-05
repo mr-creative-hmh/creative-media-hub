@@ -4,12 +4,13 @@ import {
     Save,
     CheckCircle2,
     Database,
-    RefreshCw,
     DownloadCloud,
     AlertTriangle,
 } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import BackupSectionPicker from '@/components/settings/BackupSectionPicker.vue';
 import BackupRestoreUploadCard from '@/components/settings/BackupRestoreUploadCard.vue';
 import BackupSnapshotList from '@/components/settings/BackupSnapshotList.vue';
@@ -365,34 +366,26 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
 
             <!-- Quick Top Actions -->
             <div class="flex items-center gap-2">
-                <button
-                    type="button"
-                    @click="downloadDatabaseBackup"
-                    class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black shadow-lg transition hover:brightness-105"
+                <Button
                     :title="t('settings_view.download_backup_hint')"
+                    @click="downloadDatabaseBackup"
                 >
-                    <DownloadCloud class="size-4" />
+                    <DownloadCloud />
                     <span>{{ t('settings_view.download_backup') }}</span>
-                </button>
+                </Button>
 
-                <button
-                    type="button"
-                    @click="createServerSnapshot"
-                    :disabled="isCreatingBackup"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition disabled:opacity-50"
+                <ActionButton
+                    variant="outline"
+                    :loading="isCreatingBackup"
+                    :loading-text="t('settings_view.saving')"
+                    :label="t('settings_view.save_snapshot')"
                     :title="t('settings_view.save_snapshot_hint')"
+                    @click="createServerSnapshot"
                 >
-                    <RefreshCw
-                        v-if="isCreatingBackup"
-                        class="text-primary size-4 animate-spin"
-                    />
-                    <Save v-else class="text-primary size-4" />
-                    <span>{{
-                        isCreatingBackup
-                            ? t('settings_view.saving')
-                            : t('settings_view.save_snapshot')
-                    }}</span>
-                </button>
+                    <template #icon>
+                        <Save class="text-primary size-4" />
+                    </template>
+                </ActionButton>
             </div>
         </div>
 
@@ -456,13 +449,15 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                 <CheckCircle2 class="text-success-400 size-4 shrink-0" />
                 <span>{{ backupSuccessMessage }}</span>
             </div>
-            <button
-                type="button"
+            <Button
+                variant="ghost"
+                size="icon-sm"
+                class="text-success-400 hover:text-success-200"
+                :aria-label="t('common.close')"
                 @click="backupSuccessMessage = null"
-                class="text-success-400 hover:text-success-200 cursor-pointer"
             >
                 ✕
-            </button>
+            </Button>
         </div>
 
         <div
@@ -473,13 +468,15 @@ const promptDeleteBackup = (backup: BackupSnapshot) => {
                 <AlertTriangle class="size-4 shrink-0" />
                 <span>{{ backupErrorMessage }}</span>
             </div>
-            <button
-                type="button"
+            <Button
+                variant="ghost"
+                size="icon-sm"
+                class="text-destructive hover:text-destructive opacity-80 hover:opacity-100"
+                :aria-label="t('common.close')"
                 @click="backupErrorMessage = null"
-                class="cursor-pointer opacity-80 hover:opacity-100"
             >
                 ✕
-            </button>
+            </Button>
         </div>
 
         <!-- Selective Restore Configuration Panel -->

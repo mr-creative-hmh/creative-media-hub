@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { RefreshCw, Wand2 } from '@lucide/vue';
+import { Wand2 } from '@lucide/vue';
+import ActionButton from '@/components/common/ActionButton.vue';
 import { useI18n } from '@/i18n/useI18n';
 
 defineProps<{
@@ -41,16 +42,12 @@ const { t } = useI18n();
                     placeholder="e.g. 27205 or tt1375666"
                     class="cf-field flex-1 px-3.5 font-mono text-sm tabular-nums"
                 />
-                <button
-                    type="button"
+                <ActionButton
+                    :icon="Wand2"
+                    :label="t('media_detail.fix_match.fetch_apply')"
+                    :loading="isSearching"
                     @click="emit('lookup')"
-                    :disabled="isSearching"
-                    class="bg-primary text-primary-foreground flex cursor-pointer items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-bold transition hover:brightness-105 disabled:opacity-50"
-                >
-                    <RefreshCw v-if="isSearching" class="size-4 animate-spin" />
-                    <Wand2 v-else class="size-4" />
-                    <span>{{ t('media_detail.fix_match.fetch_apply') }}</span>
-                </button>
+                />
             </div>
         </div>
     </div>

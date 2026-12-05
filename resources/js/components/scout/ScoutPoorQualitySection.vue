@@ -11,7 +11,9 @@ import {
     Tv,
     Volume2,
 } from '@lucide/vue';
+import ActionButton from '@/components/common/ActionButton.vue';
 import ClientPagination from '@/components/common/ClientPagination.vue';
+import { Button } from '@/components/ui/button';
 import {
     buildUpgradeTorrentPayload,
     paginateList,
@@ -104,17 +106,15 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                     </div>
                 </div>
 
-                <button
+                <ActionButton
+                    variant="outline"
+                    size="sm"
+                    class="text-danger-300 hover:text-danger-300"
+                    :icon="RefreshCw"
+                    :loading="upgradesLoading"
+                    :label="t('scout.re_run_forensics')"
                     @click="fetchUpgrades(true)"
-                    :disabled="upgradesLoading"
-                    class="border-danger-500/40 bg-danger-500/20 text-danger-300 hover:bg-danger-500/30 flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold disabled:opacity-50"
-                >
-                    <RefreshCw
-                        class="h-3.5 w-3.5"
-                        :class="{ 'animate-spin': upgradesLoading }"
-                    />
-                    <span>{{ t('scout.re_run_forensics') }}</span>
-                </button>
+                />
             </div>
 
             <!-- Filter Sub-bar -->
@@ -367,14 +367,14 @@ const openUpgradeTorrentModal = (item: ScoutItem, category: UpgradeCategory) =>
                 </div>
 
                 <!-- Action Button -->
-                <button
+                <Button
+                    class="mt-1 w-full"
                     @click="openUpgradeTorrentModal(it, 'poor_quality')"
-                    class="from-danger-500 shadow-danger-500/20 hover:from-danger-400 to-danger-600 hover:to-danger-500 mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r py-2.5 text-xs font-black text-white shadow-lg transition active:scale-95"
                     :title="t('scout.find_clean_1080p_4k_web_dl_or_bluray')"
                 >
-                    <ShieldCheck class="h-4 w-4 text-white" />
+                    <ShieldCheck class="size-4" />
                     <span>{{ t('scout.find_clean_replacement') }}</span>
-                </button>
+                </Button>
             </div>
         </div>
 

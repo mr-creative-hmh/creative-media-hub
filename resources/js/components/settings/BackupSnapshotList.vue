@@ -7,6 +7,7 @@ import {
     Clock,
     Shield,
 } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
 import { download as downloadBackup } from '@/routes/api/database/backups';
 import type { BackupSnapshot } from '@/components/settings/types';
@@ -105,13 +106,14 @@ const backupDownloadUrl = (filename: string): string =>
 
                     <div class="flex shrink-0 items-center gap-1.5">
                         <!-- Restore Button -->
-                        <button
-                            type="button"
-                            @click="emit('restore', backup)"
+                        <Button
+                            variant="outline"
+                            size="icon-sm"
+                            class="text-primary hover:bg-primary/25 hover:text-primary"
                             :disabled="
                                 isRestoring || selectedSections.length === 0
                             "
-                            class="bg-primary/15 text-primary hover:bg-primary/25 cursor-pointer rounded-lg p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                            @click="emit('restore', backup)"
                             :title="
                                 t('settings_view.restore_snapshot_hint', {
                                     count: selectedSections.length,
@@ -124,28 +126,38 @@ const backupDownloadUrl = (filename: string): string =>
                             "
                         >
                             <RotateCcw class="size-3.5" />
-                        </button>
+                        </Button>
 
                         <!-- Download Button -->
-                        <a
-                            :href="backupDownloadUrl(backup.filename)"
-                            class="bg-card text-foreground/85 hover:bg-muted hover:text-foreground cursor-pointer rounded-lg p-1.5 transition-colors"
-                            :title="t('settings_view.download_snapshot')"
-                            download
+                        <Button
+                            as-child
+                            variant="outline"
+                            size="icon-sm"
+                            class="text-foreground/85"
                         >
-                            <DownloadCloud class="size-3.5" />
-                        </a>
+                            <a
+                                :href="backupDownloadUrl(backup.filename)"
+                                :title="t('settings_view.download_snapshot')"
+                                :aria-label="
+                                    t('settings_view.download_snapshot')
+                                "
+                                download
+                            >
+                                <DownloadCloud class="size-3.5" />
+                            </a>
+                        </Button>
 
                         <!-- Delete Button -->
-                        <button
-                            type="button"
-                            @click="emit('delete', backup)"
-                            class="bg-destructive/15 text-destructive hover:bg-destructive/25 cursor-pointer rounded-lg p-1.5 transition-colors"
+                        <Button
+                            variant="outline"
+                            size="icon-sm"
+                            class="text-destructive hover:bg-destructive/25 hover:text-destructive"
                             :title="t('settings_view.delete_snapshot')"
                             :aria-label="t('settings_view.delete_snapshot')"
+                            @click="emit('delete', backup)"
                         >
                             <Trash2 class="size-3.5" />
-                        </button>
+                        </Button>
                     </div>
                 </div>
 

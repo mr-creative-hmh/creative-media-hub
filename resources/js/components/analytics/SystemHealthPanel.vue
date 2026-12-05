@@ -9,6 +9,7 @@ import {
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { detectAll } from '@/actions/App/Http/Controllers/MediaSegmentController';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
 import { api } from '@/lib/http';
 
@@ -146,17 +147,15 @@ const cards = computed(() => [
                     class="text-accent-300 text-xs font-bold"
                     >{{ t('analytics.health_worker_running') }}</span
                 >
-                <button
+                <Button
                     v-else-if="
                         introDetection.checked_seasons <
                         introDetection.total_seasons
                     "
-                    type="button"
-                    class="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-primary inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-bold transition focus-visible:ring-2 focus-visible:outline-none"
                     @click="startIntroDetection"
                 >
                     {{ t('analytics.health_run_now') }}
-                </button>
+                </Button>
             </div>
         </div>
         <div

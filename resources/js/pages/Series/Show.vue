@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { usePlayer } from '@/composables/usePlayer';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import MotionList from '@/components/motion/MotionList.vue';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
 import {
     Play,
@@ -183,33 +184,27 @@ const playEpisode = (
 
         <!-- Top Back Bar & Actions -->
         <div class="mb-6 flex items-center justify-between gap-3">
-            <Link
-                href="/series"
-                class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition active:scale-95"
-            >
-                <ArrowLeft v-if="!isRTL" class="h-4 w-4" />
-                <ArrowRight v-else class="h-4 w-4" />
-                <span>{{ t('series.title') }}</span>
-            </Link>
+            <Button variant="outline" as-child>
+                <Link href="/series">
+                    <ArrowLeft v-if="!isRTL" />
+                    <ArrowRight v-else />
+                    <span>{{ t('series.title') }}</span>
+                </Link>
+            </Button>
 
             <div class="flex items-center gap-2">
-                <button
+                <Button
                     v-if="series.trailer_url"
-                    type="button"
+                    variant="outline"
                     @click="showTrailer = true"
-                    class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-95"
                 >
-                    <Clapperboard class="text-primary h-3.5 w-3.5" />
+                    <Clapperboard class="text-primary size-3.5" />
                     <span>{{ t('common.trailer') }}</span>
-                </button>
-                <button
-                    type="button"
-                    @click="showFixMatch = true"
-                    class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-95"
-                >
-                    <SlidersHorizontal class="text-primary h-3.5 w-3.5" />
+                </Button>
+                <Button variant="outline" @click="showFixMatch = true">
+                    <SlidersHorizontal class="text-primary size-3.5" />
                     <span>{{ t('series.fix_match') }}</span>
-                </button>
+                </Button>
             </div>
         </div>
         <TrailerModal

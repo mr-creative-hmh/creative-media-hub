@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { CheckCircle2, ChevronDown, ChevronUp, Compass, Tv } from '@lucide/vue';
 import ClientPagination from '@/components/common/ClientPagination.vue';
+import { Button } from '@/components/ui/button';
 import { paginateList } from '@/components/scout/scoutHelpers';
 import type { ScoutItem } from '@/components/scout/types';
 import { useI18n } from '@/i18n/useI18n';
@@ -190,18 +191,18 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                             </div>
                         </div>
 
-                        <button
+                        <Button
+                            size="sm"
                             @click="
                                 openTorrentModal({
                                     ...sGap,
                                     type: 'season',
                                 })
                             "
-                            class="bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-black text-white shadow-md transition active:scale-95"
                         >
-                            <Compass class="h-3.5 w-3.5" />
+                            <Compass class="size-3.5" />
                             <span>{{ t('scout.find_season_pack') }}</span>
-                        </button>
+                        </Button>
                     </div>
 
                     <!-- Missing Specific Episodes -->
@@ -245,18 +246,19 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                             </div>
                         </div>
 
-                        <button
+                        <Button
+                            size="sm"
+                            class="tap-area-y"
                             @click="
                                 openTorrentModal({
                                     ...ep,
                                     type: 'episode',
                                 })
                             "
-                            class="tap-area-y bg-warning-500 shadow-warning-500/20 hover:bg-warning-400 text-surface flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold shadow-md transition active:scale-95"
                         >
-                            <Compass class="h-3.5 w-3.5" />
+                            <Compass class="size-3.5" />
                             <span>{{ t('scout.find_episode') }}</span>
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </div>

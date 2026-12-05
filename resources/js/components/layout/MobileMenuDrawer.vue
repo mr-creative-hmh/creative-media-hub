@@ -12,6 +12,7 @@ import { useI18n } from '@/i18n/useI18n';
 import { useLocale } from '@/composables/useLocale';
 import AppLogo from '@/components/common/AppLogo.vue';
 import AccentColorPicker from '@/components/common/AccentColorPicker.vue';
+import { Button } from '@/components/ui/button';
 import { home } from '@/routes';
 import { index as moviesRoute } from '@/routes/movies';
 import { index as collectionsRoute } from '@/routes/collections';
@@ -296,15 +297,16 @@ onUnmounted(() => {
                                 >
                                     <AppLogo size="sm" :show-text="true" />
                                 </Link>
-                                <button
-                                    type="button"
-                                    class="bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-colors"
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    class="bg-muted/60 text-muted-foreground"
                                     :title="t('common.close')"
                                     :aria-label="t('common.close')"
                                     @click="closeDrawer"
                                 >
                                     <X class="size-4" />
-                                </button>
+                                </Button>
                             </div>
 
                             <!-- Active Profile Bento Card -->
@@ -355,15 +357,16 @@ onUnmounted(() => {
                                         </span>
                                     </div>
                                 </div>
-                                <button
-                                    type="button"
-                                    @click="handleLogout"
-                                    class="text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl p-2 transition-colors"
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/10"
                                     :title="t('auth.switch_profile')"
                                     :aria-label="t('auth.switch_profile')"
+                                    @click="handleLogout"
                                 >
                                     <LogOut class="size-4" />
-                                </button>
+                                </Button>
                             </div>
                         </div>
 
@@ -468,25 +471,25 @@ onUnmounted(() => {
                             </div>
 
                             <div class="grid grid-cols-2 gap-2">
-                                <button
-                                    type="button"
-                                    class="border-border bg-background text-muted-foreground hover:text-foreground flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition-colors active:scale-[0.98]"
+                                <Button
+                                    variant="outline"
+                                    class="text-muted-foreground"
                                     @click="switchLocale()"
                                 >
                                     <Globe class="text-primary size-3.5" />
                                     <span>{{
                                         isRtl ? 'English' : 'عربي'
                                     }}</span>
-                                </button>
+                                </Button>
 
-                                <button
-                                    type="button"
-                                    class="bg-destructive/10 text-destructive hover:bg-destructive/20 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl text-xs font-bold transition-colors active:scale-[0.98]"
+                                <Button
+                                    variant="ghost"
+                                    class="bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive dark:hover:bg-destructive/20 w-full"
                                     @click="handleLogout"
                                 >
                                     <LogOut class="size-3.5" />
                                     <span>{{ t('auth.logout') }}</span>
-                                </button>
+                                </Button>
                             </div>
                         </div>
                     </aside>

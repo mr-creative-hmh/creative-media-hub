@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { CheckCircle2, Compass, Film, XCircle } from '@lucide/vue';
 import ClientPagination from '@/components/common/ClientPagination.vue';
+import { Button } from '@/components/ui/button';
 import ScoutFranchiseSkeleton from '@/components/common/skeletons/ScoutFranchiseSkeleton.vue';
 import { paginateList } from '@/components/scout/scoutHelpers';
 import type { ScoutItem } from '@/components/scout/types';
@@ -195,7 +196,9 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                             </div>
 
                             <!-- Action if missing -->
-                            <button
+                            <Button
+                                size="sm"
+                                class="tap-area-y"
                                 v-if="!part.in_library"
                                 @click="
                                     openTorrentModal({
@@ -203,11 +206,10 @@ const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
                                         type: 'collection_movie',
                                     })
                                 "
-                                class="tap-area-y bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 text-surface flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold shadow-md transition active:scale-95"
                             >
-                                <Compass class="h-3.5 w-3.5" />
+                                <Compass class="size-3.5" />
                                 <span>{{ t('scout.find_torrents') }}</span>
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </div>

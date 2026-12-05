@@ -6,6 +6,8 @@ import { useToast } from '@/composables/useToast';
 import { useScanner } from '@/composables/useScanner';
 import PageBanner from '@/components/common/PageBanner.vue';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import type { ScanJobStatus } from '@/composables/useScanner';
 import { api } from '@/lib/http';
 import { enrichMissing } from '@/routes/api/library';
@@ -326,45 +328,40 @@ onUnmounted(() => {
             :badge="`${monitoredDirs.length} ${t('scanner_view.folders_badge')}`"
         >
             <template #actions>
-                <button
-                    type="button"
-                    @click="startScan"
+                <Button
+                    variant="gradient"
                     :disabled="isScanning"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-black shadow-lg transition hover:brightness-105 active:scale-95 disabled:opacity-50"
+                    @click="startScan"
                 >
-                    <Play class="h-4 w-4 fill-current" />
+                    <Play class="fill-current" />
                     <span>{{ t('scanner_view.start_incremental_scan') }}</span>
-                </button>
+                </Button>
 
-                <button
-                    type="button"
+                <ActionButton
+                    variant="outline"
+                    :loading="isBatchEnriching"
+                    :label="t('scanner_view.auto_download_artwork')"
                     @click="enrichMissingPosters"
-                    :disabled="isBatchEnriching"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-95 disabled:opacity-50"
                 >
-                    <RefreshCw
-                        v-if="isBatchEnriching"
-                        class="text-primary h-4 w-4 animate-spin"
-                    />
-                    <Sparkles v-else class="text-primary h-4 w-4" />
-                    <span>{{ t('scanner_view.auto_download_artwork') }}</span>
-                </button>
+                    <template #icon>
+                        <Sparkles class="text-primary size-4" />
+                    </template>
+                </ActionButton>
 
                 <div ref="toolsMenuRef" class="relative">
-                    <button
-                        type="button"
-                        @click.stop="isToolsMenuOpen = !isToolsMenuOpen"
+                    <Button
+                        variant="outline"
                         :aria-expanded="isToolsMenuOpen"
                         aria-haspopup="menu"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-95"
+                        @click.stop="isToolsMenuOpen = !isToolsMenuOpen"
                     >
-                        <SlidersHorizontal class="text-primary h-4 w-4" />
+                        <SlidersHorizontal class="text-primary" />
                         <span>{{ t('scanner_view.tools') }}</span>
                         <ChevronDown
-                            class="text-muted-foreground h-3.5 w-3.5 transition-transform duration-200"
+                            class="text-muted-foreground size-3.5 transition-transform duration-200"
                             :class="isToolsMenuOpen ? 'rotate-180' : ''"
                         />
-                    </button>
+                    </Button>
 
                     <div
                         v-if="isToolsMenuOpen"
@@ -601,32 +598,24 @@ onUnmounted(() => {
 
                 <!-- Control Buttons -->
                 <div class="flex items-center gap-2">
-                    <button
+                    <Button
                         v-if="isScanning"
-                        type="button"
+                        variant="outline"
+                        size="sm"
+                        class="text-warning-300 hover:text-warning-300"
                         @click="pauseScan"
-                        class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold"
                     >
-                        <Pause class="h-3.5 w-3.5" />
+                        <Pause class="size-3.5" />
                         <span>{{ t('common.pause') }}</span>
-                    </button>
-                    <button
-                        v-if="isPaused"
-                        type="button"
-                        @click="resumeScan"
-                        class="bg-primary text-primary-foreground flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold hover:brightness-105"
-                    >
-                        <Play class="h-3.5 w-3.5 fill-current" />
+                    </Button>
+                    <Button v-if="isPaused" size="sm" @click="resumeScan">
+                        <Play class="size-3.5 fill-current" />
                         <span>{{ t('common.resume') }}</span>
-                    </button>
-                    <button
-                        type="button"
-                        @click="cancelScan"
-                        class="border-destructive/35 bg-destructive/20 text-destructive hover:bg-destructive/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold"
-                    >
-                        <XCircle class="h-3.5 w-3.5" />
+                    </Button>
+                    <Button variant="destructive" size="sm" @click="cancelScan">
+                        <XCircle class="size-3.5" />
                         <span>{{ t('common.cancel') }}</span>
-                    </button>
+                    </Button>
                 </div>
             </div>
 
@@ -714,15 +703,16 @@ onUnmounted(() => {
                             </div>
                         </div>
 
-                        <button
-                            type="button"
-                            @click="promptRemoveDirectory(idx, dir)"
-                            class="tap-area-y text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer rounded-lg p-1.5 transition-colors"
+                        <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            class="tap-area-y text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
                             :title="t('scanner_view.remove_folder_2')"
                             :aria-label="t('scanner_view.remove_folder_2')"
+                            @click="promptRemoveDirectory(idx, dir)"
                         >
-                            <Trash2 class="h-4 w-4" />
-                        </button>
+                            <Trash2 />
+                        </Button>
                     </div>
 
                     <div
@@ -738,30 +728,31 @@ onUnmounted(() => {
                         </span>
 
                         <div class="flex items-center gap-2">
-                            <button
-                                type="button"
+                            <Button
+                                size="sm"
+                                class="tap-area-y"
+                                :disabled="isScanning"
                                 @click="scanSingleFolder(dir)"
-                                :disabled="isScanning"
-                                class="tap-area-y border-primary/35 bg-primary/15 text-primary hover:bg-primary/25 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition active:scale-95 disabled:opacity-50"
                             >
-                                <Play class="h-3 w-3 fill-current" />
+                                <Play class="size-3 fill-current" />
                                 <span>{{ t('scanner_view.inc_scan') }}</span>
-                            </button>
+                            </Button>
 
-                            <button
-                                type="button"
-                                @click="promptFreshRescanFolder(dir)"
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                class="tap-area-y text-warning-300 hover:bg-warning-500/15 hover:text-warning-300"
                                 :disabled="isScanning"
-                                class="cf-glass border-border/80 text-warning-300 hover:border-warning-500/40 hover:bg-warning-500/15 flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition active:scale-95 disabled:opacity-50"
+                                @click="promptFreshRescanFolder(dir)"
                                 :title="
                                     t(
                                         'scanner_view.wipe_previous_items_from_this_folder',
                                     )
                                 "
                             >
-                                <RotateCcw class="h-3 w-3" />
+                                <RotateCcw class="size-3" />
                                 <span>{{ t('scanner_view.fresh') }}</span>
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </div>
@@ -820,14 +811,13 @@ onUnmounted(() => {
                         </option>
                     </select>
 
-                    <button
+                    <Button
                         type="submit"
                         :disabled="isAddingDir || !newDirPath.trim()"
-                        class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap shadow-sm transition hover:brightness-105 active:scale-95 disabled:opacity-50"
                     >
-                        <FolderPlus class="h-4 w-4" />
+                        <FolderPlus />
                         <span>{{ t('scanner_view.add_folder_2') }}</span>
-                    </button>
+                    </Button>
                 </div>
             </form>
         </div>

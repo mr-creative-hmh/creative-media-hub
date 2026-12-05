@@ -866,15 +866,15 @@ function handleReset() {
         <template v-if="item" #footer>
             <div class="flex w-full items-center justify-between gap-3">
                 <div>
-                    <button
+                    <Button
                         v-if="item.is_manually_edited"
+                        variant="outline"
+                        class="border-warning-500/35 text-warning-400 hover:bg-warning-500/15 hover:text-warning-300"
                         @click="handleReset"
-                        type="button"
-                        class="border-warning-500/35 text-warning-400 hover:bg-warning-500/15 hover:text-warning-300 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-colors"
                     >
-                        <RotateCcw class="h-3.5 w-3.5" />
+                        <RotateCcw class="size-3.5" />
                         <span>{{ t('organizer.reset_to_auto_proposal') }}</span>
-                    </button>
+                    </Button>
                 </div>
 
                 <div class="flex items-center gap-3">

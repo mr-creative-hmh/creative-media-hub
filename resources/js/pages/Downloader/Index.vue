@@ -8,6 +8,7 @@ import { useToast } from '@/composables/useToast';
 import { useDownloader, DownloadItem } from '@/composables/useDownloader';
 import { usePlayer } from '@/composables/usePlayer';
 import PageBanner from '@/components/common/PageBanner.vue';
+import { Button } from '@/components/ui/button';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import DownloaderMetricsBar from '@/components/downloader/DownloaderMetricsBar.vue';
 import DownloadItemCard from '@/components/downloader/DownloadItemCard.vue';
@@ -235,47 +236,45 @@ const handleStop = async (item: DownloadItem) => {
 
             <template #actions>
                 <!-- Primary CTA: Add Download -->
-                <button
-                    type="button"
-                    @click="showAddModal = true"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-black shadow-lg transition hover:brightness-105 active:scale-95"
-                >
-                    <Plus class="size-4" />
+                <Button variant="gradient" @click="showAddModal = true">
+                    <Plus />
                     <span>{{ t('downloader.add_download') }}</span>
-                </button>
+                </Button>
 
                 <!-- Secondary CTA: Organize & Scan -->
-                <button
-                    type="button"
-                    @click="showFastOrganize = true"
-                    class="cf-glass border-success-500/35 text-success-300 hover:border-success-400/60 hover:bg-success-500/15 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-bold shadow-sm transition active:scale-95"
+                <Button
+                    variant="outline"
+                    class="text-success-300 hover:bg-success-500/15 hover:text-success-300"
                     :title="t('scout.organize_and_scan_help')"
+                    @click="showFastOrganize = true"
                 >
-                    <FolderSync class="text-success-400 size-4" />
+                    <FolderSync class="text-success-400" />
                     <span>{{ t('scout.organize_and_scan') }}</span>
-                </button>
+                </Button>
 
                 <!-- Utility Icon Button: Settings -->
-                <button
-                    type="button"
-                    @click="showSettingsModal = true"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex size-10 cursor-pointer items-center justify-center rounded-xl border shadow-sm transition active:scale-95"
+                <Button
+                    variant="outline"
+                    size="icon"
+                    class="size-10"
                     :title="t('downloader.downloader_settings')"
                     :aria-label="t('downloader.downloader_settings')"
+                    @click="showSettingsModal = true"
                 >
-                    <Settings class="text-primary size-4" />
-                </button>
+                    <Settings class="text-primary" />
+                </Button>
 
                 <!-- Utility Icon Button: Guide -->
-                <button
-                    type="button"
-                    @click="showExplainModal = true"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex size-10 cursor-pointer items-center justify-center rounded-xl border shadow-sm transition active:scale-95"
+                <Button
+                    variant="outline"
+                    size="icon"
+                    class="size-10"
                     :title="t('downloader.engine_guide')"
                     :aria-label="t('downloader.engine_guide')"
+                    @click="showExplainModal = true"
                 >
-                    <HelpCircle class="text-primary size-4" />
-                </button>
+                    <HelpCircle class="text-primary" />
+                </Button>
             </template>
         </PageBanner>
 

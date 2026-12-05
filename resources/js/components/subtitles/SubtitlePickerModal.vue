@@ -11,6 +11,7 @@ import {
 import type { Subtitle } from '@/types';
 import BaseModal from '@/components/common/BaseModal.vue';
 import { Button } from '@/components/ui/button';
+import ActionButton from '@/components/common/ActionButton.vue';
 import { DialogTitle } from '@/components/ui/dialog';
 import {
     Search,
@@ -377,38 +378,28 @@ watch(
                         class="cf-field placeholder:text-muted-foreground w-full ps-9 pe-4 text-xs"
                     />
                 </div>
-                <button
+                <ActionButton
                     type="submit"
-                    :disabled="isLoading"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-4 text-xs font-bold transition disabled:opacity-50"
-                >
-                    <RefreshCw v-if="!isLoading" class="h-3.5 w-3.5" />
-                    <Loader2
-                        v-else
-                        class="text-primary h-3.5 w-3.5 animate-spin"
-                    />
-                    <span>{{ t('common.search') }}</span>
-                </button>
+                    variant="outline"
+                    :icon="RefreshCw"
+                    :loading="isLoading"
+                    :label="t('common.search')"
+                />
 
-                <button
+                <ActionButton
                     v-if="targetLanguage === 'ar'"
-                    type="button"
-                    :disabled="isTranslating"
-                    @click="handleGenerateArabicFromEnglish"
-                    class="border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition active:scale-95 disabled:opacity-50"
+                    variant="outline"
+                    class="text-primary hover:text-primary"
+                    :loading="isTranslating"
+                    :loading-text="t('subtitles.translating_short')"
+                    :label="t('subtitles.translate_from_en')"
                     :title="t('subtitles.translate_full_ar_from_en')"
+                    @click="handleGenerateArabicFromEnglish"
                 >
-                    <Loader2
-                        v-if="isTranslating"
-                        class="h-3.5 w-3.5 animate-spin"
-                    />
-                    <Sparkles v-else class="text-primary h-3.5 w-3.5" />
-                    <span>{{
-                        isTranslating
-                            ? t('subtitles.translating_short')
-                            : t('subtitles.translate_from_en')
-                    }}</span>
-                </button>
+                    <template #icon>
+                        <Sparkles class="text-primary size-3.5" />
+                    </template>
+                </ActionButton>
             </form>
         </div>
 
@@ -462,13 +453,9 @@ watch(
                             : 'Try adjusting or shortening your search query keywords above, or switch language.'
                     }}
                 </p>
-                <button
-                    type="button"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 cursor-pointer rounded-xl border px-4 py-2 text-xs font-bold transition"
-                    @click="fetchSubtitles"
-                >
+                <Button variant="outline" @click="fetchSubtitles">
                     {{ t('subtitles.retry_search') }}
-                </button>
+                </Button>
 
                 <!-- Instant Arabic Translation Fallback Box -->
                 <div
@@ -486,23 +473,14 @@ watch(
                     <p class="text-muted-foreground text-center text-xs">
                         {{ t('subtitles.instant_translation_desc') }}
                     </p>
-                    <button
-                        type="button"
-                        :disabled="isTranslating"
+                    <ActionButton
+                        class="mt-1"
+                        :icon="Sparkles"
+                        :loading="isTranslating"
+                        :loading-text="t('subtitles.translating_action')"
+                        :label="t('subtitles.generate_ar_from_en_now')"
                         @click="handleGenerateArabicFromEnglish"
-                        class="bg-primary text-primary-foreground shadow-primary/25 mt-1 flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition hover:brightness-105 active:scale-95 disabled:opacity-50"
-                    >
-                        <Loader2
-                            v-if="isTranslating"
-                            class="h-4 w-4 animate-spin"
-                        />
-                        <Sparkles v-else class="h-4 w-4" />
-                        <span>{{
-                            isTranslating
-                                ? t('subtitles.translating_action')
-                                : t('subtitles.generate_ar_from_en_now')
-                        }}</span>
-                    </button>
+                    />
                 </div>
             </div>
 
@@ -581,28 +559,15 @@ watch(
 
                 <!-- Action Button: Download & Apply -->
                 <div class="flex shrink-0 items-center">
-                    <button
-                        type="button"
+                    <ActionButton
+                        class="w-full sm:w-auto"
+                        :icon="Download"
+                        :loading="isDownloadingId === sub.subtitle_id"
                         :disabled="isDownloadingId !== null"
-                        class="flex min-h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition sm:w-auto"
-                        :class="
-                            isDownloadingId === sub.subtitle_id
-                                ? 'bg-primary/80 text-primary-foreground cursor-wait'
-                                : 'bg-primary text-primary-foreground shadow-primary/25 hover:brightness-105 active:scale-95'
-                        "
+                        :loading-text="t('subtitles.downloading')"
+                        :label="t('subtitles.download_and_apply')"
                         @click="handleDownload(sub)"
-                    >
-                        <Loader2
-                            v-if="isDownloadingId === sub.subtitle_id"
-                            class="h-3.5 w-3.5 animate-spin"
-                        />
-                        <Download v-else class="h-3.5 w-3.5" />
-                        <span>{{
-                            isDownloadingId === sub.subtitle_id
-                                ? t('subtitles.downloading')
-                                : t('subtitles.download_and_apply')
-                        }}</span>
-                    </button>
+                    />
                 </div>
             </div>
         </div>

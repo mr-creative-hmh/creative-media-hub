@@ -7,6 +7,7 @@ import { useActivityCenter } from '@/composables/useActivityCenter';
 import AppLogo from '@/components/common/AppLogo.vue';
 import AccentColorPicker from '@/components/common/AccentColorPicker.vue';
 import LiveSearchDropdown from '@/components/common/LiveSearchDropdown.vue';
+import { Button } from '@/components/ui/button';
 import {
     Tooltip,
     TooltipContent,
@@ -78,21 +79,22 @@ const handleLogout = () => {
         <!-- Left: Logo & Sidebar / Mobile Drawer Toggles -->
         <div class="flex shrink-0 items-center gap-2.5 sm:gap-3">
             <!-- Mobile Menu Drawer Trigger -->
-            <button
-                type="button"
-                @click="emit('open-menu')"
-                class="tap-area bg-card border-border/80 text-muted-foreground hover:bg-muted hover:text-foreground flex size-9 cursor-pointer items-center justify-center rounded-xl border lg:hidden"
+            <Button
+                variant="outline"
+                size="icon-sm"
+                class="tap-area text-muted-foreground lg:hidden"
                 :title="t('nav.menu')"
                 :aria-label="t('nav.menu')"
+                @click="emit('open-menu')"
             >
                 <Menu class="size-4.5" />
-            </button>
+            </Button>
 
             <!-- Desktop Sidebar Toggle Button -->
-            <button
-                type="button"
-                @click="emit('toggle-sidebar')"
-                class="bg-card border-border/80 text-muted-foreground hover:bg-muted hover:text-foreground hidden size-9 cursor-pointer items-center justify-center rounded-xl border transition-colors lg:flex"
+            <Button
+                variant="outline"
+                size="icon-sm"
+                class="text-muted-foreground hidden lg:inline-flex"
                 :title="
                     isSidebarCollapsed
                         ? t('nav.expand_sidebar')
@@ -103,12 +105,13 @@ const handleLogout = () => {
                         ? t('nav.expand_sidebar')
                         : t('nav.collapse_sidebar')
                 "
+                @click="emit('toggle-sidebar')"
             >
                 <component
                     :is="isSidebarCollapsed ? PanelLeftOpen : PanelLeftClose"
-                    class="text-muted-foreground hover:text-foreground size-4 rtl:rotate-180"
+                    class="size-4 rtl:rotate-180"
                 />
-            </button>
+            </Button>
 
             <!-- Mobile Logo Icon Only (Hidden on Desktop because Sidebar owns the desktop brand header) -->
             <Link
@@ -162,17 +165,18 @@ const handleLogout = () => {
 
             <!-- Universal Activity & Job Center Navbar Pill (Admin Only) -->
             <template v-if="isAdmin">
-                <button
+                <Button
                     v-if="isAnyRunning || isAnyPaused"
-                    type="button"
-                    @click="openActivityCenter()"
-                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition active:scale-95 sm:gap-2"
-                    :class="
+                    variant="outline"
+                    size="sm"
+                    :class="[
+                        'sm:gap-2',
                         isAnyRunning
-                            ? 'border-primary/40 bg-primary/15 text-primary shadow-xs'
-                            : 'border-warning-500/40 bg-warning-500/15 text-warning-400'
-                    "
+                            ? 'border-primary/40 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary dark:border-primary/40 dark:bg-primary/15 dark:hover:bg-primary/20'
+                            : 'border-warning-500/40 bg-warning-500/15 text-warning-400 hover:bg-warning-500/20 hover:text-warning-400 dark:border-warning-500/40 dark:bg-warning-500/15 dark:hover:bg-warning-500/20',
+                    ]"
                     :title="t('jobs.universal_job_center')"
+                    @click="openActivityCenter()"
                 >
                     <RefreshCw
                         v-if="isAnyRunning"
@@ -187,30 +191,32 @@ const handleLogout = () => {
                     >
                         {{ activeJobsCount }}
                     </span>
-                </button>
+                </Button>
 
-                <button
+                <Button
                     v-else
-                    type="button"
-                    @click="openActivityCenter()"
-                    class="border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground hidden cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition active:scale-95 sm:flex"
+                    variant="outline"
+                    size="sm"
+                    class="text-muted-foreground hidden sm:inline-flex"
                     :title="t('jobs.universal_job_center')"
+                    @click="openActivityCenter()"
                 >
                     <Activity class="text-primary size-3.5" />
                     <span>{{ t('nav.jobs') }}</span>
-                </button>
+                </Button>
             </template>
 
             <!-- Cinema Accent Color Picker -->
             <AccentColorPicker />
 
             <!-- Language Switcher -->
-            <button
-                type="button"
-                @click="toggleLanguage"
-                class="tap-area-y border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition active:scale-95"
+            <Button
+                variant="outline"
+                size="sm"
+                class="tap-area-y text-muted-foreground"
                 :title="locale === 'ar' ? 'English' : 'عربي'"
                 :aria-label="locale === 'ar' ? 'English' : 'عربي'"
+                @click="toggleLanguage"
             >
                 <Globe class="text-primary size-3.5" />
                 <span class="hidden sm:inline">{{
@@ -219,12 +225,12 @@ const handleLogout = () => {
                 <span class="inline font-mono uppercase sm:hidden">{{
                     locale === 'ar' ? 'EN' : 'AR'
                 }}</span>
-            </button>
+            </Button>
 
             <!-- Active User Profile Pill & Quick Logout -->
             <div
                 v-if="user"
-                class="border-border/80 bg-card/70 hidden items-center gap-1.5 rounded-xl border p-1 ps-2 text-xs sm:flex"
+                class="border-border/80 bg-card/70 hidden items-center gap-1.5 rounded-xl border ps-2 text-xs sm:flex"
             >
                 <div class="flex items-center gap-1.5">
                     <span class="text-base leading-none">
@@ -251,14 +257,15 @@ const handleLogout = () => {
 
                 <Tooltip>
                     <TooltipTrigger as-child>
-                        <button
-                            type="button"
-                            @click="handleLogout"
-                            class="tap-area text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer rounded-lg p-1.5 transition-colors"
+                        <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            class="tap-area text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/10"
                             :aria-label="t('auth.switch_profile')"
+                            @click="handleLogout"
                         >
                             <LogOut class="size-3.5" />
-                        </button>
+                        </Button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">
                         <span>{{ t('auth.switch_profile') }}</span>

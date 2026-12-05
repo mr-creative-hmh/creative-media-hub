@@ -6,6 +6,7 @@ import { useToast } from '@/composables/useToast';
 import { usePlayer } from '@/composables/usePlayer';
 import PageBanner from '@/components/common/PageBanner.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
+import { Button } from '@/components/ui/button';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import FilterPills, {
     type FilterPillOption,
@@ -353,14 +354,13 @@ onMounted(() => {
                 :badge="String(counts.all)"
             >
                 <template v-if="counts.all > 0" #actions>
-                    <button
-                        type="button"
+                    <Button
+                        variant="destructive"
                         @click="openClearModal('all')"
-                        class="border-destructive/35 bg-destructive/15 text-destructive hover:bg-destructive/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-sm transition active:scale-95"
                     >
-                        <Trash2 class="h-4 w-4" />
+                        <Trash2 />
                         <span>{{ t('watch_history.clear_all') }}</span>
-                    </button>
+                    </Button>
                 </template>
             </PageBanner>
 
@@ -388,15 +388,16 @@ onMounted(() => {
                         :placeholder="t('watch_history.search_placeholder')"
                         class="cf-field placeholder:text-muted-foreground w-full ps-10 pe-9 font-sans text-xs"
                     />
-                    <button
+                    <Button
                         v-if="searchQuery"
-                        type="button"
-                        @click="searchQuery = ''"
-                        class="text-muted-foreground hover:text-foreground absolute end-3 top-1/2 -translate-y-1/2 cursor-pointer p-1"
+                        variant="ghost"
+                        size="icon-sm"
+                        class="text-muted-foreground hover:text-foreground absolute end-1 top-1/2 -translate-y-1/2"
                         :aria-label="t('common.clear')"
+                        @click="searchQuery = ''"
                     >
-                        <X class="h-3.5 w-3.5" />
-                    </button>
+                        <X class="size-3.5" />
+                    </Button>
                 </div>
             </div>
 
@@ -431,14 +432,9 @@ onMounted(() => {
                         : t('watch_history.empty_desc')
                 "
             >
-                <button
-                    v-if="searchQuery"
-                    type="button"
-                    @click="searchQuery = ''"
-                    class="bg-primary text-primary-foreground shadow-primary/25 min-h-10 cursor-pointer rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition hover:brightness-105 active:scale-95"
-                >
+                <Button v-if="searchQuery" @click="searchQuery = ''">
                     {{ t('common.clear_filters') }}
-                </button>
+                </Button>
             </EmptyState>
 
             <!-- 3. Categorized Sections (when activeTab is 'all' and no active search filter) -->
@@ -467,10 +463,11 @@ onMounted(() => {
                             </span>
                         </div>
 
-                        <button
-                            type="button"
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            class="text-muted-foreground hover:text-destructive -my-2"
                             @click="openClearModal('movie')"
-                            class="tap-area-y text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
                         >
                             <Trash2 class="h-3.5 w-3.5" />
                             <span>{{
@@ -478,7 +475,7 @@ onMounted(() => {
                                     category: t('watch_history.movies'),
                                 })
                             }}</span>
-                        </button>
+                        </Button>
                     </div>
 
                     <MotionList
@@ -523,10 +520,11 @@ onMounted(() => {
                             </span>
                         </div>
 
-                        <button
-                            type="button"
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            class="text-muted-foreground hover:text-destructive -my-2"
                             @click="openClearModal('collection')"
-                            class="tap-area-y text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
                         >
                             <Trash2 class="h-3.5 w-3.5" />
                             <span>{{
@@ -534,7 +532,7 @@ onMounted(() => {
                                     category: t('watch_history.collections'),
                                 })
                             }}</span>
-                        </button>
+                        </Button>
                     </div>
 
                     <MotionList
@@ -579,10 +577,11 @@ onMounted(() => {
                             </span>
                         </div>
 
-                        <button
-                            type="button"
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            class="text-muted-foreground hover:text-destructive -my-2"
                             @click="openClearModal('series')"
-                            class="tap-area-y text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
                         >
                             <Trash2 class="h-3.5 w-3.5" />
                             <span>{{
@@ -590,7 +589,7 @@ onMounted(() => {
                                     category: t('watch_history.series'),
                                 })
                             }}</span>
-                        </button>
+                        </Button>
                     </div>
 
                     <MotionList
@@ -638,11 +637,12 @@ onMounted(() => {
                         }}
                     </span>
 
-                    <button
+                    <Button
                         v-if="activeTab !== 'all'"
-                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        class="text-muted-foreground hover:text-destructive -my-2"
                         @click="openClearModal(activeTab)"
-                        class="tap-area-y text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
                     >
                         <Trash2 class="h-3.5 w-3.5" />
                         <span>{{
@@ -652,7 +652,7 @@ onMounted(() => {
                                 ),
                             })
                         }}</span>
-                    </button>
+                    </Button>
                 </div>
 
                 <MotionList

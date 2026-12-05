@@ -12,6 +12,7 @@ import {
     Tv,
 } from '@lucide/vue';
 import ClientPagination from '@/components/common/ClientPagination.vue';
+import { Button } from '@/components/ui/button';
 import {
     buildDiscoverTorrentPayload,
     paginateList,
@@ -373,26 +374,29 @@ const openDiscoverTorrentModal = (item: ScoutItem) =>
                     <!-- Actions -->
                     <div class="space-y-1.5 pt-1">
                         <!-- Series Inspector Button -->
-                        <button
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            class="w-full"
                             v-if="
                                 item.media_type === 'series' ||
                                 item.media_type === 'tv'
                             "
                             @click="openSeriesInspector(item)"
-                            class="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-white/10 py-1.5 text-xs font-bold text-white transition hover:bg-white/20"
                         >
-                            <Eye class="h-3.5 w-3.5" />
+                            <Eye class="size-3.5" />
                             <span>{{ t('scout.inspect_seasons') }}</span>
-                        </button>
+                        </Button>
 
                         <!-- Direct Find Torrents Button -->
-                        <button
+                        <Button
+                            size="sm"
+                            class="tap-area-y w-full"
                             @click="openDiscoverTorrentModal(item)"
-                            class="tap-area-y bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 text-surface flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-black shadow-md transition active:scale-95"
                         >
-                            <Compass class="h-3.5 w-3.5" />
+                            <Compass class="size-3.5" />
                             <span>{{ t('scout.find_torrents') }}</span>
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </div>

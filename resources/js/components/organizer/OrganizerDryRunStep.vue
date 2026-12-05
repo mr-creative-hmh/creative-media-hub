@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import ClientPagination from '@/components/common/ClientPagination.vue';
+import { Button } from '@/components/ui/button';
 import {
     Search,
     CheckSquare,
@@ -199,24 +200,20 @@ const handleBatchEdit = () => {
 
             <!-- Action buttons -->
             <div class="flex shrink-0 items-center gap-3">
-                <button
-                    type="button"
-                    @click="emit('back')"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border px-5 py-3 text-xs font-bold transition active:scale-95"
-                >
-                    <ArrowLeft v-if="!isRTL" class="h-4 w-4" />
-                    <ArrowRight v-else class="h-4 w-4" />
+                <Button variant="outline" size="lg" @click="emit('back')">
+                    <ArrowLeft v-if="!isRTL" />
+                    <ArrowRight v-else />
                     {{ t('organizer.back_to_settings') }}
-                </button>
-                <button
-                    type="button"
-                    @click="emit('execute')"
+                </Button>
+                <Button
+                    variant="gradient"
+                    size="lg"
                     :disabled="readyCount === 0"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition hover:brightness-105 active:scale-95 disabled:opacity-40"
+                    @click="emit('execute')"
                 >
-                    <Play class="h-4 w-4 fill-current" />
+                    <Play class="fill-current" />
                     {{ t('organizer.execute_plan_on_disk') }}
-                </button>
+                </Button>
             </div>
         </div>
 
@@ -290,19 +287,18 @@ const handleBatchEdit = () => {
 
             <!-- Search Bar & Batch Edit Trigger -->
             <div class="flex items-center gap-2">
-                <button
+                <Button
                     v-if="selectedPaths.size > 0"
-                    type="button"
+                    class="tabular-nums"
                     @click="handleBatchEdit"
-                    class="border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold tabular-nums transition active:scale-95"
                 >
-                    <Edit3 class="h-3.5 w-3.5" />
+                    <Edit3 class="size-3.5" />
                     {{
                         t('organizer.batch_edit_count', {
                             count: selectedPaths.size,
                         })
                     }}
-                </button>
+                </Button>
 
                 <div class="relative w-full sm:w-64">
                     <Search
@@ -501,31 +497,33 @@ const handleBatchEdit = () => {
                                 <div
                                     class="flex items-center justify-center gap-1"
                                 >
-                                    <button
-                                        type="button"
-                                        @click="emit('edit-item', item)"
-                                        class="bg-muted/50 text-muted-foreground hover:bg-primary/20 hover:text-primary cursor-pointer rounded-lg p-1.5 transition-colors"
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        class="bg-muted/50 text-muted-foreground hover:bg-primary/20 hover:text-primary"
                                         :title="t('organizer.edit_this_item')"
                                         :aria-label="
                                             t('organizer.edit_this_item')
                                         "
+                                        @click="emit('edit-item', item)"
                                     >
-                                        <Edit3 class="h-3.5 w-3.5" />
-                                    </button>
-                                    <button
+                                        <Edit3 class="size-3.5" />
+                                    </Button>
+                                    <Button
                                         v-if="item.is_manually_edited"
-                                        type="button"
-                                        @click="emit('reset-item', item)"
-                                        class="bg-muted/50 text-muted-foreground hover:bg-warning-500/20 hover:text-warning-300 cursor-pointer rounded-lg p-1.5 transition-colors"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        class="bg-muted/50 text-muted-foreground hover:bg-warning-500/20 hover:text-warning-300"
                                         :title="
                                             t('organizer.reset_to_original')
                                         "
                                         :aria-label="
                                             t('organizer.reset_to_original')
                                         "
+                                        @click="emit('reset-item', item)"
                                     >
-                                        <RotateCcw class="h-3.5 w-3.5" />
-                                    </button>
+                                        <RotateCcw class="size-3.5" />
+                                    </Button>
                                 </div>
                             </td>
                         </tr>

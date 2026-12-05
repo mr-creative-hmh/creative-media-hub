@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Check, Copy, FileVideo, Folder } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
 import type { FixMatchItem } from './types';
 
@@ -44,11 +45,11 @@ const { t } = useI18n();
                 </span>
             </div>
         </div>
-        <button
-            @click="emit('copy', item?.file_path || item?.folder_path)"
-            type="button"
-            class="border-border/80 bg-card text-foreground hover:border-primary/40 flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95"
+        <Button
+            variant="outline"
+            size="sm"
             :title="t('media_detail.fix_match.copy_path_hint')"
+            @click="emit('copy', item?.file_path || item?.folder_path)"
         >
             <Check v-if="copiedPath" class="text-success-400 size-3.5" />
             <Copy v-else class="text-primary size-3.5" />
@@ -57,6 +58,6 @@ const { t } = useI18n();
                     ? t('media_detail.fix_match.copied')
                     : t('media_detail.fix_match.copy_path')
             }}</span>
-        </button>
+        </Button>
     </div>
 </template>

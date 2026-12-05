@@ -5,6 +5,8 @@ import { usePlayer } from '@/composables/usePlayer';
 import WatchHistoryBar from '@/components/layout/WatchHistoryBar.vue';
 import PageBanner from '@/components/common/PageBanner.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import { useIsAdmin } from '@/composables/useIsAdmin';
 import { index as scannerRoute } from '@/routes/scanner';
 import ClientPagination from '@/components/common/ClientPagination.vue';
@@ -408,16 +410,17 @@ const paginatedCollections = computed(() => {
                             :placeholder="t('collections.search_placeholder')"
                             class="cf-field placeholder:text-muted-foreground w-full ps-10 pe-9 text-xs sm:text-sm"
                         />
-                        <button
+                        <Button
                             v-if="searchQuery"
-                            type="button"
-                            @click="clearSearch"
-                            class="text-muted-foreground hover:text-foreground absolute end-2.5 top-1/2 -translate-y-1/2 cursor-pointer p-1 transition-colors"
+                            variant="ghost"
+                            size="icon-sm"
+                            class="text-muted-foreground hover:text-foreground absolute end-1 top-1/2 -translate-y-1/2"
                             title="Clear search"
                             aria-label="Clear search"
+                            @click="clearSearch"
                         >
-                            <X class="h-3.5 w-3.5" />
-                        </button>
+                            <X class="size-3.5" />
+                        </Button>
                     </div>
 
                     <!-- Sort Controls & Studio Tools -->
@@ -495,10 +498,11 @@ const paginatedCollections = computed(() => {
                         </div>
 
                         <!-- Sort Direction Toggle Button -->
-                        <button
-                            type="button"
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            class="size-10"
                             @click="toggleSortDirection"
-                            class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground flex size-10 cursor-pointer items-center justify-center rounded-2xl border transition active:scale-95"
                             :title="
                                 sortDirection === 'asc'
                                     ? t('collections.sort_ascending_hint')
@@ -532,43 +536,33 @@ const paginatedCollections = computed(() => {
                                 v-else
                                 class="text-primary h-4 w-4"
                             />
-                        </button>
+                        </Button>
 
                         <!-- Studio Management Button -->
-                        <button
-                            type="button"
+                        <Button
+                            variant="outline"
                             @click="showManagementModal = true"
-                            class="border-primary/35 bg-primary/15 text-primary hover:border-primary/50 hover:bg-primary/25 flex h-10 cursor-pointer items-center gap-1.5 rounded-2xl border px-3.5 text-xs font-bold transition active:scale-95"
                             :title="t('collections.manage_curate')"
                             :aria-label="t('collections.manage_curate')"
                         >
-                            <SlidersHorizontal class="h-3.5 w-3.5" />
+                            <SlidersHorizontal class="text-primary size-3.5" />
                             <span class="hidden sm:inline">{{
                                 t('collections.manage_franchises')
                             }}</span>
-                        </button>
+                        </Button>
 
                         <!-- Resync Cache Button -->
-                        <button
-                            type="button"
-                            @click="refreshCollections"
-                            :disabled="isRefreshing"
-                            class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-primary flex h-10 cursor-pointer items-center gap-1.5 rounded-2xl border px-3 text-xs font-semibold transition active:scale-95 disabled:opacity-50"
+                        <ActionButton
+                            variant="outline"
+                            :icon="RefreshCw"
+                            :label="t('collections.sync')"
+                            :loading-text="t('collections.syncing')"
+                            :loading="isRefreshing"
+                            collapse="md"
                             :title="t('collections.resync_status')"
                             :aria-label="t('collections.resync_status')"
-                        >
-                            <RefreshCw
-                                class="h-3.5 w-3.5"
-                                :class="{
-                                    'text-primary animate-spin': isRefreshing,
-                                }"
-                            />
-                            <span class="hidden md:inline">{{
-                                isRefreshing
-                                    ? t('collections.syncing')
-                                    : t('collections.sync')
-                            }}</span>
-                        </button>
+                            @click="refreshCollections"
+                        />
                     </div>
                 </div>
 
@@ -596,15 +590,16 @@ const paginatedCollections = computed(() => {
                                 })
                             }}
                         </span>
-                        <button
+                        <Button
                             v-if="hasActiveFilters"
-                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            class="text-primary hover:text-primary -my-2"
                             @click="resetFilters"
-                            class="text-primary flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors hover:brightness-110"
                         >
-                            <RotateCcw class="h-3 w-3" />
+                            <RotateCcw class="size-3" />
                             <span>{{ t('collections.reset') }}</span>
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </div>
@@ -810,14 +805,10 @@ const paginatedCollections = computed(() => {
                 :title="t('collections.no_matches_title')"
                 :description="t('collections.no_matches_description')"
             >
-                <button
-                    type="button"
-                    @click="resetFilters"
-                    class="bg-primary text-primary-foreground shadow-primary/25 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-sm transition hover:brightness-105 active:scale-95"
-                >
-                    <RotateCcw class="h-4 w-4" />
+                <Button @click="resetFilters">
+                    <RotateCcw />
                     <span>{{ t('collections.reset_filters') }}</span>
-                </button>
+                </Button>
             </EmptyState>
 
             <!-- No collections in the library yet -->
@@ -827,14 +818,12 @@ const paginatedCollections = computed(() => {
                 :title="t('collections.empty_title')"
                 :description="t('collections.empty_description')"
             >
-                <Link
-                    v-if="isAdmin"
-                    :href="scannerRoute.url()"
-                    class="bg-primary text-primary-foreground shadow-primary/25 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-sm transition hover:brightness-105 active:scale-95"
-                >
-                    <Sparkles class="h-4 w-4" />
-                    <span>{{ t('collections.run_scanner') }}</span>
-                </Link>
+                <Button v-if="isAdmin" as-child>
+                    <Link :href="scannerRoute.url()">
+                        <Sparkles />
+                        <span>{{ t('collections.run_scanner') }}</span>
+                    </Link>
+                </Button>
             </EmptyState>
         </div>
 

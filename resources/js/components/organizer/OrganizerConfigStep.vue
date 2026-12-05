@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
+import { Button } from '@/components/ui/button';
 import {
     Database,
     FolderSearch,
@@ -513,36 +514,39 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <button
+                    <Button
                         v-if="
                             ['generating', 'scanning'].includes(
                                 planJobStatus?.status ?? '',
                             )
                         "
                         type="button"
+                        variant="outline"
+                        size="sm"
+                        class="text-warning-300 hover:text-warning-300"
                         @click="emit('pause-plan')"
-                        class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold"
                     >
-                        <Pause class="h-3.5 w-3.5" />
+                        <Pause class="size-3.5" />
                         {{ t('common.pause') }}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                         v-else-if="planJobStatus?.status === 'paused'"
                         type="button"
+                        size="sm"
                         @click="emit('resume-plan')"
-                        class="border-success-500/35 bg-success-500/20 text-success-300 hover:bg-success-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold"
                     >
-                        <Play class="h-3.5 w-3.5" />
+                        <Play class="size-3.5" />
                         {{ t('common.resume') }}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                         type="button"
+                        variant="destructive"
+                        size="sm"
                         @click="emit('cancel-plan')"
-                        class="border-destructive/35 bg-destructive/20 text-destructive hover:bg-destructive/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold"
                     >
-                        <X class="h-3.5 w-3.5" />
+                        <X class="size-3.5" />
                         {{ t('organizer.cancel') }}
-                    </button>
+                    </Button>
                 </div>
             </div>
 
@@ -577,9 +581,10 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
 
         <!-- Launch Dry-Run Button -->
         <div class="flex justify-end pt-2">
-            <button
+            <Button
                 type="button"
-                @click="emit('start-dry-run')"
+                variant="gradient"
+                size="lg"
                 :disabled="
                     isGeneratingPlan ||
                     ['generating', 'scanning'].includes(
@@ -587,11 +592,11 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                     ) ||
                     planJobStatus?.status === 'paused'
                 "
-                class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl px-8 py-3.5 text-sm font-black shadow-xl transition hover:brightness-105 active:scale-95 disabled:opacity-50"
+                @click="emit('start-dry-run')"
             >
-                <Sparkles class="h-4 w-4 fill-current" />
+                <Sparkles class="fill-current" />
                 {{ t('organizer.start_safe_dry_run_simulation') }}
-            </button>
+            </Button>
         </div>
     </div>
 </template>

@@ -11,7 +11,9 @@ import {
     RefreshCw,
     Tv,
 } from '@lucide/vue';
+import ActionButton from '@/components/common/ActionButton.vue';
 import ClientPagination from '@/components/common/ClientPagination.vue';
+import { Button } from '@/components/ui/button';
 import {
     buildSeriesUpgradeTorrentPayload,
     buildUpgradeTorrentPayload,
@@ -136,17 +138,15 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                     </div>
                 </div>
 
-                <button
+                <ActionButton
+                    variant="outline"
+                    size="sm"
+                    class="text-warning-300 hover:text-warning-300"
+                    :icon="RefreshCw"
+                    :loading="upgradesLoading"
+                    :label="t('scout.re_scan_resolution')"
                     @click="fetchUpgrades(true)"
-                    :disabled="upgradesLoading"
-                    class="border-warning-500/40 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold disabled:opacity-50"
-                >
-                    <RefreshCw
-                        class="h-3.5 w-3.5"
-                        :class="{ 'animate-spin': upgradesLoading }"
-                    />
-                    <span>{{ t('scout.re_scan_resolution') }}</span>
-                </button>
+                />
             </div>
 
             <!-- Filter Sub-bar -->
@@ -330,14 +330,14 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                         </div>
                     </div>
 
-                    <button
+                    <Button
+                        size="sm"
                         @click="openUpgradeTorrentModal(m, 'low_resolution')"
-                        class="from-warning-500 to-warning-400 shadow-warning-500/20 hover:from-warning-400 hover:to-warning-300 text-surface flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-3.5 py-2 text-xs font-black shadow-md transition active:scale-95"
                         :title="t('scout.search_1080p_4k_upgrade_torrents')"
                     >
-                        <Compass class="h-3.5 w-3.5" />
+                        <Compass class="size-3.5" />
                         <span>{{ t('scout.upgrade') }}</span>
-                    </button>
+                    </Button>
                 </div>
             </div>
 
@@ -471,27 +471,29 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                         </div>
 
                         <div class="flex shrink-0 items-center gap-2">
-                            <button
+                            <Button
+                                size="sm"
                                 @click="openSeriesUpgradeTorrentModal(group)"
-                                class="from-warning-500 to-warning-400 shadow-warning-500/20 hover:from-warning-400 hover:to-warning-300 text-surface flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-3 py-2 text-xs font-black shadow-md transition active:scale-95"
                                 :title="t('scout.search_1080p_4k_season_pack')"
                             >
-                                <Compass class="h-3.5 w-3.5" />
+                                <Compass class="size-3.5" />
                                 <span>{{ t('scout.upgrade_pack') }}</span>
-                            </button>
+                            </Button>
 
-                            <button
+                            <Button
+                                variant="outline"
+                                size="icon-sm"
+                                class="text-ink-soft"
                                 @click="toggleLowResSeries(group.id)"
-                                class="text-ink-soft cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 transition hover:bg-white/10"
                                 :title="t('scout.toggle_episodes')"
                                 :aria-label="t('scout.toggle_episodes')"
                             >
                                 <ChevronUp
                                     v-if="expandedLowResSeries[group.id]"
-                                    class="h-4 w-4"
+                                    class="size-4"
                                 />
-                                <ChevronDown v-else class="h-4 w-4" />
-                            </button>
+                                <ChevronDown v-else class="size-4" />
+                            </Button>
                         </div>
                     </div>
 
@@ -537,17 +539,19 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                                 </div>
                             </div>
 
-                            <button
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                class="text-warning-300 hover:text-warning-300"
                                 @click="
                                     openUpgradeTorrentModal(
                                         ep,
                                         'low_resolution',
                                     )
                                 "
-                                class="border-warning-500/30 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 shrink-0 cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-black transition"
                             >
                                 {{ t('scout.upgrade_2') }}
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </div>
@@ -645,16 +649,16 @@ const openSeriesUpgradeTorrentModal = (group: ScoutItem) =>
                             </div>
                         </div>
 
-                        <button
+                        <Button
+                            size="sm"
                             @click="
                                 openUpgradeTorrentModal(ep, 'low_resolution')
                             "
-                            class="from-warning-500 to-warning-400 shadow-warning-500/20 hover:from-warning-400 hover:to-warning-300 text-surface flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-3.5 py-2 text-xs font-black shadow-md transition active:scale-95"
                             :title="t('scout.search_1080p_upgrade_episode')"
                         >
-                            <Compass class="h-3.5 w-3.5" />
+                            <Compass class="size-3.5" />
                             <span>{{ t('scout.upgrade_2') }}</span>
-                        </button>
+                        </Button>
                     </div>
                 </div>
 

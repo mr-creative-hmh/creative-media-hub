@@ -4,7 +4,8 @@ import { Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
 import PageBanner from '@/components/common/PageBanner.vue';
-import { Settings as SettingsIcon, Save, RefreshCw } from '@lucide/vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Settings as SettingsIcon, Save } from '@lucide/vue';
 import AccentThemeSection from '@/components/settings/AccentThemeSection.vue';
 import ProviderPrioritySection from '@/components/settings/ProviderPrioritySection.vue';
 import ApiKeysSection from '@/components/settings/ApiKeysSection.vue';
@@ -141,16 +142,13 @@ const saveSettings = async () => {
             class="mb-8"
         >
             <template #actions>
-                <button
-                    type="button"
+                <ActionButton
+                    action="save"
+                    :icon="Save"
+                    :loading="isSaving"
+                    :label="t('settings_view.save')"
                     @click="saveSettings"
-                    :disabled="isSaving"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-black shadow-lg transition hover:brightness-105 active:scale-95 disabled:opacity-50"
-                >
-                    <RefreshCw v-if="isSaving" class="size-4 animate-spin" />
-                    <Save v-else class="size-4" />
-                    <span>{{ t('settings_view.save') }}</span>
-                </button>
+                />
             </template>
         </PageBanner>
 

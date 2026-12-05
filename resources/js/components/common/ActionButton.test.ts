@@ -29,4 +29,12 @@ describe('ActionButton', () => {
         expect(html).toContain('>Save</span>');
         expect(html.match(/^<button[^>]*>/)?.[0]).not.toContain('aria-label=');
     });
+
+    it('keeps the label of a plain action while loading', async () => {
+        const html = await render({ label: 'Run check', loading: true });
+
+        expect(html).toContain('aria-busy="true"');
+        expect(html).not.toMatch(/Processing/i);
+        expect(html.match(/Run check/g)?.length).toBeGreaterThanOrEqual(2);
+    });
 });

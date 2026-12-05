@@ -5,6 +5,7 @@ import { useI18n } from '@/i18n/useI18n';
 import { useDownloader } from '@/composables/useDownloader';
 import { useActivityCenter } from '@/composables/useActivityCenter';
 import AppLogo from '@/components/common/AppLogo.vue';
+import { Button } from '@/components/ui/button';
 import {
     Tooltip,
     TooltipContent,
@@ -419,10 +420,12 @@ const handleLogout = () => {
                     <!-- Collapsed Profile Button -->
                     <Tooltip v-if="isCollapsed">
                         <TooltipTrigger as-child>
-                            <button
-                                type="button"
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                class="mx-auto flex rounded-2xl text-xl"
+                                :aria-label="`${user.name}: ${t('auth.switch_profile')}`"
                                 @click="handleLogout"
-                                class="border-border/80 bg-card/60 hover:bg-muted mx-auto flex size-10.5 cursor-pointer items-center justify-center rounded-2xl border text-xl shadow-xs transition"
                             >
                                 <span>
                                     {{
@@ -439,7 +442,7 @@ const handleLogout = () => {
                                                     : '🍿'
                                     }}
                                 </span>
-                            </button>
+                            </Button>
                         </TooltipTrigger>
                         <TooltipContent :side="isRTL ? 'left' : 'right'">
                             <div>
@@ -501,14 +504,15 @@ const handleLogout = () => {
                         </div>
                         <Tooltip>
                             <TooltipTrigger as-child>
-                                <button
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/10"
                                     :aria-label="t('auth.switch_profile')"
-                                    type="button"
                                     @click="handleLogout"
-                                    class="text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer rounded-lg p-1.5 transition-colors"
                                 >
                                     <LogOut class="size-4" />
-                                </button>
+                                </Button>
                             </TooltipTrigger>
                             <TooltipContent :side="isRTL ? 'left' : 'right'">
                                 <span>{{ t('auth.switch_profile') }}</span>
@@ -518,15 +522,19 @@ const handleLogout = () => {
                 </div>
 
                 <!-- Collapse Toggle Button at bottom of sidebar -->
-                <button
-                    type="button"
-                    @click="emit('toggle-collapse')"
-                    class="text-muted-foreground hover:bg-muted/60 hover:text-foreground hidden w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-1.5 text-xs font-semibold transition-colors lg:flex"
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    class="text-muted-foreground hidden w-full lg:flex"
                     :title="
                         isCollapsed
                             ? t('nav.expand_sidebar')
                             : t('nav.collapse_sidebar')
                     "
+                    :aria-label="
+                        isCollapsed ? t('nav.expand_sidebar') : undefined
+                    "
+                    @click="emit('toggle-collapse')"
                 >
                     <component
                         :is="isCollapsed ? PanelLeftOpen : PanelLeftClose"
@@ -535,7 +543,7 @@ const handleLogout = () => {
                     <span v-if="!isCollapsed" class="text-xs">
                         {{ t('nav.collapse_sidebar') }}
                     </span>
-                </button>
+                </Button>
             </div>
         </div>
     </aside>

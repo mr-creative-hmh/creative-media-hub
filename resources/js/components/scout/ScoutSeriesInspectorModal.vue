@@ -3,6 +3,7 @@ import { CheckCircle2, Compass } from '@lucide/vue';
 import BaseModal from '@/components/common/BaseModal.vue';
 import { buildDiscoverTorrentPayload } from '@/components/scout/scoutHelpers';
 import type { ScoutItem } from '@/components/scout/types';
+import { Button } from '@/components/ui/button';
 import { DialogTitle } from '@/components/ui/dialog';
 import { useI18n } from '@/i18n/useI18n';
 
@@ -117,7 +118,8 @@ const openDiscoverTorrentModal = (item: ScoutItem, seasonNum?: number) =>
                     <CheckCircle2 class="h-3 w-3" />
                     <span>{{ t('scout.owned') }}</span>
                 </span>
-                <button
+                <Button
+                    size="sm"
                     @click="
                         inspectingSeries &&
                         openDiscoverTorrentModal(
@@ -125,11 +127,10 @@ const openDiscoverTorrentModal = (item: ScoutItem, seasonNum?: number) =>
                             s.season_number,
                         )
                     "
-                    class="bg-accent-500 hover:bg-accent-400 text-surface flex cursor-pointer items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold shadow-md"
                 >
-                    <Compass class="h-3.5 w-3.5" />
+                    <Compass class="size-3.5" />
                     <span>{{ t('scout.find_torrents') }}</span>
-                </button>
+                </Button>
             </div>
         </div>
     </BaseModal>

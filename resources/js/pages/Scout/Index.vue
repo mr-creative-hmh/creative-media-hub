@@ -2,6 +2,8 @@
 import { ref, computed, onUnmounted, watch, defineAsyncComponent } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import PageBanner from '@/components/common/PageBanner.vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import ScoutCollectionGapsSection from '@/components/scout/ScoutCollectionGapsSection.vue';
 import ScoutDiscoverTab from '@/components/scout/ScoutDiscoverTab.vue';
 import ScoutLowResSection from '@/components/scout/ScoutLowResSection.vue';
@@ -368,33 +370,26 @@ onUnmounted(() => {
             >
                 <template #actions>
                     <!-- Fast Organize & Scan Button -->
-                    <button
-                        type="button"
-                        @click="isFastOrganizeOpen = true"
-                        class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black shadow-lg transition hover:brightness-105 active:scale-95"
+                    <Button
                         :title="t('scout.organize_and_add_to_library_scan')"
+                        @click="isFastOrganizeOpen = true"
                     >
-                        <FolderSync class="size-4" />
+                        <FolderSync />
                         <span>{{ t('scout.organize_and_scan') }}</span>
-                    </button>
+                    </Button>
 
                     <!-- Refresh Button -->
-                    <button
-                        type="button"
+                    <ActionButton
+                        variant="outline"
+                        :loading="refreshing"
+                        :loading-text="t('scout.auditing')"
+                        :label="t('scout.refresh_gaps')"
                         @click="refreshGaps"
-                        :disabled="refreshing"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold shadow-sm transition active:scale-95 disabled:opacity-50"
                     >
-                        <RefreshCw
-                            class="text-primary size-4"
-                            :class="{ 'animate-spin': refreshing }"
-                        />
-                        <span>{{
-                            refreshing
-                                ? t('scout.auditing')
-                                : t('scout.refresh_gaps')
-                        }}</span>
-                    </button>
+                        <template #icon>
+                            <RefreshCw class="text-primary size-4" />
+                        </template>
+                    </ActionButton>
                 </template>
             </PageBanner>
 
@@ -445,7 +440,7 @@ onUnmounted(() => {
             >
                 <div class="flex items-center justify-center gap-3 text-center">
                     <Loader2 class="text-accent-400 h-6 w-6 animate-spin" />
-                    <p class="text-xs font-semibold text-ink-soft">
+                    <p class="text-ink-soft text-xs font-semibold">
                         {{ t('scout.auditing_media_library_and_running_deep') }}
                     </p>
                 </div>
@@ -455,7 +450,7 @@ onUnmounted(() => {
                     <div
                         v-for="n in 6"
                         :key="n"
-                        class="glass-panel animate-pulse space-y-4 rounded-3xl border border-white/10 bg-surface-raised/40 p-5"
+                        class="glass-panel bg-surface-raised/40 animate-pulse space-y-4 rounded-3xl border border-white/10 p-5"
                     >
                         <div class="flex items-center gap-3">
                             <div

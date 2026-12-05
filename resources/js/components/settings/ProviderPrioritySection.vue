@@ -1,15 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import {
-    Layers,
-    ArrowUp,
-    ArrowDown,
-    RefreshCw,
-    Zap,
-    Check,
-    X,
-} from '@lucide/vue';
+import { Layers, ArrowUp, ArrowDown, Zap, Check, X } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import type { ProviderTestResult } from '@/components/settings/types';
 
 defineProps<{
@@ -191,42 +185,43 @@ const moveDown = (index: number) => {
                 <div
                     class="flex shrink-0 items-center gap-2 self-end sm:self-center"
                 >
-                    <button
+                    <ActionButton
                         v-if="prov.id !== 'local_nfo'"
-                        type="button"
+                        variant="outline"
+                        size="sm"
+                        class="tap-area-y"
+                        :loading="testingProviderId === prov.id"
+                        :label="t('settings_view.test_connection')"
                         @click="emit('test', prov.id)"
-                        :disabled="testingProviderId === prov.id"
-                        class="tap-area-y border-border/80 bg-card/70 text-foreground/85 hover:border-primary/40 hover:text-primary flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition"
                     >
-                        <RefreshCw
-                            v-if="testingProviderId === prov.id"
-                            class="text-primary size-3 animate-spin"
-                        />
-                        <Zap v-else class="text-primary size-3" />
-                        <span>{{ t('settings_view.test_connection') }}</span>
-                    </button>
+                        <template #icon>
+                            <Zap class="text-primary size-3" />
+                        </template>
+                    </ActionButton>
 
                     <div class="flex items-center gap-1">
-                        <button
-                            type="button"
-                            @click="moveUp(pIdx)"
+                        <Button
+                            variant="outline"
+                            size="icon-sm"
+                            class="text-muted-foreground"
                             :disabled="pIdx === 0"
-                            class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl p-2 transition-colors disabled:cursor-not-allowed disabled:opacity-30"
                             :title="t('settings_view.move_up')"
                             :aria-label="t('settings_view.move_up')"
+                            @click="moveUp(pIdx)"
                         >
-                            <ArrowUp class="size-4" />
-                        </button>
-                        <button
-                            type="button"
-                            @click="moveDown(pIdx)"
+                            <ArrowUp />
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="icon-sm"
+                            class="text-muted-foreground"
                             :disabled="pIdx === sortedProviders.length - 1"
-                            class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl p-2 transition-colors disabled:cursor-not-allowed disabled:opacity-30"
                             :title="t('settings_view.move_down')"
                             :aria-label="t('settings_view.move_down')"
+                            @click="moveDown(pIdx)"
                         >
-                            <ArrowDown class="size-4" />
-                        </button>
+                            <ArrowDown />
+                        </Button>
                     </div>
                 </div>
             </div>

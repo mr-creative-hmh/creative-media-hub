@@ -12,6 +12,8 @@ import Pagination from '@/components/common/Pagination.vue';
 import MediaCardSkeleton from '@/components/common/skeletons/MediaCardSkeleton.vue';
 import MotionList from '@/components/motion/MotionList.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
+import PageBanner from '@/components/common/PageBanner.vue';
+import { Button } from '@/components/ui/button';
 import { useIsAdmin } from '@/composables/useIsAdmin';
 import { index as scannerRoute } from '@/routes/scanner';
 import { Tv, Layers, ScanLine, Plus, SearchX, RotateCcw } from '@lucide/vue';
@@ -177,6 +179,14 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
 <template>
     <div>
         <Head :title="t('nav.series')" />
+
+        <PageBanner
+            :icon="Tv"
+            :title="t('nav.series')"
+            :badge="String(seriesList.total)"
+            class="mb-8"
+        />
+
         <!-- Spotlight Hero -->
         <HeroBanner
             v-if="
@@ -193,27 +203,6 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
 
         <!-- Filter & Search Studio -->
         <FilterBar :genres="genres" :filters="filters" :show-vibes="true" />
-
-        <!-- Series Grid Header -->
-        <div class="mb-4 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div
-                    class="bg-primary/10 text-primary ring-primary/20 flex size-8 items-center justify-center rounded-xl ring-1"
-                >
-                    <Tv class="size-4" />
-                </div>
-                <h2
-                    class="text-foreground font-sans text-xl font-extrabold tracking-tight"
-                >
-                    {{ t('nav.series') }}
-                </h2>
-                <span
-                    class="border-primary/25 bg-primary/10 text-primary rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums"
-                >
-                    {{ seriesList.total }}
-                </span>
-            </div>
-        </div>
 
         <!-- Series Skeleton or Grid -->
         <div v-if="isNavigating" class="space-y-8">
@@ -319,14 +308,10 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
             :title="t('common.no_matches_title')"
             :description="t('common.no_matches_desc')"
         >
-            <button
-                type="button"
-                class="bg-primary text-primary-foreground shadow-primary/20 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold shadow-lg transition hover:brightness-105 active:scale-95"
-                @click="clearFilters"
-            >
-                <RotateCcw class="size-4" />
+            <Button @click="clearFilters">
+                <RotateCcw />
                 <span>{{ t('common.clear_filters') }}</span>
-            </button>
+            </Button>
         </EmptyState>
         <EmptyState
             v-else
@@ -334,14 +319,12 @@ const handleToggleFavorite = async (s: SeriesListItem) => {
             :title="t('series.empty_title')"
             :description="isAdmin ? t('series.empty_desc') : null"
         >
-            <Link
-                v-if="isAdmin"
-                :href="scannerRoute.url()"
-                class="bg-primary text-primary-foreground shadow-primary/20 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold shadow-lg transition hover:brightness-105 active:scale-95"
-            >
-                <Plus class="size-4" />
-                <span>{{ t('series.empty_action') }}</span>
-            </Link>
+            <Button v-if="isAdmin" as-child>
+                <Link :href="scannerRoute.url()">
+                    <Plus />
+                    <span>{{ t('series.empty_action') }}</span>
+                </Link>
+            </Button>
         </EmptyState>
     </div>
 </template>

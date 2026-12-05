@@ -2,6 +2,8 @@
 import { ref } from 'vue';
 import { HardDrive, RefreshCw, Trash2, CheckCircle2 } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import { api } from '@/lib/http';
 import {
     mediaCacheStats as mediaCacheStatsRoute,
@@ -84,15 +86,16 @@ const refreshCacheStats = async () => {
                     </p>
                 </div>
             </div>
-            <button
-                type="button"
-                @click="refreshCacheStats"
-                class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl p-2 transition"
+            <Button
+                variant="outline"
+                size="icon-sm"
+                class="text-muted-foreground"
                 :title="t('settings_view.refresh_cache_stats')"
                 :aria-label="t('settings_view.refresh_cache_stats')"
+                @click="refreshCacheStats"
             >
-                <RefreshCw class="size-4" />
-            </button>
+                <RefreshCw />
+            </Button>
         </div>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -127,25 +130,16 @@ const refreshCacheStats = async () => {
                 <span class="text-muted-foreground text-xs font-semibold">{{
                     t('settings_view.storage_cleanup')
                 }}</span>
-                <button
-                    type="button"
+                <ActionButton
+                    variant="destructive"
+                    class="mt-2 w-full"
+                    :icon="Trash2"
+                    :loading="isClearingCache"
+                    :disabled="mediaCacheStats.file_count === 0"
+                    :loading-text="t('settings_view.clearing')"
+                    :label="t('settings_view.clean_cache')"
                     @click="clearMediaCache"
-                    :disabled="
-                        isClearingCache || mediaCacheStats.file_count === 0
-                    "
-                    class="border-destructive/30 bg-destructive/15 text-destructive hover:bg-destructive mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold shadow-sm transition hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                    <RefreshCw
-                        v-if="isClearingCache"
-                        class="size-4 animate-spin"
-                    />
-                    <Trash2 v-else class="size-4" />
-                    <span>{{
-                        isClearingCache
-                            ? t('settings_view.clearing')
-                            : t('settings_view.clean_cache')
-                    }}</span>
-                </button>
+                />
             </div>
         </div>
 

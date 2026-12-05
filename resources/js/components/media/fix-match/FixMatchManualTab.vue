@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { WritableComputedRef } from 'vue';
-import { Layers, Save } from '@lucide/vue';
+import { Layers } from '@lucide/vue';
+import ActionButton from '@/components/common/ActionButton.vue';
 import { useI18n } from '@/i18n/useI18n';
 import type { ManualMetadataForm } from './types';
 
@@ -52,7 +53,7 @@ const backdropPath = formField('backdrop_path');
                 <input
                     v-model="title"
                     type="text"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 bg-surface-raised/90 w-full rounded-xl border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                 />
             </div>
             <div>
@@ -63,7 +64,7 @@ const backdropPath = formField('backdrop_path');
                 <input
                     v-model="titleAr"
                     type="text"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 bg-surface-raised/90 w-full rounded-xl border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                     dir="rtl"
                 />
             </div>
@@ -75,7 +76,7 @@ const backdropPath = formField('backdrop_path');
                 <input
                     v-model="releaseYear"
                     type="number"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 bg-surface-raised/90 w-full rounded-xl border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                 />
             </div>
             <div>
@@ -86,7 +87,7 @@ const backdropPath = formField('backdrop_path');
                 <input
                     v-model="rating"
                     type="text"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 bg-surface-raised/90 w-full rounded-xl border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                 />
             </div>
             <div class="md:col-span-2">
@@ -98,7 +99,7 @@ const backdropPath = formField('backdrop_path');
                     v-model="collectionName"
                     type="text"
                     placeholder="e.g. The Dark Knight Collection"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 bg-surface-raised/90 w-full rounded-xl border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                 />
                 <div
                     class="text-muted-foreground mt-1.5 flex items-center justify-between text-xs"
@@ -129,7 +130,7 @@ const backdropPath = formField('backdrop_path');
                 <input
                     v-model="posterPath"
                     type="text"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 font-mono text-sm text-xs text-white focus:outline-none"
+                    class="focus:border-accent-500 bg-surface-raised/90 w-full rounded-xl border border-white/10 px-3 py-2 font-mono text-sm text-xs text-white focus:outline-none"
                 />
             </div>
             <div class="md:col-span-2">
@@ -140,7 +141,7 @@ const backdropPath = formField('backdrop_path');
                 <input
                     v-model="backdropPath"
                     type="text"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 font-mono text-sm text-xs text-white focus:outline-none"
+                    class="focus:border-accent-500 bg-surface-raised/90 w-full rounded-xl border border-white/10 px-3 py-2 font-mono text-sm text-xs text-white focus:outline-none"
                 />
             </div>
             <div class="md:col-span-2">
@@ -151,7 +152,7 @@ const backdropPath = formField('backdrop_path');
                 <textarea
                     v-model="overview"
                     rows="2"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 bg-surface-raised/90 w-full rounded-xl border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                 ></textarea>
             </div>
             <div class="md:col-span-2">
@@ -162,22 +163,19 @@ const backdropPath = formField('backdrop_path');
                 <textarea
                     v-model="overviewAr"
                     rows="2"
-                    class="focus:border-accent-500 w-full rounded-xl border border-white/10 bg-surface-raised/90 px-3 py-2 text-sm text-white focus:outline-none"
+                    class="focus:border-accent-500 bg-surface-raised/90 w-full rounded-xl border border-white/10 px-3 py-2 text-sm text-white focus:outline-none"
                     dir="rtl"
                 ></textarea>
             </div>
         </div>
 
         <div class="flex justify-end pt-2">
-            <button
-                type="button"
+            <ActionButton
+                action="save"
+                :label="t('common.save')"
+                :loading="isSaving"
                 @click="emit('save')"
-                :disabled="isSaving"
-                class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold shadow-lg transition hover:brightness-105 disabled:opacity-50"
-            >
-                <Save class="size-4" />
-                <span>{{ t('common.save') }}</span>
-            </button>
+            />
         </div>
     </div>
 </template>

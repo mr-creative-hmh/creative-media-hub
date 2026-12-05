@@ -3,6 +3,8 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import BaseModal from '@/components/common/BaseModal.vue';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import { DialogTitle } from '@/components/ui/dialog';
 import { api } from '@/lib/http';
 import {
@@ -390,22 +392,15 @@ onMounted(() => {
 
                 <div class="flex items-center gap-2.5">
                     <!-- TMDb Sync Button -->
-                    <button
-                        @click="syncAllWithTmdb"
-                        :disabled="isSyncingTmdb"
-                        class="bg-accent-500 shadow-accent-500/20 hover:bg-accent-400 text-surface flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-black shadow-lg transition disabled:opacity-50"
+                    <ActionButton
+                        size="sm"
+                        :icon="RefreshCw"
+                        :label="t('collections.sync_all')"
+                        :loading-text="t('collections.syncing_tmdb')"
+                        :loading="isSyncingTmdb"
                         :title="t('collections.sync_all_hint')"
-                    >
-                        <RefreshCw
-                            class="h-3.5 w-3.5"
-                            :class="{ 'animate-spin': isSyncingTmdb }"
-                        />
-                        <span>{{
-                            isSyncingTmdb
-                                ? t('collections.syncing_tmdb')
-                                : t('collections.sync_all')
-                        }}</span>
-                    </button>
+                        @click="void syncAllWithTmdb()"
+                    />
                 </div>
             </div>
         </template>
@@ -428,14 +423,15 @@ onMounted(() => {
                 <AlertCircle v-else class="text-danger-400 h-4 w-4" />
                 <span>{{ actionFeedback.message }}</span>
             </div>
-            <button
-                type="button"
+            <Button
+                variant="ghost"
+                size="icon-sm"
+                class="-my-1.5 opacity-70 hover:bg-transparent hover:text-current hover:opacity-100"
                 :aria-label="t('common.close')"
                 @click="actionFeedback = null"
-                class="cursor-pointer text-xs opacity-70 hover:opacity-100"
             >
                 &times;
-            </button>
+            </Button>
         </div>
 
         <!-- Modal Body Two-Column Grid -->
@@ -646,24 +642,26 @@ onMounted(() => {
 
                     <!-- Action Buttons -->
                     <div class="flex items-center gap-2">
-                        <a
-                            :href="`/collections/${selectedCollection.slug}`"
-                            target="_blank"
-                            class="text-ink-soft flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold transition hover:bg-white/10"
-                        >
-                            <span>{{ t('collections.view_page') }}</span>
-                            <ExternalLink class="h-3 w-3" />
-                        </a>
-                        <button
+                        <Button variant="outline" size="sm" as-child>
+                            <a
+                                :href="`/collections/${selectedCollection.slug}`"
+                                target="_blank"
+                            >
+                                <span>{{ t('collections.view_page') }}</span>
+                                <ExternalLink class="size-3" />
+                            </a>
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
                             @click="
                                 isEditingMetadata = !isEditingMetadata;
                                 startEditing();
                             "
-                            class="border-accent-500/30 bg-accent-500/20 text-accent-300 hover:bg-accent-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition"
                         >
-                            <Edit3 class="h-3 w-3" />
+                            <Edit3 class="text-accent-400 size-3" />
                             <span>{{ t('collections.edit_info') }}</span>
-                        </button>
+                        </Button>
                     </div>
                 </div>
 
@@ -705,23 +703,20 @@ onMounted(() => {
                         </div>
                     </div>
                     <div class="flex items-center justify-end gap-2 pt-2">
-                        <button
+                        <Button
+                            variant="outline"
+                            size="sm"
                             @click="isEditingMetadata = false"
-                            class="text-ink-soft cursor-pointer rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold transition hover:bg-white/20"
                         >
                             {{ t('common.cancel') }}
-                        </button>
-                        <button
-                            @click="saveCollectionMetadata"
-                            :disabled="isSavingMetadata"
-                            class="bg-accent-500 hover:bg-accent-400 text-surface cursor-pointer rounded-xl px-4 py-1.5 text-xs font-black transition disabled:opacity-50"
-                        >
-                            {{
-                                isSavingMetadata
-                                    ? t('collections.saving')
-                                    : t('common.save')
-                            }}
-                        </button>
+                        </Button>
+                        <ActionButton
+                            size="sm"
+                            :label="t('common.save')"
+                            :loading-text="t('collections.saving')"
+                            :loading="isSavingMetadata"
+                            @click="void saveCollectionMetadata()"
+                        />
                     </div>
                 </div>
 
@@ -800,16 +795,17 @@ onMounted(() => {
                             </div>
 
                             <!-- 1-Click Remove / Detach Button -->
-                            <button
-                                @click="detachMovie(movie)"
-                                class="border-danger-500/20 bg-danger-500/10 text-danger-400 hover:bg-danger-500/25 hover:text-danger-300 shrink-0 cursor-pointer rounded-xl border p-2 transition"
+                            <Button
+                                variant="destructive"
+                                size="icon-sm"
                                 :title="t('collections.remove_from_collection')"
                                 :aria-label="
                                     t('collections.remove_from_collection')
                                 "
+                                @click="detachMovie(movie)"
                             >
-                                <Unlink class="h-3.5 w-3.5" />
-                            </button>
+                                <Unlink class="size-3.5" />
+                            </Button>
                         </div>
                     </div>
 
@@ -891,14 +887,14 @@ onMounted(() => {
                                 </div>
                             </div>
 
-                            <button
-                                @click="assignMovieToCollection(resMovie)"
+                            <Button
+                                size="sm"
                                 :disabled="isAddingMovie"
-                                class="bg-accent-500 hover:bg-accent-400 text-surface flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition disabled:opacity-50"
+                                @click="assignMovieToCollection(resMovie)"
                             >
-                                <Plus class="h-3 w-3" />
+                                <Plus class="size-3" />
                                 <span>{{ t('collections.assign') }}</span>
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </div>

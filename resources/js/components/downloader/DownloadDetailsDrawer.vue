@@ -2,6 +2,7 @@
 import { useI18n } from '@/i18n/useI18n';
 import { formatBytes } from '@/lib/formatters';
 import { DownloadItem } from '@/composables/useDownloader';
+import { Button } from '@/components/ui/button';
 import { Check, Copy, FileText, Activity } from '@lucide/vue';
 
 defineProps<{
@@ -197,18 +198,20 @@ const getItemLogs = (item: DownloadItem): DownloadLogEntry[] => {
                         :title="item.info_hash"
                         >{{ item.info_hash }}</span
                     >
-                    <button
-                        @click="emit('copyHash', item.info_hash)"
-                        class="hover:bg-accent-500/20 hover:text-accent-300 text-ink-soft shrink-0 cursor-pointer rounded bg-white/10 p-1"
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        class="text-ink-soft hover:bg-accent-500/20 hover:text-accent-300"
                         :title="t('downloader.copy_hash')"
                         :aria-label="t('downloader.copy_hash')"
+                        @click="emit('copyHash', item.info_hash)"
                     >
                         <Check
                             v-if="copiedHash === item.info_hash"
-                            class="text-success-400 h-3.5 w-3.5"
+                            class="text-success-400 size-3.5"
                         />
-                        <Copy v-else class="h-3.5 w-3.5" />
-                    </button>
+                        <Copy v-else class="size-3.5" />
+                    </Button>
                 </div>
             </div>
 

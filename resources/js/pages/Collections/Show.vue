@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { usePlayer } from '@/composables/usePlayer';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
 import MotionList from '@/components/motion/MotionList.vue';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
 import { api } from '@/lib/http';
 import { favorite } from '@/routes/movies';
@@ -179,20 +180,19 @@ const handleToggleFavorite = async (item: MovieDetail) => {
         <div class="space-y-8 pb-16">
             <!-- Top Back Navigation -->
             <div>
-                <Link
-                    :href="collectionsIndex.url()"
-                    class="cf-glass group border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition active:scale-95"
-                >
-                    <ArrowLeft
-                        v-if="!isRTL"
-                        class="h-4 w-4 transition-transform group-hover:-translate-x-0.5"
-                    />
-                    <ArrowRight
-                        v-else
-                        class="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                    />
-                    <span>{{ t('collections.back_to_collections') }}</span>
-                </Link>
+                <Button variant="outline" as-child class="group">
+                    <Link :href="collectionsIndex.url()">
+                        <ArrowLeft
+                            v-if="!isRTL"
+                            class="transition-transform group-hover:-translate-x-0.5"
+                        />
+                        <ArrowRight
+                            v-else
+                            class="transition-transform group-hover:translate-x-0.5"
+                        />
+                        <span>{{ t('collections.back_to_collections') }}</span>
+                    </Link>
+                </Button>
             </div>
 
             <!-- Hero Banner for the Collection -->
@@ -333,26 +333,25 @@ const handleToggleFavorite = async (item: MovieDetail) => {
 
                     <!-- Quick Play First Movie CTA & Manage Button -->
                     <div class="flex shrink-0 flex-wrap items-center gap-3">
-                        <button
+                        <Button
                             v-if="collection.movies.length > 0"
-                            type="button"
+                            size="lg"
                             @click="
                                 playCollectionMovie(collection.movies[0], play)
                             "
-                            class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition hover:brightness-105 active:scale-95 sm:text-sm"
                         >
-                            <Play class="h-4 w-4 fill-current" />
+                            <Play class="fill-current" />
                             <span>{{ t('collections.play_from_part_1') }}</span>
-                        </button>
-                        <button
-                            type="button"
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="lg"
                             @click="showManagementModal = true"
-                            class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border px-4 py-3 text-xs font-bold transition active:scale-95 sm:text-sm"
                             :title="t('collections.manage_franchise')"
                         >
-                            <SlidersHorizontal class="text-primary h-4 w-4" />
+                            <SlidersHorizontal class="text-primary" />
                             <span>{{ t('collections.manage_saga') }}</span>
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </div>
@@ -368,14 +367,13 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                             {{ t('collections.chronological_order') }}
                         </p>
                     </div>
-                    <button
-                        type="button"
+                    <Button
+                        variant="outline"
                         @click="showManagementModal = true"
-                        class="border-primary/35 bg-primary/15 text-primary hover:bg-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-95"
                     >
-                        <Plus class="h-3.5 w-3.5" />
+                        <Plus class="text-primary size-3.5" />
                         <span>{{ t('collections.add_movie') }}</span>
-                    </button>
+                    </Button>
                 </div>
 
                 <MotionList
@@ -524,22 +522,23 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                             {{ t('collections.missing_from_library') }}
                         </h2>
                     </div>
-                    <Link
-                        :href="
-                            scoutIndex.url({
-                                query: {
-                                    query: collection.name.replace(
-                                        ' Collection',
-                                        '',
-                                    ),
-                                },
-                            })
-                        "
-                        class="border-warning-500/35 bg-warning-500/15 text-warning-300 hover:bg-warning-500/25 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition active:scale-95"
-                    >
-                        <Search class="h-3.5 w-3.5" />
-                        <span>{{ t('collections.scout_franchise') }}</span>
-                    </Link>
+                    <Button variant="outline" as-child>
+                        <Link
+                            :href="
+                                scoutIndex.url({
+                                    query: {
+                                        query: collection.name.replace(
+                                            ' Collection',
+                                            '',
+                                        ),
+                                    },
+                                })
+                            "
+                        >
+                            <Search class="text-warning-400 size-3.5" />
+                            <span>{{ t('collections.scout_franchise') }}</span>
+                        </Link>
+                    </Button>
                 </div>
 
                 <div

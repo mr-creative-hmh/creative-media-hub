@@ -3,6 +3,8 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { useLocale } from '@/composables/useLocale';
 import { Delete, ArrowLeft, ShieldAlert } from '@lucide/vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 
 const props = defineProps<{
     profile: {
@@ -100,14 +102,15 @@ onBeforeUnmount(() => {
         class="cf-glass-elevated border-border/80 animate-in fade-in zoom-in-95 mx-auto flex w-full max-w-sm flex-col items-center rounded-3xl border p-6 shadow-2xl backdrop-blur-2xl duration-300 select-none sm:p-8"
     >
         <!-- Back Button -->
-        <button
-            type="button"
+        <Button
+            variant="outline"
+            size="sm"
+            class="text-muted-foreground mb-6 self-start"
             @click="emit('back')"
-            class="text-muted-foreground hover:text-foreground bg-card/60 border-border/80 hover:border-border mb-6 inline-flex cursor-pointer items-center gap-2 self-start rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors"
         >
             <ArrowLeft class="size-4" :class="isRtl ? 'rotate-180' : ''" />
             <span>{{ t('auth.switch_profile') || 'Change Profile' }}</span>
-        </button>
+        </Button>
 
         <!-- Selected Profile Header -->
         <div class="mb-6 flex flex-col items-center">
@@ -226,14 +229,13 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Submit Button if PIN matches expectedLength -->
-        <button
+        <ActionButton
             v-if="pin.length === expectedLength"
-            type="button"
+            size="lg"
+            class="mt-6 w-full max-w-[280px]"
+            :label="t('common.continue') || 'Continue'"
+            :loading="loading"
             @click="triggerSubmit"
-            :disabled="loading"
-            class="bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90 mt-6 flex w-full max-w-[280px] cursor-pointer items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold shadow-lg transition active:scale-98"
-        >
-            <span>{{ t('common.continue') || 'Continue' }}</span>
-        </button>
+        />
     </div>
 </template>

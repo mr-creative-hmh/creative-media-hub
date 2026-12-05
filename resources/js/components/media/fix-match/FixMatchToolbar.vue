@@ -4,12 +4,12 @@ import {
     FileEdit,
     Hash,
     Layers,
-    RefreshCw,
     Repeat,
     Search,
     SlidersHorizontal,
     Trash2,
 } from '@lucide/vue';
+import ActionButton from '@/components/common/ActionButton.vue';
 import { useI18n } from '@/i18n/useI18n';
 import type { FixMatchTab } from './types';
 
@@ -99,53 +99,56 @@ const { t } = useI18n();
             class="grid w-full grid-cols-4 gap-1.5 sm:flex sm:w-auto sm:items-center"
         >
             <!-- Rename Physical File -->
-            <button
-                @click="emit('rename')"
-                :disabled="isRenaming"
-                class="border-success-500/20 bg-success-500/10 text-success-300 hover:bg-success-500/20 flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition"
+            <ActionButton
+                variant="outline"
+                size="sm"
+                collapse="sm"
+                :icon="FileEdit"
+                :label="t('media_detail.fix_match.rename_file')"
+                :loading-text="t('media_detail.fix_match.rename_file')"
+                :loading="isRenaming"
                 :title="t('media_detail.fix_match.rename_hint')"
-            >
-                <RefreshCw v-if="isRenaming" class="h-3.5 w-3.5 animate-spin" />
-                <FileEdit v-else class="h-3.5 w-3.5" />
-                <span>{{ t('media_detail.fix_match.rename_file') }}</span>
-            </button>
+                @click="emit('rename')"
+            />
 
             <!-- Quick Re-Parse -->
-            <button
-                @click="emit('reparse')"
+            <ActionButton
+                variant="outline"
+                size="sm"
+                collapse="sm"
+                :icon="Repeat"
+                :label="t('media_detail.fix_match.reparse')"
                 :disabled="isSearching"
-                class="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-surface-overlay/80 px-2.5 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-ink-faint"
                 :title="t('media_detail.fix_match.reparse_hint')"
-            >
-                <Repeat class="text-accent-400 h-3.5 w-3.5" />
-                <span>{{ t('media_detail.fix_match.reparse') }}</span>
-            </button>
+                @click="emit('reparse')"
+            />
 
             <!-- Quick Convert Type -->
-            <button
-                @click="emit('convert')"
-                :disabled="isSearching"
-                class="flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-surface-overlay/80 px-2.5 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-ink-faint"
-                :title="t('media_detail.fix_match.convert_hint')"
-            >
-                <ArrowRightLeft class="h-3.5 w-3.5 text-accent-400" />
-                <span>{{
+            <ActionButton
+                variant="outline"
+                size="sm"
+                collapse="sm"
+                :icon="ArrowRightLeft"
+                :label="
                     isSeriesType
                         ? t('media_detail.fix_match.to_movie')
                         : t('media_detail.fix_match.to_series')
-                }}</span>
-            </button>
+                "
+                :disabled="isSearching"
+                :title="t('media_detail.fix_match.convert_hint')"
+                @click="emit('convert')"
+            />
 
             <!-- Delete Index from Library -->
-            <button
-                @click="emit('delete')"
-                type="button"
-                class="border-danger-500/20 bg-danger-500/10 text-danger-400 hover:bg-danger-500/20 hover:text-danger-300 flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition"
+            <ActionButton
+                variant="destructive"
+                size="sm"
+                collapse="sm"
+                :icon="Trash2"
+                :label="t('media_detail.fix_match.delete_index')"
                 :title="t('media_detail.fix_match.delete_hint')"
-            >
-                <Trash2 class="h-3.5 w-3.5" />
-                <span>{{ t('media_detail.fix_match.delete_index') }}</span>
-            </button>
+                @click="emit('delete')"
+            />
         </div>
     </div>
 </template>

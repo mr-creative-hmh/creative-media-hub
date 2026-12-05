@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { Check, Film, RefreshCw, Search, Star } from '@lucide/vue';
+import { Check, Film, Search, Star } from '@lucide/vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
 import type { MetadataSearchResult } from './types';
 
@@ -51,16 +53,13 @@ const { t } = useI18n();
             </div>
         </div>
 
-        <button
-            type="button"
+        <ActionButton
+            class="w-full"
+            :icon="Search"
+            :label="t('media_detail.fix_match.search_providers')"
+            :loading="isSearching"
             @click="emit('search')"
-            :disabled="isSearching"
-            class="bg-primary text-primary-foreground shadow-primary/20 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold shadow-lg transition hover:brightness-105 disabled:opacity-50"
-        >
-            <RefreshCw v-if="isSearching" class="size-3.5 animate-spin" />
-            <Search v-else class="size-3.5" />
-            <span>{{ t('media_detail.fix_match.search_providers') }}</span>
-        </button>
+        />
 
         <!-- Search Results List -->
         <div v-if="searchResults.length > 0" class="mt-4 space-y-2.5">
@@ -137,15 +136,14 @@ const { t } = useI18n();
                             </div>
                         </div>
                     </div>
-                    <button
-                        type="button"
-                        @click="emit('apply', res)"
+                    <Button
+                        size="sm"
                         :disabled="isSaving"
-                        class="bg-primary text-primary-foreground shadow-primary/20 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-md transition hover:brightness-105"
+                        @click="emit('apply', res)"
                     >
                         <Check class="size-3.5" />
                         <span>{{ t('media_detail.fix_match.apply') }}</span>
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

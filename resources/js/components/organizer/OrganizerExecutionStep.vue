@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
-import {
-    Play,
-    Pause,
-    StopCircle,
-    RefreshCw,
-    LibraryBig,
-    LoaderCircle,
-} from '@lucide/vue';
+import { Play, Pause, StopCircle, RefreshCw, LibraryBig } from '@lucide/vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import OrganizerLogViewer, {
     type OrganizerLogItem,
 } from '@/components/organizer/OrganizerLogViewer.vue';
@@ -153,67 +148,51 @@ const isRunning = computed(() => props.status === 'running');
                     {{ t('organizer.auto_scan_when_done') }}
                 </label>
 
-                <button
+                <ActionButton
                     v-if="isCompleted"
-                    type="button"
-                    :disabled="
-                        libraryScan === 'starting' || libraryScan === 'started'
-                    "
-                    @click="emit('scan-library')"
-                    class="border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition active:scale-95 disabled:cursor-default disabled:opacity-60"
-                >
-                    <LoaderCircle
-                        v-if="libraryScan === 'starting'"
-                        class="h-4 w-4 animate-spin"
-                    />
-                    <LibraryBig v-else class="h-4 w-4" />
-                    {{
+                    variant="outline"
+                    class="text-primary hover:text-primary"
+                    :icon="LibraryBig"
+                    :loading="libraryScan === 'starting'"
+                    :disabled="libraryScan === 'started'"
+                    :label="
                         libraryScan === 'started'
                             ? t('organizer.library_scan_started')
                             : t('organizer.add_organized_files_to_library')
-                    }}
-                </button>
+                    "
+                    @click="emit('scan-library')"
+                />
             </div>
 
             <!-- Control Buttons -->
             <div class="flex items-center justify-between pt-2">
-                <button
+                <Button
                     v-if="isCompleted"
-                    type="button"
+                    variant="gradient"
+                    size="lg"
                     @click="emit('reset')"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition hover:brightness-105 active:scale-95"
                 >
-                    <RefreshCw class="h-4 w-4" />
+                    <RefreshCw />
                     {{ t('organizer.start_new_organizer_task') }}
-                </button>
+                </Button>
 
                 <div v-else class="flex items-center gap-3">
-                    <button
+                    <Button
                         v-if="isRunning"
-                        type="button"
+                        variant="outline"
                         @click="emit('pause')"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition active:scale-95"
                     >
-                        <Pause class="h-4 w-4" />
+                        <Pause />
                         {{ t('common.pause') }}
-                    </button>
-                    <button
-                        v-else-if="isPaused"
-                        type="button"
-                        @click="emit('resume')"
-                        class="border-primary/40 bg-primary/20 text-primary hover:bg-primary/30 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition active:scale-95"
-                    >
-                        <Play class="h-4 w-4" />
+                    </Button>
+                    <Button v-else-if="isPaused" @click="emit('resume')">
+                        <Play />
                         {{ t('common.resume') }}
-                    </button>
-                    <button
-                        type="button"
-                        @click="emit('cancel')"
-                        class="border-destructive/35 bg-destructive/15 text-destructive hover:bg-destructive/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition active:scale-95"
-                    >
-                        <StopCircle class="h-4 w-4" />
+                    </Button>
+                    <Button variant="destructive" @click="emit('cancel')">
+                        <StopCircle />
                         {{ t('organizer.cancel') }}
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

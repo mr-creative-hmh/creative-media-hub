@@ -5,6 +5,8 @@ import { formatSpeed } from '@/lib/formatters';
 import { useDownloader, DownloadItem } from '@/composables/useDownloader';
 import DownloadStageStepper from '@/components/downloader/DownloadStageStepper.vue';
 import DownloadDetailsDrawer from '@/components/downloader/DownloadDetailsDrawer.vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import { translateOrRaw as translateLabel } from './downloaderLabels';
 import {
     Play,
@@ -264,20 +266,23 @@ function getItemWatchUrl(item: DownloadItem): string | null {
             <div
                 class="flex shrink-0 items-center gap-2 self-end md:self-center"
             >
-                <Link
+                <Button
                     v-if="
                         (item.workflow_stage === 'ready' ||
                             item.status === 'completed') &&
                         getItemWatchUrl(item)
                     "
-                    :href="getItemWatchUrl(item)!"
-                    class="tap-area-y bg-success-500 shadow-success-500/20 hover:bg-success-400 text-surface flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black shadow-lg transition"
+                    as-child
+                    size="sm"
+                    class="tap-area-y bg-success-500 hover:bg-success-400 text-surface shadow-success-500/20"
                 >
-                    <PlayCircle class="h-4 w-4" />
-                    <span>{{ t('downloader.watch_now') }}</span>
-                </Link>
+                    <Link :href="getItemWatchUrl(item)!">
+                        <PlayCircle />
+                        <span>{{ t('downloader.watch_now') }}</span>
+                    </Link>
+                </Button>
 
-                <button
+                <ActionButton
                     v-if="
                         (item.status === 'completed' ||
                             item.workflow_stage === 'failed' ||
@@ -285,71 +290,74 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                                 item.downloaded_bytes > 0)) &&
                         !getItemWatchUrl(item)
                     "
-                    @click="emit('organize', item)"
-                    :disabled="organizing"
-                    class="border-accent-500/40 bg-accent-500/20 text-accent-300 hover:bg-accent-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition disabled:opacity-50"
+                    variant="outline"
+                    size="sm"
+                    class="text-accent-300 hover:bg-accent-500/20 hover:text-accent-300"
+                    :icon="FolderCheck"
+                    :loading="organizing"
+                    :loading-text="t('downloader.organizing')"
+                    :label="t('downloader.organize_and_scan')"
                     :title="t('downloader.organize_and_scan_into_library_now')"
-                >
-                    <FolderCheck
-                        class="h-4 w-4"
-                        :class="{
-                            'animate-spin': organizing,
-                        }"
-                    />
-                    <span>{{
-                        organizing
-                            ? t('downloader.organizing')
-                            : t('downloader.organize_and_scan')
-                    }}</span>
-                </button>
+                    @click="emit('organize', item)"
+                />
 
-                <button
+                <Button
                     v-if="item.status === 'downloading'"
-                    @click="pauseDownload(item.id)"
-                    class="hover:border-warning-500/40 hover:bg-warning-500/20 hover:text-warning-300 text-ink-soft cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 transition"
+                    variant="outline"
+                    size="icon-sm"
+                    class="text-ink-soft hover:bg-warning-500/20 hover:text-warning-300"
                     :title="t('common.pause')"
                     :aria-label="t('common.pause')"
+                    @click="pauseDownload(item.id)"
                 >
-                    <Pause class="h-4 w-4" />
-                </button>
+                    <Pause />
+                </Button>
 
-                <button
+                <Button
                     v-if="
                         item.status === 'downloading' ||
                         item.status === 'paused'
                     "
-                    @click="emit('stop', item)"
-                    class="hover:border-danger-500/40 hover:bg-danger-500/20 hover:text-danger-300 text-ink-soft cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 transition"
+                    variant="outline"
+                    size="icon-sm"
+                    class="text-ink-soft hover:bg-danger-500/20 hover:text-danger-300"
                     :title="t('downloader.stop')"
                     :aria-label="t('downloader.stop')"
+                    @click="emit('stop', item)"
                 >
-                    <Square class="h-4 w-4" />
-                </button>
+                    <Square />
+                </Button>
 
-                <button
+                <Button
                     v-if="item.status === 'paused'"
-                    @click="resumeDownload(item.id)"
-                    class="hover:border-accent-500/40 hover:bg-accent-500/20 hover:text-accent-300 text-ink-soft cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 transition"
+                    variant="outline"
+                    size="icon-sm"
+                    class="text-ink-soft hover:bg-accent-500/20 hover:text-accent-300"
                     :title="t('common.resume')"
                     :aria-label="t('common.resume')"
+                    @click="resumeDownload(item.id)"
                 >
-                    <Play class="h-4 w-4" />
-                </button>
+                    <Play />
+                </Button>
 
-                <button
+                <Button
                     v-if="item.status === 'failed'"
-                    @click="retryDownload(item.id)"
-                    class="hover:border-accent-500/40 hover:bg-accent-500/20 hover:text-accent-300 text-ink-soft cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 transition"
+                    variant="outline"
+                    size="icon-sm"
+                    class="text-ink-soft hover:bg-accent-500/20 hover:text-accent-300"
                     :title="t('downloader.retry')"
                     :aria-label="t('downloader.retry')"
+                    @click="retryDownload(item.id)"
                 >
-                    <RotateCcw class="h-4 w-4" />
-                </button>
+                    <RotateCcw />
+                </Button>
 
                 <!-- Details Drawer Toggle -->
-                <button
+                <Button
+                    variant="outline"
+                    size="sm"
+                    class="tap-area-y text-ink-soft"
                     @click="emit('toggleDetails', item.id)"
-                    class="tap-area-y text-ink-soft flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold transition hover:bg-white/10"
                     :title="t('downloader.toggle_torrent_details_and_files')"
                     :aria-label="
                         t('downloader.toggle_torrent_details_and_files')
@@ -364,16 +372,18 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                         class="text-muted-foreground h-3.5 w-3.5"
                     />
                     <ChevronUp v-else class="text-accent-400 h-3.5 w-3.5" />
-                </button>
+                </Button>
 
-                <button
-                    @click="deleteDownload(item.id)"
-                    class="text-muted-foreground hover:border-danger-500/40 hover:bg-danger-500/20 hover:text-danger-400 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 transition"
+                <Button
+                    variant="outline"
+                    size="icon-sm"
+                    class="text-muted-foreground hover:bg-danger-500/20 hover:text-danger-400"
                     :title="t('common.delete')"
                     :aria-label="t('common.delete')"
+                    @click="deleteDownload(item.id)"
                 >
-                    <Trash2 class="h-4 w-4" />
-                </button>
+                    <Trash2 />
+                </Button>
             </div>
         </div>
 
@@ -389,12 +399,14 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                 <span>{{ item.error_details }}</span>
             </div>
             <div class="flex items-center gap-2">
-                <button
+                <Button
+                    variant="outline"
+                    size="sm"
+                    class="text-warning-200 hover:bg-warning-500/30 hover:text-warning-200"
                     @click="retryDownload(item.id)"
-                    class="border-warning-500/40 bg-warning-500/20 text-warning-200 hover:bg-warning-500/30 cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-bold transition"
                 >
                     {{ t('downloader.force_re_check') }}
-                </button>
+                </Button>
             </div>
         </div>
 

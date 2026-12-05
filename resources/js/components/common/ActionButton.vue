@@ -205,7 +205,12 @@ const presetConfig = computed(() => {
 const idleIcon = computed(() => props.icon ?? presetConfig.value.icon);
 
 const resolvedLoadingText = computed(() => {
-    const base = props.loadingText ?? presetConfig.value.loading;
+    // A plain action keeps its own name while busy; "Processing" only when it has none.
+    const base =
+        props.loadingText ??
+        (props.action === 'default' && props.label
+            ? props.label
+            : presetConfig.value.loading);
     if (
         props.progress !== null &&
         props.progress !== undefined &&

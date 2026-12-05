@@ -14,6 +14,7 @@ import {
     ArrowRight,
     ArrowLeft,
 } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
 import { api, isAbortError } from '@/lib/http';
 import { instant } from '@/routes/api/search';
 
@@ -300,7 +301,9 @@ onUnmounted(() => {
                     variant === 'large'
                         ? 'h-12 rounded-2xl text-sm'
                         : 'h-10 rounded-2xl text-xs sm:text-sm',
-                    variant === 'large' ? 'ps-11 pe-24' : 'ps-10 pe-20',
+                    variant === 'large'
+                        ? 'ps-11 pe-24 sm:pe-32'
+                        : 'ps-10 pe-20 sm:pe-32',
                 ]"
                 autocomplete="off"
                 spellcheck="false"
@@ -322,24 +325,30 @@ onUnmounted(() => {
                     class="text-primary h-4 w-4 animate-spin"
                 />
 
-                <button
+                <Button
                     v-if="query"
-                    type="button"
-                    @click="clearQuery"
-                    class="text-muted-foreground cursor-pointer rounded-lg p-1 transition-colors hover:bg-white/10 hover:text-white"
+                    variant="ghost"
+                    size="icon-sm"
+                    class="text-muted-foreground hover:bg-white/10 hover:text-white dark:hover:bg-white/10"
                     :title="t('search.clear_search')"
                     :aria-label="t('search.clear_search')"
+                    @click="clearQuery"
                 >
                     <X class="h-3.5 w-3.5" />
-                </button>
+                </Button>
 
-                <button
-                    type="button"
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    class="border-primary/30 bg-primary/20 text-primary hover:bg-primary/30 hover:text-primary dark:hover:bg-primary/30 border sm:w-auto sm:px-2.5"
+                    :aria-label="t('common.search')"
                     @click="handleEnter"
-                    class="border-primary/30 bg-primary/20 text-primary hover:bg-primary/30 hidden cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold shadow-sm transition sm:flex"
                 >
-                    <span>{{ t('common.search') }}</span>
-                </button>
+                    <Search class="size-3.5 sm:hidden" aria-hidden="true" />
+                    <span class="hidden sm:inline">{{
+                        t('common.search')
+                    }}</span>
+                </Button>
             </div>
         </div>
 

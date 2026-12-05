@@ -19,6 +19,7 @@ import {
     DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import PageBanner from '@/components/common/PageBanner.vue';
 import {
     Users,
     Plus,
@@ -331,38 +332,18 @@ const handleDeleteUser = async () => {
             class="animate-in fade-in mx-auto max-w-7xl space-y-8 px-4 py-6 duration-300 lg:px-8"
         >
             <!-- Header Banner -->
-            <div
-                class="border-border/80 flex flex-col items-start justify-between gap-4 border-b pb-6 sm:flex-row sm:items-center"
+            <PageBanner
+                :icon="Users"
+                :title="t('users.title')"
+                :description="t('users.subtitle')"
             >
-                <div class="flex items-center gap-3.5">
-                    <div
-                        class="from-primary/20 to-primary/5 border-primary/30 text-primary shadow-primary/10 rounded-2xl border bg-gradient-to-br p-3 shadow-lg"
-                    >
-                        <Users class="size-6" />
-                    </div>
-                    <div>
-                        <h1
-                            class="text-foreground text-2xl font-black tracking-tight sm:text-3xl"
-                        >
-                            {{ t('users.title') }}
-                        </h1>
-                        <p
-                            class="text-muted-foreground mt-1 text-xs sm:text-sm"
-                        >
-                            {{ t('users.subtitle') }}
-                        </p>
-                    </div>
-                </div>
-
-                <Button
-                    variant="gradient"
-                    size="default"
-                    @click="openCreateModal"
-                >
-                    <Plus class="size-4" />
-                    <span>{{ t('users.create_user') }}</span>
-                </Button>
-            </div>
+                <template #actions>
+                    <Button variant="gradient" @click="openCreateModal">
+                        <Plus class="size-4" />
+                        <span>{{ t('users.create_user') }}</span>
+                    </Button>
+                </template>
+            </PageBanner>
 
             <!-- Profiles Grid -->
             <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">

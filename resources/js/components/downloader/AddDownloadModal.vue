@@ -10,6 +10,7 @@ import {
 import TorrentFileSelector from '@/components/downloader/TorrentFileSelector.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
 import { Button } from '@/components/ui/button';
+import ActionButton from '@/components/common/ActionButton.vue';
 import {
     DownloadCloud,
     Sparkles,
@@ -279,40 +280,33 @@ const handleAddSubmit = async () => {
                     class="text-accent-300 focus:border-accent-500 h-11 flex-1 rounded-xl border border-white/15 bg-white/[0.04] px-4 font-mono text-xs outline-none"
                 />
 
-                <button
+                <Button
                     type="button"
-                    @click="handleInspectUrl"
+                    variant="outline"
+                    class="h-11"
                     :disabled="isInspecting || !newUrl.trim()"
-                    class="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-white/10 px-3.5 text-xs font-bold text-white transition hover:bg-white/20 disabled:opacity-40"
                     :title="t('downloader.inspect_url_and_parse_files')"
+                    @click="handleInspectUrl"
                 >
-                    <Sparkles class="text-accent-400 h-3.5 w-3.5" />
+                    <Sparkles class="text-accent-400 size-3.5" />
                     <span>{{ t('downloader.inspect') }}</span>
-                </button>
+                </Button>
 
-                <button
+                <ActionButton
                     v-if="downloadMode === 'torrent'"
-                    type="button"
-                    @click="triggerTorrentFileInput"
-                    :disabled="isUploadingTorrent || isInspecting"
-                    class="border-accent-500/40 bg-accent-600/25 text-accent-200 hover:bg-accent-600/40 flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold shadow-sm transition hover:text-white disabled:opacity-40"
+                    variant="outline"
+                    class="text-accent-200 hover:text-accent-200 h-11"
+                    collapse="sm"
+                    :loading="isUploadingTorrent"
+                    :disabled="isInspecting"
+                    :label="t('downloader.upload_torrent')"
                     :title="t('downloader.upload_local_torrent_file_directly')"
-                    :aria-label="
-                        t('downloader.upload_local_torrent_file_directly')
-                    "
+                    @click="triggerTorrentFileInput"
                 >
-                    <FileUp
-                        v-if="!isUploadingTorrent"
-                        class="text-accent-400 h-3.5 w-3.5"
-                    />
-                    <Clock
-                        v-else
-                        class="text-accent-400 h-3.5 w-3.5 animate-spin"
-                    />
-                    <span class="hidden sm:inline">{{
-                        t('downloader.upload_torrent')
-                    }}</span>
-                </button>
+                    <template #icon>
+                        <FileUp class="text-accent-400 size-3.5" />
+                    </template>
+                </ActionButton>
             </div>
         </div>
 

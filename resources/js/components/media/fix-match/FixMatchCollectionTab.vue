@@ -7,10 +7,11 @@ import {
     Layers,
     Plus,
     RefreshCw,
-    Save,
     Search,
     Unlink,
 } from '@lucide/vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
 import { api, isHttpError } from '@/lib/http';
 import { list as collectionsList } from '@/routes/api/collections';
@@ -260,15 +261,14 @@ fetchCollectionList();
                     </p>
                 </div>
             </div>
-            <button
-                type="button"
-                @click="unlinkCollection"
+            <Button
+                variant="destructive"
                 :disabled="isSavingCollection"
-                class="border-danger-500/30 bg-danger-500/10 text-danger-300 hover:bg-danger-500/20 hover:text-danger-200 flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition"
+                @click="unlinkCollection"
             >
-                <Unlink class="h-3.5 w-3.5" />
+                <Unlink class="size-3.5" />
                 <span>{{ t('media_detail.fix_match.detach_movie') }}</span>
-            </button>
+            </Button>
         </div>
         <div
             v-else
@@ -485,24 +485,17 @@ fetchCollectionList();
 
         <!-- Save Action Button -->
         <div class="flex justify-end pt-2">
-            <button
-                type="button"
-                @click="saveCollectionChanges"
+            <ActionButton
+                action="save"
+                :label="t('media_detail.fix_match.save_collection')"
+                :loading="isSavingCollection"
                 :disabled="
-                    isSavingCollection ||
                     (collectionMode === 'existing' &&
                         !selectedExistingCollection.trim()) ||
                     (collectionMode === 'new' && !newCollectionName.trim())
                 "
-                class="bg-primary text-primary-foreground shadow-primary/20 flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold shadow-lg transition hover:brightness-105 disabled:opacity-50"
-            >
-                <RefreshCw
-                    v-if="isSavingCollection"
-                    class="size-4 animate-spin"
-                />
-                <Save v-else class="size-4" />
-                <span>{{ t('media_detail.fix_match.save_collection') }}</span>
-            </button>
+                @click="void saveCollectionChanges()"
+            />
         </div>
     </div>
 </template>

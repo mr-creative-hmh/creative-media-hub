@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { RefreshCw, UploadCloud, RotateCcw, FolderArchive } from '@lucide/vue';
+import { UploadCloud, RotateCcw, FolderArchive } from '@lucide/vue';
+import ActionButton from '@/components/common/ActionButton.vue';
 import { useI18n } from '@/i18n/useI18n';
 import { formatBytes } from '@/lib/formatters';
 import type { RestoreMode } from '@/components/settings/types';
@@ -134,25 +135,20 @@ watch(selectedFile, (file) => {
             </div>
         </div>
 
-        <button
-            type="button"
-            @click="emit('restore')"
-            :disabled="
-                !selectedFile || isRestoring || selectedSections.length === 0
+        <ActionButton
+            class="w-full"
+            :icon="RotateCcw"
+            :loading="isRestoring"
+            :disabled="!selectedFile || selectedSections.length === 0"
+            :loading-text="t('settings_view.restoring')"
+            :label="
+                selectedSections.length === 0
+                    ? t('settings_view.select_section_hint')
+                    : t('settings_view.restore_selected_button', {
+                          count: selectedSections.length,
+                      })
             "
-            class="bg-primary text-primary-foreground shadow-primary/20 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black shadow-lg transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-            <RefreshCw v-if="isRestoring" class="size-4 animate-spin" />
-            <RotateCcw v-else class="size-4" />
-            <span>{{
-                isRestoring
-                    ? t('settings_view.restoring')
-                    : selectedSections.length === 0
-                      ? t('settings_view.select_section_hint')
-                      : t('settings_view.restore_selected_button', {
-                            count: selectedSections.length,
-                        })
-            }}</span>
-        </button>
+            @click="emit('restore')"
+        />
     </div>
 </template>

@@ -6,6 +6,7 @@ import { useLocale } from '@/composables/useLocale';
 import AppLogo from '@/components/common/AppLogo.vue';
 import AppAmbientBackground from '@/components/common/AppAmbientBackground.vue';
 import PinPad from '@/components/auth/PinPad.vue';
+import { Button } from '@/components/ui/button';
 import { Globe, Lock, ShieldCheck, Sparkles } from '@lucide/vue';
 import { api, isHttpError } from '@/lib/http';
 import { profiles as profilesRoute, verifyPin } from '@/routes/api/auth';
@@ -126,14 +127,15 @@ onMounted(() => {
             <AppLogo :animated="true" size="md" />
 
             <div class="flex items-center gap-3">
-                <button
-                    type="button"
+                <Button
+                    variant="outline"
+                    size="sm"
+                    class="text-muted-foreground"
                     @click="toggleLanguage"
-                    class="cf-glass-elevated border-border/80 text-muted-foreground hover:text-foreground inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition"
                 >
                     <Globe class="text-primary size-3.5" />
                     <span>{{ locale === 'en' ? 'العربية' : 'English' }}</span>
-                </button>
+                </Button>
             </div>
         </header>
 

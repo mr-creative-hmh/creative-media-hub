@@ -15,6 +15,7 @@ import {
     ChevronRight,
     Clock,
 } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
 import type { MediaItem, Series } from '@/types';
 
 /** A spotlight slide: either a movie or a series (optionally tagged with `type`). */
@@ -279,22 +280,19 @@ onUnmounted(() => {
 
             <!-- CTA Action Buttons -->
             <div class="flex items-center gap-3.5">
-                <button
-                    type="button"
-                    @click.stop="handlePlay"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex cursor-pointer items-center gap-2.5 rounded-xl px-6 py-3 text-sm font-black shadow-lg transition hover:brightness-105 active:scale-[0.98]"
-                >
-                    <Play class="size-4 fill-current" />
+                <Button size="lg" @click.stop="handlePlay">
+                    <Play class="fill-current" />
                     <span>{{ t('common.play_now') }}</span>
-                </button>
-                <button
-                    type="button"
+                </Button>
+                <Button
+                    variant="outline"
+                    size="lg"
+                    class="hover:border-primary/40 border-white/15 bg-white/10 text-white hover:bg-white/15 hover:text-white dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/15"
                     @click.stop="handleDetails"
-                    class="cf-glass hover:border-primary/40 flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-sm font-bold text-white backdrop-blur-md transition hover:bg-white/15 active:scale-[0.98]"
                 >
-                    <Info class="text-primary size-4" />
+                    <Info class="text-primary" />
                     <span>{{ t('common.details') }}</span>
-                </button>
+                </Button>
             </div>
         </div>
 

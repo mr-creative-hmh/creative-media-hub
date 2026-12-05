@@ -16,6 +16,7 @@ import {
 } from '@lucide/vue';
 import SvgFlag from '@/components/common/SvgFlag.vue';
 import LiveSearchDropdown from '@/components/common/LiveSearchDropdown.vue';
+import { Button } from '@/components/ui/button';
 import type { Genre } from '@/types';
 
 const props = defineProps<{
@@ -239,15 +240,16 @@ const curatedVibes = [
                     <span>{{ t('filters.regional_origin') }}</span>
                 </div>
 
-                <button
+                <Button
                     v-if="hasActiveFilters"
-                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    class="text-destructive hover:text-destructive -my-2"
                     @click="resetAllFilters"
-                    class="tap-area text-destructive hover:text-destructive/80 flex cursor-pointer items-center gap-1.5 text-xs font-bold transition-colors"
                 >
                     <RotateCcw class="size-3.5" />
                     <span>{{ t('common.clear_filters') }}</span>
-                </button>
+                </Button>
             </div>
 
             <div

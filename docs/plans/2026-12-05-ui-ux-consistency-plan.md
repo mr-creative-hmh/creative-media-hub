@@ -131,6 +131,8 @@ In priority order:
 
 ### Phase 4 — Move buttons onto `AppButton`, page by page
 
+> Done 2026-12-05: action buttons in the shell, browse and admin pages use `Button` / `ActionButton`; tabs, pills, chips, keypad keys and card links were left as they are. Users uses `PageBanner`; Movies and Series open with a `PageBanner` above the spotlight. Series cards stay separate from `MediaCard` (MediaCard always shows quick-play, has no seasons badge or real link).
+
 Go in this order so each commit is reviewable. The shell comes first because it shows on every page.
 
 | Step | Files |

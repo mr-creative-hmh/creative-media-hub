@@ -4,6 +4,8 @@ import { useSubtitleJob } from '@/composables/useSubtitleJob';
 import { Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import PageBanner from '@/components/common/PageBanner.vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import { useToast } from '@/composables/useToast';
 import { formatBytes } from '@/lib/formatters';
@@ -21,7 +23,6 @@ import {
     Search,
     CheckCircle2,
     Globe,
-    RefreshCw,
     FileText,
     CheckCheck,
     ChevronLeft,
@@ -414,22 +415,14 @@ onMounted(() => {
             :badge="`${props.missingSubtitles?.length || 0} ${t('subtitles.missing')}`"
         >
             <template v-if="activeMainTab === 'missing'" #actions>
-                <button
-                    type="button"
-                    @click="downloadAllMissing('ar')"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-lg transition hover:brightness-105 active:scale-95"
-                >
-                    <Download class="h-4 w-4" />
+                <Button @click="downloadAllMissing('ar')">
+                    <Download />
                     <span>{{ t('subtitles.download_all_arabic') }}</span>
-                </button>
-                <button
-                    type="button"
-                    @click="downloadAllMissing('en')"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition active:scale-95"
-                >
-                    <Download class="h-4 w-4" />
+                </Button>
+                <Button variant="outline" @click="downloadAllMissing('en')">
+                    <Download />
                     <span>{{ t('subtitles.download_all_english') }}</span>
-                </button>
+                </Button>
             </template>
         </PageBanner>
 
@@ -516,23 +509,21 @@ onMounted(() => {
                     </div>
 
                     <!-- Primary Execution Button -->
-                    <button
-                        type="button"
-                        @click="runHealthCheck"
-                        :disabled="isSubtitleRunning"
-                        class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition hover:brightness-105 active:scale-95 disabled:opacity-50 sm:text-sm"
-                    >
-                        <RefreshCw
-                            v-if="isSubtitleRunning"
-                            class="h-4 w-4 animate-spin"
-                        />
-                        <Play v-else class="h-4 w-4 fill-current" />
-                        <span>{{
+                    <ActionButton
+                        variant="gradient"
+                        size="lg"
+                        :loading="isSubtitleRunning"
+                        :label="
                             checkerDryRun
                                 ? t('subtitles.run_preview_scan_dry_run')
                                 : t('subtitles.execute_health_clean_and_rename')
-                        }}</span>
-                    </button>
+                        "
+                        @click="runHealthCheck"
+                    >
+                        <template #icon>
+                            <Play class="size-4 fill-current" />
+                        </template>
+                    </ActionButton>
                 </div>
 
                 <!-- Settings & Toggles Grid -->
@@ -1231,75 +1222,75 @@ onMounted(() => {
                     <div class="border-border/60 mt-4 space-y-2 border-t pt-3">
                         <div class="flex items-center gap-2">
                             <!-- Arabic Subtitle Action -->
-                            <button
-                                type="button"
-                                @click="openPickerModal(item, 'ar')"
-                                :disabled="!item.missing_ar"
-                                class="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition active:scale-95"
-                                :class="
-                                    !item.missing_ar
-                                        ? 'border-success-500/25 bg-success-500/10 text-success-400 cursor-default border'
-                                        : 'bg-primary text-primary-foreground shadow-primary/25 shadow-sm hover:brightness-105'
+                            <Button
+                                :variant="
+                                    item.missing_ar ? 'default' : 'outline'
                                 "
+                                size="sm"
+                                class="flex-1"
+                                :class="
+                                    !item.missing_ar &&
+                                    'border-success-500/25 bg-success-500/10 text-success-400 disabled:opacity-100'
+                                "
+                                :disabled="!item.missing_ar"
+                                @click="openPickerModal(item, 'ar')"
                             >
                                 <Check
                                     v-if="!item.missing_ar"
-                                    class="h-3.5 w-3.5"
+                                    class="size-3.5"
                                 />
-                                <Download v-else class="h-3.5 w-3.5" />
+                                <Download v-else class="size-3.5" />
                                 <span>{{
                                     !item.missing_ar
                                         ? t('subtitles.arabic_ready')
                                         : t('subtitles.get_arabic')
                                 }}</span>
-                            </button>
+                            </Button>
 
                             <!-- English Subtitle Action -->
-                            <button
-                                type="button"
-                                @click="openPickerModal(item, 'en')"
-                                :disabled="!item.missing_en"
-                                class="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition active:scale-95"
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                class="flex-1"
                                 :class="
-                                    !item.missing_en
-                                        ? 'border-success-500/25 bg-success-500/10 text-success-400 cursor-default border'
-                                        : 'cf-glass border-border/80 text-foreground hover:border-primary/40 border'
+                                    !item.missing_en &&
+                                    'border-success-500/25 bg-success-500/10 text-success-400 disabled:opacity-100'
                                 "
+                                :disabled="!item.missing_en"
+                                @click="openPickerModal(item, 'en')"
                             >
                                 <Check
                                     v-if="!item.missing_en"
-                                    class="h-3.5 w-3.5"
+                                    class="size-3.5"
                                 />
-                                <Download v-else class="h-3.5 w-3.5" />
+                                <Download v-else class="size-3.5" />
                                 <span>{{
                                     !item.missing_en
                                         ? t('subtitles.english_ready')
                                         : t('subtitles.get_english')
                                 }}</span>
-                            </button>
+                            </Button>
                         </div>
 
                         <!-- 1-Click Arabic Translation from English -->
-                        <button
+                        <ActionButton
                             v-if="item.missing_ar"
-                            type="button"
+                            variant="outline"
+                            size="sm"
+                            class="text-primary hover:text-primary w-full"
+                            :loading="isGeneratingArabicId === item.id"
+                            :loading-text="
+                                t('subtitles.translating_from_english')
+                            "
+                            :label="
+                                t('subtitles.translate_arabic_from_english')
+                            "
                             @click="generateArabicFromEnglish(item)"
-                            :disabled="isGeneratingArabicId === item.id"
-                            class="border-primary/35 bg-primary/10 text-primary hover:bg-primary/20 flex min-h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition active:scale-95 disabled:opacity-50"
                         >
-                            <RefreshCw
-                                v-if="isGeneratingArabicId === item.id"
-                                class="text-primary h-3 w-3 animate-spin"
-                            />
-                            <Sparkles v-else class="text-primary h-3 w-3" />
-                            <span>{{
-                                isGeneratingArabicId === item.id
-                                    ? t('subtitles.translating_from_english')
-                                    : t(
-                                          'subtitles.translate_arabic_from_english',
-                                      )
-                            }}</span>
-                        </button>
+                            <template #icon>
+                                <Sparkles class="text-primary size-3.5" />
+                            </template>
+                        </ActionButton>
                     </div>
                 </div>
             </div>
@@ -1394,19 +1385,13 @@ onMounted(() => {
                     </option>
                 </select>
 
-                <button
-                    type="button"
+                <ActionButton
+                    size="lg"
+                    :icon="Search"
+                    :loading="isSearching"
+                    :label="t('subtitles.search_cloud')"
                     @click="performSearch"
-                    :disabled="isSearching"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-black shadow-lg transition hover:brightness-105 active:scale-95 disabled:opacity-50"
-                >
-                    <RefreshCw
-                        v-if="isSearching"
-                        class="h-4 w-4 animate-spin"
-                    />
-                    <Search v-else class="h-4 w-4" />
-                    <span>{{ t('subtitles.search_cloud') }}</span>
-                </button>
+                />
             </div>
 
             <!-- Search Results Display -->

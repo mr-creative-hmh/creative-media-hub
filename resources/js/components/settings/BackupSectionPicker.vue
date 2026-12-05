@@ -10,6 +10,7 @@ import {
     Film,
     Tv,
 } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
 import { availableSections } from '@/components/settings/backupSections';
 import type { DatabaseStats, RestoreMode } from '@/components/settings/types';
@@ -74,22 +75,24 @@ const clearAllSections = () => {
 
             <!-- Quick Select / Deselect All -->
             <div class="flex items-center gap-2">
-                <button
-                    type="button"
+                <Button
+                    variant="outline"
+                    size="sm"
+                    class="tap-area-y text-foreground/85"
                     @click="selectAllSections"
-                    class="tap-area-y bg-card/70 text-foreground/85 hover:bg-muted flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition"
                 >
                     <CheckCheck class="text-primary size-3.5" />
                     <span>{{ t('settings_view.select_all') }}</span>
-                </button>
-                <button
-                    type="button"
+                </Button>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    class="tap-area-y text-muted-foreground"
                     @click="clearAllSections"
-                    class="tap-area-y bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition"
                 >
                     <X class="size-3.5" />
                     <span>{{ t('settings_view.clear_all') }}</span>
-                </button>
+                </Button>
             </div>
         </div>
 
