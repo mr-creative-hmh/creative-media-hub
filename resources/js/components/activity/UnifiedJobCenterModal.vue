@@ -285,7 +285,7 @@ const navigateToEnginePage = (path: string) => {
     <BaseModal
         :open="isActivityCenterOpen"
         :title="t('jobs.universal_job_and_activity_center')"
-        size="xl"
+        size="2xl"
         body-class="relative flex min-h-0 flex-1 flex-col space-y-6 overflow-hidden px-5 py-4 sm:px-6"
         @close="closeActivityCenter"
     >
@@ -308,7 +308,7 @@ const navigateToEnginePage = (path: string) => {
                                 }}
                             </DialogTitle>
                             <span
-                                class="text-2xs flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-black tracking-wider uppercase tabular-nums"
+                                class="text-2xs flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 font-black tracking-wider whitespace-nowrap uppercase tabular-nums"
                                 :class="
                                     isAnyRunning
                                         ? 'border-primary/40 bg-primary/20 text-primary animate-pulse border'
@@ -352,7 +352,7 @@ const navigateToEnginePage = (path: string) => {
                         v-if="isAnyJobRunning"
                         type="button"
                         @click="pauseAll"
-                        class="border-warning-500/35 bg-warning-500/15 text-warning-300 hover:bg-warning-500/25 hidden cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition sm:flex"
+                        class="border-warning-500/35 bg-warning-500/15 text-warning-300 hover:bg-warning-500/25 hidden cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition sm:flex"
                         :title="t('jobs.pause_all_active_jobs')"
                     >
                         <Pause class="h-3.5 w-3.5" />
@@ -362,7 +362,7 @@ const navigateToEnginePage = (path: string) => {
                         v-else-if="isAnyPaused"
                         type="button"
                         @click="resumeAll"
-                        class="border-primary/35 bg-primary/20 text-primary hover:bg-primary/30 hidden cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition sm:flex"
+                        class="border-primary/35 bg-primary/20 text-primary hover:bg-primary/30 hidden cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition sm:flex"
                         :title="t('jobs.resume_all_paused_jobs')"
                     >
                         <Play class="h-3.5 w-3.5 fill-current" />
@@ -395,10 +395,10 @@ const navigateToEnginePage = (path: string) => {
                         : 'cf-glass border-border/70 hover:border-primary/35'
                 "
             >
-                <div class="mb-1.5 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
+                <div class="mb-1.5 flex items-center justify-between gap-2">
+                    <div class="flex min-w-0 items-center gap-2">
                         <ScanLine
-                            class="h-4 w-4 transition-transform group-hover:scale-110"
+                            class="h-4 w-4 shrink-0 transition-transform group-hover:scale-110"
                             :class="
                                 activeTab === 'scanner'
                                     ? 'text-primary'
@@ -406,13 +406,13 @@ const navigateToEnginePage = (path: string) => {
                             "
                         />
                         <span
-                            class="text-foreground text-xs font-bold sm:text-sm"
+                            class="text-foreground truncate text-xs font-bold whitespace-nowrap lg:text-sm"
                         >
                             {{ t('jobs.virtual_scanner') }}
                         </span>
                     </div>
                     <span
-                        class="h-2 w-2 rounded-full"
+                        class="h-2 w-2 shrink-0 rounded-full"
                         :class="
                             isScanning
                                 ? 'bg-primary animate-ping'
@@ -423,9 +423,10 @@ const navigateToEnginePage = (path: string) => {
                     ></span>
                 </div>
                 <div
-                    class="flex items-center justify-between font-mono text-xs tabular-nums"
+                    class="flex items-center justify-between gap-2 font-mono text-xs whitespace-nowrap tabular-nums"
                 >
                     <span
+                        class="min-w-0 truncate"
                         :class="
                             isScanning
                                 ? 'text-primary font-bold'
@@ -453,10 +454,10 @@ const navigateToEnginePage = (path: string) => {
                         : 'cf-glass border-border/70 hover:border-primary/35'
                 "
             >
-                <div class="mb-1.5 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
+                <div class="mb-1.5 flex items-center justify-between gap-2">
+                    <div class="flex min-w-0 items-center gap-2">
                         <FolderSync
-                            class="h-4 w-4 transition-transform group-hover:scale-110"
+                            class="h-4 w-4 shrink-0 transition-transform group-hover:scale-110"
                             :class="
                                 activeTab === 'organizer'
                                     ? 'text-primary'
@@ -464,13 +465,13 @@ const navigateToEnginePage = (path: string) => {
                             "
                         />
                         <span
-                            class="text-foreground text-xs font-bold sm:text-sm"
+                            class="text-foreground truncate text-xs font-bold whitespace-nowrap lg:text-sm"
                         >
                             {{ t('jobs.disk_organizer') }}
                         </span>
                     </div>
                     <span
-                        class="h-2 w-2 rounded-full"
+                        class="h-2 w-2 shrink-0 rounded-full"
                         :class="
                             isOrganizerTabRunning
                                 ? 'bg-primary animate-ping'
@@ -481,9 +482,10 @@ const navigateToEnginePage = (path: string) => {
                     ></span>
                 </div>
                 <div
-                    class="flex items-center justify-between font-mono text-xs tabular-nums"
+                    class="flex items-center justify-between gap-2 font-mono text-xs whitespace-nowrap tabular-nums"
                 >
                     <span
+                        class="min-w-0 truncate"
                         :class="
                             isOrganizerTabRunning
                                 ? 'text-primary font-bold'
@@ -514,10 +516,10 @@ const navigateToEnginePage = (path: string) => {
                         : 'cf-glass border-border/70 hover:border-primary/35'
                 "
             >
-                <div class="mb-1.5 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
+                <div class="mb-1.5 flex items-center justify-between gap-2">
+                    <div class="flex min-w-0 items-center gap-2">
                         <ShieldCheck
-                            class="h-4 w-4 transition-transform group-hover:scale-110"
+                            class="h-4 w-4 shrink-0 transition-transform group-hover:scale-110"
                             :class="
                                 activeTab === 'subtitles'
                                     ? 'text-primary'
@@ -525,13 +527,13 @@ const navigateToEnginePage = (path: string) => {
                             "
                         />
                         <span
-                            class="text-foreground text-xs font-bold sm:text-sm"
+                            class="text-foreground truncate text-xs font-bold whitespace-nowrap lg:text-sm"
                         >
                             {{ t('jobs.subtitle_studio') }}
                         </span>
                     </div>
                     <span
-                        class="h-2 w-2 rounded-full"
+                        class="h-2 w-2 shrink-0 rounded-full"
                         :class="
                             isSubtitleRunning
                                 ? 'bg-primary animate-ping'
@@ -542,9 +544,10 @@ const navigateToEnginePage = (path: string) => {
                     ></span>
                 </div>
                 <div
-                    class="flex items-center justify-between font-mono text-xs tabular-nums"
+                    class="flex items-center justify-between gap-2 font-mono text-xs whitespace-nowrap tabular-nums"
                 >
                     <span
+                        class="min-w-0 truncate"
                         :class="
                             isSubtitleRunning
                                 ? 'text-primary font-bold'
@@ -572,7 +575,7 @@ const navigateToEnginePage = (path: string) => {
                         : 'cf-glass border-border/70 hover:border-primary/35'
                 "
             >
-                <div class="mb-1.5 flex items-center justify-between">
+                <div class="mb-1.5 flex items-center justify-between gap-2">
                     <div class="flex min-w-0 items-center gap-2">
                         <SkipForward
                             class="h-4 w-4 shrink-0 transition-transform group-hover:scale-110"
@@ -583,7 +586,7 @@ const navigateToEnginePage = (path: string) => {
                             "
                         />
                         <span
-                            class="text-foreground truncate text-xs font-bold sm:text-sm"
+                            class="text-foreground truncate text-xs font-bold whitespace-nowrap lg:text-sm"
                         >
                             {{ t('jobs.intro_credits') }}
                         </span>
@@ -600,9 +603,10 @@ const navigateToEnginePage = (path: string) => {
                     ></span>
                 </div>
                 <div
-                    class="flex items-center justify-between font-mono text-xs tabular-nums"
+                    class="flex items-center justify-between gap-2 font-mono text-xs whitespace-nowrap tabular-nums"
                 >
                     <span
+                        class="min-w-0 truncate"
                         :class="
                             isSegmentRunning
                                 ? 'text-primary font-bold'
@@ -1089,6 +1093,7 @@ const navigateToEnginePage = (path: string) => {
 
                 <div
                     id="unified-terminal-feed"
+                    dir="ltr"
                     class="custom-scrollbar h-44 space-y-1.5 overflow-y-auto pe-2 font-mono text-xs tabular-nums sm:h-48"
                 >
                     <div
@@ -1147,7 +1152,7 @@ const navigateToEnginePage = (path: string) => {
                             v-if="isScanning"
                             type="button"
                             @click="pauseScan"
-                            class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition"
+                            class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition"
                         >
                             <Pause class="h-3.5 w-3.5" />
                             <span>{{ t('common.pause') }}</span>
@@ -1170,7 +1175,7 @@ const navigateToEnginePage = (path: string) => {
                             v-if="isMoving"
                             type="button"
                             @click="pauseMove"
-                            class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-colors"
+                            class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition-colors"
                         >
                             <Pause class="h-3.5 w-3.5" />
                             <span>{{ t('common.pause') }}</span>
@@ -1193,7 +1198,7 @@ const navigateToEnginePage = (path: string) => {
                             v-if="isAnalyzing"
                             type="button"
                             @click="pausePlanJob"
-                            class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition"
+                            class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition"
                         >
                             <Pause class="h-3.5 w-3.5" />
                             <span>{{ t('common.pause') }}</span>
@@ -1226,7 +1231,7 @@ const navigateToEnginePage = (path: string) => {
                             v-if="isSubtitleRunning"
                             type="button"
                             @click="pauseHealthJob"
-                            class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition"
+                            class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition"
                         >
                             <Pause class="h-3.5 w-3.5" />
                             <span>{{ t('common.pause') }}</span>
@@ -1249,7 +1254,7 @@ const navigateToEnginePage = (path: string) => {
                             v-if="segmentRunState === 'running'"
                             type="button"
                             @click="pauseSegmentJob"
-                            class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition"
+                            class="border-warning-500/35 bg-warning-500/20 text-warning-300 hover:bg-warning-500/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition"
                         >
                             <Pause class="h-3.5 w-3.5" />
                             <span>{{ t('common.pause') }}</span>
@@ -1285,7 +1290,7 @@ const navigateToEnginePage = (path: string) => {
                         "
                         type="button"
                         @click="handleCancelActiveJob"
-                        class="border-destructive/35 bg-destructive/15 text-destructive hover:bg-destructive/25 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition"
+                        class="border-destructive/35 bg-destructive/15 text-destructive hover:bg-destructive/25 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold whitespace-nowrap transition"
                     >
                         <XCircle class="h-3.5 w-3.5" />
                         <span>{{ t('common.cancel') }}</span>
@@ -1298,7 +1303,7 @@ const navigateToEnginePage = (path: string) => {
                         v-if="activeTab === 'scanner'"
                         type="button"
                         @click="navigateToEnginePage('/scanner')"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition"
+                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition"
                     >
                         <span>{{ t('jobs.scanner_page') }}</span>
                         <ArrowUpRight class="h-3 w-3" />
@@ -1308,7 +1313,7 @@ const navigateToEnginePage = (path: string) => {
                         v-else-if="activeTab === 'organizer'"
                         type="button"
                         @click="navigateToEnginePage('/organizer')"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition"
+                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition"
                     >
                         <span>{{ t('jobs.organizer_page') }}</span>
                         <ArrowUpRight class="h-3 w-3" />
@@ -1318,7 +1323,7 @@ const navigateToEnginePage = (path: string) => {
                         v-else-if="activeTab === 'subtitles'"
                         type="button"
                         @click="navigateToEnginePage('/subtitles')"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition"
+                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition"
                     >
                         <span>{{ t('jobs.subtitle_studio') }}</span>
                         <ArrowUpRight class="h-3 w-3" />
@@ -1328,7 +1333,7 @@ const navigateToEnginePage = (path: string) => {
                         v-else-if="activeTab === 'segments'"
                         type="button"
                         @click="navigateToEnginePage(segmentsRoute.url())"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition"
+                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition"
                     >
                         <span>{{ t('jobs.segments_page') }}</span>
                         <ArrowUpRight class="h-3 w-3" />
@@ -1337,7 +1342,7 @@ const navigateToEnginePage = (path: string) => {
                     <button
                         type="button"
                         @click="closeActivityCenter"
-                        class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground cursor-pointer rounded-xl border px-4 py-2 text-xs font-bold transition"
+                        class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground cursor-pointer rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition"
                     >
                         {{ t('jobs.minimize') }}
                     </button>

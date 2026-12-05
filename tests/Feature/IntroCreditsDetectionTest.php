@@ -67,12 +67,13 @@ class IntroCreditsDetectionTest extends TestCase
     }
 
     /**
-     * Each episode: a unique cold open of 100 + 10 * index points, then the same 300-point theme.
+     * Each episode: a unique cold open of 100 + 10 * index points, then the same theme (300 points
+     * unless given).
      * Its credits window: 1000 unique points, then the same 500-point credits music.
      */
-    private function fakeFingerprints(): void
+    private function fakeFingerprints(int $themePoints = 300): void
     {
-        $theme = $this->points(300, 100);
+        $theme = $this->points($themePoints, 100);
         $creditsMusic = $this->points(500, 200);
         $byPath = [];
         foreach ($this->episodes as $index => $episode) {
@@ -105,6 +106,53 @@ class IntroCreditsDetectionTest extends TestCase
 
         $credits = MediaSegment::where('episode_id', $this->episodes[0]->id)->where('type', 'credits')->sole();
         $this->assertEqualsWithDelta(2700 + 1000 * $point, $credits->start_seconds, 0.2);
+    }
+
+    public function test_checking_a_season_again_reports_the_segments_it_already_has(): void
+    {
+        $this->fakeFingerprints();
+        $service = app(IntroCreditsDetectionService::class);
+        $service->detectSeason($this->season);
+
+        $summary = $service->detectSeason($this->season);
+
+        $this->assertSame(['episodes' => 3, 'intros' => 3, 'credits' => 3, 'stopped' => false], $summary);
+    }
+
+    public function test_a_title_song_over_three_minutes_still_counts_as_the_intro(): void
+    {
+        // About 3 minutes 4 seconds, like the opening song of many Arabic series.
+        $this->fakeFingerprints(1490);
+
+        app(IntroCreditsDetectionService::class)->detectSeason($this->season);
+
+        $intro = MediaSegment::where('episode_id', $this->episodes[1]->id)->where('type', 'intro')->sole();
+        $this->assertEqualsWithDelta(1490 * SharedAudioSegmentMatcher::SECONDS_PER_POINT, $intro->end_seconds - $intro->start_seconds, 1.0);
+    }
+
+    public function test_a_shared_opening_over_five_minutes_is_not_taken_as_the_intro(): void
+    {
+        $this->fakeFingerprints(2500);
+
+        app(IntroCreditsDetectionService::class)->detectSeason($this->season);
+
+        $this->assertSame(0, MediaSegment::where('type', 'intro')->count());
+    }
+
+    public function test_seasons_checked_without_any_intro_are_put_back_in_line(): void
+    {
+        $withIntro = Season::create(['series_id' => $this->season->series_id, 'season_number' => 2, 'title' => 'Season 2']);
+        $episode = Episode::create(['series_id' => $this->season->series_id, 'season_id' => $withIntro->id, 'episode_number' => 1, 'title' => 'E1']);
+        MediaSegment::factory()->create(['episode_id' => $episode->id]);
+        // Adding episodes resets a season's check, so mark both checked afterwards.
+        Season::query()->update(['segments_checked_at' => now()]);
+        MediaSegment::factory()->credits()->create(['episode_id' => $this->episodes[0]->id]);
+
+        $this->assertSame(1, app(IntroCreditsDetectionService::class)->requeueSeasonsWithoutIntros());
+
+        $this->assertNull($this->season->fresh()->segments_checked_at);
+        $this->assertNotNull($withIntro->fresh()->segments_checked_at);
+        $this->assertSame(1, MediaSegment::where('episode_id', $this->episodes[0]->id)->count());
     }
 
     public function test_it_never_overwrites_a_manual_segment(): void
