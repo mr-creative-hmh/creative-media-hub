@@ -94,7 +94,6 @@ const cards = computed(() => [
 
 <template>
     <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <IntroDetectionCard :detection="health.intro_detection" />
         <div
             v-for="card in cards"
             :key="card.key"
@@ -122,8 +121,11 @@ const cards = computed(() => [
                     "
                     :aria-label="card.status"
                 />
-                <span class="truncate tabular-nums">{{ card.value }}</span>
+                <span class="line-clamp-2 break-words tabular-nums">{{
+                    card.value
+                }}</span>
             </div>
         </div>
+        <IntroDetectionCard :detection="health.intro_detection" />
     </div>
 </template>

@@ -775,19 +775,27 @@ const heavyweightRows = computed(() =>
                         <tr
                             class="border-border/70 text-muted-foreground text-2xs border-b font-mono uppercase"
                         >
-                            <th class="pb-3 text-start">
+                            <th class="w-full px-4 py-3 text-start">
                                 {{ t('analytics.title') }}
                             </th>
-                            <th class="pb-3 text-center">
+                            <th
+                                class="w-px px-4 py-3 text-center whitespace-nowrap"
+                            >
                                 {{ t('analytics.type') }}
                             </th>
-                            <th class="pb-3 text-center">
+                            <th
+                                class="w-px px-4 py-3 text-center whitespace-nowrap"
+                            >
                                 {{ t('common.resolution') }}
                             </th>
-                            <th class="pb-3 text-center">
+                            <th
+                                class="w-px px-4 py-3 text-center whitespace-nowrap"
+                            >
                                 {{ t('common.codec') }}
                             </th>
-                            <th class="pb-3 text-end">
+                            <th
+                                class="w-px px-4 py-3 text-end whitespace-nowrap"
+                            >
                                 {{ t('analytics.file_size') }}
                             </th>
                         </tr>
@@ -799,18 +807,24 @@ const heavyweightRows = computed(() =>
                             class="hover:bg-muted/35 transition-colors"
                         >
                             <td
-                                class="text-foreground flex items-center gap-2 py-3 text-start font-semibold"
+                                class="text-foreground max-w-0 px-4 py-3 text-start font-semibold"
                             >
-                                <span
-                                    class="bg-primary/15 text-primary text-2xs flex size-5 shrink-0 items-center justify-center rounded-full font-mono font-bold"
-                                >
-                                    {{ row.rank }}
-                                </span>
-                                <span class="max-w-xs truncate sm:max-w-md">
-                                    {{ row.title }}
-                                </span>
+                                <div class="flex min-w-0 items-center gap-2">
+                                    <span
+                                        class="bg-primary/15 text-primary text-2xs flex size-5 shrink-0 items-center justify-center rounded-full font-mono font-bold"
+                                    >
+                                        {{ row.rank }}
+                                    </span>
+                                    <span
+                                        class="truncate"
+                                        dir="auto"
+                                        :title="row.title"
+                                    >
+                                        {{ row.title }}
+                                    </span>
+                                </div>
                             </td>
-                            <td class="py-3 text-center">
+                            <td class="px-4 py-3 text-center whitespace-nowrap">
                                 <span
                                     class="text-2xs rounded-full px-2 py-0.5 font-mono font-bold uppercase"
                                     :class="row.typeClass"
@@ -819,17 +833,17 @@ const heavyweightRows = computed(() =>
                                 </span>
                             </td>
                             <td
-                                class="text-foreground/85 py-3 text-center font-mono"
+                                class="text-foreground/85 px-4 py-3 text-center font-mono whitespace-nowrap"
                             >
                                 {{ row.item.resolution }}
                             </td>
                             <td
-                                class="text-muted-foreground py-3 text-center font-mono"
+                                class="text-muted-foreground px-4 py-3 text-center font-mono whitespace-nowrap"
                             >
                                 {{ row.item.video_codec }}
                             </td>
                             <td
-                                class="text-primary py-3 text-end font-mono font-bold"
+                                class="text-primary px-4 py-3 text-end font-mono font-bold whitespace-nowrap"
                             >
                                 {{ row.item.size_formatted }}
                             </td>

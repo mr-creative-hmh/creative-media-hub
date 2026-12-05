@@ -12,7 +12,7 @@
         "organizer": "Disk Organizer",
         "subtitles": "Subtitles Hub",
         "settings": "Settings",
-        "analytics": "Storage Analytics",
+        "analytics": "System & Storage",
         "metadata": "Metadata Studio",
         "docs": "Documentation & Guides",
         "manage_library": "Library Management",
@@ -36,7 +36,8 @@
         "brand_accent": "Brand Accent:",
         "mobile_navigation": "Mobile navigation",
         "collections_short": "Collections",
-        "dashboard_short": "Dashboard"
+        "dashboard_short": "Dashboard",
+        "intro_credits": "Intro & Credits"
     },
     "common": {
         "undo": "Undo",
@@ -1171,7 +1172,18 @@
         "moving_files": "Moving files",
         "files_moved": "Files done",
         "active_downloads": "{count} active download(s)",
-        "downloader_page": "Downloads"
+        "downloader_page": "Downloads",
+        "intro_credits": "Intro & Credits",
+        "segments_running": "running",
+        "segments_pausing": "Pausing after this episode…",
+        "segments_done": "All checked",
+        "segments_start": "Start",
+        "segments_seasons_checked": "Seasons checked",
+        "segments_intros_found": "Intros found",
+        "segments_credits_found": "Credits found",
+        "segments_now_checking": "Now checking:",
+        "live_segments_stream": "Intro & credits log",
+        "segments_page": "Intro & Credits page"
     },
     "movies": {
         "empty_title": "No Movies Found",
@@ -1305,10 +1317,7 @@
     "analytics": {
         "health_intro_detection": "Intro & credits",
         "health_seasons_checked": "{checked} / {total} seasons",
-        "health_run_now": "Run now",
-        "health_detect_stop": "Stop",
-        "health_detect_stopping": "Stopping after this episode…",
-        "health_detect_stalled": "Stopped responding. Run it again to continue.",
+        "health_detect_stalled": "Stopped responding",
         "health_detect_current": "{series} · S{season} · {episode}/{episodes}",
         "health_title": "System health",
         "health_disk": "Free disk space",
@@ -1324,9 +1333,9 @@
         "hours_watched": "Hours Watched",
         "resolution_distribution": "Video Resolution Distribution",
         "codec_breakdown": "Video Codec Breakdown",
-        "library_analytics_storage_intelligence": "Library Analytics & Storage Intelligence",
-        "storage_analytics_intelligence": "Storage Analytics & Intelligence",
-        "deep_operational_insights_on_physical": "Deep operational insights on physical drive health, codec efficiency, resolution footprints, and storage heavyweights.",
+        "library_analytics_storage_intelligence": "System & Storage",
+        "storage_analytics_intelligence": "System & Storage",
+        "deep_operational_insights_on_physical": "Server health and background jobs, then where your library's space goes: drives, codecs, resolutions and the largest files.",
         "physical_host_drives_capacity": "Physical Host Drives & Capacity",
         "drives_detected": "Drives Detected",
         "free": "free",
@@ -1366,7 +1375,9 @@
         "file_size": "File Size",
         "movie": "Movie",
         "episode": "Episode",
-        "storage_volume": "Storage Volume ({drive})"
+        "storage_volume": "Storage Volume ({drive})",
+        "health_detect_running": "Running · {percent}%",
+        "health_detect_not_started": "Not started"
     },
     "subtitles": {
         "translate_full_ar_from_en": "Translate full Arabic SRT from English subtitle",
@@ -1953,5 +1964,36 @@
         "unmatched_pending": "Unmatched / Pending Fix",
         "type_movie": "Movie",
         "type_series": "Series"
+    },
+    "segments": {
+        "title": "Intro & Credits",
+        "description": "Finds each episode's intro and end credits by comparing the audio of episodes in the same season, so the player can offer Skip Intro and Next Episode.",
+        "run_section": "Detection run",
+        "run_totals": "This run found {intros} intros and {credits} credits.",
+        "open_log": "Show log",
+        "overall_progress": "Seasons checked",
+        "search_series": "Search series",
+        "nothing_here": "No seasons match.",
+        "filter_all": "All",
+        "filter_running": "Checking now",
+        "filter_waiting": "Waiting",
+        "filter_done": "Done",
+        "seasons_done_of": "{done} of {total} seasons done",
+        "season_short": "S{number}",
+        "state_done": "Done",
+        "state_running": "Checking now",
+        "state_waiting": "Waiting",
+        "episodes_count": "{count} episodes",
+        "running_step": "S{season} · episode {episode}/{episodes}",
+        "status_pausing": "Pausing after the episode it is on…",
+        "status_running_on": "Checking {series}, {step}",
+        "status_starting": "Starting…",
+        "status_stalled": "The last run stopped responding. Resume to carry on.",
+        "status_paused": "Paused. Resume to carry on from where it stopped.",
+        "status_done": "Every season has been checked.",
+        "status_idle": "Not running. {count} seasons are waiting.",
+        "found_intros": "Intro {intros}/{episodes}",
+        "found_credits": "Credits {credits}/{episodes}",
+        "running_episode": "Episode {episode}/{episodes}"
     }
 }

@@ -12,7 +12,7 @@
         "organizer": "منظم الأقراص",
         "subtitles": "مركز الترجمات",
         "settings": "الإعدادات",
-        "analytics": "تحليلات التخزين",
+        "analytics": "النظام والتخزين",
         "metadata": "استوديو البيانات",
         "docs": "التوثيق ودليل الاستخدام",
         "manage_library": "إدارة المكتبة",
@@ -36,7 +36,8 @@
         "brand_accent": "لون السمة:",
         "mobile_navigation": "شريط التنقل للجوال",
         "collections_short": "السلاسل",
-        "dashboard_short": "الرئيسية"
+        "dashboard_short": "الرئيسية",
+        "intro_credits": "المقدمة والشارة"
     },
     "common": {
         "undo": "تراجع",
@@ -1171,7 +1172,18 @@
         "moving_files": "نقل الملفات",
         "files_moved": "الملفات المنجزة",
         "active_downloads": "تنزيلات نشطة: {count}",
-        "downloader_page": "التنزيلات"
+        "downloader_page": "التنزيلات",
+        "intro_credits": "المقدمة والشارة",
+        "segments_running": "قيد التشغيل",
+        "segments_pausing": "سيتوقف مؤقتاً بعد هذه الحلقة…",
+        "segments_done": "تم فحص الكل",
+        "segments_start": "بدء",
+        "segments_seasons_checked": "المواسم المفحوصة",
+        "segments_intros_found": "المقدمات المكتشفة",
+        "segments_credits_found": "الشارات المكتشفة",
+        "segments_now_checking": "يفحص الآن:",
+        "live_segments_stream": "سجل المقدمة والشارة",
+        "segments_page": "صفحة المقدمة والشارة"
     },
     "movies": {
         "empty_title": "لم يتم العثور على أفلام",
@@ -1305,10 +1317,7 @@
     "analytics": {
         "health_intro_detection": "المقدمة والشارة",
         "health_seasons_checked": "{checked} / {total} موسم",
-        "health_run_now": "تشغيل الآن",
-        "health_detect_stop": "إيقاف",
-        "health_detect_stopping": "سيتوقف بعد هذه الحلقة…",
-        "health_detect_stalled": "توقف عن الاستجابة. شغّله مجدداً للمتابعة.",
+        "health_detect_stalled": "توقف عن الاستجابة",
         "health_detect_current": "{series} · الموسم {season} · {episode}/{episodes}",
         "health_title": "صحة النظام",
         "health_disk": "المساحة الحرة",
@@ -1324,9 +1333,9 @@
         "hours_watched": "ساعات المشاهدة",
         "resolution_distribution": "توزيع جودة الفيديو",
         "codec_breakdown": "توزيع ترميزات الفيديو",
-        "library_analytics_storage_intelligence": "إحصائيات المكتبة والتخزين",
-        "storage_analytics_intelligence": "إحصائيات المكتبة والتخزين الذكي",
-        "deep_operational_insights_on_physical": "رؤى تفصيلية حول سعة الأقراص، توزيع الترميزات وجودة الفيديو، وأكبر الملفات استهلاكاً للمساحة.",
+        "library_analytics_storage_intelligence": "النظام والتخزين",
+        "storage_analytics_intelligence": "النظام والتخزين",
+        "deep_operational_insights_on_physical": "صحة الخادم والمهام الخلفية، ثم كيف تتوزع مساحة مكتبتك: الأقراص والترميزات والجودة وأكبر الملفات.",
         "physical_host_drives_capacity": "حالة الأقراص ومساحات التخزين المضيفة",
         "drives_detected": "أقراص نشطة",
         "free": "متاح",
@@ -1366,7 +1375,9 @@
         "file_size": "الحجم",
         "movie": "فيلم",
         "episode": "حلقة",
-        "storage_volume": "قرص التخزين {drive}"
+        "storage_volume": "قرص التخزين {drive}",
+        "health_detect_running": "قيد التشغيل · {percent}%",
+        "health_detect_not_started": "لم يبدأ"
     },
     "subtitles": {
         "translate_full_ar_from_en": "توليد ترجمة عربية كاملة من ملف الترجمة الإنجليزية",
@@ -1953,5 +1964,36 @@
         "unmatched_pending": "غير مطابق / بانتظار الإصلاح",
         "type_movie": "فيلم",
         "type_series": "مسلسل"
+    },
+    "segments": {
+        "title": "المقدمة والشارة",
+        "description": "يكتشف مقدمة كل حلقة وشارة النهاية بمقارنة صوت حلقات الموسم نفسه، ليعرض المشغّل زر تخطي المقدمة والحلقة التالية.",
+        "run_section": "عملية الاكتشاف",
+        "run_totals": "وجدت هذه العملية {intros} مقدمة و{credits} شارة.",
+        "open_log": "عرض السجل",
+        "overall_progress": "المواسم المفحوصة",
+        "search_series": "ابحث عن مسلسل",
+        "nothing_here": "لا توجد مواسم مطابقة.",
+        "filter_all": "الكل",
+        "filter_running": "يُفحص الآن",
+        "filter_waiting": "بالانتظار",
+        "filter_done": "تم",
+        "seasons_done_of": "تم {done} من {total} موسم",
+        "season_short": "م{number}",
+        "state_done": "تم",
+        "state_running": "يُفحص الآن",
+        "state_waiting": "بالانتظار",
+        "episodes_count": "{count} حلقة",
+        "running_step": "م{season} · الحلقة {episode}/{episodes}",
+        "status_pausing": "سيتوقف مؤقتاً بعد الحلقة الحالية…",
+        "status_running_on": "يفحص {series}، {step}",
+        "status_starting": "جارٍ البدء…",
+        "status_stalled": "توقفت العملية الأخيرة عن الاستجابة. استأنف للمتابعة.",
+        "status_paused": "متوقف مؤقتاً. استأنف للمتابعة من حيث توقف.",
+        "status_done": "تم فحص كل المواسم.",
+        "status_idle": "غير قيد التشغيل. {count} موسم بالانتظار.",
+        "found_intros": "المقدمة {intros}/{episodes}",
+        "found_credits": "الشارة {credits}/{episodes}",
+        "running_episode": "الحلقة {episode}/{episodes}"
     }
 }

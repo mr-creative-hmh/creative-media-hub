@@ -61,9 +61,10 @@ class DetectIntroCreditsCommand extends Command
 
             $seasonIds = $query->pluck('id');
             $progress->start($seasonIds->count());
+            $outcome = 'completed';
 
             // One season at a time, so a long run picks up seasons that a scan adds meanwhile.
-            // Each season is saved as it finishes; a stopped run resumes from the season it was on,
+            // Each season is saved as it finishes; a paused run resumes from the season it was on,
             // and the episodes that season already got are skipped.
             foreach ($seasonIds as $done => $seasonId) {
                 $season = Season::query()->with('series')->whereKey($seasonId)->first();
@@ -72,21 +73,31 @@ class DetectIntroCreditsCommand extends Command
                 }
 
                 $progress->season($season, $done);
-                $result = $this->detect($detector, $season, function (int $episode, int $episodes) use ($progress): bool {
-                    $progress->episode($episode, $episodes);
+                try {
+                    $result = $this->detect($detector, $season, function (int $episode, int $episodes) use ($progress): bool {
+                        $progress->episode($episode, $episodes);
 
-                    return ! $progress->stopRequested();
-                });
+                        return ! $progress->stopRequested();
+                    });
+                } catch (\Throwable $e) {
+                    // One unreadable season must not end the whole run; it stays unchecked.
+                    $progress->log('error', "{$season->series?->title} S{$season->season_number}: {$e->getMessage()}");
+
+                    continue;
+                }
+                $progress->seasonDone($season, $result);
 
                 if ($result['stopped'] || $progress->stopRequested()) {
-                    $this->info('Stopped.');
+                    $this->info('Paused.');
+                    $outcome = 'paused';
                     break;
                 }
             }
 
+            $progress->finish($outcome);
+
             return self::SUCCESS;
         } finally {
-            $progress->finish();
             $lock->release();
         }
     }

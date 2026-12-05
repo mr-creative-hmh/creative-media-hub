@@ -223,6 +223,8 @@ Route::middleware(['auth', 'admin', 'jobs.worker'])->group(function (): void {
     Route::post('/api/series/{series}/detect-segments', [MediaSegmentController::class, 'detect'])->name('api.series.detect-segments');
     Route::post('/api/segments/detect-all', [MediaSegmentController::class, 'detectAll'])->name('api.segments.detect-all');
     Route::post('/api/segments/detect-all/stop', [MediaSegmentController::class, 'stopAll'])->name('api.segments.detect-all.stop');
+    Route::get('/api/segments/seasons', [MediaSegmentController::class, 'seasons'])->name('api.segments.seasons');
+    Route::get('/intro-credits', [MediaSegmentController::class, 'index'])->name('segments.index');
     Route::get('/api/segments/detect-all/status', [MediaSegmentController::class, 'status'])->name('api.segments.detect-all.status');
     Route::put('/api/episodes/{episode}/segments/{type}', [MediaSegmentController::class, 'update'])->whereIn('type', ['intro', 'credits'])->name('api.episodes.segments.update');
     Route::delete('/api/episodes/{episode}/segments/{type}', [MediaSegmentController::class, 'destroy'])->whereIn('type', ['intro', 'credits'])->name('api.episodes.segments.destroy');

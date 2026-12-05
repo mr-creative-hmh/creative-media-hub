@@ -273,6 +273,70 @@ class IntroCreditsDetectionTest extends TestCase
         $this->assertSame('idle', $progress->status()['state']);
     }
 
+    public function test_the_run_logs_each_season_and_keeps_how_it_ended(): void
+    {
+        $this->fakeFingerprints();
+
+        $this->artisan('media:detect-segments', ['--all' => true])->assertSuccessful();
+
+        $run = app(SegmentDetectionProgress::class)->status();
+        $this->assertSame('idle', $run['state']);
+        $this->assertSame('completed', $run['last_run']['outcome']);
+        $this->assertSame(1, $run['seasons_done']);
+        $this->assertSame(3, $run['intros_found']);
+        $this->assertSame(3, $run['credits_found']);
+        $this->assertContains('Dark S1: 3 intros, 3 credits across 3 episodes.', array_column($run['logs'], 'message'));
+    }
+
+    public function test_a_season_that_fails_is_logged_and_the_run_moves_on(): void
+    {
+        $broken = Season::create(['series_id' => $this->season->series_id, 'season_number' => 0, 'title' => 'Specials']);
+        $detector = Mockery::mock(IntroCreditsDetectionService::class);
+        $detector->shouldReceive('detectSeason')->andReturnUsing(function (Season $season) use ($broken): array {
+            if ($season->is($broken)) {
+                throw new \RuntimeException('ffmpeg crashed');
+            }
+            $season->forceFill(['segments_checked_at' => now()])->save();
+
+            return ['episodes' => 3, 'intros' => 0, 'credits' => 0, 'stopped' => false];
+        });
+        $this->app->instance(IntroCreditsDetectionService::class, $detector);
+
+        $this->artisan('media:detect-segments', ['--all' => true])->assertSuccessful();
+
+        $this->assertNull($broken->fresh()->segments_checked_at);
+        $this->assertNotNull($this->season->fresh()->segments_checked_at);
+        $logs = app(SegmentDetectionProgress::class)->status()['logs'];
+        $this->assertContains(['error', 'Dark S0: ffmpeg crashed'], array_map(fn (array $line): array => [$line['level'], $line['message']], $logs));
+    }
+
+    public function test_the_season_list_shows_what_is_done_running_and_waiting(): void
+    {
+        $waiting = Season::create(['series_id' => $this->season->series_id, 'season_number' => 2, 'title' => 'Season 2']);
+        $running = Season::create(['series_id' => $this->season->series_id, 'season_number' => 3, 'title' => 'Season 3']);
+        $this->season->forceFill(['segments_checked_at' => now()])->save();
+        MediaSegment::factory()->create(['episode_id' => $this->episodes[0]->id]);
+        MediaSegment::factory()->credits()->create(['episode_id' => $this->episodes[0]->id]);
+        MediaSegment::factory()->credits()->create(['episode_id' => $this->episodes[1]->id]);
+
+        $lock = Cache::lock(SegmentDetectionProgress::LOCK, 60);
+        $lock->get();
+        app(SegmentDetectionProgress::class)->start(2);
+        app(SegmentDetectionProgress::class)->season($running->load('series'), 0);
+
+        $seasons = $this->getJson(route('api.segments.seasons'))->assertOk()->json('series.0.seasons');
+        $lock->release();
+
+        $this->assertSame(['done', 'waiting', 'running'], array_column($seasons, 'state'));
+        $this->assertSame([3, 1, 2], [$seasons[0]['episodes'], $seasons[0]['intros'], $seasons[0]['credits']]);
+        $this->assertSame($waiting->id, $seasons[1]['id']);
+    }
+
+    public function test_the_intro_and_credits_page_renders(): void
+    {
+        $this->get(route('segments.index'))->assertOk()->assertInertia(fn ($page) => $page->component('Segments/Index'));
+    }
+
     public function test_the_player_playlist_carries_each_episodes_segments(): void
     {
         MediaSegment::factory()->create(['episode_id' => $this->episodes[0]->id, 'start_seconds' => 10, 'end_seconds' => 60]);

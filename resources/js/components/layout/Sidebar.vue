@@ -24,6 +24,7 @@ import { index as collectionsRoute } from '@/routes/collections';
 import { index as seriesRoute } from '@/routes/series';
 import { index as watchHistoryRoute } from '@/routes/watch-history';
 import { index as metadataRoute } from '@/routes/metadata';
+import { index as segmentsRoute } from '@/routes/segments';
 import { index as scannerRoute } from '@/routes/scanner';
 import { index as organizerRoute } from '@/routes/organizer';
 import { index as scoutRoute } from '@/routes/scout';
@@ -45,6 +46,7 @@ import {
     FolderSync,
     Subtitles,
     Sparkles,
+    SkipForward,
     DownloadCloud,
     Users,
     BarChart3,
@@ -203,6 +205,13 @@ const navSections = computed<NavSection[]>(() => [
                 href: metadataRoute.url(),
                 icon: Sparkles,
                 pattern: '^/metadata',
+            },
+            {
+                nameKey: 'nav.intro_credits',
+                href: segmentsRoute.url(),
+                icon: SkipForward,
+                pattern: '^/intro-credits',
+                adminOnly: true,
             },
             {
                 nameKey: 'nav.downloads',

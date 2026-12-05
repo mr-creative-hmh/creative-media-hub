@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Episode;
 use App\Models\MediaSegment;
+use App\Models\Season;
 use App\Models\Series;
 use App\Services\Media\SegmentDetectionProgress;
 use App\Services\System\SystemHealthService;
@@ -11,6 +12,8 @@ use App\Support\BackgroundArtisan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class MediaSegmentController extends Controller
 {
@@ -55,6 +58,56 @@ class MediaSegmentController extends Controller
     public function status(SystemHealthService $health): JsonResponse
     {
         return response()->json($health->introDetection());
+    }
+
+    /**
+     * The Intro & Credits page: the run's controls and every season with what was found.
+     */
+    public function index(): Response
+    {
+        return Inertia::render('Segments/Index');
+    }
+
+    /**
+     * Every season, grouped by series, with how many episodes got an intro and credits and
+     * whether it is checked, being checked now, or still waiting.
+     */
+    public function seasons(SegmentDetectionProgress $progress): JsonResponse
+    {
+        $currentSeasonId = $progress->status()['season_id'];
+
+        $seasons = Season::query()
+            ->with('series:id,title,title_ar,poster_path')
+            ->withCount([
+                'episodes as episodes_count' => fn ($query) => $query->whereNotNull('file_path'),
+                'episodes as intros_count' => fn ($query) => $query->whereHas('segments', fn ($segments) => $segments->where('type', MediaSegment::TYPE_INTRO)),
+                'episodes as credits_count' => fn ($query) => $query->whereHas('segments', fn ($segments) => $segments->where('type', MediaSegment::TYPE_CREDITS)),
+            ])
+            ->orderBy('series_id')
+            ->orderBy('season_number')
+            ->get();
+
+        $series = $seasons->groupBy('series_id')->map(fn ($group) => [
+            'id' => $group->first()->series_id,
+            'title' => $group->first()->series?->title,
+            'title_ar' => $group->first()->series?->title_ar ?: $group->first()->series?->title,
+            'poster_path' => $group->first()->series?->poster_path,
+            'seasons' => $group->map(fn (Season $season): array => [
+                'id' => $season->id,
+                'season_number' => $season->season_number,
+                'episodes' => (int) $season->getAttribute('episodes_count'),
+                'intros' => (int) $season->getAttribute('intros_count'),
+                'credits' => (int) $season->getAttribute('credits_count'),
+                'checked_at' => $season->segments_checked_at?->toIso8601String(),
+                'state' => match (true) {
+                    $season->id === $currentSeasonId => 'running',
+                    $season->segments_checked_at !== null => 'done',
+                    default => 'waiting',
+                },
+            ])->values(),
+        ])->sortBy(fn (array $item): string => mb_strtolower((string) $item['title']))->values();
+
+        return response()->json(['series' => $series]);
     }
 
     /**

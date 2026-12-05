@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * Where the library-wide intro / credits run is: the season and episode it is on, a heartbeat
- * written after every episode, and a stop request the run checks between episodes.
+ * written after every episode, a log of each season, a stop request the run checks between
+ * episodes, and how the last run ended.
  */
 class SegmentDetectionProgress
 {
@@ -18,6 +19,9 @@ class SegmentDetectionProgress
 
     /** No heartbeat for this long while the lock is held: the run died or hangs. */
     public const STALLED_AFTER_SECONDS = 900;
+
+    /** Log lines kept for the jobs window. */
+    protected const MAX_LOG_LINES = 150;
 
     protected const STATE_KEY = 'segments.detect_all.state';
 
@@ -31,16 +35,24 @@ class SegmentDetectionProgress
             'heartbeat_at' => now()->getTimestamp(),
             'seasons_to_check' => $seasonsToCheck,
             'seasons_done' => 0,
+            'intros_found' => 0,
+            'credits_found' => 0,
+            'season_id' => null,
             'series' => null,
+            'series_ar' => null,
             'season_number' => null,
             'episode' => 0,
             'episodes' => 0,
+            'logs' => [],
+            'last_run' => null,
         ]);
+        $this->log('info', "Started: {$seasonsToCheck} seasons to check.");
     }
 
     public function season(Season $season, int $seasonsDone): void
     {
         $this->update([
+            'season_id' => $season->id,
             'series' => $season->series?->title,
             'series_ar' => $season->series?->title_ar ?: $season->series?->title,
             'season_number' => $season->season_number,
@@ -55,9 +67,55 @@ class SegmentDetectionProgress
         $this->update(['episode' => $done, 'episodes' => $total]);
     }
 
-    public function finish(): void
+    /**
+     * @param  array{episodes: int, intros: int, credits: int, stopped: bool}  $result
+     */
+    public function seasonDone(Season $season, array $result): void
     {
-        Cache::forget(self::STATE_KEY);
+        $state = $this->state();
+        $this->update([
+            'intros_found' => (int) ($state['intros_found'] ?? 0) + $result['intros'],
+            'credits_found' => (int) ($state['credits_found'] ?? 0) + $result['credits'],
+        ]);
+
+        $name = "{$season->series?->title} S{$season->season_number}";
+        if ($result['stopped']) {
+            $this->log('warning', "{$name}: paused part-way; it carries on from here next time.");
+
+            return;
+        }
+
+        $this->update(['seasons_done' => (int) ($state['seasons_done'] ?? 0) + 1]);
+        $this->log(
+            $result['intros'] + $result['credits'] > 0 ? 'success' : 'info',
+            "{$name}: {$result['intros']} intros, {$result['credits']} credits across {$result['episodes']} episodes.",
+        );
+    }
+
+    public function log(string $level, string $message): void
+    {
+        $logs = (array) ($this->state()['logs'] ?? []);
+        $logs[] = ['time' => now()->format('H:i:s'), 'level' => $level, 'message' => $message];
+
+        $this->update(['logs' => array_slice($logs, -self::MAX_LOG_LINES)]);
+    }
+
+    /**
+     * @param  'completed'|'paused'|'interrupted'  $outcome
+     */
+    public function finish(string $outcome): void
+    {
+        $this->log($outcome === 'completed' ? 'success' : 'warning', match ($outcome) {
+            'completed' => 'Finished: every season is checked.',
+            'paused' => 'Paused. Start again to carry on.',
+            default => 'The run stopped responding and was cleared.',
+        });
+        $this->update([
+            'last_run' => ['outcome' => $outcome, 'finished_at' => now()->toIso8601String()],
+            'season_id' => null,
+            'episode' => 0,
+            'episodes' => 0,
+        ]);
         Cache::forget(self::STOP_KEY);
     }
 
@@ -77,19 +135,25 @@ class SegmentDetectionProgress
     public function clearStalled(): void
     {
         Cache::lock(self::LOCK)->forceRelease();
-        $this->finish();
+        $this->finish('interrupted');
     }
 
     /**
      * @return array{
      *     state: 'idle'|'running'|'stopping'|'stalled',
+     *     season_id: ?int,
      *     series: ?string,
      *     series_ar: ?string,
      *     season_number: ?int,
      *     episode: int,
      *     episodes: int,
      *     seasons_done: int,
-     *     seasons_to_check: int
+     *     seasons_to_check: int,
+     *     intros_found: int,
+     *     credits_found: int,
+     *     started_at: ?string,
+     *     last_run: array{outcome: string, finished_at: string}|null,
+     *     logs: list<array{time: string, level: string, message: string}>
      * }
      */
     public function status(): array
@@ -100,8 +164,7 @@ class SegmentDetectionProgress
             $lock->release();
         }
 
-        /** @var array<string, mixed> $saved */
-        $saved = $held ? (array) Cache::get(self::STATE_KEY, []) : [];
+        $saved = $this->state();
         $heartbeat = (int) ($saved['heartbeat_at'] ?? now()->getTimestamp());
 
         $state = match (true) {
@@ -110,17 +173,37 @@ class SegmentDetectionProgress
             $this->stopRequested() => 'stopping',
             default => 'running',
         };
+        $current = $held && isset($saved['season_number']);
+
+        /** @var array{outcome: string, finished_at: string}|null $lastRun */
+        $lastRun = $saved['last_run'] ?? null;
+        /** @var list<array{time: string, level: string, message: string}> $logs */
+        $logs = array_values((array) ($saved['logs'] ?? []));
 
         return [
             'state' => $state,
-            'series' => isset($saved['series']) ? (string) $saved['series'] : null,
-            'series_ar' => isset($saved['series_ar']) ? (string) $saved['series_ar'] : null,
-            'season_number' => isset($saved['season_number']) ? (int) $saved['season_number'] : null,
-            'episode' => (int) ($saved['episode'] ?? 0),
-            'episodes' => (int) ($saved['episodes'] ?? 0),
+            'season_id' => $current && isset($saved['season_id']) ? (int) $saved['season_id'] : null,
+            'series' => $current ? (string) $saved['series'] : null,
+            'series_ar' => $current ? (string) ($saved['series_ar'] ?? $saved['series']) : null,
+            'season_number' => $current ? (int) $saved['season_number'] : null,
+            'episode' => $held ? (int) ($saved['episode'] ?? 0) : 0,
+            'episodes' => $held ? (int) ($saved['episodes'] ?? 0) : 0,
             'seasons_done' => (int) ($saved['seasons_done'] ?? 0),
             'seasons_to_check' => (int) ($saved['seasons_to_check'] ?? 0),
+            'intros_found' => (int) ($saved['intros_found'] ?? 0),
+            'credits_found' => (int) ($saved['credits_found'] ?? 0),
+            'started_at' => isset($saved['started_at']) ? (string) $saved['started_at'] : null,
+            'last_run' => $held ? null : $lastRun,
+            'logs' => $logs,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function state(): array
+    {
+        return (array) Cache::get(self::STATE_KEY, []);
     }
 
     /**
@@ -128,8 +211,6 @@ class SegmentDetectionProgress
      */
     protected function update(array $changes): void
     {
-        /** @var array<string, mixed> $state */
-        $state = (array) Cache::get(self::STATE_KEY, []);
-        Cache::forever(self::STATE_KEY, [...$state, ...$changes, 'heartbeat_at' => now()->getTimestamp()]);
+        Cache::forever(self::STATE_KEY, [...$this->state(), ...$changes, 'heartbeat_at' => now()->getTimestamp()]);
     }
 }

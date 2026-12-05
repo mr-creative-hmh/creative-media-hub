@@ -22,6 +22,7 @@ import { useDownloader } from '@/composables/useDownloader';
 import { useActivityCenter } from '@/composables/useActivityCenter';
 import { useOrganizerExecution } from '@/composables/useOrganizerExecution';
 import { usePlayer } from '@/composables/usePlayer';
+import { useSegmentDetectionJob } from '@/composables/useSegmentDetectionJob';
 
 const BandersnatchPlayer = defineAsyncComponent(
     () => import('@/components/player/BandersnatchPlayer.vue'),
@@ -43,6 +44,8 @@ const {
     playBandersnatch: handlePlayBandersnatch,
     closeBandersnatch,
 } = usePlayer();
+
+const { refreshSegmentJob } = useSegmentDetectionJob();
 
 // Persisted Sidebar collapsed state
 const isSidebarCollapsed = ref(
@@ -99,6 +102,16 @@ onMounted(() => {
 
     // Initialize global background downloader worker
     startBackgroundWorker();
+
+    // Pick up an intro / credits run still going on the server (admins only can see it)
+    const user = (
+        page.props as {
+            auth?: { user?: { is_admin?: boolean; role?: string } };
+        }
+    ).auth?.user;
+    if (user?.is_admin || user?.role === 'admin') {
+        void refreshSegmentJob();
+    }
 });
 
 onUnmounted(() => {

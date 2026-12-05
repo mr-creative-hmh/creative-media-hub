@@ -1,52 +1,37 @@
 <script setup lang="ts">
-import ActionButton from '@/components/common/ActionButton.vue';
-import { SkipForward, Square } from '@lucide/vue';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import {
-    detectAll,
-    status,
-    stopAll,
-} from '@/actions/App/Http/Controllers/MediaSegmentController';
+import { Link } from '@inertiajs/vue3';
+import { ChevronRight, SkipForward } from '@lucide/vue';
+import { computed, onMounted } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
-import { api } from '@/lib/http';
+import { index as segmentsRoute } from '@/routes/segments';
+import {
+    useSegmentDetectionJob,
+    type HealthStatus,
+    type IntroDetection,
+} from '@/composables/useSegmentDetectionJob';
 
-type HealthStatus = 'ok' | 'warning' | 'critical';
-
-export interface IntroDetectionRun {
-    state: 'idle' | 'running' | 'stopping' | 'stalled';
-    series: string | null;
-    series_ar: string | null;
-    season_number: number | null;
-    episode: number;
-    episodes: number;
-    seasons_done: number;
-    seasons_to_check: number;
-}
-
-export interface IntroDetection {
-    checked_seasons: number;
-    total_seasons: number;
-    running: boolean;
-    status: HealthStatus;
-    run: IntroDetectionRun;
-}
+export type { IntroDetection } from '@/composables/useSegmentDetectionJob';
 
 const props = defineProps<{ detection: IntroDetection }>();
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
+const { detection: live, seedSegmentJob } = useSegmentDetectionJob();
 
-/** While a run is going it reports after every episode; check that often. */
-const POLL_MS = 4000;
+// The health report already has the run's state; the shared job keeps it fresh from here.
+onMounted(() => seedSegmentJob(props.detection));
 
-const detection = ref<IntroDetection>(props.detection);
-const isStarting = ref(false);
-let pollTimer: ReturnType<typeof setInterval> | null = null;
-
-const state = computed(() =>
-    isStarting.value ? 'running' : detection.value.run.state,
+const current = computed(() => live.value ?? props.detection);
+const runState = computed(() => current.value.run.state);
+const remaining = computed(
+    () => current.value.total_seasons - current.value.checked_seasons,
 );
-const isActive = computed(
-    () => state.value === 'running' || state.value === 'stopping',
+const percent = computed(() =>
+    current.value.total_seasons > 0
+        ? Math.floor(
+              (current.value.checked_seasons / current.value.total_seasons) *
+                  100,
+          )
+        : 0,
 );
 
 const statusClass: Record<HealthStatus, string> = {
@@ -55,128 +40,59 @@ const statusClass: Record<HealthStatus, string> = {
     critical: 'border-destructive/70',
 };
 
-/** "Al Zind · S1 · 21/30": the season the run is on and its episode. */
-const currentStep = computed(() => {
-    const run = detection.value.run;
-    if (!isActive.value || run.season_number === null) {
-        return null;
-    }
-
-    const series = (isRTL.value ? run.series_ar : run.series) ?? run.series;
-
-    return t('analytics.health_detect_current', {
-        series: series ?? '',
-        season: run.season_number,
-        episode: run.episode,
-        episodes: run.episodes,
-    });
+/** One short line under the count: what the run is doing. */
+const stateLine = computed(() => {
+    if (runState.value === 'running')
+        return t('analytics.health_detect_running', {
+            percent: percent.value,
+        });
+    if (runState.value === 'stopping') return t('jobs.segments_pausing');
+    if (runState.value === 'stalled')
+        return t('analytics.health_detect_stalled');
+    if (remaining.value <= 0) return t('jobs.segments_done');
+    if (current.value.run.last_run?.outcome === 'paused')
+        return t('jobs.paused');
+    return t('analytics.health_detect_not_started');
 });
 
-const refresh = async (): Promise<void> => {
-    try {
-        detection.value = await api.get<IntroDetection>(status());
-        if (detection.value.run.state !== 'idle') {
-            isStarting.value = false;
-        }
-    } catch {
-        // Keep the last known state; the next poll tries again.
-    }
-};
-
-const stopPolling = (): void => {
-    if (pollTimer !== null) {
-        clearInterval(pollTimer);
-        pollTimer = null;
-    }
-};
-
-watch(
-    isActive,
-    (active) => {
-        if (active && pollTimer === null) {
-            pollTimer = setInterval(refresh, POLL_MS);
-        } else if (!active) {
-            stopPolling();
-        }
-    },
-    { immediate: true },
+const dotClass = computed(() =>
+    runState.value === 'running'
+        ? 'bg-primary animate-pulse'
+        : current.value.status === 'ok'
+          ? 'bg-muted-foreground/50'
+          : 'bg-warning-500',
 );
-
-onBeforeUnmount(stopPolling);
-
-/** Start (or resume) the library-wide run; it skips seasons already checked. */
-const start = async (): Promise<void> => {
-    isStarting.value = true;
-    try {
-        await api.post(detectAll());
-    } catch {
-        isStarting.value = false;
-    }
-};
-
-const stop = async (): Promise<void> => {
-    try {
-        await api.post(stopAll());
-        await refresh();
-    } catch {
-        // The run keeps going; the button stays for another try.
-    }
-};
 </script>
 
 <template>
-    <div
-        class="cf-glass col-span-2 rounded-2xl border p-4 md:col-span-1"
-        :class="statusClass[detection.status]"
+    <Link
+        :href="segmentsRoute.url()"
+        class="cf-glass group focus-ring hover:border-primary/50 block rounded-2xl border p-4 transition-colors"
+        :class="statusClass[current.status]"
     >
         <div
             class="text-muted-foreground mb-2 flex items-center gap-2 text-xs font-bold"
         >
             <SkipForward class="size-4" />
-            {{ t('analytics.health_intro_detection') }}
-        </div>
-        <div class="flex items-center justify-between gap-2">
-            <span class="text-foreground text-sm font-black tabular-nums">
-                {{
-                    t('analytics.health_seasons_checked', {
-                        checked: detection.checked_seasons,
-                        total: detection.total_seasons,
-                    })
-                }}
-            </span>
-            <ActionButton
-                v-if="state === 'running'"
-                :icon="Square"
-                :label="t('analytics.health_detect_stop')"
-                @click="stop"
+            <span class="min-w-0 flex-1 truncate">{{
+                t('analytics.health_intro_detection')
+            }}</span>
+            <ChevronRight
+                class="size-4 shrink-0 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
             />
+        </div>
+        <div class="text-foreground flex items-center gap-2 text-sm font-black">
             <span
-                v-else-if="state === 'stopping'"
-                class="text-muted-foreground text-xs font-bold"
-                >{{ t('analytics.health_detect_stopping') }}</span
-            >
-            <ActionButton
-                v-else-if="
-                    state === 'stalled' ||
-                    detection.checked_seasons < detection.total_seasons
-                "
-                :label="t('analytics.health_run_now')"
-                @click="start"
+                class="size-2 shrink-0 rounded-full"
+                :class="dotClass"
+                aria-hidden="true"
             />
+            <span class="truncate tabular-nums">
+                {{ current.checked_seasons }} / {{ current.total_seasons }}
+            </span>
         </div>
-        <p
-            v-if="currentStep"
-            class="text-accent-300 mt-2 truncate text-xs font-bold"
-            dir="auto"
-            :title="currentStep"
-        >
-            {{ currentStep }}
+        <p class="text-muted-foreground mt-1 truncate text-xs">
+            {{ stateLine }}
         </p>
-        <p
-            v-else-if="state === 'stalled'"
-            class="text-warning-500 mt-2 text-xs font-bold"
-        >
-            {{ t('analytics.health_detect_stalled') }}
-        </p>
-    </div>
+    </Link>
 </template>

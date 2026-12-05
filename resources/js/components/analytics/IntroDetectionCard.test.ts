@@ -5,10 +5,11 @@ import IntroDetectionCard from './IntroDetectionCard.vue';
 import type {
     IntroDetection,
     IntroDetectionRun,
-} from './IntroDetectionCard.vue';
+} from '@/composables/useSegmentDetectionJob';
 
 const idleRun: IntroDetectionRun = {
     state: 'idle',
+    season_id: null,
     series: null,
     series_ar: null,
     season_number: null,
@@ -16,13 +17,22 @@ const idleRun: IntroDetectionRun = {
     episodes: 0,
     seasons_done: 0,
     seasons_to_check: 0,
+    intros_found: 0,
+    credits_found: 0,
+    started_at: null,
+    last_run: null,
+    logs: [],
 };
 
-const render = (run: Partial<IntroDetectionRun>): Promise<string> => {
+const render = (
+    run: Partial<IntroDetectionRun>,
+    checked = 96,
+    total = 384,
+): Promise<string> => {
     const detection: IntroDetection = {
-        checked_seasons: 22,
-        total_seasons: 384,
-        running: run.state === 'running' || run.state === 'stopping',
+        checked_seasons: checked,
+        total_seasons: total,
+        running: run.state === 'running',
         status: 'ok',
         run: { ...idleRun, ...run },
     };
@@ -33,31 +43,29 @@ const render = (run: Partial<IntroDetectionRun>): Promise<string> => {
 };
 
 describe('IntroDetectionCard', () => {
-    it('shows the season and episode a running detection is on, with a Stop button', async () => {
-        const html = await render({
-            state: 'running',
-            series: 'Al Zind',
-            season_number: 1,
-            episode: 21,
-            episodes: 30,
-        });
+    it('links to the Intro & Credits page with the seasons checked', async () => {
+        const html = await render({});
 
-        expect(html).toContain('Al Zind · S1 · 21/30');
-        expect(html).toContain('Stop');
-        expect(html).not.toContain('Run now');
+        expect(html).toContain('href="/intro-credits"');
+        expect(html).toContain('96 / 384');
+        expect(html).toContain('Not started');
     });
 
-    it('says it is stopping instead of offering Stop again', async () => {
-        const html = await render({ state: 'stopping', season_number: 1 });
+    it('shows how far a running detection is', async () => {
+        const html = await render({ state: 'running' });
 
-        expect(html).toContain('Stopping after this episode');
-        expect(html).not.toContain('>Stop<');
+        expect(html).toContain('Running · 25%');
     });
 
-    it('lets a stalled run be started again', async () => {
-        const html = await render({ state: 'stalled' });
-
-        expect(html).toContain('Stopped responding');
-        expect(html).toContain('Run now');
+    it('says when a run was paused, stalled or everything is checked', async () => {
+        expect(
+            await render({
+                last_run: { outcome: 'paused', finished_at: '' },
+            }),
+        ).toContain('Paused');
+        expect(await render({ state: 'stalled' })).toContain(
+            'Stopped responding',
+        );
+        expect(await render({}, 384, 384)).toContain('All checked');
     });
 });
