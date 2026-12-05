@@ -281,9 +281,13 @@ const subtitlesCount = computed(() => {
                     @click.stop="(e) => emit('remove', item, e)"
                     :title="t('watch_history.remove_tooltip')"
                     :aria-label="t('watch_history.remove_tooltip')"
-                    class="tap-area hover:border-danger-500 hover:bg-danger-600 text-ink focus-visible:ring-accent-300 pointer-events-auto z-40 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/80 opacity-80 shadow-xl backdrop-blur-md transition group-hover:opacity-100 hover:text-white focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none active:scale-90 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-focus-within:opacity-100"
+                    class="group/remove pointer-events-auto z-40 -m-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-80 transition group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-focus-within:opacity-100"
                 >
-                    <X class="size-3.5" />
+                    <span
+                        class="group-hover/remove:border-danger-500 group-hover/remove:bg-danger-600 text-ink group-focus-visible/remove:ring-accent-300 flex size-7 items-center justify-center rounded-full border border-white/20 bg-black/80 shadow-xl backdrop-blur-md transition group-hover/remove:text-white group-focus-visible/remove:ring-2 group-active/remove:scale-90 motion-reduce:transition-none"
+                    >
+                        <X class="size-3.5" />
+                    </span>
                 </button>
             </div>
 

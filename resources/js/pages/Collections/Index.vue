@@ -429,7 +429,7 @@ const paginatedCollections = computed(() => {
                         <div class="relative min-w-[130px] sm:min-w-[145px]">
                             <select
                                 v-model="selectedGenre"
-                                class="cf-glass border-border/80 text-foreground hover:border-primary/40 focus:border-primary h-10 w-full cursor-pointer appearance-none rounded-2xl border px-3.5 ps-3.5 pe-8 text-xs font-bold transition focus:outline-none"
+                                class="cf-glass border-border/80 text-foreground hover:border-primary/40 focus:border-primary h-11 w-full cursor-pointer appearance-none rounded-2xl border px-3.5 ps-3.5 pe-8 text-xs font-bold transition focus:outline-none sm:h-10"
                             >
                                 <option
                                     value=""
@@ -459,7 +459,7 @@ const paginatedCollections = computed(() => {
                         <div class="relative min-w-[160px] sm:min-w-[185px]">
                             <select
                                 v-model="selectedSort"
-                                class="cf-glass border-border/80 text-foreground hover:border-primary/40 focus:border-primary h-10 w-full cursor-pointer appearance-none rounded-2xl border px-3.5 ps-3.5 pe-8 text-xs font-bold transition focus:outline-none"
+                                class="cf-glass border-border/80 text-foreground hover:border-primary/40 focus:border-primary h-11 w-full cursor-pointer appearance-none rounded-2xl border px-3.5 ps-3.5 pe-8 text-xs font-bold transition focus:outline-none sm:h-10"
                             >
                                 <option
                                     value="name"
@@ -501,7 +501,7 @@ const paginatedCollections = computed(() => {
                         <Button
                             variant="outline"
                             size="icon"
-                            class="size-10"
+                            class="sm:size-10"
                             @click="toggleSortDirection"
                             :title="
                                 sortDirection === 'asc'
@@ -541,6 +541,7 @@ const paginatedCollections = computed(() => {
                         <!-- Studio Management Button -->
                         <Button
                             variant="outline"
+                            class="max-sm:min-h-11"
                             @click="showManagementModal = true"
                             :title="t('collections.manage_curate')"
                             :aria-label="t('collections.manage_curate')"
@@ -559,6 +560,7 @@ const paginatedCollections = computed(() => {
                             :loading-text="t('collections.syncing')"
                             :loading="isRefreshing"
                             collapse="md"
+                            class="max-sm:min-h-11"
                             :title="t('collections.resync_status')"
                             :aria-label="t('collections.resync_status')"
                             @click="refreshCollections"

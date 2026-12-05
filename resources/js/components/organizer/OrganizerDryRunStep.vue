@@ -3,15 +3,15 @@ import { ref, computed, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import { Button } from '@/components/ui/button';
+import DataTableCard from '@/components/common/DataTableCard.vue';
+import OrganizerPlanItemMeta from '@/components/organizer/OrganizerPlanItemMeta.vue';
+import OrganizerPlanStatusBadge from '@/components/organizer/OrganizerPlanStatusBadge.vue';
+import OrganizerPlanRowActions from '@/components/organizer/OrganizerPlanRowActions.vue';
 import {
     Search,
     CheckSquare,
     Square,
     Edit3,
-    RotateCcw,
-    CheckCircle2,
-    AlertTriangle,
-    XCircle,
     ArrowRight,
     ArrowLeft,
     Play,
@@ -318,7 +318,7 @@ const handleBatchEdit = () => {
         <div
             class="cf-table-wrapper cf-glass border-border/80 overflow-hidden rounded-3xl border shadow-2xl backdrop-blur-xl"
         >
-            <div class="overflow-x-auto">
+            <div class="hidden overflow-x-auto sm:block">
                 <table
                     class="cf-table w-full border-collapse text-start text-xs"
                 >
@@ -400,50 +400,7 @@ const handleBatchEdit = () => {
 
                             <!-- Detected Meta -->
                             <td class="p-3 whitespace-nowrap">
-                                <div
-                                    class="flex flex-wrap items-center gap-1.5"
-                                >
-                                    <span
-                                        v-if="item.type === 'movie'"
-                                        class="border-primary/30 bg-primary/15 text-primary text-2xs rounded border px-1.5 py-0.5 font-bold"
-                                    >
-                                        Movie
-                                    </span>
-                                    <span
-                                        v-else
-                                        class="border-accent-500/30 bg-accent-500/15 text-accent-300 text-2xs rounded border px-1.5 py-0.5 font-bold"
-                                    >
-                                        TV
-                                    </span>
-                                    <span
-                                        class="text-foreground text-xs font-bold"
-                                        >{{ item.clean_title }}</span
-                                    >
-                                    <span
-                                        v-if="item.year"
-                                        class="text-muted-foreground tabular-nums"
-                                        >({{ item.year }})</span
-                                    >
-                                    <span
-                                        v-if="
-                                            item.season !== undefined &&
-                                            item.episode !== undefined
-                                        "
-                                        class="text-primary font-mono font-bold tabular-nums"
-                                    >
-                                        S{{
-                                            String(item.season).padStart(
-                                                2,
-                                                '0',
-                                            )
-                                        }}E{{
-                                            String(item.episode).padStart(
-                                                2,
-                                                '0',
-                                            )
-                                        }}
-                                    </span>
-                                </div>
+                                <OrganizerPlanItemMeta :item="item" />
                             </td>
 
                             <!-- Destination Path Preview -->
@@ -455,80 +412,148 @@ const handleBatchEdit = () => {
                                     v-if="item.is_manually_edited"
                                     class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs me-1 rounded border px-1.5 py-0.5 font-bold"
                                 >
-                                    Edited
+                                    {{ t('organizer.edited') }}
                                 </span>
                                 {{ item.destination_path }}
                             </td>
 
                             <!-- Status Badge -->
                             <td class="p-3 text-center">
-                                <span
-                                    v-if="item.status === 'ready'"
-                                    class="border-success-500/30 bg-success-500/20 text-success-300 text-2xs inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-bold"
-                                >
-                                    <CheckCircle2 class="h-3 w-3" />
-                                    Ready
-                                </span>
-                                <span
-                                    v-else-if="item.status === 'conflict'"
-                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-bold"
-                                >
-                                    <AlertTriangle class="h-3 w-3" />
-                                    Conflict
-                                </span>
-                                <span
-                                    v-else-if="item.status === 'warning'"
-                                    class="text-2xs inline-flex items-center gap-1 rounded-lg border border-orange-500/30 bg-orange-500/20 px-2 py-1 font-bold text-orange-300"
-                                >
-                                    <AlertTriangle class="h-3 w-3" />
-                                    Warning
-                                </span>
-                                <span
-                                    v-else
-                                    class="border-border bg-muted/50 text-muted-foreground text-2xs inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-bold"
-                                >
-                                    <XCircle class="h-3 w-3" />
-                                    Skipped
-                                </span>
+                                <OrganizerPlanStatusBadge
+                                    :status="item.status"
+                                />
                             </td>
 
                             <!-- Actions -->
                             <td class="p-3 text-center">
-                                <div
-                                    class="flex items-center justify-center gap-1"
-                                >
-                                    <Button
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        class="bg-muted/50 text-muted-foreground hover:bg-primary/20 hover:text-primary"
-                                        :title="t('organizer.edit_this_item')"
-                                        :aria-label="
-                                            t('organizer.edit_this_item')
-                                        "
-                                        @click="emit('edit-item', item)"
-                                    >
-                                        <Edit3 class="size-3.5" />
-                                    </Button>
-                                    <Button
-                                        v-if="item.is_manually_edited"
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        class="bg-muted/50 text-muted-foreground hover:bg-warning-500/20 hover:text-warning-300"
-                                        :title="
-                                            t('organizer.reset_to_original')
-                                        "
-                                        :aria-label="
-                                            t('organizer.reset_to_original')
-                                        "
-                                        @click="emit('reset-item', item)"
-                                    >
-                                        <RotateCcw class="size-3.5" />
-                                    </Button>
-                                </div>
+                                <OrganizerPlanRowActions
+                                    :is-manually-edited="
+                                        !!item.is_manually_edited
+                                    "
+                                    @edit="emit('edit-item', item)"
+                                    @reset="emit('reset-item', item)"
+                                />
                             </td>
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Stacked cards (phones) -->
+            <div class="sm:hidden">
+                <div
+                    class="border-border/70 bg-muted/30 flex items-center gap-2 border-b px-2 py-1"
+                >
+                    <button
+                        :aria-label="t('common.select_all')"
+                        :aria-pressed="isAllSelected"
+                        type="button"
+                        @click="toggleSelectAll"
+                        class="text-muted-foreground hover:text-foreground flex size-11 cursor-pointer items-center justify-center"
+                    >
+                        <CheckSquare
+                            v-if="isAllSelected"
+                            class="text-primary h-4 w-4"
+                        />
+                        <Square v-else class="h-4 w-4" />
+                    </button>
+                    <span
+                        class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
+                    >
+                        {{ t('common.select_all') }}
+                    </span>
+                </div>
+                <ul class="space-y-3 p-3">
+                    <li v-for="item in paginatedItems" :key="item.source_path">
+                        <DataTableCard
+                            :class="
+                                selectedPaths.has(item.source_path)
+                                    ? 'border-primary/50 bg-primary/[0.06] gap-3 p-4'
+                                    : 'gap-3 p-4'
+                            "
+                        >
+                            <template #header>
+                                <div class="flex items-start gap-1">
+                                    <button
+                                        :aria-label="t('common.select_item')"
+                                        :aria-pressed="
+                                            selectedPaths.has(item.source_path)
+                                        "
+                                        type="button"
+                                        @click="
+                                            toggleSelectRow(item.source_path)
+                                        "
+                                        class="text-muted-foreground hover:text-foreground -ms-3 -mt-3 flex size-11 shrink-0 cursor-pointer items-center justify-center"
+                                    >
+                                        <CheckSquare
+                                            v-if="
+                                                selectedPaths.has(
+                                                    item.source_path,
+                                                )
+                                            "
+                                            class="text-primary h-4 w-4"
+                                        />
+                                        <Square v-else class="h-4 w-4" />
+                                    </button>
+                                    <OrganizerPlanItemMeta
+                                        :item="item"
+                                        class="min-w-0"
+                                    />
+                                </div>
+                            </template>
+                            <template #badge>
+                                <OrganizerPlanStatusBadge
+                                    :status="item.status"
+                                />
+                            </template>
+                            <dl class="space-y-2 text-xs">
+                                <div class="min-w-0">
+                                    <dt
+                                        class="text-muted-foreground text-2xs font-bold tracking-wider uppercase"
+                                    >
+                                        {{ t('organizer.original_file') }}
+                                    </dt>
+                                    <dd
+                                        class="text-muted-foreground font-mono break-all"
+                                    >
+                                        {{ item.source_path }}
+                                    </dd>
+                                </div>
+                                <div class="min-w-0">
+                                    <dt
+                                        class="text-muted-foreground text-2xs font-bold tracking-wider uppercase"
+                                    >
+                                        {{
+                                            t('organizer.proposed_destination')
+                                        }}
+                                    </dt>
+                                    <dd
+                                        class="text-foreground font-mono break-all"
+                                    >
+                                        <span
+                                            v-if="item.is_manually_edited"
+                                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs me-1 rounded border px-1.5 py-0.5 font-bold"
+                                        >
+                                            {{ t('organizer.edited') }}
+                                        </span>
+                                        {{ item.destination_path }}
+                                    </dd>
+                                </div>
+                            </dl>
+                            <template #footer>
+                                <OrganizerPlanRowActions
+                                    size="icon"
+                                    class="ms-auto"
+                                    :is-manually-edited="
+                                        !!item.is_manually_edited
+                                    "
+                                    @edit="emit('edit-item', item)"
+                                    @reset="emit('reset-item', item)"
+                                />
+                            </template>
+                        </DataTableCard>
+                    </li>
+                </ul>
             </div>
 
             <!-- Pagination Bar -->

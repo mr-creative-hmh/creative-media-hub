@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Deferred, Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import PageBanner from '@/components/common/PageBanner.vue';
+import DataTableCard from '@/components/common/DataTableCard.vue';
 import SystemHealthPanel from '@/components/analytics/SystemHealthPanel.vue';
 import type { SystemHealth } from '@/components/analytics/SystemHealthPanel.vue';
 import {
@@ -102,6 +103,27 @@ const surroundPercent = computed(() => {
     const total = props.stats.audio?.total_audio_tracks || 1;
     return Math.round(((props.stats.audio?.surround_count || 0) / total) * 100);
 });
+
+/**
+ * Display values shared by the heavyweights table (sm and up) and its
+ * stacked-card view on phones, so both render the same row.
+ */
+const heavyweightRows = computed(() =>
+    (props.stats.heavyweights || []).map((item, index) => ({
+        item,
+        key: `${item.id}-${item.type}`,
+        rank: index + 1,
+        title: isRTL.value ? item.title_ar || item.title : item.title,
+        typeLabel:
+            item.type === 'movie'
+                ? t('analytics.movie')
+                : t('analytics.episode'),
+        typeClass:
+            item.type === 'movie'
+                ? 'bg-primary/15 text-primary'
+                : 'bg-accent-500/15 text-accent-400',
+    })),
+);
 </script>
 
 <template>
@@ -746,8 +768,8 @@ const surroundPercent = computed(() => {
                 >
             </div>
 
-            <!-- Table of Heavyweights -->
-            <div class="cf-table-wrapper">
+            <!-- Table of Heavyweights (sm and up) -->
+            <div class="cf-table-wrapper hidden sm:block">
                 <table class="cf-table w-full text-start text-xs">
                     <thead>
                         <tr
@@ -772,8 +794,8 @@ const surroundPercent = computed(() => {
                     </thead>
                     <tbody class="divide-border/40 divide-y tabular-nums">
                         <tr
-                            v-for="(item, idx) in stats.heavyweights"
-                            :key="item.id + '-' + item.type"
+                            v-for="row in heavyweightRows"
+                            :key="row.key"
                             class="hover:bg-muted/35 transition-colors"
                         >
                             <td
@@ -782,51 +804,107 @@ const surroundPercent = computed(() => {
                                 <span
                                     class="bg-primary/15 text-primary text-2xs flex size-5 shrink-0 items-center justify-center rounded-full font-mono font-bold"
                                 >
-                                    {{ idx + 1 }}
+                                    {{ row.rank }}
                                 </span>
                                 <span class="max-w-xs truncate sm:max-w-md">
-                                    {{
-                                        isRTL
-                                            ? item.title_ar || item.title
-                                            : item.title
-                                    }}
+                                    {{ row.title }}
                                 </span>
                             </td>
                             <td class="py-3 text-center">
                                 <span
                                     class="text-2xs rounded-full px-2 py-0.5 font-mono font-bold uppercase"
-                                    :class="
-                                        item.type === 'movie'
-                                            ? 'bg-primary/15 text-primary'
-                                            : 'bg-accent-500/15 text-accent-400'
-                                    "
+                                    :class="row.typeClass"
                                 >
-                                    {{
-                                        item.type === 'movie'
-                                            ? t('analytics.movie')
-                                            : t('analytics.episode')
-                                    }}
+                                    {{ row.typeLabel }}
                                 </span>
                             </td>
                             <td
                                 class="text-foreground/85 py-3 text-center font-mono"
                             >
-                                {{ item.resolution }}
+                                {{ row.item.resolution }}
                             </td>
                             <td
                                 class="text-muted-foreground py-3 text-center font-mono"
                             >
-                                {{ item.video_codec }}
+                                {{ row.item.video_codec }}
                             </td>
                             <td
                                 class="text-primary py-3 text-end font-mono font-bold"
                             >
-                                {{ item.size_formatted }}
+                                {{ row.item.size_formatted }}
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
+
+            <!-- Stacked cards of Heavyweights (phones) -->
+            <ul class="space-y-3 sm:hidden">
+                <li v-for="row in heavyweightRows" :key="row.key">
+                    <DataTableCard class="gap-2.5 p-4">
+                        <template #header>
+                            <div class="flex min-w-0 items-center gap-2">
+                                <span
+                                    class="bg-primary/15 text-primary text-2xs flex size-5 shrink-0 items-center justify-center rounded-full font-mono font-bold tabular-nums"
+                                >
+                                    {{ row.rank }}
+                                </span>
+                                <h3
+                                    class="text-foreground truncate text-sm font-semibold"
+                                >
+                                    {{ row.title }}
+                                </h3>
+                            </div>
+                        </template>
+                        <template #badge>
+                            <span
+                                class="text-2xs rounded-full px-2 py-0.5 font-mono font-bold uppercase"
+                                :class="row.typeClass"
+                            >
+                                {{ row.typeLabel }}
+                            </span>
+                        </template>
+                        <dl class="grid grid-cols-3 gap-2 text-xs">
+                            <div class="min-w-0">
+                                <dt
+                                    class="text-muted-foreground text-2xs font-mono uppercase"
+                                >
+                                    {{ t('common.resolution') }}
+                                </dt>
+                                <dd
+                                    class="text-foreground/85 truncate font-mono"
+                                >
+                                    {{ row.item.resolution }}
+                                </dd>
+                            </div>
+                            <div class="min-w-0">
+                                <dt
+                                    class="text-muted-foreground text-2xs font-mono uppercase"
+                                >
+                                    {{ t('common.codec') }}
+                                </dt>
+                                <dd
+                                    class="text-muted-foreground truncate font-mono"
+                                >
+                                    {{ row.item.video_codec }}
+                                </dd>
+                            </div>
+                            <div class="min-w-0 text-end">
+                                <dt
+                                    class="text-muted-foreground text-2xs font-mono uppercase"
+                                >
+                                    {{ t('analytics.file_size') }}
+                                </dt>
+                                <dd
+                                    class="text-primary font-mono font-bold tabular-nums"
+                                >
+                                    {{ row.item.size_formatted }}
+                                </dd>
+                            </div>
+                        </dl>
+                    </DataTableCard>
+                </li>
+            </ul>
         </div>
     </div>
 </template>

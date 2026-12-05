@@ -384,7 +384,7 @@ onUnmounted(() => {
                             >
                                 <button
                                     type="button"
-                                    class="text-muted-foreground/85 hover:text-foreground text-2xs mb-2 flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-start font-black tracking-wider uppercase transition-colors"
+                                    class="text-muted-foreground/85 hover:text-foreground text-2xs mb-1 flex min-h-11 w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-start font-black tracking-wider uppercase transition-colors"
                                     :aria-expanded="isSectionOpen(section)"
                                     @click="toggleSection(section)"
                                 >

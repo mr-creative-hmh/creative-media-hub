@@ -78,6 +78,7 @@ const handleMetadataUpdated = (updatedItem: Partial<MediaItem>) => {
     <BaseModal
         :open="!!currentItem && isOpen !== false && show !== false"
         size="2xl"
+        sheet-on-mobile
         body-class="min-h-0 flex-1 overflow-y-auto"
         @close="emit('close')"
     >
@@ -227,7 +228,7 @@ const handleMetadataUpdated = (updatedItem: Partial<MediaItem>) => {
                         <button
                             type="button"
                             @click="openFixMatchWithTab('collection')"
-                            class="border-border/80 bg-card/80 text-foreground hover:border-primary/40 flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition"
+                            class="border-border/80 bg-card/80 text-foreground hover:border-primary/40 flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition sm:min-h-0"
                             :title="t('media_detail.edit_collection_or_detach')"
                         >
                             <SlidersHorizontal class="text-primary size-3.5" />
@@ -238,7 +239,7 @@ const handleMetadataUpdated = (updatedItem: Partial<MediaItem>) => {
                                 .toLowerCase()
                                 .replace(/[^a-z0-9]+/g, '-')
                                 .replace(/(^-|-$)/g, '')}`"
-                            class="border-primary/35 bg-primary/15 text-primary hover:bg-primary hover:text-primary-foreground rounded-xl border px-3 py-1.5 text-xs font-bold transition"
+                            class="border-primary/35 bg-primary/15 text-primary hover:bg-primary hover:text-primary-foreground inline-flex min-h-11 items-center rounded-xl border px-3 py-1.5 text-xs font-bold transition sm:min-h-0"
                         >
                             {{ t('media_detail.view_full_saga') }}
                         </Link>
@@ -264,7 +265,7 @@ const handleMetadataUpdated = (updatedItem: Partial<MediaItem>) => {
                     <button
                         type="button"
                         @click="openFixMatchWithTab('collection')"
-                        class="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition"
+                        class="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition sm:min-h-0"
                     >
                         <Layers class="size-3.5" />
                         <span>{{ t('media_detail.link_to_saga') }}</span>

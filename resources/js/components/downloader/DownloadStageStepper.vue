@@ -1,73 +1,80 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { DownloadItem } from '@/composables/useDownloader';
 import { Check } from '@lucide/vue';
 import { translateOrRaw as translateLabel } from './downloaderLabels';
+import {
+    DOWNLOAD_STAGES as STAGES,
+    getStageState,
+    getStageSummary,
+} from './downloadStages';
 
-defineProps<{
+const props = defineProps<{
     item: DownloadItem;
 }>();
 
 const { t } = useI18n();
 
-const STAGES = [
-    'downloading',
-    'verifying',
-    'organizing',
-    'scanning',
-    'ready',
-] as const;
-
 function translateOrRaw(group: 'stages' | 'statuses', value: string): string {
     return translateLabel(t, group, value);
 }
 
-function getStageIndex(stage?: string | null): number {
-    if (!stage) return 0;
-    const idx = STAGES.indexOf(stage as (typeof STAGES)[number]);
-    return idx >= 0 ? idx : 0;
-}
-
-function getStageState(
-    item: DownloadItem,
-    stage: (typeof STAGES)[number],
-): 'completed' | 'active' | 'pending' | 'failed' {
-    if (item.status === 'failed') {
-        return item.workflow_stage === stage
-            ? 'failed'
-            : getStageIndex(item.workflow_stage) > getStageIndex(stage)
-              ? 'completed'
-              : 'pending';
-    }
-
-    if (
-        item.workflow_stage === 'ready' ||
-        (item.status === 'completed' && !item.workflow_stage)
-    ) {
-        return 'completed';
-    }
-
-    const currentIdx = getStageIndex(item.workflow_stage || 'downloading');
-    const stageIdx = getStageIndex(stage);
-
-    if (stageIdx < currentIdx) return 'completed';
-    if (stageIdx === currentIdx)
-        return item.status === 'downloading' || item.status === 'completed'
-            ? 'active'
-            : 'pending';
-    return 'pending';
-}
+const summary = computed(() => getStageSummary(props.item));
 </script>
 
 <template>
     <div class="border-t border-white/5 pt-2">
+        <!-- Compact summary (phones) -->
+        <div class="space-y-1.5 py-1 sm:hidden">
+            <p class="text-xs font-bold">
+                <span class="text-ink-muted tabular-nums">{{
+                    t('downloader.stage_of_total', {
+                        current: summary.current,
+                        total: summary.total,
+                    })
+                }}</span>
+                <span class="text-ink-muted"> · </span>
+                <span
+                    :class="{
+                        'text-success-300': summary.state === 'completed',
+                        'text-accent-300 font-black':
+                            summary.state === 'active',
+                        'text-ink-muted': summary.state === 'pending',
+                        'text-danger-400': summary.state === 'failed',
+                    }"
+                    >{{ translateOrRaw('stages', summary.stage) }}</span
+                >
+            </p>
+            <div
+                class="bg-surface-overlay h-1 overflow-hidden rounded-full"
+                role="progressbar"
+                :aria-valuenow="summary.current"
+                aria-valuemin="0"
+                :aria-valuemax="summary.total"
+                :aria-label="translateOrRaw('stages', summary.stage)"
+            >
+                <div
+                    class="h-full rounded-full transition-[width] motion-reduce:transition-none"
+                    :class="{
+                        'bg-success-500': summary.state === 'completed',
+                        'bg-accent-500': summary.state === 'active',
+                        'bg-ink-faint': summary.state === 'pending',
+                        'bg-danger-500': summary.state === 'failed',
+                    }"
+                    :style="{ width: `${summary.percent}%` }"
+                ></div>
+            </div>
+        </div>
+
+        <!-- Full stepper (sm and up) -->
         <div
-            class="flex items-center justify-between gap-1 overflow-x-auto py-1 sm:gap-2"
+            class="hidden items-center justify-between gap-2 overflow-x-auto py-1 sm:flex"
         >
             <div
                 v-for="(stageKey, idx) in STAGES"
                 :key="stageKey"
-                class="flex min-w-[90px] flex-1 items-center gap-1.5 sm:min-w-[110px]"
+                class="flex min-w-[110px] flex-1 items-center gap-1.5"
             >
                 <div class="flex flex-1 items-center gap-1.5">
                     <!-- Stage Badge -->
@@ -76,9 +83,9 @@ function getStageState(
                         :class="{
                             'bg-success-500 ring-success-500/30 text-surface ring-2':
                                 getStageState(item, stageKey) === 'completed',
-                            'bg-accent-500 ring-accent-500/40 animate-pulse text-surface ring-2':
+                            'bg-accent-500 ring-accent-500/40 text-surface animate-pulse ring-2 motion-reduce:animate-none':
                                 getStageState(item, stageKey) === 'active',
-                            'border border-ink-faint bg-surface-overlay text-ink-muted':
+                            'border-ink-faint bg-surface-overlay text-ink-muted border':
                                 getStageState(item, stageKey) === 'pending',
                             'bg-danger-500 text-white':
                                 getStageState(item, stageKey) === 'failed',
@@ -114,7 +121,7 @@ function getStageState(
                 <!-- Connector Line (except for last step) -->
                 <div
                     v-if="idx < STAGES.length - 1"
-                    class="h-0.5 w-3 shrink-0 rounded-full transition sm:w-6"
+                    class="h-0.5 w-6 shrink-0 rounded-full transition"
                     :class="
                         getStageState(item, STAGES[idx + 1]) === 'completed' ||
                         getStageState(item, STAGES[idx]) === 'completed'

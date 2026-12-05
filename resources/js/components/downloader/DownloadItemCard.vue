@@ -264,7 +264,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
 
             <!-- Action Buttons & Drawer Toggle -->
             <div
-                class="flex shrink-0 items-center gap-2 self-end md:self-center"
+                class="flex shrink-0 flex-wrap items-center justify-end gap-2 self-end md:self-center"
             >
                 <Button
                     v-if="
@@ -274,7 +274,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                     "
                     as-child
                     size="sm"
-                    class="tap-area-y bg-success-500 hover:bg-success-400 text-surface shadow-success-500/20"
+                    class="tap-area-y bg-success-500 hover:bg-success-400 text-surface shadow-success-500/20 max-sm:min-h-11"
                 >
                     <Link :href="getItemWatchUrl(item)!">
                         <PlayCircle />
@@ -305,7 +305,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                     v-if="item.status === 'downloading'"
                     variant="outline"
                     size="icon-sm"
-                    class="text-ink-soft hover:bg-warning-500/20 hover:text-warning-300"
+                    class="text-ink-soft hover:bg-warning-500/20 hover:text-warning-300 max-sm:size-11"
                     :title="t('common.pause')"
                     :aria-label="t('common.pause')"
                     @click="pauseDownload(item.id)"
@@ -320,7 +320,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                     "
                     variant="outline"
                     size="icon-sm"
-                    class="text-ink-soft hover:bg-danger-500/20 hover:text-danger-300"
+                    class="text-ink-soft hover:bg-danger-500/20 hover:text-danger-300 max-sm:size-11"
                     :title="t('downloader.stop')"
                     :aria-label="t('downloader.stop')"
                     @click="emit('stop', item)"
@@ -332,7 +332,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                     v-if="item.status === 'paused'"
                     variant="outline"
                     size="icon-sm"
-                    class="text-ink-soft hover:bg-accent-500/20 hover:text-accent-300"
+                    class="text-ink-soft hover:bg-accent-500/20 hover:text-accent-300 max-sm:size-11"
                     :title="t('common.resume')"
                     :aria-label="t('common.resume')"
                     @click="resumeDownload(item.id)"
@@ -344,7 +344,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                     v-if="item.status === 'failed'"
                     variant="outline"
                     size="icon-sm"
-                    class="text-ink-soft hover:bg-accent-500/20 hover:text-accent-300"
+                    class="text-ink-soft hover:bg-accent-500/20 hover:text-accent-300 max-sm:size-11"
                     :title="t('downloader.retry')"
                     :aria-label="t('downloader.retry')"
                     @click="retryDownload(item.id)"
@@ -356,7 +356,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                 <Button
                     variant="outline"
                     size="sm"
-                    class="tap-area-y text-ink-soft"
+                    class="tap-area-y text-ink-soft max-sm:min-h-11"
                     @click="emit('toggleDetails', item.id)"
                     :title="t('downloader.toggle_torrent_details_and_files')"
                     :aria-label="
@@ -377,7 +377,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                 <Button
                     variant="outline"
                     size="icon-sm"
-                    class="text-muted-foreground hover:bg-danger-500/20 hover:text-danger-400"
+                    class="text-muted-foreground hover:bg-danger-500/20 hover:text-danger-400 max-sm:size-11"
                     :title="t('common.delete')"
                     :aria-label="t('common.delete')"
                     @click="deleteDownload(item.id)"

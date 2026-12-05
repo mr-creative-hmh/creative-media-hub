@@ -303,7 +303,7 @@ onUnmounted(() => {
                         : 'h-10 rounded-2xl text-xs sm:text-sm',
                     variant === 'large'
                         ? 'ps-11 pe-24 sm:pe-32'
-                        : 'ps-10 pe-20 sm:pe-32',
+                        : 'ps-10 pe-24 sm:pe-32',
                 ]"
                 autocomplete="off"
                 spellcheck="false"
@@ -329,7 +329,7 @@ onUnmounted(() => {
                     v-if="query"
                     variant="ghost"
                     size="icon-sm"
-                    class="text-muted-foreground hover:bg-white/10 hover:text-white dark:hover:bg-white/10"
+                    class="text-muted-foreground hover:bg-white/10 hover:text-white max-sm:size-11 dark:hover:bg-white/10"
                     :title="t('search.clear_search')"
                     :aria-label="t('search.clear_search')"
                     @click="clearQuery"
@@ -363,7 +363,7 @@ onUnmounted(() => {
         >
             <div
                 v-if="isOpen && query.trim().length >= 2"
-                class="border-border/80 cf-glass-popover absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-2xl border shadow-2xl shadow-black/80 backdrop-blur-2xl"
+                class="border-border/80 cf-glass-popover absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border shadow-2xl shadow-black/80 backdrop-blur-2xl"
             >
                 <!-- Loading State Shimmer (when no cached results yet) -->
                 <div

@@ -304,7 +304,7 @@ onUnmounted(() => {
             <button
                 type="button"
                 @click.stop="toggleAutoplay"
-                class="tap-area hover:bg-primary hover:text-primary-foreground text-ink flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 transition-colors"
+                class="group/autoplay -m-2 flex size-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-none"
                 :title="
                     isAutoplayStoppedByUser
                         ? t('media.play_slideshow')
@@ -316,11 +316,15 @@ onUnmounted(() => {
                         : t('media.pause_slideshow')
                 "
             >
-                <Play
-                    v-if="isAutoplayStoppedByUser"
-                    class="size-3.5 fill-current"
-                />
-                <Pause v-else class="size-3.5 fill-current" />
+                <span
+                    class="group-hover/autoplay:bg-primary group-hover/autoplay:text-primary-foreground group-focus-visible/autoplay:ring-primary/60 text-ink flex size-7 items-center justify-center rounded-full border border-white/15 bg-black/60 transition-colors group-focus-visible/autoplay:ring-2"
+                >
+                    <Play
+                        v-if="isAutoplayStoppedByUser"
+                        class="size-3.5 fill-current"
+                    />
+                    <Pause v-else class="size-3.5 fill-current" />
+                </span>
             </button>
             <div
                 class="text-ink-soft rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-xs font-bold tabular-nums backdrop-blur-md"

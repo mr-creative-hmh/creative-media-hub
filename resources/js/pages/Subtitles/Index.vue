@@ -7,6 +7,9 @@ import PageBanner from '@/components/common/PageBanner.vue';
 import ActionButton from '@/components/common/ActionButton.vue';
 import { Button } from '@/components/ui/button';
 import ClientPagination from '@/components/common/ClientPagination.vue';
+import DataTableCard from '@/components/common/DataTableCard.vue';
+import SubtitleHealthStatusBadge from '@/components/subtitles/SubtitleHealthStatusBadge.vue';
+import SubtitleHealthAction from '@/components/subtitles/SubtitleHealthAction.vue';
 import { useToast } from '@/composables/useToast';
 import { formatBytes } from '@/lib/formatters';
 import { api, isHttpError } from '@/lib/http';
@@ -21,15 +24,12 @@ import {
     Check,
     Sparkles,
     Search,
-    CheckCircle2,
     Globe,
     FileText,
     CheckCheck,
     ChevronLeft,
     ChevronRight,
     ShieldCheck,
-    Trash2,
-    Tag,
     Play,
     AlertTriangle,
 } from '@lucide/vue';
@@ -189,6 +189,12 @@ const totalCheckerPages = computed(() =>
 watch([checkerFilter, checkerSearchText, checkerPerPage], () => {
     checkerCurrentPage.value = 1;
 });
+
+/** Formats a 0..1 language-detection confidence for both the table and card views. */
+const confidenceLabel = (confidence: number): string =>
+    t('subtitles.confidence_percent', {
+        percent: Math.round(confidence * 100),
+    });
 
 const paginatedCheckerItems = computed(() => {
     const start = (checkerCurrentPage.value - 1) * checkerPerPage.value;
@@ -664,7 +670,7 @@ onMounted(() => {
                     <input
                         type="text"
                         v-model="checkerCustomPath"
-                        placeholder="e.g. H:\Entertainment\Movies\Inception (2010)"
+                        :placeholder="t('subtitles.target_folder_placeholder')"
                         class="cf-field text-primary w-full px-4 font-mono text-xs"
                     />
                 </div>
@@ -835,7 +841,7 @@ onMounted(() => {
                 <div
                     class="cf-table-wrapper cf-glass border-border/80 overflow-hidden rounded-3xl border shadow-xl"
                 >
-                    <div class="overflow-x-auto">
+                    <div class="hidden overflow-x-auto sm:block">
                         <table
                             class="cf-table w-full border-collapse text-start text-xs"
                         >
@@ -898,28 +904,9 @@ onMounted(() => {
 
                                     <!-- Status -->
                                     <td class="px-4 py-3 whitespace-nowrap">
-                                        <span
-                                            class="text-2xs inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono font-bold tracking-wider uppercase"
-                                            :class="
-                                                item.is_valid
-                                                    ? 'border-success-500/30 bg-success-500/20 text-success-400 border'
-                                                    : 'border-destructive/30 bg-destructive/20 text-destructive border'
-                                            "
-                                        >
-                                            <span
-                                                class="h-1.5 w-1.5 rounded-full"
-                                                :class="
-                                                    item.is_valid
-                                                        ? 'bg-success-400'
-                                                        : 'bg-destructive'
-                                                "
-                                            ></span>
-                                            <span>{{
-                                                item.is_valid
-                                                    ? 'VALID'
-                                                    : 'INVALID STUB'
-                                            }}</span>
-                                        </span>
+                                        <SubtitleHealthStatusBadge
+                                            :is-valid="!!item.is_valid"
+                                        />
                                     </td>
 
                                     <!-- Detected Language -->
@@ -939,11 +926,10 @@ onMounted(() => {
                                                     v-if="item.confidence"
                                                     class="text-muted-foreground text-2xs font-mono tabular-nums"
                                                     >{{
-                                                        Math.round(
-                                                            item.confidence *
-                                                                100,
+                                                        confidenceLabel(
+                                                            item.confidence,
                                                         )
-                                                    }}% confidence</span
+                                                    }}</span
                                                 >
                                             </div>
                                         </div>
@@ -953,7 +939,13 @@ onMounted(() => {
                                     <td
                                         class="text-muted-foreground px-4 py-3 font-mono whitespace-nowrap tabular-nums"
                                     >
-                                        <div>{{ item.cue_count }} cues</div>
+                                        <div>
+                                            {{
+                                                t('subtitles.cue_count', {
+                                                    count: item.cue_count,
+                                                })
+                                            }}
+                                        </div>
                                         <div
                                             class="text-muted-foreground/75 text-2xs"
                                         >
@@ -963,100 +955,107 @@ onMounted(() => {
 
                                     <!-- Action / Target Filename -->
                                     <td class="px-4 py-3">
-                                        <div
-                                            v-if="
-                                                item.action === 'deleted' ||
-                                                item.action ===
-                                                    'deleted_invalid'
+                                        <SubtitleHealthAction
+                                            :action="item.action"
+                                            :target-filename="
+                                                item.target_filename
                                             "
-                                            class="text-destructive flex items-center gap-1 text-xs font-bold"
-                                        >
-                                            <Trash2 class="h-3.5 w-3.5" />
-                                            <span>{{
-                                                t('subtitles.deleted')
-                                            }}</span>
-                                        </div>
-                                        <div
-                                            v-else-if="
-                                                item.action ===
-                                                'flagged_for_deletion'
-                                            "
-                                            class="text-destructive flex items-center gap-1 text-xs font-bold"
-                                        >
-                                            <AlertTriangle
-                                                class="h-3.5 w-3.5"
-                                            />
-                                            <span>{{
-                                                t(
-                                                    'subtitles.flagged_for_deletion',
-                                                )
-                                            }}</span>
-                                        </div>
-                                        <div
-                                            v-else-if="
-                                                item.action === 'renamed'
-                                            "
-                                            class="text-primary text-xs font-bold"
-                                        >
-                                            <div
-                                                class="flex items-center gap-1"
-                                            >
-                                                <Tag
-                                                    class="text-primary h-3.5 w-3.5 shrink-0"
-                                                />
-                                                <span class="truncate">{{
-                                                    item.target_filename
-                                                }}</span>
-                                            </div>
-                                            <span
-                                                class="text-success-400 text-2xs"
-                                                >{{
-                                                    t('subtitles.renamed')
-                                                }}</span
-                                            >
-                                        </div>
-                                        <div
-                                            v-else-if="
-                                                item.action === 'would_rename'
-                                            "
-                                            class="text-accent-400 text-xs font-bold"
-                                        >
-                                            <div
-                                                class="flex items-center gap-1"
-                                            >
-                                                <Tag
-                                                    class="text-accent-400 h-3.5 w-3.5 shrink-0"
-                                                />
-                                                <span class="truncate">{{
-                                                    item.target_filename
-                                                }}</span>
-                                            </div>
-                                            <span
-                                                class="text-muted-foreground text-2xs"
-                                                >{{
-                                                    t(
-                                                        'subtitles.target_standard_name',
-                                                    )
-                                                }}</span
-                                            >
-                                        </div>
-                                        <div
-                                            v-else-if="
-                                                item.action ===
-                                                'already_standard'
-                                            "
-                                            class="text-success-400 flex items-center gap-1 text-xs font-bold"
-                                        >
-                                            <CheckCircle2 class="h-3.5 w-3.5" />
-                                            <span>{{
-                                                t('subtitles.already_standard')
-                                            }}</span>
-                                        </div>
+                                        />
                                     </td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
+
+                    <!-- Stacked cards (phones) -->
+                    <ul class="space-y-3 p-3 sm:hidden">
+                        <li
+                            v-for="(item, idx) in paginatedCheckerItems"
+                            :key="idx"
+                        >
+                            <DataTableCard
+                                class="gap-3 p-4"
+                                :title="item.file_name"
+                                :subtitle="item.original_path"
+                            >
+                                <template #badge>
+                                    <SubtitleHealthStatusBadge
+                                        :is-valid="!!item.is_valid"
+                                    />
+                                </template>
+                                <div
+                                    v-if="item.issues && item.issues.length > 0"
+                                    class="text-destructive text-2xs flex items-center gap-1.5 font-bold"
+                                >
+                                    <AlertTriangle class="h-3 w-3 shrink-0" />
+                                    <span>{{ item.issues.join(', ') }}</span>
+                                </div>
+                                <dl class="grid grid-cols-2 gap-3 text-xs">
+                                    <div class="min-w-0">
+                                        <dt
+                                            class="text-muted-foreground text-2xs font-mono tracking-wider uppercase"
+                                        >
+                                            {{
+                                                t('subtitles.detected_language')
+                                            }}
+                                        </dt>
+                                        <dd class="flex items-center gap-1.5">
+                                            <span>{{ item.flag }}</span>
+                                            <span
+                                                class="text-foreground truncate font-bold"
+                                                >{{ item.language_name }}</span
+                                            >
+                                        </dd>
+                                        <dd
+                                            v-if="item.confidence"
+                                            class="text-muted-foreground text-2xs font-mono tabular-nums"
+                                        >
+                                            {{
+                                                confidenceLabel(item.confidence)
+                                            }}
+                                        </dd>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <dt
+                                            class="text-muted-foreground text-2xs font-mono tracking-wider uppercase"
+                                        >
+                                            {{ t('subtitles.cues') }}
+                                        </dt>
+                                        <dd
+                                            class="text-muted-foreground font-mono tabular-nums"
+                                        >
+                                            {{
+                                                t('subtitles.cue_count', {
+                                                    count: item.cue_count,
+                                                })
+                                            }}
+                                            ·
+                                            {{ formatBytes(item.file_size) }}
+                                        </dd>
+                                    </div>
+                                    <div class="col-span-2 min-w-0">
+                                        <dt
+                                            class="text-muted-foreground text-2xs font-mono tracking-wider uppercase"
+                                        >
+                                            {{
+                                                t(
+                                                    'subtitles.action_target_name',
+                                                )
+                                            }}
+                                        </dt>
+                                        <dd>
+                                            <SubtitleHealthAction
+                                                :action="item.action"
+                                                :target-filename="
+                                                    item.target_filename
+                                                "
+                                            />
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </DataTableCard>
+                        </li>
+                    </ul>
 
                     <!-- Pagination -->
                     <div
