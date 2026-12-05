@@ -4,7 +4,14 @@ import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
 import { Link } from '@inertiajs/vue3';
 import { Clock, ChevronRight, ChevronLeft } from '@lucide/vue';
-import WatchHistoryCard from '@/components/media/WatchHistoryCard.vue';
+import WatchHistoryCard, {
+    type WatchHistoryItem,
+} from '@/components/media/WatchHistoryCard.vue';
+import { api } from '@/lib/http';
+import {
+    deleteMethod as destroyWatchHistory,
+    index as watchHistoryIndex,
+} from '@/routes/api/watch-history';
 
 const props = withDefaults(
     defineProps<{
@@ -18,7 +25,7 @@ const props = withDefaults(
 
 const { t, isRTL } = useI18n();
 const toast = useToast();
-const items = ref<any[]>([]);
+const items = ref<WatchHistoryItem[]>([]);
 const removingIds = ref<Set<number>>(new Set());
 
 const emit = defineEmits(['play', 'item-removed']);
@@ -36,21 +43,23 @@ const uniqueItems = computed(() => {
 
 const loadItems = async () => {
     try {
-        const url =
-            props.type && props.type !== 'all'
-                ? `/api/watch-history?type=${props.type}`
-                : '/api/watch-history';
-        const res = await fetch(url);
-        if (res.ok) {
-            const data = await res.json();
-            items.value = Array.isArray(data) ? data : data.items || [];
-        }
+        const data = await api.get<
+            WatchHistoryItem[] | { items?: WatchHistoryItem[] }
+        >(
+            watchHistoryIndex({
+                query:
+                    props.type && props.type !== 'all'
+                        ? { type: props.type }
+                        : undefined,
+            }),
+        );
+        items.value = Array.isArray(data) ? data : data.items || [];
     } catch (e) {
         console.error('Failed to load watch history items', e);
     }
 };
 
-const removeItem = async (item: any, e: MouseEvent) => {
+const removeItem = async (item: WatchHistoryItem, e: MouseEvent) => {
     e.stopPropagation();
     const itemId = item.history_id || item.watchable_id || item.id;
     if (removingIds.value.has(itemId)) return;
@@ -77,53 +86,33 @@ const removeItem = async (item: any, e: MouseEvent) => {
     emit('item-removed', item);
 
     try {
-        const params = new URLSearchParams({
-            type: item.category || item.type || (isSeries ? 'series' : 'movie'),
-            ...(watchableId ? { watchable_id: String(watchableId) } : {}),
-            ...(watchableType ? { watchable_type: String(watchableType) } : {}),
-            ...(seriesId
-                ? { series_id: String(seriesId), is_series: '1' }
-                : {}),
+        await api.delete(destroyWatchHistory(itemId), undefined, {
+            query: {
+                type:
+                    item.category ||
+                    item.type ||
+                    (isSeries ? 'series' : 'movie'),
+                watchable_id: watchableId ? String(watchableId) : undefined,
+                watchable_type: watchableType
+                    ? String(watchableType)
+                    : undefined,
+                series_id: seriesId ? String(seriesId) : undefined,
+                is_series: seriesId ? '1' : undefined,
+            },
         });
 
-        const res = await fetch(
-            `/api/watch-history/${itemId}?${params.toString()}`,
-            {
-                method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
-            },
-        );
-
-        if (!res.ok) {
-            throw new Error(`Failed to remove item: HTTP ${res.status}`);
-        }
-
-        toast.success(
-            t('watch_history.item_removed') ||
-                'Item removed from watch history',
-        );
+        toast.success(t('watch_history.item_removed'));
     } catch (err) {
         console.error('Failed to delete watch history item', err);
         items.value = previousItems;
 
-        toast.error(
-            t('watch_history.remove_failed') ||
-                'Failed to remove item from watch history',
-        );
+        toast.error(t('watch_history.remove_failed'));
     } finally {
         removingIds.value.delete(itemId);
     }
 };
 
-const playBandersnatch = (item: any, e: MouseEvent) => {
+const playBandersnatch = (item: WatchHistoryItem, e: MouseEvent) => {
     e.stopPropagation();
     window.dispatchEvent(
         new CustomEvent('play-bandersnatch', { detail: item }),

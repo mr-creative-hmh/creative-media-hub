@@ -9,11 +9,11 @@ use App\Services\Metadata\TvMazeProvider;
 use App\Services\Metadata\WikipediaProvider;
 use App\Services\Subtitles\OpenSubtitlesService;
 use App\Services\Subtitles\SubDlService;
+use App\Support\ByteFormatter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Number;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -201,13 +201,16 @@ class SettingsController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => "Media cache cleared successfully! Freed {$this->formatBytes($freedBytes)} ({$deletedCount} files deleted).",
+            'message' => 'Media cache cleared successfully! Freed '.ByteFormatter::format($freedBytes, 1)." ({$deletedCount} files deleted).",
             'freed_bytes' => $freedBytes,
-            'freed_formatted' => $this->formatBytes($freedBytes),
+            'freed_formatted' => ByteFormatter::format($freedBytes, 1),
             'stats' => $this->calculateCacheStats(),
         ]);
     }
 
+    /**
+     * @return array<mixed>
+     */
     private function calculateCacheStats(): array
     {
         $cacheDir = storage_path('app/cache/media_streams');
@@ -228,13 +231,8 @@ class SettingsController extends Controller
 
         return [
             'size_bytes' => $totalBytes,
-            'formatted_size' => $this->formatBytes($totalBytes),
+            'formatted_size' => ByteFormatter::format($totalBytes, 1),
             'file_count' => $fileCount,
         ];
-    }
-
-    private function formatBytes(int $bytes): string
-    {
-        return Number::fileSize($bytes, precision: 1);
     }
 }

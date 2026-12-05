@@ -42,6 +42,9 @@ class ScannerController extends Controller
         ]);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getLibraryStats(): array
     {
         $totalMovies = MediaItem::count();
@@ -277,9 +280,9 @@ class ScannerController extends Controller
         ]);
     }
 
-    public function deleteSingleMedia($id): JsonResponse
+    public function deleteSingleMedia(string $id): JsonResponse
     {
-        $item = MediaItem::find($id);
+        $item = MediaItem::find((int) $id);
         if ($item) {
             $item->subtitles()->delete();
             $item->genres()->detach();
@@ -288,7 +291,7 @@ class ScannerController extends Controller
             return response()->json(['success' => true]);
         }
 
-        $series = Series::find($id);
+        $series = Series::find((int) $id);
         if ($series) {
             $series->seasons()->each(function ($season) {
                 $season->episodes()->each(function ($ep) {
@@ -324,10 +327,43 @@ class ScannerController extends Controller
         Cache::forget('virtual_scanner_job_status');
     }
 
+    /**
+     * Remove every catalog row that lives inside the given folder (and only that folder),
+     * including dependent subtitles, watch history, pivots and now-empty seasons/series.
+     */
     protected function wipeFolderMedia(string $folderPath): void
     {
-        $clean = rtrim($folderPath, '/');
-        MediaItem::where('file_path', 'like', "{$clean}%")->delete();
-        Episode::where('file_path', 'like', "{$clean}%")->delete();
+        $clean = rtrim(str_replace('\\', '/', $folderPath), '/');
+        $pattern = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $clean).'/%';
+        $insideFolder = fn ($query) => $query->whereRaw("REPLACE(file_path, '\\', '/') LIKE ? ESCAPE '\\'", [$pattern]);
+
+        DB::transaction(function () use ($insideFolder): void {
+            MediaItem::query()->tap($insideFolder)->each(function (MediaItem $item): void {
+                $item->subtitles()->delete();
+                $item->watchHistories()->delete();
+                $item->genres()->detach();
+                $item->people()->detach();
+                $item->delete();
+            });
+
+            $touchedSeriesIds = [];
+            Episode::query()->tap($insideFolder)->each(function (Episode $episode) use (&$touchedSeriesIds): void {
+                $touchedSeriesIds[$episode->series_id] = true;
+                $episode->subtitles()->delete();
+                $episode->watchHistories()->delete();
+                $episode->delete();
+            });
+
+            foreach (Series::whereIn('id', array_keys($touchedSeriesIds))->get() as $series) {
+                $series->seasons()->whereDoesntHave('episodes')->delete();
+
+                if (! Episode::where('series_id', $series->id)->exists()) {
+                    $series->seasons()->delete();
+                    $series->genres()->detach();
+                    $series->people()->detach();
+                    $series->delete();
+                }
+            }
+        });
     }
 }

@@ -1,33 +1,79 @@
-﻿<script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+<script setup lang="ts">
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
-import AppLayout from '@/components/layout/AppLayout.vue';
+import { usePlayer } from '@/composables/usePlayer';
+import FavoriteToggle from '@/components/media/FavoriteToggle.vue';
 import HeroBanner from '@/components/media/HeroBanner.vue';
+import RatingBadge from '@/components/media/RatingBadge.vue';
 import WatchHistoryBar from '@/components/layout/WatchHistoryBar.vue';
 import FilterBar from '@/components/media/FilterBar.vue';
 import Pagination from '@/components/common/Pagination.vue';
 import MediaCardSkeleton from '@/components/common/skeletons/MediaCardSkeleton.vue';
 import MotionList from '@/components/motion/MotionList.vue';
-import { Tv, Star, Layers, ScanLine, Plus, Heart } from '@lucide/vue';
+import EmptyState from '@/components/common/EmptyState.vue';
+import PageBanner from '@/components/common/PageBanner.vue';
+import { Button } from '@/components/ui/button';
+import { useIsAdmin } from '@/composables/useIsAdmin';
+import { index as scannerRoute } from '@/routes/scanner';
+import { Tv, Layers, ScanLine, Plus, SearchX, RotateCcw } from '@lucide/vue';
+import { api } from '@/lib/http';
+import { favorite } from '@/routes/series';
+import type { Episode, Genre, Paginated, Series } from '@/types';
 
-defineProps<{
-    seriesList: {
-        data: any[];
-        links: any[];
-        from?: number;
-        to?: number;
-        total: number;
-        current_page?: number;
-        last_page?: number;
-    };
-    genres: any[];
-    heroSeries?: any;
-    heroItems?: any[];
+type SeriesListItem = Series & { first_episode?: Episode };
+
+/** Episode enriched with the series context the player needs. */
+type PlayableEpisode = Episode & {
+    type: 'episode';
+    watchable_id: number;
+    watchable_type: 'episode';
+    series: Series;
+    series_title: string;
+    series_title_ar: string | null;
+};
+
+const { play } = usePlayer();
+
+const props = defineProps<{
+    seriesList: Paginated<SeriesListItem>;
+    genres: Genre[];
+    heroSeries?: SeriesListItem | null;
+    heroItems?: SeriesListItem[];
     filters: Record<string, any>;
 }>();
 
 const { t, isRTL } = useI18n();
+
+/** How many seasons a series card reports. */
+const seasonCount = (series: {
+    seasons_count?: number | null;
+    seasons?: unknown[] | null;
+}): number => series.seasons_count ?? series.seasons?.length ?? 1;
+
+/** "1 Season" / "3 Seasons": the badge's tooltip and screen-reader text. */
+const seasonsLabel = (series: {
+    seasons_count?: number | null;
+    seasons?: unknown[] | null;
+}): string => {
+    const count = seasonCount(series);
+
+    return `${count} ${count === 1 ? t('common.season') : t('common.seasons')}`;
+};
+
+const isAdmin = useIsAdmin();
+
+/** Whether the list is narrowed by a search or filter (sorting alone does not count). */
+const isFiltered = computed(() =>
+    ['search', 'genre', 'vibe', 'origin', 'resolution', 'favorite_only'].some(
+        (key) => Boolean(props.filters?.[key]),
+    ),
+);
+
+/** Back to the unfiltered list (a fresh visit, so the filter bar resets too). */
+const clearFilters = () => {
+    router.get(window.location.pathname, {}, { preserveScroll: true });
+};
 
 const isNavigating = ref(false);
 let removeStartListener: (() => void) | null = null;
@@ -47,32 +93,27 @@ onUnmounted(() => {
     if (removeFinishListener) removeFinishListener();
 });
 
-const handleDetails = (item: any) => {
+const handleDetails = (item: SeriesListItem) => {
     if (!item) return;
     const identifier = item.slug || item.id;
     router.visit(`/series/${identifier}`);
 };
 
 const handlePlaySeries = (
-    seriesItem: any,
-    playFn: (item: any, playlist?: any[]) => void,
+    seriesItem: SeriesListItem,
+    playFn: (item: unknown, playlist?: unknown[]) => void,
 ) => {
     if (!seriesItem) return;
     const seasons = (seriesItem.seasons || [])
         .slice()
-        .sort(
-            (a: any, b: any) => (a.season_number || 0) - (b.season_number || 0),
-        );
-    const allEps: any[] = [];
-    seasons.forEach((s: any) => {
+        .sort((a, b) => (a.season_number || 0) - (b.season_number || 0));
+    const allEps: PlayableEpisode[] = [];
+    seasons.forEach((s) => {
         const sNum = s.season_number || 1;
         const eps = (s.episodes || [])
             .slice()
-            .sort(
-                (a: any, b: any) =>
-                    (a.episode_number || 0) - (b.episode_number || 0),
-            );
-        eps.forEach((e: any) => {
+            .sort((a, b) => (a.episode_number || 0) - (b.episode_number || 0));
+        eps.forEach((e) => {
             allEps.push({
                 ...e,
                 id: e.id,
@@ -99,7 +140,7 @@ const handlePlaySeries = (
         const playlist =
             allEps.length > 0
                 ? allEps
-                : (firstSeason?.episodes || []).map((e: any) => ({
+                : (firstSeason?.episodes || []).map((e) => ({
                       ...e,
                       id: e.id,
                       type: 'episode',
@@ -141,21 +182,10 @@ const handlePlaySeries = (
     }
 };
 
-const handleToggleFavorite = async (s: any) => {
+const handleToggleFavorite = async (s: SeriesListItem) => {
     try {
-        const res = await fetch(`/series/${s.id}/favorite`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-        });
-        if (res.ok) {
-            const data = await res.json();
-            s.is_favorite = data.is_favorite;
-        }
+        const data = await api.post<{ is_favorite: boolean }>(favorite(s.id));
+        s.is_favorite = data.is_favorite;
     } catch (e) {
         console.error('Failed to toggle series favorite:', e);
     }
@@ -163,8 +193,16 @@ const handleToggleFavorite = async (s: any) => {
 </script>
 
 <template>
-    <AppLayout v-slot="{ play }">
+    <div>
         <Head :title="t('nav.series')" />
+
+        <PageBanner
+            :icon="Tv"
+            :title="t('nav.series')"
+            :badge="String(seriesList.total)"
+            class="mb-8"
+        />
+
         <!-- Spotlight Hero -->
         <HeroBanner
             v-if="
@@ -182,31 +220,10 @@ const handleToggleFavorite = async (s: any) => {
         <!-- Filter & Search Studio -->
         <FilterBar :genres="genres" :filters="filters" :show-vibes="true" />
 
-        <!-- Series Grid Header -->
-        <div class="mb-4 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div
-                    class="bg-primary/10 text-primary ring-primary/20 flex size-8 items-center justify-center rounded-xl ring-1"
-                >
-                    <Tv class="size-4" />
-                </div>
-                <h2
-                    class="text-foreground font-sans text-xl font-extrabold tracking-tight"
-                >
-                    {{ t('nav.series') }}
-                </h2>
-                <span
-                    class="border-primary/25 bg-primary/10 text-primary rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums"
-                >
-                    {{ seriesList.total }}
-                </span>
-            </div>
-        </div>
-
         <!-- Series Skeleton or Grid -->
         <div v-if="isNavigating" class="space-y-8">
             <div
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+                class="3xl:grid-cols-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7"
             >
                 <MediaCardSkeleton :count="12" />
             </div>
@@ -214,13 +231,13 @@ const handleToggleFavorite = async (s: any) => {
 
         <div v-else-if="seriesList.data.length > 0" class="space-y-8">
             <MotionList
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+                class="3xl:grid-cols-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7"
             >
                 <Link
                     v-for="s in seriesList.data"
                     :key="s.id"
                     :href="`/series/${s.slug || s.id}`"
-                    class="cf-glass border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl"
+                    class="cf-glass border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl"
                 >
                     <div
                         class="bg-muted/40 relative aspect-[2/3] w-full overflow-hidden"
@@ -237,46 +254,35 @@ const handleToggleFavorite = async (s: any) => {
 
                         <!-- Seasons Count Badge & Favorite Toggle -->
                         <div
-                            class="pointer-events-none absolute inset-x-2.5 top-2.5 z-30 flex items-center justify-between"
+                            class="pointer-events-none absolute inset-x-2.5 top-2.5 z-30 flex items-center justify-between gap-1.5"
                         >
                             <span
-                                class="cinema-badge border-primary/35 text-primary pointer-events-auto flex items-center gap-1 border bg-black/75 text-[10px] tabular-nums"
+                                class="cinema-badge border-primary/35 text-primary text-2xs pointer-events-auto flex shrink-0 items-center gap-1 border bg-black/75 whitespace-nowrap tabular-nums"
+                                :title="seasonsLabel(s)"
                             >
-                                <Layers class="size-3" />
-                                {{ s.seasons_count ?? s.seasons?.length ?? 1 }}
-                                {{ t('common.seasons') }}
+                                <Layers
+                                    class="size-3 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                <span aria-hidden="true">{{
+                                    seasonCount(s)
+                                }}</span>
+                                <span class="sr-only">{{
+                                    seasonsLabel(s)
+                                }}</span>
                             </span>
                             <div
-                                class="pointer-events-auto flex items-center gap-1.5"
+                                class="pointer-events-auto flex shrink-0 items-center gap-1.5"
                             >
-                                <div
+                                <RatingBadge
                                     v-if="s.rating"
-                                    class="flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 tabular-nums backdrop-blur-xs"
-                                >
-                                    <Star class="size-3 fill-current" />
-                                    <span>{{ s.rating }}</span>
-                                </div>
-                                <button
-                                    type="button"
-                                    @click.prevent.stop="
-                                        handleToggleFavorite(s)
-                                    "
-                                    class="z-40 flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-black/75 shadow-md backdrop-blur-xs transition-all hover:scale-115 hover:bg-black/90 active:scale-90"
-                                    :title="
-                                        s.is_favorite
-                                            ? 'Remove from favorites'
-                                            : 'Add to favorites'
-                                    "
-                                >
-                                    <Heart
-                                        class="size-3.5 transition-colors"
-                                        :class="
-                                            s.is_favorite
-                                                ? 'fill-red-500 text-red-500'
-                                                : 'text-white hover:text-red-400'
-                                        "
-                                    />
-                                </button>
+                                    :rating="s.rating"
+                                    class="backdrop-blur-xs"
+                                />
+                                <FavoriteToggle
+                                    :active="!!s.is_favorite"
+                                    @toggle="handleToggleFavorite(s)"
+                                />
                             </div>
                         </div>
                     </div>
@@ -290,12 +296,18 @@ const handleToggleFavorite = async (s: any) => {
                             {{ isRTL && s.title_ar ? s.title_ar : s.title }}
                         </h3>
                         <div
-                            class="text-muted-foreground mt-1 flex items-center justify-between text-[11px] tabular-nums"
+                            class="text-muted-foreground mt-1 flex items-center justify-between text-xs tabular-nums"
                         >
                             <span>{{ s.release_year }}</span>
                             <span
-                                class="text-primary text-[10px] font-bold tracking-wider uppercase"
-                                >TV Series</span
+                                v-if="s.resolution"
+                                class="text-primary text-2xs font-mono font-bold"
+                                >{{ s.resolution }}</span
+                            >
+                            <span
+                                v-else
+                                class="text-primary text-2xs font-bold tracking-wider uppercase"
+                                >{{ t('series.title') }}</span
                             >
                         </div>
                     </div>
@@ -313,37 +325,30 @@ const handleToggleFavorite = async (s: any) => {
             />
         </div>
 
-        <!-- Empty State -->
-        <div
-            v-else
-            class="cf-glass border-border/80 space-y-4 rounded-3xl border p-12 text-center"
+        <!-- Empty: filters match nothing, or the library has no series yet -->
+        <EmptyState
+            v-else-if="isFiltered"
+            :icon="SearchX"
+            :title="t('common.no_matches_title')"
+            :description="t('common.no_matches_desc')"
         >
-            <div
-                class="bg-primary/10 text-primary ring-primary/20 mx-auto flex size-16 items-center justify-center rounded-3xl ring-1"
-            >
-                <ScanLine class="size-8" />
-            </div>
-            <h3 class="text-foreground text-lg font-extrabold">
-                {{ isRTL ? 'لم يتم العثور على مسلسلات' : 'No TV Series Found' }}
-            </h3>
-            <p
-                class="text-muted-foreground mx-auto max-w-md text-xs leading-relaxed"
-            >
-                {{
-                    isRTL
-                        ? 'استخدم الفاحص الافتراضي لإضافة مجلدات المسلسلات على جهازك وفهرستها مع الحلقات والمواسم.'
-                        : 'Use the Virtual Scanner to add your local TV shows folders and index all seasons & episodes.'
-                }}
-            </p>
-            <Link
-                href="/scanner"
-                class="bg-primary text-primary-foreground shadow-primary/20 inline-flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-extrabold shadow-lg transition-all hover:brightness-105 active:scale-95"
-            >
-                <Plus class="size-4" />
-                <span>{{
-                    isRTL ? 'إضافة مجلد وفحص المسلسلات' : 'Scan Series Folder'
-                }}</span>
-            </Link>
-        </div>
-    </AppLayout>
+            <Button @click="clearFilters">
+                <RotateCcw />
+                <span>{{ t('common.clear_filters') }}</span>
+            </Button>
+        </EmptyState>
+        <EmptyState
+            v-else
+            :icon="ScanLine"
+            :title="t('series.empty_title')"
+            :description="isAdmin ? t('series.empty_desc') : null"
+        >
+            <Button v-if="isAdmin" as-child>
+                <Link :href="scannerRoute.url()">
+                    <Plus />
+                    <span>{{ t('series.empty_action') }}</span>
+                </Link>
+            </Button>
+        </EmptyState>
+    </div>
 </template>

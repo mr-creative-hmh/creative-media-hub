@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
+import BaseModal from '@/components/common/BaseModal.vue';
+import { Button } from '@/components/ui/button';
+import { DialogTitle } from '@/components/ui/dialog';
 import {
     X,
     Edit3,
@@ -40,7 +43,7 @@ export interface PlanItem {
         exists?: boolean;
     }>;
     is_manually_edited?: boolean;
-    original_item?: any;
+    original_item?: PlanItem;
 }
 
 const props = defineProps<{
@@ -57,7 +60,7 @@ const emit = defineEmits<{
     (e: 'reset', item: PlanItem): void;
 }>();
 
-const { isRTL } = useI18n();
+const { t } = useI18n();
 
 // Form state
 const type = ref<'movie' | 'series'>('movie');
@@ -369,604 +372,522 @@ function handleReset() {
 </script>
 
 <template>
-    <div
-        v-if="isOpen && item"
-        class="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
-        :dir="isRTL ? 'rtl' : 'ltr'"
-        @click.self="$emit('close')"
+    <BaseModal
+        :open="isOpen && !!item"
+        :title="t('organizer.manual_item_correction_path_override')"
+        size="xl"
+        body-class="custom-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-4 text-xs sm:px-6"
+        @close="emit('close')"
     >
-        <div
-            class="cf-glass-elevated border-border/80 bg-card/95 relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border shadow-2xl"
-        >
-            <!-- Modal Header -->
-            <div
-                class="border-border/70 bg-background/40 flex items-center justify-between border-b px-6 py-5"
-            >
-                <div class="flex items-center gap-3">
-                    <div
-                        class="border-primary/35 bg-primary/15 text-primary flex h-10 w-10 items-center justify-center rounded-2xl border"
-                    >
-                        <Edit3 class="h-5 w-5" />
-                    </div>
-                    <div>
-                        <h3
-                            class="text-foreground flex items-center gap-2 text-base font-black"
-                        >
-                            <span>{{
-                                isRTL
-                                    ? 'تصحيح وتعديل بيانات الملف يدوياً'
-                                    : 'Manual Item Correction & Path Override'
-                            }}</span>
-                            <span
-                                v-if="item.is_manually_edited"
-                                class="rounded-full border border-amber-500/30 bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300"
-                            >
-                                {{ isRTL ? 'تم التعديل سابقاً' : 'Edited' }}
-                            </span>
-                        </h3>
-                        <p
-                            class="text-muted-foreground max-w-lg truncate font-mono text-xs"
-                            :title="item.filename"
-                        >
-                            {{ item.filename }}
-                        </p>
-                    </div>
-                </div>
-
-                <button
-                    type="button"
-                    @click="$emit('close')"
-                    class="border-border/60 bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 cursor-pointer items-center justify-center rounded-xl border transition-colors"
+        <template v-if="item" #header>
+            <div class="flex min-w-0 items-center gap-3">
+                <div
+                    class="border-primary/35 bg-primary/15 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border"
                 >
-                    <X class="h-4 w-4" />
-                </button>
+                    <Edit3 class="h-5 w-5" />
+                </div>
+                <div class="min-w-0">
+                    <DialogTitle
+                        as="h3"
+                        class="text-foreground flex items-center gap-2 text-base font-black"
+                    >
+                        <span>{{
+                            t('organizer.manual_item_correction_path_override')
+                        }}</span>
+                        <span
+                            v-if="item.is_manually_edited"
+                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs rounded-full border px-2 py-0.5 font-bold"
+                        >
+                            {{ t('organizer.edited') }}
+                        </span>
+                    </DialogTitle>
+                    <p
+                        class="text-muted-foreground max-w-lg truncate font-mono text-xs"
+                        :title="item.filename"
+                    >
+                        {{ item.filename }}
+                    </p>
+                </div>
+            </div>
+        </template>
+
+        <template v-if="item">
+            <!-- Source Path Info -->
+            <div
+                class="cf-glass border-border/70 space-y-1 rounded-2xl border p-3.5"
+            >
+                <div
+                    class="text-muted-foreground text-2xs font-bold tracking-wider uppercase"
+                >
+                    {{ t('organizer.current_source_path_on_disk') }}
+                </div>
+                <div
+                    class="text-foreground truncate font-mono"
+                    :title="item.source_path"
+                >
+                    {{ item.source_path }}
+                </div>
             </div>
 
-            <!-- Modal Body (Scrollable) -->
-            <div
-                class="custom-scrollbar flex-1 space-y-6 overflow-y-auto p-6 text-xs"
-            >
-                <!-- Source Path Info -->
-                <div
-                    class="cf-glass border-border/70 space-y-1 rounded-2xl border p-3.5"
-                >
-                    <div
-                        class="text-muted-foreground text-[10px] font-bold tracking-wider uppercase"
+            <!-- Media Type & Category Preset Selector -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <label class="text-foreground block font-bold">
+                        {{ t('organizer.category_media_type_target_folder') }}
+                    </label>
+                    <button
+                        type="button"
+                        @click="
+                            showCustomCategoryInput = !showCustomCategoryInput
+                        "
+                        class="text-primary cursor-pointer text-xs font-bold transition-colors hover:brightness-110"
                     >
                         {{
-                            isRTL
-                                ? 'المسار الأصلي الحالي على القرص:'
-                                : 'Current Source Path on Disk:'
+                            showCustomCategoryInput
+                                ? t('organizer.hide_custom')
+                                : t('organizer.custom_category_folder')
                         }}
-                    </div>
-                    <div
-                        class="text-foreground truncate font-mono"
-                        :title="item.source_path"
-                    >
-                        {{ item.source_path }}
-                    </div>
+                    </button>
                 </div>
 
-                <!-- Media Type & Category Preset Selector -->
-                <div class="space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <label class="text-foreground block font-bold">
-                            {{
-                                isRTL
-                                    ? 'التصنيف / نوع الوسائط ومجلد الوجهة:'
-                                    : 'Category / Media Type & Target Folder:'
-                            }}
-                        </label>
-                        <button
-                            type="button"
-                            @click="
-                                showCustomCategoryInput =
-                                    !showCustomCategoryInput
-                            "
-                            class="text-primary cursor-pointer text-[11px] font-bold transition-colors hover:brightness-110"
-                        >
-                            {{
-                                showCustomCategoryInput
-                                    ? isRTL
-                                        ? 'إخفاء التخصيص'
-                                        : 'Hide Custom'
-                                    : isRTL
-                                      ? 'تخصيص مجلد الفئة'
-                                      : 'Custom Category Folder'
-                            }}
-                        </button>
-                    </div>
-
-                    <!-- Category Preset Buttons -->
-                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                        <!-- Movies -->
-                        <button
-                            type="button"
-                            @click="setCategoryPreset('movie')"
-                            :class="[
-                                'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition-all',
-                                type === 'movie' && !customCategory
-                                    ? 'border-primary bg-primary/20 text-primary ring-primary/50 shadow-md ring-1'
-                                    : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/40 hover:text-foreground',
-                            ]"
-                        >
-                            <Film class="h-4 w-4" />
-                            <span class="text-[11px]">{{
-                                isRTL ? 'أفلام' : 'Movies'
-                            }}</span>
-                        </button>
-
-                        <!-- TV Series -->
-                        <button
-                            type="button"
-                            @click="setCategoryPreset('series')"
-                            :class="[
-                                'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition-all',
-                                type === 'series' && !customCategory
-                                    ? 'border-purple-400 bg-purple-500/20 text-purple-300 shadow-md ring-1 ring-purple-500/50'
-                                    : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-purple-500/40',
-                            ]"
-                        >
-                            <Tv class="h-4 w-4" />
-                            <span class="text-[11px]">{{
-                                isRTL ? 'مسلسلات' : 'TV Shows'
-                            }}</span>
-                        </button>
-
-                        <!-- Arabic Series -->
-                        <button
-                            type="button"
-                            @click="
-                                setCategoryPreset(
-                                    'series',
-                                    'TV Shows/Arabic Series',
-                                )
-                            "
-                            :class="[
-                                'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition-all',
-                                customCategory === 'TV Shows/Arabic Series'
-                                    ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300 shadow-md ring-1 ring-emerald-500/50'
-                                    : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-emerald-500/40',
-                            ]"
-                        >
-                            <span class="text-sm">🕌</span>
-                            <span class="text-[11px]">{{
-                                isRTL ? 'مسلسلات عربية' : 'Arabic Series'
-                            }}</span>
-                        </button>
-
-                        <!-- Anime -->
-                        <button
-                            type="button"
-                            @click="setCategoryPreset('series', 'Anime')"
-                            :class="[
-                                'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition-all',
-                                customCategory === 'Anime'
-                                    ? 'border-rose-400 bg-rose-500/20 text-rose-300 shadow-md ring-1 ring-rose-500/50'
-                                    : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-rose-500/40',
-                            ]"
-                        >
-                            <span class="text-sm">🎌</span>
-                            <span class="text-[11px]">{{
-                                isRTL ? 'أنمي' : 'Anime'
-                            }}</span>
-                        </button>
-
-                        <!-- Documentaries -->
-                        <button
-                            type="button"
-                            @click="setCategoryPreset('movie', 'Documentaries')"
-                            :class="[
-                                'col-span-2 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition-all sm:col-span-1',
-                                customCategory === 'Documentaries'
-                                    ? 'border-amber-400 bg-amber-500/20 text-amber-300 shadow-md ring-1 ring-amber-500/50'
-                                    : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-amber-500/40',
-                            ]"
-                        >
-                            <span class="text-sm">📽️</span>
-                            <span class="text-[11px]">{{
-                                isRTL ? 'وثائقيات' : 'Documentary'
-                            }}</span>
-                        </button>
-                    </div>
-
-                    <!-- Optional Custom Category Folder Input -->
-                    <div v-if="showCustomCategoryInput" class="pt-1">
-                        <input
-                            v-model="customCategory"
-                            type="text"
-                            class="cf-field border-primary/40 bg-card/80 text-primary focus:border-primary h-10 w-full rounded-xl border px-3.5 font-mono text-xs focus:outline-none"
-                            :placeholder="
-                                type === 'series'
-                                    ? 'e.g. TV Shows/Anime or Cartoons'
-                                    : 'e.g. Movies/4K UHD or Animation'
-                            "
-                        />
-                    </div>
-                </div>
-
-                <!-- Core Metadata Grid -->
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <!-- Title -->
-                    <div class="space-y-1.5 md:col-span-2">
-                        <label class="text-foreground block font-bold">
-                            {{
-                                type === 'series'
-                                    ? isRTL
-                                        ? 'اسم المسلسل النظيف:'
-                                        : 'Clean Series Title:'
-                                    : isRTL
-                                      ? 'اسم الفيلم النظيف:'
-                                      : 'Clean Movie Title:'
-                            }}
-                        </label>
-                        <input
-                            v-model="cleanTitle"
-                            type="text"
-                            class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border px-3.5 focus:outline-none"
-                            :placeholder="
-                                type === 'series'
-                                    ? 'e.g. Breaking Bad'
-                                    : 'e.g. Inception'
-                            "
-                        />
-                    </div>
-
-                    <!-- Year -->
-                    <div class="space-y-1.5">
-                        <label class="text-foreground block font-bold">
-                            {{ isRTL ? 'سنة الإنتاج (Year):' : 'Release Year:' }}
-                        </label>
-                        <input
-                            v-model="year"
-                            type="text"
-                            maxlength="4"
-                            class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border px-3.5 font-mono tabular-nums focus:outline-none"
-                            placeholder="e.g. 2024"
-                        />
-                    </div>
-
-                    <!-- Genre (Interactive Search & Autocomplete) -->
-                    <div class="relative space-y-1.5">
-                        <div class="flex items-center justify-between">
-                            <label class="text-foreground block font-bold">
-                                {{
-                                    isRTL
-                                        ? 'التصنيف الأساسي (Genre):'
-                                        : 'Primary Genre:'
-                                }}
-                            </label>
-                            <button
-                                v-if="genre"
-                                type="button"
-                                @click="clearGenre"
-                                class="text-destructive cursor-pointer text-[10px] font-bold transition-colors hover:brightness-110"
-                            >
-                                {{ isRTL ? 'مسح التصنيف' : 'Clear' }}
-                            </button>
-                        </div>
-
-                        <div class="relative">
-                            <input
-                                v-model="genre"
-                                @focus="isGenreDropdownOpen = true"
-                                type="text"
-                                class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border ps-3.5 pe-8 focus:outline-none"
-                                placeholder="e.g. Action, Drama, Sci-Fi"
-                            />
-                            <button
-                                v-if="genre"
-                                type="button"
-                                @click="clearGenre"
-                                class="text-muted-foreground hover:text-foreground absolute end-2.5 top-1/2 -translate-y-1/2 cursor-pointer p-1"
-                            >
-                                <X class="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                                v-else
-                                type="button"
-                                @click="
-                                    isGenreDropdownOpen = !isGenreDropdownOpen
-                                "
-                                class="text-muted-foreground hover:text-foreground absolute end-2.5 top-1/2 -translate-y-1/2 cursor-pointer p-1"
-                            >
-                                <ChevronDown class="h-3.5 w-3.5" />
-                            </button>
-                        </div>
-
-                        <!-- Filtered Dropdown Popover -->
-                        <div
-                            v-if="isGenreDropdownOpen"
-                            class="cf-glass-popover border-border/80 absolute inset-x-0 top-full z-20 mt-1 max-h-48 space-y-1 overflow-y-auto rounded-2xl border p-2 shadow-2xl backdrop-blur-xl"
-                        >
-                            <button
-                                v-for="g in filteredGenres"
-                                :key="g"
-                                type="button"
-                                @click="selectGenre(g)"
-                                class="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-1.5 text-start text-xs transition-colors"
-                                :class="
-                                    isGenreActive(g)
-                                        ? 'bg-primary/20 text-primary font-bold'
-                                        : 'text-foreground hover:bg-muted/60'
-                                "
-                            >
-                                <span>{{ g }}</span>
-                                <Check
-                                    v-if="isGenreActive(g)"
-                                    class="text-primary h-3.5 w-3.5"
-                                />
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Quick Select Genre Badges / Chips -->
-                    <div class="space-y-1.5 pt-1 md:col-span-2">
-                        <div
-                            class="text-muted-foreground flex items-center gap-1.5 text-[11px] font-bold"
-                        >
-                            <Tag class="text-primary h-3.5 w-3.5" />
-                            <span>{{
-                                isRTL
-                                    ? 'تصنيفات شائعة للاختيار السريع بنقرة واحدة:'
-                                    : 'Popular Genres (Click to Select / Toggle):'
-                            }}</span>
-                        </div>
-                        <div class="flex flex-wrap gap-1.5">
-                            <button
-                                v-for="g in commonGenres"
-                                :key="g"
-                                type="button"
-                                @click="selectGenre(g)"
-                                :class="[
-                                    'flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-all',
-                                    isGenreActive(g)
-                                        ? 'border-primary bg-primary/20 text-primary ring-primary/40 scale-105 shadow-sm ring-1'
-                                        : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/35 hover:text-foreground',
-                                ]"
-                            >
-                                <span>{{ g }}</span>
-                                <Check
-                                    v-if="isGenreActive(g)"
-                                    class="text-primary h-3 w-3"
-                                />
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Series Specific Fields -->
-                    <template v-if="type === 'series'">
-                        <div class="space-y-1.5">
-                            <label class="text-foreground block font-bold">
-                                {{
-                                    isRTL
-                                        ? 'رقم الموسم (Season):'
-                                        : 'Season Number:'
-                                }}
-                            </label>
-                            <input
-                                v-model.number="season"
-                                type="number"
-                                min="1"
-                                max="99"
-                                class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border px-3.5 font-mono tabular-nums focus:outline-none"
-                                placeholder="1"
-                            />
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="text-foreground block font-bold">
-                                {{
-                                    isRTL
-                                        ? 'رقم الحلقة (Episode):'
-                                        : 'Episode Number:'
-                                }}
-                            </label>
-                            <input
-                                v-model.number="episode"
-                                type="number"
-                                min="1"
-                                max="999"
-                                class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border px-3.5 font-mono tabular-nums focus:outline-none"
-                                placeholder="1"
-                            />
-                        </div>
-
-                        <div class="space-y-1.5 md:col-span-2">
-                            <label class="text-foreground block font-bold">
-                                {{
-                                    isRTL
-                                        ? 'عنوان الحلقة (اختياري):'
-                                        : 'Episode Title (Optional):'
-                                }}
-                            </label>
-                            <input
-                                v-model="episodeTitle"
-                                type="text"
-                                class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border px-3.5 focus:outline-none"
-                                placeholder="e.g. Pilot, Ozymandias"
-                            />
-                        </div>
-                    </template>
-
-                    <!-- Movie Specific: Collection -->
-                    <div
-                        v-if="type === 'movie'"
-                        class="space-y-1.5 md:col-span-2"
+                <!-- Category Preset Buttons -->
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    <!-- Movies -->
+                    <button
+                        type="button"
+                        @click="setCategoryPreset('movie')"
+                        :class="[
+                            'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition',
+                            type === 'movie' && !customCategory
+                                ? 'border-primary bg-primary/20 text-primary ring-primary/50 shadow-md ring-1'
+                                : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                        ]"
                     >
-                        <label
-                            class="text-foreground flex items-center justify-between font-bold"
-                        >
-                            <span>{{
-                                isRTL
-                                    ? 'مجموعة / سلسلة الفيلم (Collection / Franchise):'
-                                    : 'Movie Collection / Franchise:'
-                            }}</span>
-                            <span
-                                class="text-muted-foreground text-[10px] font-normal"
-                            >
-                                {{
-                                    isRTL
-                                        ? 'اتركه فارغاً إذا كان فيلماً منفرداً'
-                                        : 'Leave blank for standalone films'
-                                }}
-                            </span>
-                        </label>
-                        <input
-                            v-model="collectionName"
-                            type="text"
-                            class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border px-3.5 focus:outline-none"
-                            placeholder="e.g. Harry Potter Collection, Marvel Cinematic Universe"
-                        />
-                    </div>
-                </div>
+                        <Film class="h-4 w-4" />
+                        <span class="text-xs">{{ t('organizer.movies') }}</span>
+                    </button>
 
-                <!-- Custom Path Override Toggle -->
-                <div class="border-border/70 space-y-3 border-t pt-2">
-                    <div class="flex items-center justify-between">
-                        <label
-                            class="flex cursor-pointer items-center gap-2 select-none"
-                        >
-                            <input
-                                type="checkbox"
-                                v-model="customPathOverride"
-                                class="border-border bg-card text-primary cursor-pointer rounded focus:ring-0"
-                            />
-                            <span class="text-foreground font-bold">
-                                {{
-                                    isRTL
-                                        ? 'تخصيص مسار الوجهة يدوياً بالكامل (Direct Path Override)'
-                                        : 'Direct Path Override (Manual Custom Destination)'
-                                }}
-                            </span>
-                        </label>
-                    </div>
-
-                    <div v-if="customPathOverride">
-                        <input
-                            v-model="manualDestinationPath"
-                            type="text"
-                            class="cf-field border-primary/50 bg-card/80 text-primary focus:border-primary h-10 w-full rounded-xl border px-3.5 font-mono text-xs focus:outline-none"
-                            :placeholder="calculatedDestination"
-                        />
-                    </div>
-                </div>
-
-                <!-- Live Result Destination Preview -->
-                <div
-                    class="border-primary/35 bg-primary/10 space-y-2.5 rounded-2xl border p-4"
-                >
-                    <div
-                        class="text-primary flex items-center justify-between text-[11px] font-bold"
+                    <!-- TV Series -->
+                    <button
+                        type="button"
+                        @click="setCategoryPreset('series')"
+                        :class="[
+                            'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition',
+                            type === 'series' && !customCategory
+                                ? 'border-accent-400 bg-accent-500/20 text-accent-300 ring-accent-500/50 shadow-md ring-1'
+                                : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-accent-500/40',
+                        ]"
                     >
-                        <span class="flex items-center gap-1.5">
-                            <ArrowRight class="h-3.5 w-3.5 rtl:rotate-180" />
-                            <span>{{
-                                isRTL
-                                    ? 'مسار الوجهة المنظم النهائي المتوقع:'
-                                    : 'Calculated Final Destination Path:'
-                            }}</span>
-                        </span>
-                        <div
-                            class="flex items-center gap-1.5 font-mono text-[10px]"
-                        >
-                            <span
-                                class="border-primary/35 bg-primary/15 text-primary rounded-md border px-2 py-0.5"
-                            >
-                                {{
-                                    customCategory ||
-                                    (type === 'series' ? 'TV Shows' : 'Movies')
-                                }}
-                            </span>
-                            <span
-                                v-if="genre"
-                                class="rounded-md border border-purple-400/30 bg-purple-500/15 px-2 py-0.5 text-purple-300"
-                            >
-                                {{ genre }}
-                            </span>
-                        </div>
-                    </div>
-                    <div
-                        class="border-border/60 text-foreground rounded-xl border bg-black/50 p-2.5 font-mono text-xs break-all select-all"
-                    >
-                        {{ calculatedDestination }}
-                    </div>
-                </div>
-
-                <!-- Companion Subtitles Preview -->
-                <div v-if="updatedSubtitles.length > 0" class="space-y-2">
-                    <div
-                        class="text-foreground flex items-center gap-1.5 text-[11px] font-bold"
-                    >
-                        <Subtitles class="text-primary h-3.5 w-3.5" />
-                        <span>{{
-                            isRTL
-                                ? `ملفات الترجمة المرافقة المتزامنة تلقائياً (${updatedSubtitles.length}):`
-                                : `Companion Subtitles Auto-Synced (${updatedSubtitles.length}):`
+                        <Tv class="h-4 w-4" />
+                        <span class="text-xs">{{
+                            t('organizer.tv_shows')
                         }}</span>
-                    </div>
-                    <div class="space-y-1.5">
-                        <div
-                            v-for="(sub, idx) in updatedSubtitles"
-                            :key="idx"
-                            class="cf-glass border-border/70 text-foreground flex items-center justify-between gap-2 rounded-xl border p-2.5 font-mono text-[11px]"
-                        >
-                            <span
-                                class="flex-1 truncate"
-                                :title="sub.destination"
-                                >{{ sub.destination }}</span
-                            >
-                            <span
-                                class="border-primary/30 bg-primary/10 text-primary shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase"
-                            >
-                                {{ sub.language || 'und' }}
-                            </span>
-                        </div>
-                    </div>
+                    </button>
+
+                    <!-- Arabic Series -->
+                    <button
+                        type="button"
+                        @click="
+                            setCategoryPreset(
+                                'series',
+                                'TV Shows/Arabic Series',
+                            )
+                        "
+                        :class="[
+                            'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition',
+                            customCategory === 'TV Shows/Arabic Series'
+                                ? 'border-success-400 bg-success-500/20 text-success-300 ring-success-500/50 shadow-md ring-1'
+                                : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-success-500/40',
+                        ]"
+                    >
+                        <span class="text-sm">🕌</span>
+                        <span class="text-xs">{{
+                            t('organizer.arabic_series')
+                        }}</span>
+                    </button>
+
+                    <!-- Anime -->
+                    <button
+                        type="button"
+                        @click="setCategoryPreset('series', 'Anime')"
+                        :class="[
+                            'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition',
+                            customCategory === 'Anime'
+                                ? 'border-danger-400 bg-danger-500/20 text-danger-300 ring-danger-500/50 shadow-md ring-1'
+                                : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-danger-500/40',
+                        ]"
+                    >
+                        <span class="text-sm">🎌</span>
+                        <span class="text-xs">{{ t('organizer.anime') }}</span>
+                    </button>
+
+                    <!-- Documentaries -->
+                    <button
+                        type="button"
+                        @click="setCategoryPreset('movie', 'Documentaries')"
+                        :class="[
+                            'col-span-2 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition sm:col-span-1',
+                            customCategory === 'Documentaries'
+                                ? 'border-warning-400 bg-warning-500/20 text-warning-300 ring-warning-500/50 shadow-md ring-1'
+                                : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-warning-500/40',
+                        ]"
+                    >
+                        <span class="text-sm">📽️</span>
+                        <span class="text-xs">{{
+                            t('organizer.documentary')
+                        }}</span>
+                    </button>
+                </div>
+
+                <!-- Optional Custom Category Folder Input -->
+                <div v-if="showCustomCategoryInput" class="pt-1">
+                    <input
+                        v-model="customCategory"
+                        type="text"
+                        class="cf-field border-primary/40 text-primary w-full px-3.5 font-mono text-xs"
+                        :placeholder="
+                            type === 'series'
+                                ? 'e.g. TV Shows/Anime or Cartoons'
+                                : 'e.g. Movies/4K UHD or Animation'
+                        "
+                    />
                 </div>
             </div>
 
-            <!-- Modal Footer -->
-            <div
-                class="border-border/70 bg-background/50 flex items-center justify-between border-t px-6 py-4"
-            >
-                <div>
-                    <button
-                        v-if="item.is_manually_edited"
-                        @click="handleReset"
-                        type="button"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 px-4 py-2 text-xs font-bold text-amber-400 transition-colors hover:bg-amber-500/15 hover:text-amber-300"
+            <!-- Core Metadata Grid -->
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <!-- Title -->
+                <div class="space-y-1.5 md:col-span-2">
+                    <label class="text-foreground block font-bold">
+                        {{
+                            type === 'series'
+                                ? t('organizer.clean_series_title')
+                                : t('organizer.clean_movie_title')
+                        }}
+                    </label>
+                    <input
+                        v-model="cleanTitle"
+                        type="text"
+                        class="cf-field placeholder:text-muted-foreground w-full px-3.5"
+                        :placeholder="
+                            type === 'series'
+                                ? 'e.g. Breaking Bad'
+                                : 'e.g. Inception'
+                        "
+                    />
+                </div>
+
+                <!-- Year -->
+                <div class="space-y-1.5">
+                    <label class="text-foreground block font-bold">
+                        {{ t('organizer.release_year') }}
+                    </label>
+                    <input
+                        v-model="year"
+                        type="text"
+                        maxlength="4"
+                        class="cf-field placeholder:text-muted-foreground w-full px-3.5 font-mono tabular-nums"
+                        placeholder="e.g. 2024"
+                    />
+                </div>
+
+                <!-- Genre (Interactive Search & Autocomplete) -->
+                <div class="relative space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label class="text-foreground block font-bold">
+                            {{ t('organizer.primary_genre') }}
+                        </label>
+                        <button
+                            v-if="genre"
+                            type="button"
+                            @click="clearGenre"
+                            class="text-destructive text-2xs cursor-pointer font-bold transition-colors hover:brightness-110"
+                        >
+                            {{ t('common.clear') }}
+                        </button>
+                    </div>
+
+                    <div class="relative">
+                        <input
+                            v-model="genre"
+                            @focus="isGenreDropdownOpen = true"
+                            type="text"
+                            class="cf-field placeholder:text-muted-foreground w-full ps-3.5 pe-8"
+                            placeholder="e.g. Action, Drama, Sci-Fi"
+                        />
+                        <button
+                            :aria-label="t('common.clear')"
+                            v-if="genre"
+                            type="button"
+                            @click="clearGenre"
+                            class="text-muted-foreground hover:text-foreground absolute end-2.5 top-1/2 -translate-y-1/2 cursor-pointer p-1"
+                        >
+                            <X class="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                            :aria-label="t('common.expand')"
+                            :aria-expanded="isGenreDropdownOpen"
+                            v-else
+                            type="button"
+                            @click="isGenreDropdownOpen = !isGenreDropdownOpen"
+                            class="text-muted-foreground hover:text-foreground absolute end-2.5 top-1/2 -translate-y-1/2 cursor-pointer p-1"
+                        >
+                            <ChevronDown class="h-3.5 w-3.5" />
+                        </button>
+                    </div>
+
+                    <!-- Filtered Dropdown Popover -->
+                    <div
+                        v-if="isGenreDropdownOpen"
+                        class="cf-glass-popover border-border/80 absolute inset-x-0 top-full z-20 mt-1 max-h-48 space-y-1 overflow-y-auto rounded-2xl border p-2 shadow-2xl backdrop-blur-xl"
                     >
-                        <RotateCcw class="h-3.5 w-3.5" />
+                        <button
+                            v-for="g in filteredGenres"
+                            :key="g"
+                            type="button"
+                            @click="selectGenre(g)"
+                            class="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-1.5 text-start text-xs transition-colors"
+                            :class="
+                                isGenreActive(g)
+                                    ? 'bg-primary/20 text-primary font-bold'
+                                    : 'text-foreground hover:bg-muted/60'
+                            "
+                        >
+                            <span>{{ g }}</span>
+                            <Check
+                                v-if="isGenreActive(g)"
+                                class="text-primary h-3.5 w-3.5"
+                            />
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Select Genre Badges / Chips -->
+                <div class="space-y-1.5 pt-1 md:col-span-2">
+                    <div
+                        class="text-muted-foreground flex items-center gap-1.5 text-xs font-bold"
+                    >
+                        <Tag class="text-primary h-3.5 w-3.5" />
                         <span>{{
-                            isRTL
-                                ? 'استعادة الاقتراح التلقائي'
-                                : 'Reset to Auto Proposal'
+                            t('organizer.popular_genres_click_to_select')
                         }}</span>
-                    </button>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button
+                            v-for="g in commonGenres"
+                            :key="g"
+                            type="button"
+                            @click="selectGenre(g)"
+                            :class="[
+                                'flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold transition',
+                                isGenreActive(g)
+                                    ? 'border-primary bg-primary/20 text-primary ring-primary/40 scale-105 shadow-sm ring-1'
+                                    : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/35 hover:text-foreground',
+                            ]"
+                        >
+                            <span>{{ g }}</span>
+                            <Check
+                                v-if="isGenreActive(g)"
+                                class="text-primary h-3 w-3"
+                            />
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Series Specific Fields -->
+                <template v-if="type === 'series'">
+                    <div class="space-y-1.5">
+                        <label class="text-foreground block font-bold">
+                            {{ t('organizer.season_number') }}
+                        </label>
+                        <input
+                            v-model.number="season"
+                            type="number"
+                            min="1"
+                            max="99"
+                            class="cf-field placeholder:text-muted-foreground w-full px-3.5 font-mono tabular-nums"
+                            placeholder="1"
+                        />
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="text-foreground block font-bold">
+                            {{ t('organizer.episode_number') }}
+                        </label>
+                        <input
+                            v-model.number="episode"
+                            type="number"
+                            min="1"
+                            max="999"
+                            class="cf-field placeholder:text-muted-foreground w-full px-3.5 font-mono tabular-nums"
+                            placeholder="1"
+                        />
+                    </div>
+
+                    <div class="space-y-1.5 md:col-span-2">
+                        <label class="text-foreground block font-bold">
+                            {{ t('organizer.episode_title_optional') }}
+                        </label>
+                        <input
+                            v-model="episodeTitle"
+                            type="text"
+                            class="cf-field placeholder:text-muted-foreground w-full px-3.5"
+                            placeholder="e.g. Pilot, Ozymandias"
+                        />
+                    </div>
+                </template>
+
+                <!-- Movie Specific: Collection -->
+                <div v-if="type === 'movie'" class="space-y-1.5 md:col-span-2">
+                    <label
+                        class="text-foreground flex items-center justify-between font-bold"
+                    >
+                        <span>{{
+                            t('organizer.movie_collection_franchise')
+                        }}</span>
+                        <span
+                            class="text-muted-foreground text-2xs font-normal"
+                        >
+                            {{
+                                t('organizer.leave_blank_for_standalone_films')
+                            }}
+                        </span>
+                    </label>
+                    <input
+                        v-model="collectionName"
+                        type="text"
+                        class="cf-field placeholder:text-muted-foreground w-full px-3.5"
+                        placeholder="e.g. Harry Potter Collection, Marvel Cinematic Universe"
+                    />
+                </div>
+            </div>
+
+            <!-- Custom Path Override Toggle -->
+            <div class="border-border/70 space-y-3 border-t pt-2">
+                <div class="flex items-center justify-between">
+                    <label
+                        class="flex cursor-pointer items-center gap-2 select-none"
+                    >
+                        <input
+                            type="checkbox"
+                            v-model="customPathOverride"
+                            class="border-border bg-card text-primary cursor-pointer rounded focus:ring-0"
+                        />
+                        <span class="text-foreground font-bold">
+                            {{
+                                t(
+                                    'organizer.direct_path_override_manual_custom',
+                                )
+                            }}
+                        </span>
+                    </label>
+                </div>
+
+                <div v-if="customPathOverride">
+                    <input
+                        v-model="manualDestinationPath"
+                        type="text"
+                        class="cf-field border-primary/50 text-primary w-full px-3.5 font-mono text-xs"
+                        :placeholder="calculatedDestination"
+                    />
+                </div>
+            </div>
+
+            <!-- Live Result Destination Preview -->
+            <div
+                class="border-primary/35 bg-primary/10 space-y-2.5 rounded-2xl border p-4"
+            >
+                <div
+                    class="text-primary flex items-center justify-between text-xs font-bold"
+                >
+                    <span class="flex items-center gap-1.5">
+                        <ArrowRight class="h-3.5 w-3.5 rtl:rotate-180" />
+                        <span>{{
+                            t('organizer.calculated_final_destination_path')
+                        }}</span>
+                    </span>
+                    <div class="text-2xs flex items-center gap-1.5 font-mono">
+                        <span
+                            class="border-primary/35 bg-primary/15 text-primary rounded-md border px-2 py-0.5"
+                        >
+                            {{
+                                customCategory ||
+                                (type === 'series' ? 'TV Shows' : 'Movies')
+                            }}
+                        </span>
+                        <span
+                            v-if="genre"
+                            class="border-accent-400/30 bg-accent-500/15 text-accent-300 rounded-md border px-2 py-0.5"
+                        >
+                            {{ genre }}
+                        </span>
+                    </div>
+                </div>
+                <div
+                    class="border-border/60 text-foreground rounded-xl border bg-black/50 p-2.5 font-mono text-xs break-all select-all"
+                >
+                    {{ calculatedDestination }}
+                </div>
+            </div>
+
+            <!-- Companion Subtitles Preview -->
+            <div v-if="updatedSubtitles.length > 0" class="space-y-2">
+                <div
+                    class="text-foreground flex items-center gap-1.5 text-xs font-bold"
+                >
+                    <Subtitles class="text-primary h-3.5 w-3.5" />
+                    <span>{{
+                        t('organizer.companion_subtitles_synced', {
+                            count: updatedSubtitles.length,
+                        })
+                    }}</span>
+                </div>
+                <div class="space-y-1.5">
+                    <div
+                        v-for="(sub, idx) in updatedSubtitles"
+                        :key="idx"
+                        class="cf-glass border-border/70 text-foreground flex items-center justify-between gap-2 rounded-xl border p-2.5 font-mono text-xs"
+                    >
+                        <span
+                            class="flex-1 truncate"
+                            :title="sub.destination"
+                            >{{ sub.destination }}</span
+                        >
+                        <span
+                            class="border-primary/30 bg-primary/10 text-primary text-2xs shrink-0 rounded border px-1.5 py-0.5 font-bold uppercase"
+                        >
+                            {{ sub.language || 'und' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <template v-if="item" #footer>
+            <div class="flex w-full items-center justify-between gap-3">
+                <div>
+                    <Button
+                        v-if="item.is_manually_edited"
+                        variant="outline"
+                        class="border-warning-500/35 text-warning-400 hover:bg-warning-500/15 hover:text-warning-300"
+                        @click="handleReset"
+                    >
+                        <RotateCcw class="size-3.5" />
+                        <span>{{ t('organizer.reset_to_auto_proposal') }}</span>
+                    </Button>
                 </div>
 
                 <div class="flex items-center gap-3">
-                    <button
-                        @click="$emit('close')"
-                        type="button"
-                        class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground h-10 cursor-pointer rounded-xl border px-4 text-xs font-bold transition-colors"
-                    >
-                        {{ isRTL ? 'إلغاء' : 'Cancel' }}
-                    </button>
+                    <Button variant="outline" @click="emit('close')">
+                        {{ t('organizer.cancel') }}
+                    </Button>
 
-                    <button
-                        @click="handleSave"
-                        type="button"
-                        class="bg-primary text-primary-foreground shadow-primary/25 flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-5 text-xs font-black shadow-lg transition-all hover:brightness-105 active:scale-95"
-                    >
+                    <Button @click="handleSave">
                         <Check class="h-4 w-4" />
-                        <span>{{
-                            isRTL ? 'حفظ وتطبيق التصحيح' : 'Apply Corrections'
-                        }}</span>
-                    </button>
+                        <span>{{ t('organizer.apply_corrections') }}</span>
+                    </Button>
                 </div>
             </div>
-        </div>
-    </div>
+        </template>
+    </BaseModal>
 </template>

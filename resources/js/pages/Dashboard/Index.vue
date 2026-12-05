@@ -1,11 +1,13 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, computed, defineAsyncComponent } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
-import AppLayout from '@/components/layout/AppLayout.vue';
+import { usePlayer } from '@/composables/usePlayer';
 import HeroBanner from '@/components/media/HeroBanner.vue';
 import WatchHistoryBar from '@/components/layout/WatchHistoryBar.vue';
 import MediaCard from '@/components/media/MediaCard.vue';
+import RecommendationRow from '@/components/media/RecommendationRow.vue';
+import type { RecommendationCard } from '@/components/media/RecommendationRow.vue';
 import {
     Film,
     Tv,
@@ -17,16 +19,28 @@ import {
     Star,
     Layers,
 } from '@lucide/vue';
+import type { Episode, MediaItem, Series } from '@/types';
+
+/** Movie or series card as returned by the dashboard controller (tagged with `type`). */
+type DashboardMedia = Partial<MediaItem> &
+    Partial<Series> & {
+        id: number;
+        title: string;
+        type?: string;
+        first_episode?: Episode;
+    };
+
+const { play } = usePlayer();
 
 const MediaDetailModal = defineAsyncComponent(
     () => import('@/components/media/MediaDetailModal.vue'),
 );
 
 const props = defineProps<{
-    featuredMedia: any[];
-    continueWatching: any[];
-    recentlyAddedMovies: any[];
-    popularSeries: any[];
+    featuredMedia: DashboardMedia[];
+    continueWatching: unknown[];
+    recentlyAddedMovies: MediaItem[];
+    popularSeries: Series[];
     stats: {
         total_movies: number;
         total_series: number;
@@ -43,15 +57,42 @@ const props = defineProps<{
         genre: string;
         description_en?: string;
         description_ar?: string;
-        matches?: any[];
+        matches?: DashboardMedia[];
         match_count?: number;
     }>;
+    /** Deferred: undefined until the partial reload resolves. */
+    recommendations?: {
+        because: {
+            source: { title: string; title_ar?: string | null };
+            items: RecommendationCard[];
+        } | null;
+        top_picks: RecommendationCard[];
+    };
 }>();
 
 const { t, isRTL } = useI18n();
 
+const becauseHeading = computed(() => {
+    const source = props.recommendations?.because?.source;
+    if (!source) {
+        return '';
+    }
+
+    return t('dashboard.because_you_watched', {
+        title: isRTL.value && source.title_ar ? source.title_ar : source.title,
+    });
+});
+
+const openRecommendation = (item: RecommendationCard) => {
+    if (item.type === 'series') {
+        router.visit(`/series/${item.slug || item.id}`);
+        return;
+    }
+    play(item);
+};
+
 const activeTab = ref<'movies' | 'series'>('movies');
-const selectedMedia = ref<any | null>(null);
+const selectedMedia = ref<DashboardMedia | null>(null);
 const isModalOpen = ref(false);
 
 // Active Vibe Selection on Dashboard
@@ -63,7 +104,7 @@ const activeVibe = computed(() => {
     );
 });
 
-const openDetail = (item: any) => {
+const openDetail = (item: DashboardMedia) => {
     selectedMedia.value = item;
     isModalOpen.value = true;
 };
@@ -74,19 +115,19 @@ const closeDetail = () => {
 };
 
 const handleHeroPlay = (
-    item: any,
-    playFn: (mediaItem: any, playlist?: any[]) => void,
+    item: DashboardMedia,
+    playFn: (mediaItem: unknown, playlist?: unknown[]) => void,
 ) => {
     if (!item) return;
 
     // If it's a TV Series
     if (item.type === 'series' || item.seasons || !item.file_path) {
         const firstSeason =
-            item.seasons?.find((s: any) => s.season_number === 1) ||
+            item.seasons?.find((s) => s.season_number === 1) ||
             item.seasons?.[0];
         const firstEp = item.first_episode || firstSeason?.episodes?.[0];
         if (firstEp) {
-            const playlist = (firstSeason?.episodes || []).map((e: any) => ({
+            const playlist = (firstSeason?.episodes || []).map((e) => ({
                 ...e,
                 id: e.id,
                 type: 'episode',
@@ -139,7 +180,7 @@ const handleHeroPlay = (
     });
 };
 
-const handleHeroDetails = (item: any) => {
+const handleHeroDetails = (item: DashboardMedia) => {
     if (!item) return;
     if (item.type === 'series' || item.seasons || !item.file_path) {
         router.visit(`/series/${item.slug || item.id}`);
@@ -150,7 +191,7 @@ const handleHeroDetails = (item: any) => {
 </script>
 
 <template>
-    <AppLayout v-slot="{ play }">
+    <div>
         <Head :title="t('nav.dashboard')" />
         <!-- 1. Hero Spotlight Carousel with Ambient Backdrop Glow -->
         <div v-if="featuredMedia && featuredMedia.length > 0" class="mb-10">
@@ -168,11 +209,11 @@ const handleHeroDetails = (item: any) => {
             <Link
                 href="/movies"
                 prefetch
-                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg"
             >
                 <div class="flex items-center justify-between">
                     <span
-                        class="text-muted-foreground text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
                         >{{ t('nav.movies') }}</span
                     >
                     <div
@@ -192,11 +233,11 @@ const handleHeroDetails = (item: any) => {
             <Link
                 href="/series"
                 prefetch
-                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg"
             >
                 <div class="flex items-center justify-between">
                     <span
-                        class="text-muted-foreground text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
                         >{{ t('nav.series') }}</span
                     >
                     <div
@@ -210,7 +251,8 @@ const handleHeroDetails = (item: any) => {
                 >
                     {{ stats.total_series }}
                     <span class="text-muted-foreground text-xs font-normal"
-                        >({{ stats.total_episodes }} ep)</span
+                        >({{ stats.total_episodes }}
+                        {{ t('series.eps') }})</span
                     >
                 </div>
             </Link>
@@ -219,15 +261,15 @@ const handleHeroDetails = (item: any) => {
             <Link
                 href="/metadata"
                 prefetch
-                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg"
             >
                 <div class="flex items-center justify-between">
                     <span
-                        class="text-muted-foreground text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
                         >{{ t('nav.metadata') }}</span
                     >
                     <div
-                        class="flex size-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400 ring-1 ring-amber-500/20 transition-transform group-hover:scale-110"
+                        class="bg-warning-500/10 text-warning-400 ring-warning-500/20 flex size-8 items-center justify-center rounded-xl ring-1 transition-transform group-hover:scale-110"
                     >
                         <Sparkles class="size-4" />
                     </div>
@@ -235,9 +277,7 @@ const handleHeroDetails = (item: any) => {
                 <div
                     class="text-foreground mt-2 flex items-center gap-1.5 text-xs font-bold"
                 >
-                    <span>{{
-                        isRTL ? 'إدارة الأغلفة والبيانات' : 'Studio Manager'
-                    }}</span>
+                    <span>{{ t('dashboard.studio_manager') }}</span>
                 </div>
             </Link>
 
@@ -245,15 +285,15 @@ const handleHeroDetails = (item: any) => {
             <Link
                 href="/analytics"
                 prefetch
-                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                class="cf-glass border-border/80 hover:border-primary/50 group flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg"
             >
                 <div class="flex items-center justify-between">
                     <span
-                        class="text-muted-foreground text-[11px] font-bold tracking-wider uppercase"
+                        class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
                         >{{ t('analytics_view.storage_used') }}</span
                     >
                     <div
-                        class="flex size-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/20 transition-transform group-hover:scale-110"
+                        class="bg-success-500/10 text-success-400 ring-success-500/20 flex size-8 items-center justify-center rounded-xl ring-1 transition-transform group-hover:scale-110"
                     >
                         <HardDrive class="size-4" />
                     </div>
@@ -268,6 +308,33 @@ const handleHeroDetails = (item: any) => {
 
         <!-- Watch History Bar (All Media In Progress) -->
         <WatchHistoryBar type="all" @play="play" />
+
+        <!-- Per-profile recommendation rows (deferred) -->
+        <div
+            v-if="recommendations === undefined"
+            class="mb-10 flex gap-4 overflow-hidden"
+            aria-hidden="true"
+        >
+            <div
+                v-for="n in 6"
+                :key="n"
+                class="bg-muted/40 aspect-[2/3] w-36 shrink-0 animate-pulse rounded-2xl sm:w-40"
+            />
+        </div>
+        <template v-else>
+            <RecommendationRow
+                v-if="recommendations.because"
+                :heading="becauseHeading"
+                :items="recommendations.because.items"
+                @select="openRecommendation"
+            />
+            <RecommendationRow
+                v-if="recommendations.top_picks.length > 0"
+                :heading="t('dashboard.top_picks')"
+                :items="recommendations.top_picks"
+                @select="openRecommendation"
+            />
+        </template>
 
         <!-- 3. Curated AI Mood Vibes Interactive Matcher Studio -->
         <div
@@ -287,17 +354,11 @@ const handleHeroDetails = (item: any) => {
                         <Sparkles class="size-5" />
                     </div>
                     <div>
-                        <h2
-                            class="text-foreground text-lg font-black tracking-tight sm:text-xl"
-                        >
+                        <h2 class="section-title">
                             {{ t('media.vibes') }}
                         </h2>
                         <p class="text-muted-foreground mt-0.5 text-xs">
-                            {{
-                                isRTL
-                                    ? 'اختر المزاج السينمائي لاكتشاف أفضل الأفلام والمسلسلات المطابقة فورياً.'
-                                    : 'Select a mood to instantly surface smart matches from your personal library.'
-                            }}
+                            {{ t('dashboard.vibe_subtitle') }}
                         </p>
                     </div>
                 </div>
@@ -309,9 +370,12 @@ const handleHeroDetails = (item: any) => {
                         class="text-primary hover:text-primary/80 flex items-center gap-1 text-xs font-bold hover:underline"
                     >
                         <span>{{
-                            isRTL
-                                ? `أفلام ${activeVibe?.label_ar}`
-                                : `View ${activeVibe?.label_en} Movies`
+                            t('dashboard.view_vibe_movies', {
+                                vibe:
+                                    (isRTL
+                                        ? activeVibe?.label_ar
+                                        : activeVibe?.label_en) ?? '',
+                            })
                         }}</span>
                         <component
                             :is="isRTL ? ChevronLeft : ChevronRight"
@@ -330,7 +394,7 @@ const handleHeroDetails = (item: any) => {
                     :key="vibe.id"
                     type="button"
                     @click="activeVibeId = vibe.id"
-                    class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl border px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-all active:scale-95"
+                    class="flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl border px-4 py-2 text-xs font-extrabold whitespace-nowrap transition active:scale-95"
                     :class="
                         activeVibeId === vibe.id
                             ? 'border-primary bg-primary text-primary-foreground shadow-primary/25 font-black shadow-md'
@@ -365,17 +429,17 @@ const handleHeroDetails = (item: any) => {
                         }}
                     </p>
                     <span
-                        class="cinema-badge border-primary/30 bg-primary/15 text-primary border text-[10px] tabular-nums"
+                        class="cinema-badge border-primary/30 bg-primary/15 text-primary text-2xs border tabular-nums"
                     >
                         {{ activeVibe.match_count || 0 }}
-                        {{ isRTL ? 'عنصر مطابق' : 'Matches' }}
+                        {{ t('dashboard.matches_count') }}
                     </span>
                 </div>
 
                 <!-- Matches Grid -->
                 <div
                     v-if="activeVibe.matches && activeVibe.matches.length > 0"
-                    class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+                    class="3xl:grid-cols-8 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-7"
                 >
                     <div
                         v-for="item in activeVibe.matches"
@@ -387,7 +451,7 @@ const handleHeroDetails = (item: any) => {
                                   )
                                 : play(item)
                         "
-                        class="cf-glass border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl"
+                        class="cf-glass border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl"
                     >
                         <div
                             class="bg-muted/40 relative aspect-[2/3] w-full overflow-hidden"
@@ -406,13 +470,13 @@ const handleHeroDetails = (item: any) => {
                                 class="absolute inset-x-2 top-2 flex items-center justify-between"
                             >
                                 <span
-                                    class="cinema-badge bg-primary text-primary-foreground text-[9px] font-black tabular-nums shadow-sm"
+                                    class="cinema-badge bg-primary text-primary-foreground text-2xs font-black tabular-nums shadow-sm"
                                 >
                                     {{ 94 + (item.id % 6) }}%
-                                    {{ isRTL ? 'تطابق' : 'Match' }}
+                                    {{ t('dashboard.match_rate') }}
                                 </span>
                                 <span
-                                    class="cinema-badge bg-black/75 text-[9px] text-slate-300 uppercase"
+                                    class="cinema-badge text-2xs text-ink-soft bg-black/75 uppercase"
                                 >
                                     {{ item.type }}
                                 </span>
@@ -443,12 +507,12 @@ const handleHeroDetails = (item: any) => {
                                 }}
                             </h4>
                             <div
-                                class="text-muted-foreground mt-1 flex items-center justify-between text-[10px] tabular-nums"
+                                class="text-muted-foreground text-2xs mt-1 flex items-center justify-between tabular-nums"
                             >
                                 <span>{{ item.release_year }}</span>
                                 <span
                                     v-if="item.rating"
-                                    class="flex items-center gap-0.5 font-bold text-amber-400"
+                                    class="text-warning-400 flex items-center gap-0.5 font-bold"
                                 >
                                     ★ {{ item.rating }}
                                 </span>
@@ -462,11 +526,7 @@ const handleHeroDetails = (item: any) => {
                     v-else
                     class="text-muted-foreground py-6 text-center text-xs italic"
                 >
-                    {{
-                        isRTL
-                            ? 'لا توجد وسائط متطابقة حالياً مع هذا المزاج في مكتبتك.'
-                            : 'No media items currently match this vibe in your library.'
-                    }}
+                    {{ t('dashboard.no_vibe_matches') }}
                 </div>
             </div>
         </div>
@@ -481,34 +541,26 @@ const handleHeroDetails = (item: any) => {
                     <button
                         type="button"
                         @click="activeTab = 'movies'"
-                        class="cursor-pointer rounded-xl px-5 py-2 text-xs font-extrabold transition-all"
+                        class="cursor-pointer rounded-xl px-5 py-2 text-xs font-extrabold transition"
                         :class="
                             activeTab === 'movies'
                                 ? 'bg-primary text-primary-foreground shadow-primary/30 shadow-md'
                                 : 'text-muted-foreground hover:text-foreground'
                         "
                     >
-                        {{
-                            isRTL
-                                ? 'أحدث الأفلام المضافة'
-                                : 'Recently Added Movies'
-                        }}
+                        {{ t('dashboard.recently_added_movies') }}
                     </button>
                     <button
                         type="button"
                         @click="activeTab = 'series'"
-                        class="cursor-pointer rounded-xl px-5 py-2 text-xs font-extrabold transition-all"
+                        class="cursor-pointer rounded-xl px-5 py-2 text-xs font-extrabold transition"
                         :class="
                             activeTab === 'series'
                                 ? 'bg-primary text-primary-foreground shadow-primary/30 shadow-md'
                                 : 'text-muted-foreground hover:text-foreground'
                         "
                     >
-                        {{
-                            isRTL
-                                ? 'المسلسلات الأكثر تقييماً'
-                                : 'Top Rated TV Series'
-                        }}
+                        {{ t('dashboard.top_rated_series') }}
                     </button>
                 </div>
 
@@ -517,9 +569,7 @@ const handleHeroDetails = (item: any) => {
                     prefetch
                     class="text-primary hover:text-primary/80 flex items-center gap-1.5 text-xs font-bold transition-colors hover:underline"
                 >
-                    <span>{{
-                        isRTL ? 'تصفح الكل في المكتبة' : 'View Complete Library'
-                    }}</span>
+                    <span>{{ t('dashboard.view_complete_library') }}</span>
                     <component
                         :is="isRTL ? ChevronLeft : ChevronRight"
                         class="size-3.5"
@@ -530,7 +580,7 @@ const handleHeroDetails = (item: any) => {
             <!-- Movies Grid Tab -->
             <div
                 v-if="activeTab === 'movies'"
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-6"
+                class="3xl:grid-cols-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-7"
             >
                 <MediaCard
                     v-for="item in recentlyAddedMovies"
@@ -545,13 +595,13 @@ const handleHeroDetails = (item: any) => {
             <!-- Series Grid Tab -->
             <div
                 v-if="activeTab === 'series'"
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-6"
+                class="3xl:grid-cols-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-7"
             >
                 <Link
                     v-for="s in popularSeries"
                     :key="`s-${s.id}`"
                     :href="`/series/${s.slug || s.id}`"
-                    class="cf-glass border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl"
+                    class="cf-glass border-border/80 hover:border-primary/50 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl"
                 >
                     <div
                         class="bg-muted/40 relative aspect-[2/3] w-full overflow-hidden"
@@ -570,7 +620,7 @@ const handleHeroDetails = (item: any) => {
                             class="absolute inset-x-2.5 top-2.5 flex items-center justify-between"
                         >
                             <span
-                                class="cinema-badge border-primary/35 text-primary flex items-center gap-1 border bg-black/75 text-[10px] tabular-nums"
+                                class="cinema-badge border-primary/35 text-primary text-2xs flex items-center gap-1 border bg-black/75 tabular-nums"
                             >
                                 <Layers class="size-3" />
                                 {{ s.seasons?.length || 1 }}
@@ -578,7 +628,7 @@ const handleHeroDetails = (item: any) => {
                             </span>
                             <div
                                 v-if="s.rating"
-                                class="flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 tabular-nums"
+                                class="text-warning-300 text-2xs flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 font-bold tabular-nums"
                             >
                                 <Star class="size-3 fill-current" />
                                 <span>{{ s.rating }}</span>
@@ -595,12 +645,12 @@ const handleHeroDetails = (item: any) => {
                             {{ isRTL && s.title_ar ? s.title_ar : s.title }}
                         </h3>
                         <div
-                            class="text-muted-foreground mt-1 flex items-center justify-between text-[10px] tabular-nums"
+                            class="text-muted-foreground text-2xs mt-1 flex items-center justify-between tabular-nums"
                         >
                             <span>{{ s.release_year }}</span>
                             <span
-                                class="text-primary text-[9px] font-bold tracking-wider uppercase"
-                                >TV Series</span
+                                class="text-primary text-2xs font-bold tracking-wider uppercase"
+                                >{{ t('series.title') }}</span
                             >
                         </div>
                     </div>
@@ -622,5 +672,5 @@ const handleHeroDetails = (item: any) => {
                 }
             "
         />
-    </AppLayout>
+    </div>
 </template>

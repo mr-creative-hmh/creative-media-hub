@@ -15,36 +15,57 @@ class AniListProvider implements MetadataProviderInterface
         return 'AniList (100% Free Anime Specialist)';
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function searchAnime(string $title, ?int $year = null): array
     {
         return $this->searchSeries($title, $year);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function searchMovie(string $title, ?int $year = null, string $lang = 'en'): array
     {
         return $this->searchMedia($title, 'MOVIE', $year);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function searchSeries(string $title, ?int $year = null, string $lang = 'en'): array
     {
         return $this->searchMedia($title, 'TV', $year);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getMovieDetails(string|int $id, string $lang = 'en'): ?array
     {
         return $this->getMediaDetails((int) $id);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getSeriesDetails(string|int $id, string $lang = 'en'): ?array
     {
         return $this->getMediaDetails((int) $id);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getSeasonEpisodes(string|int $seriesId, int $seasonNumber, string $lang = 'en'): array
     {
         return [];
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function searchMedia(string $title, string $format, ?int $year = null): array
     {
         $query = '
@@ -98,6 +119,9 @@ class AniListProvider implements MetadataProviderInterface
         return [];
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function getMediaDetails(int $id): ?array
     {
         $query = '

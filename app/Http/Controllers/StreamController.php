@@ -5,7 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Subtitle;
-use App\Services\Media\FfmpegLocatorService;
+use App\Services\Scanner\MediaProbeService;
+use App\Services\Streaming\SeekPreviewService;
 use App\Services\Streaming\StreamMseService;
 use App\Services\Streaming\StreamRemuxService;
 use App\Services\Streaming\SubtitleStreamService;
@@ -15,6 +16,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class StreamController extends Controller
 {
@@ -28,7 +31,7 @@ class StreamController extends Controller
     /**
      * Stream movie directly via HTTP 206 Partial Content byte ranges.
      */
-    public function streamMovie(MediaItem $mediaItem, Request $request)
+    public function streamMovie(MediaItem $mediaItem, Request $request): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
@@ -40,15 +43,14 @@ class StreamController extends Controller
             return $this->remuxService->streamFileRange($filePath, $request);
         }
 
-        $sampleUrl = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
-
-        return redirect()->away($sampleUrl);
+        // Missing file (e.g. library drive disconnected): say so instead of playing a sample video.
+        abort(404, 'Media file not found on disk.');
     }
 
     /**
      * Stream episode directly via HTTP 206 Partial Content byte ranges.
      */
-    public function streamEpisode(Episode $episode, Request $request)
+    public function streamEpisode(Episode $episode, Request $request): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
@@ -60,15 +62,48 @@ class StreamController extends Controller
             return $this->remuxService->streamFileRange($filePath, $request);
         }
 
-        $sampleUrl = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4';
+        abort(404, 'Media file not found on disk.');
+    }
 
-        return redirect()->away($sampleUrl);
+    /**
+     * Seek bar preview frame for a movie.
+     */
+    public function previewMovie(MediaItem $mediaItem, Request $request, SeekPreviewService $previews): BinaryFileResponse
+    {
+        return $this->previewFrame($mediaItem->file_path, $request, $previews);
+    }
+
+    /**
+     * Seek bar preview frame for an episode.
+     */
+    public function previewEpisode(Episode $episode, Request $request, SeekPreviewService $previews): BinaryFileResponse
+    {
+        return $this->previewFrame($episode->file_path, $request, $previews);
+    }
+
+    protected function previewFrame(?string $filePath, Request $request, SeekPreviewService $previews): BinaryFileResponse
+    {
+        $validated = $request->validate(['t' => 'required|numeric|min:0']);
+
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        abort_unless($filePath && File::exists($filePath), 404, 'Media file not found on disk.');
+
+        $framePath = $previews->frameFor($filePath, (float) $validated['t']);
+        abort_unless($framePath !== null, 404, 'No preview frame at this position.');
+
+        return response()->file($framePath, [
+            'Content-Type' => 'image/jpeg',
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
     }
 
     /**
      * Stream clean WebVTT subtitle track.
      */
-    public function streamSubtitle(Subtitle $subtitle, Request $request)
+    public function streamSubtitle(Subtitle $subtitle, Request $request): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
@@ -78,13 +113,29 @@ class StreamController extends Controller
     }
 
     /**
-     * Stream movie with real-time FFmpeg remuxing / AAC audio transcode.
+     * The subtitle as its original ASS/SSA script, for styled rendering in the player.
      */
-    public function streamRemuxMovie(MediaItem $mediaItem, Request $request)
+    public function streamSubtitleAss(Subtitle $subtitle): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
+
+        return $this->subtitleService->streamAssSubtitle($subtitle);
+    }
+
+    /**
+     * Stream movie with real-time FFmpeg remuxing / AAC audio transcode.
+     */
+    public function streamRemuxMovie(MediaItem $mediaItem, Request $request): SymfonyResponse
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        abort_unless($mediaItem->file_path && File::exists($mediaItem->file_path), 404, 'Media file not found on disk.');
+
+        $this->ensureCodecInfo($mediaItem);
 
         return $this->remuxService->streamRemuxFile(
             $mediaItem->file_path,
@@ -99,11 +150,15 @@ class StreamController extends Controller
     /**
      * Stream episode with real-time FFmpeg remuxing / AAC audio transcode.
      */
-    public function streamRemuxEpisode(Episode $episode, Request $request)
+    public function streamRemuxEpisode(Episode $episode, Request $request): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
+
+        abort_unless($episode->file_path && File::exists($episode->file_path), 404, 'Media file not found on disk.');
+
+        $this->ensureCodecInfo($episode);
 
         return $this->remuxService->streamRemuxFile(
             $episode->file_path,
@@ -118,11 +173,15 @@ class StreamController extends Controller
     /**
      * Stream movie formatted as an ISO BMFF fMP4 stream tailored for MediaSource Extensions (MSE).
      */
-    public function streamMseMovie(MediaItem $mediaItem, Request $request)
+    public function streamMseMovie(MediaItem $mediaItem, Request $request): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
+
+        abort_unless($mediaItem->file_path && File::exists($mediaItem->file_path), 404, 'Media file not found on disk.');
+
+        $this->ensureCodecInfo($mediaItem);
 
         return $this->mseService->streamMseFile(
             $mediaItem->file_path,
@@ -137,11 +196,15 @@ class StreamController extends Controller
     /**
      * Stream episode formatted as an ISO BMFF fMP4 stream tailored for MediaSource Extensions (MSE).
      */
-    public function streamMseEpisode(Episode $episode, Request $request)
+    public function streamMseEpisode(Episode $episode, Request $request): SymfonyResponse
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
+
+        abort_unless($episode->file_path && File::exists($episode->file_path), 404, 'Media file not found on disk.');
+
+        $this->ensureCodecInfo($episode);
 
         return $this->mseService->streamMseFile(
             $episode->file_path,
@@ -180,7 +243,7 @@ class StreamController extends Controller
     /**
      * Delete watch history entry.
      */
-    public function deleteWatchHistory(Request $request, $id): JsonResponse
+    public function deleteWatchHistory(Request $request, string $id): JsonResponse
     {
         return $this->watchHistoryService->deleteWatchHistory($request, $id);
     }
@@ -202,37 +265,6 @@ class StreamController extends Controller
     }
 
     /**
-     * Cache status of remuxed stream.
-     */
-    public function getCacheStatus(Request $request): JsonResponse
-    {
-        $type = $request->input('type', 'movie');
-        $id = (int) $request->input('id');
-
-        $model = $type === 'episode' ? Episode::find($id) : MediaItem::find($id);
-        if (! $model || ! $model->file_path) {
-            return response()->json(['is_cached' => false, 'cached_percent' => 0]);
-        }
-
-        $status = $this->remuxService->getCacheStatus($model->file_path, $type, $id);
-
-        return response()->json($status);
-    }
-
-    /**
-     * Stop active stream worker.
-     */
-    public function stopStream(Request $request): JsonResponse
-    {
-        $type = $request->input('type', 'movie');
-        $id = (int) $request->input('id');
-
-        $this->remuxService->stopStream($type, $id);
-
-        return response()->json(['success' => true]);
-    }
-
-    /**
      * Seek keyframe alignment endpoint.
      */
     public function getSeekKeyframe(Request $request): JsonResponse
@@ -250,7 +282,15 @@ class StreamController extends Controller
             return response()->json(['keyframe' => $time, 'requested' => $time]);
         }
 
-        $keyframe = $this->remuxService->findPrecedingKeyframe($model->file_path, $time);
+        // Same (cached) resolution the remux/MSE streams use, so a stream requested with
+        // `start=keyframe` begins exactly where the player expects it to.
+        $keyframe = $this->remuxService->resolveSeek(
+            $model->file_path,
+            $time,
+            true,
+            $type === 'episode' ? 'episode' : 'media',
+            $id,
+        )['start'];
 
         return response()->json([
             'keyframe' => $keyframe,
@@ -289,43 +329,25 @@ class StreamController extends Controller
             ]);
         }
 
-        $ffprobe = FfmpegLocatorService::getFfprobePath();
-        if ($ffprobe) {
-            $escaped = escapeshellarg($model->file_path);
-            $cmd = escapeshellarg($ffprobe)." -v quiet -print_format json -show_format -show_streams {$escaped}";
-            $out = @shell_exec($cmd);
-            if ($out) {
-                $data = @json_decode($out, true);
-                if (! empty($data['format']['duration']) && is_numeric($data['format']['duration'])) {
-                    $secs = (float) $data['format']['duration'];
-                    if ($secs > 0) {
-                        $mins = max(1, (int) round($secs / 60));
-                        $model->duration_seconds = (int) round($secs);
-                        $model->runtime_minutes = $mins;
+        // Shared probe (cached per file) instead of a second ffprobe implementation here.
+        $probe = app(MediaProbeService::class)->probe($model->file_path);
+        $secs = (float) ($probe['duration'] ?? 0);
+        if ($secs > 0) {
+            $mins = max(1, (int) round($secs / 60));
+            $model->duration_seconds = (int) round($secs);
+            $model->runtime_minutes = $mins;
 
-                        if (empty($model->resolution) || $model->resolution === 'Unknown') {
-                            foreach ($data['streams'] ?? [] as $st) {
-                                if (($st['codec_type'] ?? '') === 'video') {
-                                    $w = (int) ($st['width'] ?? 0);
-                                    $h = (int) ($st['height'] ?? 0);
-                                    if ($w > 0 && $h > 0) {
-                                        $model->resolution = $this->calculateProbeResolution($w, $h);
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-
-                        $model->saveQuietly();
-
-                        return response()->json([
-                            'duration_seconds' => $secs,
-                            'runtime_minutes' => $mins,
-                            'resolution' => $model->resolution,
-                        ]);
-                    }
-                }
+            if ((empty($model->resolution) || $model->resolution === 'Unknown') && ($probe['resolution'] ?? 'Unknown') !== 'Unknown') {
+                $model->resolution = $probe['resolution'];
             }
+
+            $model->saveQuietly();
+
+            return response()->json([
+                'duration_seconds' => $secs,
+                'runtime_minutes' => $mins,
+                'resolution' => $model->resolution,
+            ]);
         }
 
         return response()->json([
@@ -335,40 +357,16 @@ class StreamController extends Controller
         ]);
     }
 
-    protected function calculateProbeResolution(int $width, int $height): string
-    {
-        $maxDim = max($width, $height);
-        $minDim = min($width, $height);
-
-        if ($maxDim >= 3800 || $minDim >= 2100) {
-            return '4K UHD';
-        }
-        if ($maxDim >= 2500 || $minDim >= 1400) {
-            return '1440p 2K';
-        }
-        if ($maxDim >= 1900 || $minDim >= 1000) {
-            return '1080p FHD';
-        }
-        if ($maxDim >= 1200 || $minDim >= 700) {
-            return '720p HD';
-        }
-        if ($minDim >= 540) {
-            return '576p SD';
-        }
-        if ($minDim >= 450) {
-            return '480p SD';
-        }
-
-        return "{$width}x{$height}";
-    }
-
     // Compatibility proxies
     public function findPrecedingKeyframe(string $filePath, float $time): float
     {
         return $this->remuxService->findPrecedingKeyframe($filePath, $time);
     }
 
-    public function buildPlaylistForWatchable($item): array
+    /**
+     * @return array<mixed>
+     */
+    public function buildPlaylistForWatchable(MediaItem|Episode|null $item): array
     {
         return $this->watchHistoryService->buildPlaylistForWatchable($item);
     }
@@ -378,13 +376,36 @@ class StreamController extends Controller
         return $this->subtitleService->convertToCleanWebVTT($content, $format, $startSeconds);
     }
 
-    public function streamFileRange(string $path, Request $request)
+    public function streamFileRange(string $path, Request $request): SymfonyResponse
     {
         return $this->remuxService->streamFileRange($path, $request);
     }
 
-    public function streamRemuxFile(string $filePath, Request $request, ?string $videoCodec = null, ?string $audioCodec = null, string $modelType = 'media', int $modelId = 0)
+    public function streamRemuxFile(string $filePath, Request $request, ?string $videoCodec = null, ?string $audioCodec = null, string $modelType = 'media', int $modelId = 0): SymfonyResponse
     {
         return $this->remuxService->streamRemuxFile($filePath, $request, $videoCodec, $audioCodec, $modelType, $modelId);
+    }
+
+    /**
+     * Probe and store codec details for items indexed without them (e.g. older scans), so the
+     * stream can copy the video instead of falling back to a full re-encode.
+     */
+    protected function ensureCodecInfo(MediaItem|Episode $model): void
+    {
+        $known = fn (?string $value): bool => $value !== null && $value !== '' && $value !== 'Unknown';
+        if ($known($model->video_codec) && $known($model->audio_codec)) {
+            return;
+        }
+
+        $probe = app(MediaProbeService::class)->probe($model->file_path);
+        $updates = array_filter([
+            'video_codec' => $known($model->video_codec) ? null : $probe['video_codec'] ?? null,
+            'audio_codec' => $known($model->audio_codec) ? null : $probe['audio_codec'] ?? null,
+            'video_profile' => $known($model->video_profile) ? null : $probe['video_profile'] ?? null,
+        ], $known);
+
+        if ($updates !== []) {
+            $model->forceFill($updates)->saveQuietly();
+        }
     }
 }

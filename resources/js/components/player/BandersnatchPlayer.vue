@@ -1,7 +1,14 @@
-﻿<script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+<script setup lang="ts">
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
+import CinemaSubtitleOverlay from '@/components/player/CinemaSubtitleOverlay.vue';
+import { useCinemaSubtitles } from '@/composables/player/useCinemaSubtitles';
+import { useCinemaAudioPipeline } from '@/composables/player/useCinemaAudioPipeline';
+import { useCinemaKeyboardShortcuts } from '@/composables/player/useCinemaKeyboardShortcuts';
+import { useAssRenderer } from '@/composables/player/useAssRenderer';
+import { useInteractiveBranches } from '@/composables/player/useInteractiveBranches';
+import type { ChoiceLanguage } from '@/composables/player/useInteractiveBranches';
 import {
     Play,
     Pause,
@@ -9,30 +16,17 @@ import {
     Maximize2,
     Minimize2,
     ArrowLeft,
-    ArrowRight,
     X,
     Volume2,
     VolumeX,
-    Sparkles,
     Sliders,
     MessageSquare,
-    Clock,
-    Subtitles,
     SkipBack,
     SkipForward,
     AlertTriangle,
     RefreshCw,
     Check,
-    Type,
-    Plus,
-    Minus,
 } from '@lucide/vue';
-
-interface CueItem {
-    start: number;
-    end: number;
-    text: string;
-}
 
 const props = withDefaults(
     defineProps<{
@@ -54,26 +48,19 @@ const toast = useToast();
 const containerRef = ref<HTMLDivElement | null>(null);
 const videoRef = ref<HTMLVideoElement | null>(null);
 
-// Loading & Engine states
 const isLoadingAssets = ref(true);
 const isBuffering = ref(false);
 const isPlaying = ref(false);
 const isFullscreen = ref(false);
 const showControls = ref(true);
-const isVideoLoaded = ref(false);
+const showSettings = ref(false);
+const showSubtitlesMenu = ref(false);
 const videoError = ref<string | null>(null);
-let controlsTimer: any = null;
-
-// Volume & Mute
 const volume = ref(1.0);
 const isMuted = ref(false);
-
-// Timeline tracking
-const currentMsDisplay = ref(0);
 const durationMsDisplay = ref(18734000); // 5h 12m exact
-const currentChapterName = ref<string>('1A');
+let controlsTimer: ReturnType<typeof setTimeout> | undefined;
 
-// Stream URL (Standard Direct HTTP Range)
 const activeEpisodeId = computed(
     () =>
         props.episode?.id ||
@@ -83,111 +70,70 @@ const activeEpisodeId = computed(
 );
 const streamUrl = computed(() => `/stream/episode/${activeEpisodeId.value}`);
 
-// Choice Translation automatically derived from app language (top bar selector removed)
-const choiceLang = computed<'ar' | 'en' | 'fr'>(() =>
-    isRTL.value ? 'ar' : 'en',
-);
+// Choice texts follow the app language.
+const choiceLang = computed<ChoiceLanguage>(() => (isRTL.value ? 'ar' : 'en'));
 
-// Interactive Choice HUD State
-const currentChoiceMoment = ref<any>(null);
-const choiceCaption = ref<string>('');
-const choiceProgress = ref<number>(0);
-const highlightedChoiceIndex = ref<number>(-1);
-const isChoiceSelected = ref<boolean>(false);
-const selectedDigits = ref<string[]>([]);
-const isPhoneScene = computed(
-    () => currentChoiceMoment.value?.type === 'scene:cs_bs_phone',
-);
-
-// Subtitles Engine State (matching CinemaPlayer)
-const showSubtitles = ref(true);
-const showSubtitlesMenu = ref(false);
-const selectedSubtitleId = ref<number | string>('off');
-const availableSubtitles = ref<any[]>([]);
-const parsedCues = ref<CueItem[]>([]);
-const activeCueText = ref<string>('');
-const subtitleDelay = ref<number>(0); // in seconds
-const subtitleFont = ref<'cairo' | 'jakarta' | 'system'>(
-    (localStorage.getItem('cinema_subtitle_font') as any) || 'cairo',
-);
-const subtitleFontSize = ref<'sm' | 'md' | 'lg' | 'xl'>(
-    (localStorage.getItem('cinema_subtitle_font_size') as any) || 'md',
-);
-const isFetchingSubtitle = ref<boolean>(false);
-
-const subtitleFontFamily = computed(() => {
-    switch (subtitleFont.value) {
-        case 'jakarta':
-            return "'Plus Jakarta Sans', 'Cairo', system-ui, sans-serif";
-        case 'system':
-            return "system-ui, -apple-system, 'Cairo', 'Plus Jakarta Sans', sans-serif";
-        case 'cairo':
-        default:
-            return "'Cairo', 'Plus Jakarta Sans', system-ui, sans-serif";
-    }
+// Subtitles (shared with the main player: encoding, ASS styling, size and delay).
+const subtitles = useCinemaSubtitles({
+    onToast: (msg) => toast.info(msg),
+    onAssScript: (script) =>
+        script === null
+            ? assRenderer.hide().then(() => false)
+            : assRenderer.show(script),
 });
+const assRenderer = useAssRenderer(videoRef, subtitles.subtitleDelay);
+const {
+    availableSubtitles,
+    selectedSubtitleId,
+    subtitleDelay,
+    subtitleFont,
+    subtitleFontSize,
+    setSubtitleFont,
+    setSubtitleFontSize,
+    adjustSubtitleDelay,
+    resetSubtitleDelay,
+    loadSubtitleTrack,
+} = subtitles;
 
-const setSubtitleFont = (fontKey: 'cairo' | 'jakarta' | 'system') => {
-    subtitleFont.value = fontKey;
-    try {
-        localStorage.setItem('cinema_subtitle_font', fontKey);
-    } catch {}
+// Audio delay through the shared Web Audio pipeline, created on first use.
+const audioPipeline = useCinemaAudioPipeline();
+const audioDelayMs = audioPipeline.audioDelayMs;
+const updateAudioDelay = (val: number) => {
+    audioPipeline.initAudioPipeline(videoRef.value);
+    audioPipeline.setAudioDelay(val);
 };
 
-const setSubtitleFontSize = (size: 'sm' | 'md' | 'lg' | 'xl') => {
-    subtitleFontSize.value = size;
-    try {
-        localStorage.setItem('cinema_subtitle_font_size', size);
-    } catch {}
-};
+const branches = useInteractiveBranches({
+    videoRef,
+    choiceLang,
+    onSeek: (seconds) => subtitles.updateActiveCue(seconds),
+});
+const {
+    currentChoiceMoment,
+    choiceCaption,
+    choiceProgress,
+    highlightedChoiceIndex,
+    isChoiceSelected,
+    selectedDigits,
+    currentChapterName,
+    currentMs,
+    isPhoneScene,
+    handleChoice,
+    selectDigit,
+    backspaceDigit,
+    jumpForward,
+    jumpBack,
+} = branches;
 
-const adjustSubtitleDelay = (delta: number) => {
-    subtitleDelay.value = Math.round((subtitleDelay.value + delta) * 10) / 10;
-    if (videoRef.value) {
-        updateActiveCue(videoRef.value.currentTime);
-    }
-};
-
-// Audio Delay & Sync
-const showSettings = ref(false);
-const audioDelayMs = ref(0);
-let audioCtx: AudioContext | null = null;
-let delayNode: DelayNode | null = null;
-let sourceNode: MediaElementAudioSourceNode | null = null;
-
-// Engine References
-let bv: any = null;
-let choicePoints: any = null;
-let momentsBySegment: any = null;
-let segmentGroups: any = null;
-let segmentMap: any = null;
-let moments: any = null;
-let ls: Storage = window.localStorage;
-
-let timerId: any = 0;
-let lastMs = 0;
-let currentSegment: string | null = null;
-let lastSegment: string | null = null;
-let prevSegment: string | null = null;
-let segmentTransition = false;
-let lastMoments: Record<string, any> = {};
-let nextChoice = -1;
-let chosenNextSegment: string | null = null;
-let chosenImpressionData: any = null;
-
-const loadScript = (src: string): Promise<void> => {
-    return new Promise((resolve, reject) => {
-        if (document.querySelector(`script[src="${src}"]`)) {
-            resolve();
-            return;
-        }
-        const s = document.createElement('script');
-        s.src = src;
-        s.async = false;
-        s.onload = () => resolve();
-        s.onerror = (e) => reject(new Error(`Failed to load ${src}`));
-        document.head.appendChild(s);
-    });
+const playVideo = () => {
+    videoRef.value
+        ?.play()
+        .then(() => {
+            isPlaying.value = true;
+        })
+        .catch(() => {
+            isPlaying.value = false;
+        });
 };
 
 const initEngine = async () => {
@@ -195,58 +141,14 @@ const initEngine = async () => {
     videoError.value = null;
 
     try {
-        await loadScript('/vendor/bandersnatch/bandersnatch.js');
-        await loadScript('/vendor/bandersnatch/SegmentMap.js');
-        await loadScript('/vendor/bandersnatch/choices_en.js');
-        await loadScript('/vendor/bandersnatch/choices_ar.js');
-        await loadScript('/vendor/bandersnatch/choices_fr.js');
-
-        const w = window as any;
-        if (!w.bandersnatch || !w.SegmentMap) {
-            throw new Error(
-                'Interactive metadata variables failed to initialize',
-            );
-        }
-
-        segmentMap = w.SegmentMap;
-        bv = w.bandersnatch.videos['80988062'].interactiveVideoMoments.value;
-        choicePoints =
-            bv.choicePointNavigatorMetadata.choicePointsMetadata.choicePoints;
-        momentsBySegment = bv.momentsBySegment;
-        segmentGroups = bv.segmentGroups;
-
-        // Initialize persistent state if not already
-        if (!('initialized' in ls)) {
-            for (let k in bv.stateHistory) {
-                ls['persistentState_' + k] = JSON.stringify(bv.stateHistory[k]);
-            }
-            ls['initialized'] = 't';
-        }
-
-        updateChoiceTranslations();
-        await fetchEpisodeSubtitles();
+        await branches.start();
+        await subtitles.fetchSubtitlesForMedia(
+            'episode',
+            activeEpisodeId.value,
+        );
         isLoadingAssets.value = false;
-
-        // Prepare initial segment or saved place
-        const savedPlace = ls.getItem('bandersnatch_place');
-        if (savedPlace) {
-            playHash(savedPlace);
-        } else {
-            playSegment(segmentMap.initialSegment);
-        }
-
-        // Trigger autoplay if possible
-        if (videoRef.value) {
-            const p = videoRef.value.play();
-            if (p !== undefined) {
-                p.then(() => {
-                    isPlaying.value = true;
-                }).catch((err) => {
-                    console.log('Autoplay deferred for user gesture:', err);
-                    isPlaying.value = false;
-                });
-            }
-        }
+        branches.restorePlace();
+        playVideo();
     } catch (err: any) {
         console.error('Failed to init Bandersnatch engine:', err);
         videoError.value =
@@ -256,544 +158,29 @@ const initEngine = async () => {
     }
 };
 
-const updateChoiceTranslations = () => {
-    const w = window as any;
-    let trans = w.en;
-    if (choiceLang.value === 'ar' && w.ar) trans = w.ar;
-    if (choiceLang.value === 'fr' && w.fr) trans = w.fr;
-
-    moments = JSON.parse(JSON.stringify(momentsBySegment));
-    for (let key in trans) {
-        if (!moments[key]) continue;
-        for (let i = 0; i < moments[key].length; i++) {
-            if ('choices' in moments[key][i]) {
-                for (let k = 0; k < moments[key][i].choices.length; k++) {
-                    const c = moments[key][i].choices[k];
-                    if (c.id && c.id in trans[key]) {
-                        c.text = trans[key][c.id];
-                    }
-                }
-            }
-        }
-    }
-};
-
-watch(choiceLang, () => {
-    updateChoiceTranslations();
-    if (currentChoiceMoment.value) {
-        const seg = currentSegment;
-        if (seg && moments[seg]) {
-            const ms = getCurrentMs();
-            const active = getMoments(seg, ms);
-            for (let k in active) {
-                if (active[k].choices) {
-                    currentChoiceMoment.value = active[k];
-                }
-            }
-        }
-    }
-});
-
-const getCurrentMs = () => {
-    if (!videoRef.value) return 0;
-    return Math.round(videoRef.value.currentTime * 1000.0);
-};
-
-const preconditionToJS = (cond: any): string => {
-    if (!cond) return 'true';
-    if (cond[0] === 'persistentState') {
-        return `JSON.parse(localStorage.getItem("persistentState_${cond[1]}") || "null")`;
-    } else if (cond[0] === 'not') {
-        return `!(${preconditionToJS(cond[1])})`;
-    } else if (cond[0] === 'and') {
-        return `(${cond.slice(1).map(preconditionToJS).join(' && ')})`;
-    } else if (cond[0] === 'or') {
-        return `(${cond.slice(1).map(preconditionToJS).join(' || ')})`;
-    } else if (cond[0] === 'eql' && cond.length === 3) {
-        return `(${preconditionToJS(cond[1])} == ${preconditionToJS(cond[2])})`;
-    } else if (cond === false) {
-        return 'false';
-    } else if (cond === true) {
-        return 'true';
-    } else if (typeof cond === 'string') {
-        return JSON.stringify(cond);
-    }
-    return 'true';
-};
-
-const evalPrecondition = (precondition: any): boolean => {
-    if (!precondition) return true;
-    try {
-        const js = preconditionToJS(precondition);
-        return Boolean(Function(`"use strict"; return (${js});`)());
-    } catch {
-        return true;
-    }
-};
-
-const checkPrecondition = (preconditionId: string): boolean => {
-    return evalPrecondition(bv.preconditions[preconditionId]);
-};
-
-const resolveSegmentGroup = (sg: string): string => {
-    const results: string[] = [];
-    if (!segmentGroups[sg]) return sg;
-    for (let v of segmentGroups[sg]) {
-        if (v.precondition && !checkPrecondition(v.precondition)) continue;
-        if (v.segmentGroup) {
-            results.push(resolveSegmentGroup(v.segmentGroup));
-        } else if (v.segment) {
-            results.push(v.segment);
-        } else {
-            if (typeof v === 'string' && !checkPrecondition(v)) continue;
-            results.push(v);
-        }
-    }
-    return results[0] || sg;
-};
-
-const getSegmentId = (ms: number): string | null => {
-    if (!segmentMap?.segments) return null;
-    for (const [k, v] of Object.entries(
-        segmentMap.segments as Record<string, any>,
-    )) {
-        if (ms >= v.startTimeMs && (!v.endTimeMs || ms < v.endTimeMs)) {
-            return k;
-        }
-    }
-    return null;
-};
-
-const getSegmentMs = (segmentId: string): number => {
-    if (!segmentMap?.segments?.[segmentId]) return 0;
-    return segmentMap.segments[segmentId].startTimeMs || 0;
-};
-
-const getMoments = (segmentId: string, ms: number): Record<string, any> => {
-    const result: Record<string, any> = {};
-    const segMoments =
-        moments && moments[segmentId]
-            ? moments[segmentId]
-            : momentsBySegment?.[segmentId] || [];
-    for (let i = 0; i < segMoments.length; i++) {
-        const m = segMoments[i];
-        const momentId = `${segmentId}/${i}`;
-        if (
-            ms >= m.startMs &&
-            ms < m.endMs &&
-            evalPrecondition(m.precondition)
-        ) {
-            result[momentId] = m;
-        }
-    }
-    return result;
-};
-
-const onTimeUpdate = () => {
-    if (!videoRef.value || isLoadingAssets.value) return;
-    const ms = getCurrentMs();
-    currentMsDisplay.value = ms;
-
-    // Update Subtitles
-    updateActiveCue(videoRef.value.currentTime);
-
-    currentSegment = getSegmentId(ms);
-    if (currentSegment) {
-        currentChapterName.value = currentSegment;
-    }
-    const segment = currentSegment ? segmentMap.segments[currentSegment] : null;
-
-    if (timerId) {
-        clearTimeout(timerId);
-        timerId = 0;
-    }
-
-    const timeElapsed = ms - lastMs;
-    const seeked = timeElapsed < 0 || timeElapsed >= 2000;
-    lastMs = ms;
-
-    if (lastSegment !== currentSegment) {
-        prevSegment = lastSegment;
-        lastSegment = currentSegment;
-        if (!seeked && prevSegment) {
-            if (playNextSegment(prevSegment)) return;
-        }
-    }
-
-    const naturalTransition = !seeked || segmentTransition;
-    segmentTransition = false;
-
-    const currentMoments = currentSegment ? getMoments(currentSegment, ms) : {};
-
-    for (let k in lastMoments) {
-        if (!(k in currentMoments)) {
-            momentEnd(lastMoments[k]);
-        }
-    }
-
-    for (let k in lastMoments) {
-        if (k in currentMoments) {
-            momentUpdate(lastMoments[k], ms);
-        }
-    }
-
-    for (let k in currentMoments) {
-        if (!(k in lastMoments)) {
-            momentStart(currentMoments[k]);
-        }
-    }
-
-    lastMoments = currentMoments;
-
-    // Save place in local storage
-    if (currentSegment) {
-        ls.setItem('bandersnatch_place', '#' + currentSegment);
-    }
-
-    // High resolution timer
-    let nextEvent = segment ? segment.endTimeMs : 0;
-    for (let k in currentMoments) {
-        if (currentMoments[k].endMs < nextEvent)
-            nextEvent = currentMoments[k].endMs;
-    }
-    if (currentSegment) {
-        const segMoments =
-            (moments && moments[currentSegment]) ||
-            (momentsBySegment && momentsBySegment[currentSegment]) ||
-            [];
-        for (let m of segMoments) {
-            if (ms < m.startMs && m.startMs < nextEvent) nextEvent = m.startMs;
-        }
-    }
-    const timeLeft = nextEvent - ms;
-    if (timeLeft > 0 && timeLeft < 2000) {
-        timerId = setTimeout(onTimeUpdate, timeLeft);
-    }
-};
-
-const momentStart = (m: any) => {
-    if (m.choices) {
-        currentChoiceMoment.value = m;
-        highlightedChoiceIndex.value = -1;
-        isChoiceSelected.value = false;
-        chosenNextSegment = null;
-        chosenImpressionData = null;
-        selectedDigits.value = [];
-        if (m.id in choicePoints && choicePoints[m.id].description) {
-            choiceCaption.value = choicePoints[m.id].description;
-        } else {
-            choiceCaption.value = '';
-        }
-    }
-    applyImpression(m.impressionData);
-};
-
-const momentUpdate = (m: any, ms: number) => {
-    if (m.choices) {
-        const p = Math.max(
-            0,
-            Math.min(
-                100,
-                100 - ((ms - m.startMs) * 100.0) / (m.endMs - m.startMs),
-            ),
-        );
-        choiceProgress.value = p;
-    }
-};
-
-const momentEnd = (m: any) => {
-    if (m.choices) {
-        currentChoiceMoment.value = null;
-        choiceProgress.value = 0;
-        selectedDigits.value = [];
-    }
-};
-
-const applyImpression = (impressionData: any) => {
-    if (impressionData && impressionData.type === 'userState') {
-        for (const [variable, value] of Object.entries(
-            impressionData.data.persistent,
-        )) {
-            ls.setItem('persistentState_' + variable, JSON.stringify(value));
-        }
-    }
-};
-
-const playNextSegment = (prevSeg: string): boolean => {
-    let nextSeg: string | null = null;
-
-    // 1. Priority: segment chosen by user interactive decision
-    if (chosenNextSegment) {
-        nextSeg = chosenNextSegment;
-        chosenNextSegment = null;
-        chosenImpressionData = null;
-        isChoiceSelected.value = false;
-        currentChoiceMoment.value = null;
-    } else if (
-        nextChoice >= 0 &&
-        currentChoiceMoment.value?.choices?.[nextChoice]
-    ) {
-        const x = currentChoiceMoment.value.choices[nextChoice];
-        if (x.segmentId) nextSeg = x.segmentId;
-        else if (x.sg) nextSeg = resolveSegmentGroup(x.sg);
-        applyImpression(x.impressionData);
-        nextChoice = -1;
-        currentChoiceMoment.value = null;
-        isChoiceSelected.value = false;
-    }
-
-    // 2. Default fallback if user let timer expire without choosing
-    if (!nextSeg && prevSeg && prevSeg in segmentGroups) {
-        nextSeg = resolveSegmentGroup(prevSeg);
-    }
-    if (!nextSeg && prevSeg && segmentMap.segments[prevSeg]?.defaultNext) {
-        nextSeg = segmentMap.segments[prevSeg].defaultNext;
-    }
-
-    if (!nextSeg) return false;
-
-    ls.setItem('breadcrumb_' + nextSeg, prevSeg);
-    segmentTransition = true;
-    return playSegment(nextSeg, true);
-};
-
-const playSegment = (segmentId: string, noSeek = false): boolean => {
-    if (!segmentId) segmentId = segmentMap?.initialSegment || '1A';
-    currentSegment = segmentId;
-    currentChapterName.value = segmentId;
-    const oldSegment = getSegmentId(getCurrentMs());
-    if (!noSeek || oldSegment !== segmentId) {
-        const ms = getSegmentMs(segmentId);
-        seek(ms);
-        return true;
-    }
-    return false;
-};
-
-const seek = (ms: number) => {
-    if (!videoRef.value) return;
-    const targetSec = ms / 1000.0;
-    if (videoRef.value.readyState >= 1) {
-        videoRef.value.currentTime = targetSec;
-        updateActiveCue(targetSec);
-    } else {
-        const onLoaded = () => {
-            if (videoRef.value) {
-                videoRef.value.currentTime = targetSec;
-                updateActiveCue(targetSec);
-            }
-            videoRef.value?.removeEventListener('loadedmetadata', onLoaded);
-        };
-        videoRef.value.addEventListener('loadedmetadata', onLoaded);
-    }
-    onTimeUpdate();
-};
-
-const playHash = (hash: string) => {
-    if (!hash) return;
-    hash = hash.replace(/^#/, '');
-    if (hash[0] === 't') {
-        seek(Number(Math.round(Number(hash.slice(1)) * 1000.0)));
-    } else {
-        const loc = hash.split('/');
-        const segmentId = loc[0];
-        if (loc.length > 1 && momentsBySegment?.[segmentId]?.[loc[1]]) {
-            seek(momentsBySegment[segmentId][loc[1]].startMs);
-        } else {
-            seek(getSegmentMs(segmentId));
-        }
-    }
-};
-
-const handleChoice = (index: number | string) => {
-    if (!currentChoiceMoment.value || !currentChoiceMoment.value.choices)
-        return;
-    if (isChoiceSelected.value) return;
-
-    const numIndex = Number(index);
-    if (isNaN(numIndex)) return;
-
-    highlightedChoiceIndex.value = numIndex;
-    isChoiceSelected.value = true;
-    nextChoice = numIndex;
-
-    const m = currentChoiceMoment.value;
-    const x = m.choices[numIndex];
-    if (!x) return;
-
-    // Resolve target segment for this choice
-    if (x.segmentId) {
-        chosenNextSegment = x.segmentId;
-    } else if (x.sg) {
-        chosenNextSegment = resolveSegmentGroup(x.sg);
-    }
-    chosenImpressionData = x.impressionData;
-    applyImpression(x.impressionData);
-
-    // If immediate scene transition is allowed (not disabled), jump immediately
-    if (!m.config?.disableImmediateSceneTransition) {
-        currentChoiceMoment.value = null;
-        isChoiceSelected.value = false;
-        if (chosenNextSegment) {
-            const seg = chosenNextSegment;
-            chosenNextSegment = null;
-            chosenImpressionData = null;
-            playSegment(seg);
-        } else if (prevSegment) {
-            playNextSegment(prevSegment);
-        }
-    }
-};
-
-// Phone Keypad Interactive Feature
-const selectDigit = (digit: string) => {
-    if (selectedDigits.value.length < 5) {
-        selectedDigits.value.push(digit);
-        if (selectedDigits.value.length === 5) {
-            const code = selectedDigits.value.join('');
-            if (code === '20541') {
-                handleChoice(0);
-            } else {
-                handleChoice(1);
-            }
-        }
-    }
-};
-
-const backspaceDigit = () => {
-    selectedDigits.value.pop();
-};
-
-const jumpForward = () => {
-    const ms = getCurrentMs();
-    const segmentId = getSegmentId(ms);
-    if (!segmentId) return;
-
-    let interactionMs = 0;
-    const segMoments = momentsBySegment[segmentId] || [];
-    for (let m of segMoments) {
-        if (
-            m.startMs > ms &&
-            (interactionMs === 0 || m.startMs < interactionMs)
-        ) {
-            interactionMs = m.startMs;
-        }
-    }
-
-    segmentTransition = true;
-    if (interactionMs) {
-        seek(interactionMs);
-    } else {
-        playNextSegment(segmentId);
-    }
-};
-
-const jumpBack = () => {
-    const ms = getCurrentMs();
-    const segmentId = getSegmentId(ms);
-    if (!segmentId) return;
-    const segment = segmentMap.segments[segmentId];
-
-    let interactionMs = 0;
-    const segMoments = momentsBySegment[segmentId] || [];
-    let inMoment = false;
-    for (let m of segMoments) {
-        if (m.endMs < ms && m.startMs > interactionMs)
-            interactionMs = m.startMs;
-        if (
-            m.startMs !== segment?.startTimeMs &&
-            m.startMs <= ms &&
-            ms < m.endMs
-        )
-            inMoment = true;
-    }
-
-    segmentTransition = true;
-    if (interactionMs) {
-        seek(interactionMs);
-    } else if (inMoment && segment) {
-        seek(segment.startTimeMs);
-    } else {
-        const breadcrumb = 'breadcrumb_' + segmentId;
-        const prev = ls.getItem(breadcrumb);
-        if (prev && segmentMap.segments[prev]) {
-            const prevSeg = segmentMap.segments[prev];
-            interactionMs = prevSeg.startTimeMs;
-            const pMoments = momentsBySegment[prev] || [];
-            for (let m of pMoments) {
-                if (m.startMs > interactionMs) interactionMs = m.startMs;
-            }
-            seek(interactionMs);
-        } else {
-            seek(0);
-        }
-    }
-};
-
-// Seamless Instant Reset (Fixed: no blocking confirm() popup)
 const resetStory = () => {
-    try {
-        for (let k in localStorage) {
-            if (
-                k.startsWith('persistentState_') ||
-                k.startsWith('breadcrumb_') ||
-                k === 'bandersnatch_place'
-            ) {
-                localStorage.removeItem(k);
-            }
-        }
-        if (bv?.stateHistory) {
-            for (let k in bv.stateHistory) {
-                ls['persistentState_' + k] = JSON.stringify(bv.stateHistory[k]);
-            }
-            ls['initialized'] = 't';
-        }
-    } catch {}
-
-    chosenNextSegment = null;
-    chosenImpressionData = null;
-    isChoiceSelected.value = false;
-    currentChoiceMoment.value = null;
-    nextChoice = -1;
-    selectedDigits.value = [];
-
-    const initialSeg = segmentMap?.initialSegment || '1A';
-    currentSegment = initialSeg;
-    currentChapterName.value = initialSeg;
-    seek(0);
-
-    if (videoRef.value) {
-        videoRef.value.currentTime = 0;
-        videoRef.value
-            .play()
-            .then(() => {
-                isPlaying.value = true;
-            })
-            .catch(() => {});
-    }
-
+    branches.resetStory();
+    playVideo();
     toast.success(t('player.bandersnatch.reset_success'));
 };
 
-// Video Event Handlers
+const handleTimeUpdate = () => {
+    if (videoRef.value) {
+        subtitles.updateActiveCue(videoRef.value.currentTime);
+    }
+    branches.onTimeUpdate();
+};
+
 const onLoadedMetadata = () => {
-    isVideoLoaded.value = true;
     if (videoRef.value?.duration) {
         durationMsDisplay.value = Math.round(videoRef.value.duration * 1000);
     }
 };
 
-const onCanPlay = () => {
-    isBuffering.value = false;
-};
-
 const onPlay = () => {
     isPlaying.value = true;
     isBuffering.value = false;
-};
-
-const onPause = () => {
-    isPlaying.value = false;
+    audioPipeline.resumeAudioContext();
 };
 
 const onVideoError = () => {
@@ -802,13 +189,16 @@ const onVideoError = () => {
     console.error('Video error:', err);
     videoError.value = err
         ? `Error (${err.code}): ${err.message || 'Stream disconnected'}`
-        : 'Unable to play video';
+        : t('player.unable_to_play_video');
 };
 
 const togglePlay = () => {
-    if (!videoRef.value) return;
-    if (videoRef.value.paused) {
-        videoRef.value
+    const video = videoRef.value;
+    if (!video) {
+        return;
+    }
+    if (video.paused) {
+        video
             .play()
             .then(() => {
                 isPlaying.value = true;
@@ -816,65 +206,58 @@ const togglePlay = () => {
             })
             .catch((err) => {
                 console.error('Playback failed:', err);
-                toast.error(err.message || 'Unable to start playback');
+                toast.error(
+                    err.message || t('player.unable_to_start_playback'),
+                );
             });
     } else {
-        videoRef.value.pause();
+        video.pause();
         isPlaying.value = false;
         showControls.value = true;
     }
 };
 
+const seekRelative = (seconds: number) => {
+    if (videoRef.value) {
+        videoRef.value.currentTime = Math.max(
+            0,
+            videoRef.value.currentTime + seconds,
+        );
+    }
+};
+
 const toggleMute = () => {
-    if (!videoRef.value) return;
+    if (!videoRef.value) {
+        return;
+    }
     isMuted.value = !isMuted.value;
     videoRef.value.muted = isMuted.value;
 };
 
 const onVolumeChange = (newVal: number) => {
-    volume.value = newVal;
+    volume.value = Math.max(0, Math.min(1, newVal));
     if (videoRef.value) {
-        videoRef.value.volume = newVal;
-        if (newVal > 0) isMuted.value = false;
+        videoRef.value.volume = volume.value;
+        if (volume.value > 0) {
+            isMuted.value = false;
+            videoRef.value.muted = false;
+        }
     }
 };
 
 const toggleFullscreen = () => {
-    if (!containerRef.value) return;
-    const isCurrentlyFullscreen = Boolean(
-        document.fullscreenElement || (document as any).webkitFullscreenElement,
-    );
-    if (!isCurrentlyFullscreen) {
-        const el = containerRef.value;
-        if (el.requestFullscreen) {
-            el.requestFullscreen()
-                .then(() => {
-                    isFullscreen.value = true;
-                })
-                .catch(() => {});
-        } else if ((el as any).webkitRequestFullscreen) {
-            (el as any).webkitRequestFullscreen();
-            isFullscreen.value = true;
-        }
+    if (!containerRef.value) {
+        return;
+    }
+    if (!document.fullscreenElement) {
+        containerRef.value.requestFullscreen?.().catch(() => {});
     } else {
-        if (document.exitFullscreen) {
-            document
-                .exitFullscreen()
-                .then(() => {
-                    isFullscreen.value = false;
-                })
-                .catch(() => {});
-        } else if ((document as any).webkitExitFullscreen) {
-            (document as any).webkitExitFullscreen();
-            isFullscreen.value = false;
-        }
+        document.exitFullscreen?.().catch(() => {});
     }
 };
 
 const onFullscreenChange = () => {
-    isFullscreen.value = Boolean(
-        document.fullscreenElement || (document as any).webkitFullscreenElement,
-    );
+    isFullscreen.value = Boolean(document.fullscreenElement);
 };
 
 const onMouseMove = () => {
@@ -892,232 +275,71 @@ const onMouseMove = () => {
     }, 3500);
 };
 
-// Keyboard listener
-const onKeyDown = (e: KeyboardEvent) => {
-    if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
-    )
-        return;
+// Subtitle shortcuts: G/H shift timing, -/+ step through the sizes (same as the main player).
+const SUBTITLE_SIZES = ['sm', 'md', 'lg', 'xl'] as const;
+const handleSubtitleSize = (direction: 1 | -1) => {
+    const current = SUBTITLE_SIZES.indexOf(subtitleFontSize.value);
+    const next =
+        SUBTITLE_SIZES[
+            Math.max(
+                0,
+                Math.min(
+                    SUBTITLE_SIZES.length - 1,
+                    (current < 0 ? 1 : current) + direction,
+                ),
+            )
+        ];
+    setSubtitleFontSize(next);
+    toast.info(t('player.subtitle_size_toast', { size: next.toUpperCase() }));
+};
 
-    if (e.code === 'Space') {
-        e.preventDefault();
-        togglePlay();
-    } else if (e.code === 'KeyF') {
-        toggleFullscreen();
-    } else if (e.code === 'KeyR') {
-        if (currentSegment) playSegment(currentSegment);
-    } else if (e.code === 'KeyM') {
-        toggleMute();
-    } else if (e.code === 'KeyC') {
-        showSubtitlesMenu.value = !showSubtitlesMenu.value;
-    } else if (e.code === 'Escape') {
+const toggleSubtitlesMenu = () => {
+    showSubtitlesMenu.value = !showSubtitlesMenu.value;
+};
+
+useCinemaKeyboardShortcuts({
+    // Interactive keys: arrows pick a choice or jump scenes, R replays the scene, C opens subtitles.
+    onBeforeKey: (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+            e.preventDefault();
+            branches.handleArrow(e.code === 'ArrowLeft' ? -1 : 1);
+
+            return true;
+        }
+        if (e.code === 'KeyR') {
+            branches.replaySegment();
+
+            return true;
+        }
+
+        return false;
+    },
+    onTogglePlay: togglePlay,
+    onSeekRelative: seekRelative,
+    onVolumeUp: () => onVolumeChange(volume.value + 0.05),
+    onVolumeDown: () => onVolumeChange(volume.value - 0.05),
+    onToggleMute: toggleMute,
+    onToggleFullscreen: toggleFullscreen,
+    onToggleSubtitles: toggleSubtitlesMenu,
+    onToggleEqualizer: toggleSubtitlesMenu,
+    onToggleDiagnostics: () => {},
+    onSubtitleDelay: (delta) => {
+        adjustSubtitleDelay(delta);
+        toast.info(t('player.subtitle_sync_sec', { sec: subtitleDelay.value }));
+    },
+    onSubtitleSize: handleSubtitleSize,
+    onClose: () => emit('close'),
+    isModalOpen: () => showSubtitlesMenu.value || showSettings.value,
+    closeTopModal: () => {
         if (showSubtitlesMenu.value) {
             showSubtitlesMenu.value = false;
-        } else if (showSettings.value) {
+        } else {
             showSettings.value = false;
-        } else if (isFullscreen.value) {
-            document.exitFullscreen();
-        } else {
-            emit('close');
-        }
-    } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        if (
-            currentChoiceMoment.value &&
-            currentChoiceMoment.value.choices?.length > 0 &&
-            !isChoiceSelected.value
-        ) {
-            handleChoice(0);
-        } else {
-            jumpBack();
-        }
-    } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        if (
-            currentChoiceMoment.value &&
-            currentChoiceMoment.value.choices?.length > 1 &&
-            !isChoiceSelected.value
-        ) {
-            handleChoice(1);
-        } else {
-            jumpForward();
-        }
-    }
-};
-
-// Subtitle WebVTT Parser & Cue Management (matching CinemaPlayer)
-const parseTimestampToSeconds = (ts: string): number => {
-    const parts = ts.trim().replace(',', '.').split(':');
-    if (parts.length === 3) {
-        return (
-            parseFloat(parts[0]) * 3600 +
-            parseFloat(parts[1]) * 60 +
-            parseFloat(parts[2])
-        );
-    } else if (parts.length === 2) {
-        return parseFloat(parts[0]) * 60 + parseFloat(parts[1]);
-    }
-    return 0;
-};
-
-const parseWebVTTContent = (content: string): CueItem[] => {
-    const lines = content
-        .replace(/\r\n/g, '\n')
-        .replace(/\r/g, '\n')
-        .split('\n');
-    const cues: CueItem[] = [];
-    let currentStart = -1;
-    let currentEnd = -1;
-    let currentTextLines: string[] = [];
-
-    const timeRegex =
-        /((?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{2,3})\s*-->\s*((?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{2,3})/;
-
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line || line.startsWith('WEBVTT') || line.startsWith('NOTE')) {
-            if (currentStart >= 0 && currentTextLines.length > 0) {
-                cues.push({
-                    start: currentStart,
-                    end: currentEnd,
-                    text: currentTextLines.join('<br>'),
-                });
-                currentStart = -1;
-                currentEnd = -1;
-                currentTextLines = [];
-            }
-            continue;
         }
 
-        const timeMatch = line.match(timeRegex);
-        if (timeMatch) {
-            if (currentStart >= 0 && currentTextLines.length > 0) {
-                cues.push({
-                    start: currentStart,
-                    end: currentEnd,
-                    text: currentTextLines.join('<br>'),
-                });
-                currentTextLines = [];
-            }
-            currentStart = parseTimestampToSeconds(timeMatch[1]);
-            currentEnd = parseTimestampToSeconds(timeMatch[2]);
-        } else if (currentStart >= 0 && !line.match(/^\d+$/)) {
-            currentTextLines.push(line);
-        }
-    }
-
-    if (currentStart >= 0 && currentTextLines.length > 0) {
-        cues.push({
-            start: currentStart,
-            end: currentEnd,
-            text: currentTextLines.join('<br>'),
-        });
-    }
-
-    return cues;
-};
-
-const loadSubtitleTrack = async (subId: number | string) => {
-    selectedSubtitleId.value = subId;
-    if (subId === 'off') {
-        parsedCues.value = [];
-        activeCueText.value = '';
-        return;
-    }
-
-    isFetchingSubtitle.value = true;
-    try {
-        const res = await fetch(`/stream/subtitles/${subId}`);
-        if (res.ok) {
-            const content = await res.text();
-            parsedCues.value = parseWebVTTContent(content);
-            if (videoRef.value) {
-                updateActiveCue(videoRef.value.currentTime);
-            }
-        }
-    } catch (e) {
-        console.error('Failed to load subtitle track:', e);
-    } finally {
-        isFetchingSubtitle.value = false;
-    }
-};
-
-const updateActiveCue = (timeSec: number) => {
-    if (
-        !showSubtitles.value ||
-        selectedSubtitleId.value === 'off' ||
-        !parsedCues.value.length
-    ) {
-        activeCueText.value = '';
-        return;
-    }
-
-    const adjustedTime = timeSec + subtitleDelay.value;
-    const active = parsedCues.value.find(
-        (c) => adjustedTime >= c.start && adjustedTime <= c.end,
-    );
-    activeCueText.value = active ? active.text : '';
-};
-
-const fetchEpisodeSubtitles = async () => {
-    try {
-        const res = await fetch(
-            `/api/subtitles/for-media?type=episode&id=${activeEpisodeId.value}`,
-        );
-        if (res.ok) {
-            const data = await res.json();
-            if (data.subtitles && Array.isArray(data.subtitles)) {
-                availableSubtitles.value = data.subtitles;
-
-                // Auto-select Arabic if in RTL mode, otherwise match default or English
-                const target =
-                    availableSubtitles.value.find((s) =>
-                        isRTL.value ? s.language === 'ar' : s.language === 'en',
-                    ) ||
-                    availableSubtitles.value.find((s) => s.is_default) ||
-                    availableSubtitles.value[0];
-
-                if (target) {
-                    await loadSubtitleTrack(target.id);
-                }
-            }
-        }
-    } catch (e) {
-        console.error('Failed to fetch subtitles:', e);
-    }
-};
-
-// Web Audio API (Audio Delay Offset)
-const initAudioContext = () => {
-    if (!videoRef.value || audioCtx) return;
-    try {
-        const AudioContextClass =
-            window.AudioContext || (window as any).webkitAudioContext;
-        if (!AudioContextClass) return;
-        audioCtx = new AudioContextClass();
-        if (audioCtx.state === 'suspended') {
-            audioCtx.resume().catch(() => {});
-        }
-        sourceNode = audioCtx.createMediaElementSource(videoRef.value);
-        delayNode = audioCtx.createDelay(5.0);
-        delayNode.delayTime.value = Math.max(0, audioDelayMs.value / 1000.0);
-        sourceNode.connect(delayNode);
-        delayNode.connect(audioCtx.destination);
-    } catch {}
-};
-
-const updateAudioDelay = (val: number) => {
-    audioDelayMs.value = val;
-    initAudioContext();
-    if (delayNode && audioCtx) {
-        delayNode.delayTime.setTargetAtTime(
-            Math.max(0, val / 1000.0),
-            audioCtx.currentTime,
-            0.05,
-        );
-    }
-};
+        return true;
+    },
+});
 
 const formatTime = (ms: number) => {
     const totalSec = Math.floor(ms / 1000);
@@ -1127,25 +349,18 @@ const formatTime = (ms: number) => {
     if (h > 0) {
         return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
     }
+
     return `${m}:${s.toString().padStart(2, '0')}`;
 };
 
 onMounted(() => {
-    initEngine();
-    window.addEventListener('keydown', onKeyDown);
+    void initEngine();
     document.addEventListener('fullscreenchange', onFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 });
 
 onBeforeUnmount(() => {
-    window.removeEventListener('keydown', onKeyDown);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
-    document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
-    if (timerId) clearTimeout(timerId);
     clearTimeout(controlsTimer);
-    if (audioCtx) {
-        audioCtx.close().catch(() => {});
-    }
 });
 </script>
 
@@ -1164,18 +379,18 @@ onBeforeUnmount(() => {
         >
             <div class="relative mb-4 h-16 w-16">
                 <div
-                    class="absolute inset-0 animate-ping rounded-full border-4 border-red-500/20"
+                    class="border-danger-500/20 absolute inset-0 animate-ping rounded-full border-4"
                 ></div>
                 <div
-                    class="h-16 w-16 animate-spin rounded-full border-4 border-t-red-500 border-r-transparent border-b-white/20 border-l-transparent"
+                    class="border-t-danger-500 h-16 w-16 animate-spin rounded-full border-4 border-r-transparent border-b-white/20 border-l-transparent"
                 ></div>
             </div>
             <h3
-                class="font-mono text-lg font-black tracking-widest text-red-500 uppercase"
+                class="text-danger-500 font-mono text-lg font-black tracking-widest uppercase"
             >
                 {{ t('player.bandersnatch.loading_interactive') }}
             </h3>
-            <p class="mt-1 text-xs text-slate-400">
+            <p class="text-muted-foreground mt-1 text-xs">
                 Black Mirror: Bandersnatch
             </p>
         </div>
@@ -1186,25 +401,27 @@ onBeforeUnmount(() => {
             class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/95 p-6 text-center"
         >
             <div
-                class="mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-red-500/30 bg-red-600/20 text-red-500"
+                class="border-danger-500/30 bg-danger-600/20 text-danger-500 mb-4 flex h-16 w-16 items-center justify-center rounded-full border"
             >
                 <AlertTriangle class="h-8 w-8" />
             </div>
             <h3 class="mb-2 text-lg font-bold text-white">
                 {{ t('player.bandersnatch.playback_failed') }}
             </h3>
-            <p class="mb-6 max-w-md text-xs text-slate-400">{{ videoError }}</p>
+            <p class="text-muted-foreground mb-6 max-w-md text-xs">
+                {{ videoError }}
+            </p>
             <div class="flex items-center gap-3">
                 <button
                     @click="initEngine"
-                    class="flex cursor-pointer items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-red-600/40 hover:bg-red-500"
+                    class="bg-danger-600 shadow-danger-600/40 hover:bg-danger-500 flex cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-lg"
                 >
                     <RefreshCw class="h-4 w-4" />
                     <span>{{ t('player.bandersnatch.retry') }}</span>
                 </button>
                 <button
                     @click="emit('close')"
-                    class="cursor-pointer rounded-xl bg-white/10 px-5 py-2.5 text-xs font-bold text-slate-300 hover:bg-white/20"
+                    class="text-ink-soft cursor-pointer rounded-xl bg-white/10 px-5 py-2.5 text-xs font-bold hover:bg-white/20"
                 >
                     {{ t('player.bandersnatch.close') }}
                 </button>
@@ -1217,7 +434,7 @@ onBeforeUnmount(() => {
             class="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/30"
         >
             <div
-                class="h-12 w-12 animate-spin rounded-full border-3 border-white/20 border-t-red-500"
+                class="border-t-danger-500 h-12 w-12 animate-spin rounded-full border-3 border-white/20"
             ></div>
         </div>
 
@@ -1230,7 +447,7 @@ onBeforeUnmount(() => {
                 <div class="flex items-center gap-3">
                     <button
                         @click="emit('close')"
-                        class="flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition-all hover:bg-white/20 active:scale-95"
+                        class="flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/20 active:scale-95"
                     >
                         <ArrowLeft class="h-4 w-4" />
                         <span>{{
@@ -1240,7 +457,7 @@ onBeforeUnmount(() => {
 
                     <div class="flex items-center gap-2">
                         <span
-                            class="animate-pulse rounded-md border border-red-500/50 bg-red-600/30 px-2 py-0.5 font-mono text-[10px] font-black tracking-wider text-red-400 uppercase"
+                            class="border-danger-500/50 bg-danger-600/30 text-danger-400 text-2xs animate-pulse rounded-md border px-2 py-0.5 font-mono font-black tracking-wider uppercase"
                         >
                             INTERACTIVE
                         </span>
@@ -1250,7 +467,7 @@ onBeforeUnmount(() => {
                             Black Mirror: Bandersnatch
                         </h2>
                         <span
-                            class="rounded border border-white/10 bg-white/10 px-2 py-0.5 font-mono text-xs text-slate-300"
+                            class="text-ink-soft rounded border border-white/10 bg-white/10 px-2 py-0.5 font-mono text-xs"
                         >
                             Chapter {{ currentChapterName }}
                         </span>
@@ -1261,8 +478,9 @@ onBeforeUnmount(() => {
                     <!-- Reset Story (Instant, Reliable) -->
                     <button
                         @click="resetStory"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-slate-300 transition-all hover:border-red-500/40 hover:bg-red-500/20 hover:text-red-300"
+                        class="text-ink-soft hover:border-danger-500/40 hover:bg-danger-500/20 hover:text-danger-300 flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold transition"
                         :title="t('player.bandersnatch.reset_story_title')"
+                        :aria-label="t('player.bandersnatch.reset_story_title')"
                     >
                         <RotateCcw class="h-3.5 w-3.5" />
                         <span class="hidden sm:inline">{{
@@ -1276,13 +494,14 @@ onBeforeUnmount(() => {
                             showSettings = !showSettings;
                             showSubtitlesMenu = false;
                         "
-                        class="cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs text-slate-300 transition-all hover:bg-white/20 hover:text-white"
+                        class="text-ink-soft cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs transition hover:bg-white/20 hover:text-white"
                         :class="
                             showSettings
-                                ? 'border-red-500 bg-red-600 text-white'
+                                ? 'border-danger-500 bg-danger-600 text-white'
                                 : ''
                         "
-                        title="Audio Delay"
+                        :title="t('player.bandersnatch.audio_sync_delay')"
+                        :aria-label="t('player.bandersnatch.audio_sync_delay')"
                     >
                         <Sliders class="h-4 w-4" />
                     </button>
@@ -1290,9 +509,16 @@ onBeforeUnmount(() => {
                     <!-- Fullscreen -->
                     <button
                         @click="toggleFullscreen"
-                        class="cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs text-slate-300 transition-all hover:bg-white/20 hover:text-white"
+                        class="text-ink-soft cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs transition hover:bg-white/20 hover:text-white"
                         :title="
-                            isFullscreen ? 'Exit Fullscreen' : 'Fullscreen (F)'
+                            isFullscreen
+                                ? t('player.exit_fullscreen')
+                                : t('player.fullscreen_shortcut')
+                        "
+                        :aria-label="
+                            isFullscreen
+                                ? t('player.exit_fullscreen')
+                                : t('player.fullscreen_shortcut')
                         "
                     >
                         <Minimize2 v-if="isFullscreen" class="h-4 w-4" />
@@ -1302,8 +528,9 @@ onBeforeUnmount(() => {
                     <!-- Close -->
                     <button
                         @click="emit('close')"
-                        class="cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs text-slate-300 transition-all hover:border-rose-500/50 hover:bg-rose-500/30 hover:text-rose-200"
-                        title="Close (Esc)"
+                        class="hover:border-danger-500/50 hover:bg-danger-500/30 hover:text-danger-200 text-ink-soft cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs transition"
+                        :title="t('player.close_esc')"
+                        :aria-label="t('player.close_esc')"
                     >
                         <X class="h-4 w-4" />
                     </button>
@@ -1323,14 +550,15 @@ onBeforeUnmount(() => {
                     <span
                         class="flex items-center gap-1.5 font-bold text-white"
                     >
-                        <Sliders class="h-3.5 w-3.5 text-red-500" />
+                        <Sliders class="text-danger-500 h-3.5 w-3.5" />
                         <span>{{
                             t('player.bandersnatch.audio_sync_delay')
                         }}</span>
                     </span>
                     <button
+                        :aria-label="t('common.close')"
                         @click="showSettings = false"
-                        class="cursor-pointer text-slate-400 hover:text-white"
+                        class="text-muted-foreground cursor-pointer hover:text-white"
                     >
                         <X class="h-3.5 w-3.5" />
                     </button>
@@ -1338,12 +566,12 @@ onBeforeUnmount(() => {
 
                 <div>
                     <div
-                        class="mb-1 flex items-center justify-between font-mono text-[11px]"
+                        class="text-2xs mb-1 flex items-center justify-between font-mono"
                     >
-                        <span class="text-slate-400">{{
+                        <span class="text-muted-foreground">{{
                             t('player.bandersnatch.audio_delay_label')
                         }}</span>
-                        <span class="font-bold text-red-400"
+                        <span class="text-danger-400 font-bold"
                             >{{ audioDelayMs }}ms</span
                         >
                     </div>
@@ -1360,18 +588,18 @@ onBeforeUnmount(() => {
                                 ),
                             )
                         "
-                        class="w-full cursor-pointer accent-red-500"
+                        class="accent-danger-500 w-full cursor-pointer"
                     />
                 </div>
 
                 <div class="flex items-center justify-between pt-1">
                     <button
                         @click="updateAudioDelay(0)"
-                        class="cursor-pointer rounded bg-white/10 px-2 py-1 text-[10px] text-slate-300 hover:bg-white/20"
+                        class="text-ink-soft text-2xs cursor-pointer rounded bg-white/10 px-2 py-1 hover:bg-white/20"
                     >
                         {{ t('player.bandersnatch.reset_delay') }}
                     </button>
-                    <span class="font-mono text-[9px] text-slate-500"
+                    <span class="text-ink-muted text-2xs font-mono"
                         >Direct Range Streaming</span
                     >
                 </div>
@@ -1382,7 +610,7 @@ onBeforeUnmount(() => {
         <transition name="fade">
             <div
                 v-if="showSubtitlesMenu"
-                class="custom-scrollbar absolute right-4 bottom-16 z-50 flex max-h-[80vh] w-84 max-w-[90vw] flex-col gap-3 overflow-y-auto rounded-2xl border border-white/15 bg-slate-950/95 p-3.5 text-left shadow-2xl backdrop-blur-xl"
+                class="custom-scrollbar bg-surface/95 absolute right-4 bottom-16 z-50 flex max-h-[80vh] w-84 max-w-[90vw] flex-col gap-3 overflow-y-auto rounded-2xl border border-white/15 p-3.5 text-start shadow-2xl backdrop-blur-xl"
             >
                 <div
                     class="flex items-center justify-between border-b border-white/10 pb-2"
@@ -1390,17 +618,18 @@ onBeforeUnmount(() => {
                     <span
                         class="flex items-center gap-1.5 text-xs font-bold text-white"
                     >
-                        <MessageSquare class="h-3.5 w-3.5 text-purple-400" />
+                        <MessageSquare class="text-accent-400 h-3.5 w-3.5" />
                         {{ t('player.subtitle_tracks') }}
                     </span>
                     <div class="flex items-center gap-2">
-                        <span class="text-[10px] text-slate-400"
+                        <span class="text-muted-foreground text-2xs"
                             >{{ availableSubtitles.length }}
                             {{ t('player.bandersnatch.available') }}</span
                         >
                         <button
+                            :aria-label="t('common.close')"
                             @click="showSubtitlesMenu = false"
-                            class="cursor-pointer text-slate-400 hover:text-white"
+                            class="text-muted-foreground cursor-pointer hover:text-white"
                         >
                             <X class="h-3.5 w-3.5" />
                         </button>
@@ -1413,11 +642,11 @@ onBeforeUnmount(() => {
                 >
                     <button
                         @click="loadSubtitleTrack('off')"
-                        class="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-all"
+                        class="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition"
                         :class="
                             selectedSubtitleId === 'off'
-                                ? 'bg-purple-600 text-white'
-                                : 'text-slate-300 hover:bg-white/10'
+                                ? 'bg-accent-600 text-white'
+                                : 'text-ink-soft hover:bg-white/10'
                         "
                     >
                         <span>{{ t('player.off') }}</span>
@@ -1431,25 +660,25 @@ onBeforeUnmount(() => {
                         v-for="sub in availableSubtitles"
                         :key="sub.id"
                         @click="loadSubtitleTrack(sub.id)"
-                        class="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-all"
+                        class="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition"
                         :class="
                             selectedSubtitleId === sub.id
-                                ? 'bg-purple-600 text-white'
-                                : 'text-slate-300 hover:bg-white/10'
+                                ? 'bg-accent-600 text-white'
+                                : 'text-ink-soft hover:bg-white/10'
                         "
                     >
                         <div class="flex items-center gap-1.5 truncate">
                             <span
-                                class="rounded bg-black/40 px-1 py-0.5 text-[10px] uppercase"
+                                class="text-2xs rounded bg-black/40 px-1 py-0.5 uppercase"
                                 >{{ sub.language || 'CC' }}</span
                             >
                             <span class="truncate">{{
-                                sub.language_name || 'Subtitle'
+                                sub.language_name || t('player.subtitles')
                             }}</span>
                             <span
                                 v-if="sub.is_default"
-                                class="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[9px] text-slate-300"
-                                >Default</span
+                                class="text-ink-soft text-2xs rounded bg-white/15 px-1.5 py-0.5 font-mono"
+                                >{{ t('player.default_track') }}</span
                             >
                         </div>
                         <Check
@@ -1466,7 +695,7 @@ onBeforeUnmount(() => {
                 >
                     <!-- Font Size -->
                     <div class="flex items-center justify-between">
-                        <span class="text-[11px] text-slate-400">{{
+                        <span class="text-muted-foreground text-2xs">{{
                             t('player.font_size')
                         }}</span>
                         <div
@@ -1481,11 +710,11 @@ onBeforeUnmount(() => {
                                 ] as const"
                                 :key="size"
                                 @click="setSubtitleFontSize(size)"
-                                class="cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold uppercase transition-all"
+                                class="text-2xs cursor-pointer rounded px-2 py-0.5 font-bold uppercase transition"
                                 :class="
                                     subtitleFontSize === size
-                                        ? 'bg-purple-600 text-white'
-                                        : 'text-slate-400 hover:text-white'
+                                        ? 'bg-accent-600 text-white'
+                                        : 'text-muted-foreground hover:text-white'
                                 "
                             >
                                 {{ size }}
@@ -1495,7 +724,7 @@ onBeforeUnmount(() => {
 
                     <!-- Font Family / Style (Cairo, Jakarta, System) -->
                     <div class="flex items-center justify-between">
-                        <span class="text-[11px] text-slate-400">{{
+                        <span class="text-muted-foreground text-2xs">{{
                             t('player.font_style')
                         }}</span>
                         <div
@@ -1505,15 +734,18 @@ onBeforeUnmount(() => {
                                 v-for="font in [
                                     { id: 'cairo', label: 'Cairo' },
                                     { id: 'jakarta', label: 'Jakarta' },
-                                    { id: 'system', label: 'System' },
+                                    {
+                                        id: 'system',
+                                        label: t('player.font_system'),
+                                    },
                                 ] as const"
                                 :key="font.id"
                                 @click="setSubtitleFont(font.id)"
-                                class="cursor-pointer rounded px-2 py-0.5 text-[10px] font-bold transition-all"
+                                class="text-2xs cursor-pointer rounded px-2 py-0.5 font-bold transition"
                                 :class="
                                     subtitleFont === font.id
-                                        ? 'bg-purple-600 text-white'
-                                        : 'text-slate-400 hover:text-white'
+                                        ? 'bg-accent-600 text-white'
+                                        : 'text-muted-foreground hover:text-white'
                                 "
                             >
                                 {{ font.label }}
@@ -1523,7 +755,7 @@ onBeforeUnmount(() => {
 
                     <!-- Subtitle Delay Sync -->
                     <div class="flex items-center justify-between">
-                        <span class="text-[11px] text-slate-400">{{
+                        <span class="text-muted-foreground text-2xs">{{
                             t('player.timing_sync')
                         }}</span>
                         <div class="flex items-center gap-1.5 font-mono">
@@ -1534,7 +766,7 @@ onBeforeUnmount(() => {
                             >
                                 -
                             </button>
-                            <span class="px-1 text-xs font-bold text-purple-400"
+                            <span class="text-accent-400 px-1 text-xs font-bold"
                                 >{{
                                     subtitleDelay >= 0
                                         ? `+${subtitleDelay}`
@@ -1550,8 +782,8 @@ onBeforeUnmount(() => {
                             </button>
                             <button
                                 v-if="subtitleDelay !== 0"
-                                @click="adjustSubtitleDelay(-subtitleDelay)"
-                                class="ml-1 cursor-pointer text-[10px] text-slate-400 hover:text-white"
+                                @click="resetSubtitleDelay"
+                                class="text-muted-foreground text-2xs ms-1 cursor-pointer hover:text-white"
                             >
                                 {{ t('player.bandersnatch.reset') }}
                             </button>
@@ -1569,11 +801,11 @@ onBeforeUnmount(() => {
                 ref="videoRef"
                 :src="streamUrl"
                 class="h-full w-full cursor-pointer object-contain"
-                @timeupdate="onTimeUpdate"
+                @timeupdate="handleTimeUpdate"
                 @loadedmetadata="onLoadedMetadata"
-                @canplay="onCanPlay"
+                @canplay="isBuffering = false"
                 @play="onPlay"
-                @pause="onPause"
+                @pause="isPlaying = false"
                 @waiting="isBuffering = true"
                 @playing="isBuffering = false"
                 @error="onVideoError"
@@ -1584,42 +816,20 @@ onBeforeUnmount(() => {
                 preload="auto"
             ></video>
 
-            <!-- SUBTITLE OVERLAY (Dynamic WebVTT with selected Font and Size) -->
-            <div
-                v-if="
-                    showSubtitles &&
-                    selectedSubtitleId !== 'off' &&
-                    activeCueText
-                "
-                class="subtitle-overlay-container pointer-events-none absolute inset-x-0 flex items-center justify-center px-4 transition-all duration-150 ease-out sm:px-8"
-                :style="{
-                    bottom: currentChoiceMoment
+            <!-- SUBTITLE OVERLAY (shared with the main player, lifted above the choice panel) -->
+            <CinemaSubtitleOverlay
+                :active-cue-text="subtitles.activeCueText.value"
+                :font-family="subtitles.subtitleFontFamily.value"
+                :font-size="subtitleFontSize"
+                :is-controls-visible="showControls"
+                :bottom="
+                    currentChoiceMoment
                         ? '10.5rem'
                         : showControls
                           ? '7.5rem'
-                          : '3.5rem',
-                    zIndex: 60,
-                }"
-            >
-                <div
-                    class="subtitle-pill pointer-events-none max-w-4xl rounded-xl border border-white/10 bg-black/45 px-3.5 py-1 text-center font-bold tracking-normal text-white shadow-lg transition-all duration-100 sm:px-5 sm:py-1.5"
-                    dir="auto"
-                    :class="{
-                        'text-sm sm:text-base': subtitleFontSize === 'sm',
-                        'text-base sm:text-lg': subtitleFontSize === 'md',
-                        'text-lg sm:text-2xl': subtitleFontSize === 'lg',
-                        'text-xl sm:text-3xl': subtitleFontSize === 'xl',
-                    }"
-                    :style="{
-                        fontFamily: subtitleFontFamily,
-                        textShadow:
-                            '0 2px 4px rgba(0,0,0,0.95), 0 0 3px #000, 1px 1px 2px #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000',
-                        lineHeight: 1.5,
-                    }"
-                    v-html="activeCueText"
-                ></div>
-            </div>
-
+                          : '3.5rem'
+                "
+            />
             <!-- PLAY / PAUSE LARGE ICON OVERLAY ON PAUSE -->
             <transition name="fade">
                 <div
@@ -1628,12 +838,12 @@ onBeforeUnmount(() => {
                     class="absolute inset-0 z-20 flex cursor-pointer flex-col items-center justify-center bg-black/40 backdrop-blur-xs"
                 >
                     <div
-                        class="flex h-22 w-22 items-center justify-center rounded-full bg-red-600/90 text-white shadow-2xl shadow-red-600/50 transition-all hover:scale-110 active:scale-95"
+                        class="bg-danger-600/90 shadow-danger-600/50 flex h-22 w-22 items-center justify-center rounded-full text-white shadow-2xl transition hover:scale-110 active:scale-95"
                     >
-                        <Play class="ml-1 h-10 w-10 fill-current" />
+                        <Play class="ms-1 h-10 w-10 fill-current" />
                     </div>
                     <span
-                        class="mt-4 rounded-full border border-white/10 bg-black/70 px-4 py-1.5 font-mono text-xs font-bold text-slate-200"
+                        class="text-ink mt-4 rounded-full border border-white/10 bg-black/70 px-4 py-1.5 font-mono text-xs font-bold"
                     >
                         {{ t('player.bandersnatch.click_to_play') }}
                     </span>
@@ -1653,7 +863,7 @@ onBeforeUnmount(() => {
                     <!-- Choice Caption Question -->
                     <div v-if="choiceCaption" class="mb-4">
                         <span
-                            class="rounded-full border border-white/30 bg-black/90 px-5 py-2 text-xs font-black tracking-widest text-slate-100 uppercase shadow-2xl backdrop-blur-md sm:text-sm"
+                            class="text-ink rounded-full border border-white/30 bg-black/90 px-5 py-2 text-xs font-black tracking-widest uppercase shadow-2xl backdrop-blur-md sm:text-sm"
                         >
                             {{ choiceCaption }}
                         </span>
@@ -1669,13 +879,13 @@ onBeforeUnmount(() => {
                             :key="c.id || idx"
                             @click.stop="handleChoice(Number(idx))"
                             :disabled="isChoiceSelected"
-                            class="flex flex-1 cursor-pointer items-center justify-center rounded-2xl px-6 py-3.5 text-center text-sm font-extrabold tracking-wider uppercase shadow-2xl backdrop-blur-md transition-all duration-200 active:scale-95 sm:px-8 sm:py-5 sm:text-lg"
+                            class="flex flex-1 cursor-pointer items-center justify-center rounded-2xl px-6 py-3.5 text-center text-sm font-extrabold tracking-wider uppercase shadow-2xl backdrop-blur-md transition duration-200 active:scale-95 sm:px-8 sm:py-5 sm:text-lg"
                             :class="[
                                 highlightedChoiceIndex === Number(idx)
-                                    ? 'scale-105 border-2 border-white bg-red-600 text-white ring-4 shadow-red-600/60 ring-red-500'
+                                    ? 'bg-danger-600 shadow-danger-600/60 ring-danger-500 scale-105 border-2 border-white text-white ring-4'
                                     : isChoiceSelected
-                                      ? 'cursor-not-allowed border border-white/10 bg-black/40 text-slate-500 opacity-50'
-                                      : 'border-2 border-white/30 bg-black/80 text-white hover:scale-105 hover:border-red-500 hover:bg-red-600',
+                                      ? 'text-ink-muted cursor-not-allowed border border-white/10 bg-black/40 opacity-50'
+                                      : 'hover:border-danger-500 hover:bg-danger-600 border-2 border-white/30 bg-black/80 text-white hover:scale-105',
                             ]"
                         >
                             <span class="flex items-center gap-2">
@@ -1696,7 +906,7 @@ onBeforeUnmount(() => {
                         class="mb-4 flex w-full max-w-sm flex-col items-center rounded-3xl border border-white/20 bg-black/90 p-6 shadow-2xl backdrop-blur-xl"
                     >
                         <div
-                            class="mb-3 font-mono text-xs font-bold text-slate-300"
+                            class="text-ink-soft mb-3 font-mono text-xs font-bold"
                         >
                             {{ t('player.bandersnatch.enter_code') }}
                         </div>
@@ -1728,14 +938,14 @@ onBeforeUnmount(() => {
                                 :key="d"
                                 @click.stop="selectDigit(d)"
                                 :disabled="isChoiceSelected"
-                                class="flex h-10 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/10 font-mono text-base font-bold transition-all hover:border-red-500 hover:bg-red-600 active:scale-90"
+                                class="hover:border-danger-500 hover:bg-danger-600 flex h-10 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/10 font-mono text-base font-bold transition active:scale-90"
                             >
                                 {{ d }}
                             </button>
                         </div>
                         <button
                             @click.stop="backspaceDigit"
-                            class="mt-3 cursor-pointer text-[11px] text-slate-400 hover:text-white"
+                            class="text-muted-foreground text-2xs mt-3 cursor-pointer hover:text-white"
                         >
                             {{ t('player.bandersnatch.backspace') }}
                         </button>
@@ -1746,7 +956,7 @@ onBeforeUnmount(() => {
                         class="h-2 w-full max-w-xl overflow-hidden rounded-full bg-white/20 backdrop-blur-sm"
                     >
                         <div
-                            class="h-full rounded-full bg-gradient-to-r from-red-600 via-rose-500 to-white transition-all duration-100 ease-linear"
+                            class="via-danger-500 from-danger-600 h-full rounded-full bg-gradient-to-r to-white transition-all duration-100 ease-linear"
                             :style="{ width: `${choiceProgress}%` }"
                         ></div>
                     </div>
@@ -1763,18 +973,22 @@ onBeforeUnmount(() => {
                 <div class="flex items-center gap-3">
                     <!-- Play / Pause -->
                     <button
+                        :aria-label="
+                            isPlaying ? t('player.pause') : t('player.play')
+                        "
                         @click="togglePlay"
-                        class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white/10 text-white transition-all hover:bg-white/20 active:scale-90"
+                        class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 active:scale-90"
                     >
                         <Pause v-if="isPlaying" class="h-5 w-5 fill-current" />
-                        <Play v-else class="ml-0.5 h-5 w-5 fill-current" />
+                        <Play v-else class="ms-0.5 h-5 w-5 fill-current" />
                     </button>
 
                     <!-- Jump Back (Previous Scene) -->
                     <button
                         @click="jumpBack"
-                        class="cursor-pointer rounded-xl bg-white/10 p-2.5 text-slate-300 transition-all hover:bg-white/20 hover:text-white active:scale-90"
+                        class="text-ink-soft cursor-pointer rounded-xl bg-white/10 p-2.5 transition hover:bg-white/20 hover:text-white active:scale-90"
                         :title="t('player.bandersnatch.prev_scene')"
+                        :aria-label="t('player.bandersnatch.prev_scene')"
                     >
                         <SkipBack class="h-4 w-4" />
                     </button>
@@ -1782,17 +996,23 @@ onBeforeUnmount(() => {
                     <!-- Jump Forward (Next Scene) -->
                     <button
                         @click="jumpForward"
-                        class="cursor-pointer rounded-xl bg-white/10 p-2.5 text-slate-300 transition-all hover:bg-white/20 hover:text-white active:scale-90"
+                        class="text-ink-soft cursor-pointer rounded-xl bg-white/10 p-2.5 transition hover:bg-white/20 hover:text-white active:scale-90"
                         :title="t('player.bandersnatch.next_scene')"
+                        :aria-label="t('player.bandersnatch.next_scene')"
                     >
                         <SkipForward class="h-4 w-4" />
                     </button>
 
                     <!-- Volume Control -->
-                    <div class="ml-2 flex items-center gap-2">
+                    <div class="ms-2 flex items-center gap-2">
                         <button
+                            :aria-label="
+                                isMuted || volume === 0
+                                    ? t('player.unmute')
+                                    : t('player.mute')
+                            "
                             @click="toggleMute"
-                            class="cursor-pointer p-2 text-slate-300 hover:text-white"
+                            class="text-ink-soft cursor-pointer p-2 hover:text-white"
                         >
                             <VolumeX
                                 v-if="isMuted || volume === 0"
@@ -1814,15 +1034,15 @@ onBeforeUnmount(() => {
                                     ),
                                 )
                             "
-                            class="hidden w-20 cursor-pointer accent-red-500 sm:block"
+                            class="accent-danger-500 hidden w-20 cursor-pointer sm:block"
                         />
                     </div>
 
                     <!-- Time Display -->
-                    <div class="ml-2 font-mono text-xs text-slate-300">
-                        <span>{{ formatTime(currentMsDisplay) }}</span>
-                        <span class="mx-1 text-slate-500">/</span>
-                        <span class="text-slate-500">{{
+                    <div class="text-ink-soft ms-2 font-mono text-xs">
+                        <span>{{ formatTime(currentMs) }}</span>
+                        <span class="text-ink-muted mx-1">/</span>
+                        <span class="text-ink-muted">{{
                             formatTime(durationMsDisplay)
                         }}</span>
                     </div>
@@ -1836,13 +1056,13 @@ onBeforeUnmount(() => {
                                 showSubtitlesMenu = !showSubtitlesMenu;
                                 showSettings = false;
                             "
-                            class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all"
+                            class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition"
                             :class="
                                 selectedSubtitleId !== 'off'
-                                    ? 'border-purple-500 bg-purple-600/30 text-purple-200 shadow-lg shadow-purple-600/20'
-                                    : 'border-white/15 bg-white/10 text-slate-400 hover:text-white'
+                                    ? 'border-accent-500 bg-accent-600/30 text-accent-200 shadow-accent-600/20 shadow-lg'
+                                    : 'text-muted-foreground border-white/15 bg-white/10 hover:text-white'
                             "
-                            title="Subtitles & Audio (C)"
+                            :title="t('player.subtitles_audio_shortcut')"
                         >
                             <MessageSquare class="h-3.5 w-3.5" />
                             <span>CC</span>
@@ -1852,9 +1072,16 @@ onBeforeUnmount(() => {
                     <!-- Fullscreen -->
                     <button
                         @click="toggleFullscreen"
-                        class="cursor-pointer rounded-xl bg-white/10 p-2 text-slate-300 hover:bg-white/20 hover:text-white active:scale-90"
+                        class="text-ink-soft cursor-pointer rounded-xl bg-white/10 p-2 hover:bg-white/20 hover:text-white active:scale-90"
                         :title="
-                            isFullscreen ? 'Exit Fullscreen' : 'Fullscreen (F)'
+                            isFullscreen
+                                ? t('player.exit_fullscreen')
+                                : t('player.fullscreen_shortcut')
+                        "
+                        :aria-label="
+                            isFullscreen
+                                ? t('player.exit_fullscreen')
+                                : t('player.fullscreen_shortcut')
                         "
                     >
                         <Minimize2 v-if="isFullscreen" class="h-4 w-4" />
@@ -1887,44 +1114,6 @@ onBeforeUnmount(() => {
 .custom-scrollbar::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.2);
     border-radius: 4px;
-}
-
-.subtitle-overlay-container {
-    z-index: 60 !important;
-    transform: translateZ(0);
-    will-change: transform;
-}
-
-.subtitle-pill {
-    transform: translateZ(0);
-    will-change: transform;
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
-}
-
-:fullscreen,
-:-webkit-full-screen {
-    width: 100vw !important;
-    height: 100vh !important;
-    position: relative !important;
-    overflow: hidden !important;
-}
-
-:fullscreen .subtitle-overlay-container,
-:-webkit-full-screen .subtitle-overlay-container {
-    z-index: 2147483647 !important;
-    display: flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-}
-
-:fullscreen .subtitle-pill,
-:-webkit-full-screen .subtitle-pill {
-    z-index: 2147483647 !important;
-    display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    transform: translate3d(0, 0, 0) !important;
 }
 
 video::cue {

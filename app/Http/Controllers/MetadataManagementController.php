@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\LookupMetadataIdRequest;
+use App\Http\Requests\RelocateMediaFileRequest;
+use App\Http\Requests\UpdateMovieCollectionRequest;
 use App\Models\AppSetting;
 use App\Models\Episode;
 use App\Models\Genre;
@@ -11,15 +14,19 @@ use App\Models\Series;
 use App\Models\Subtitle;
 use App\Services\Metadata\ArtworkDownloadService;
 use App\Services\Metadata\LibraryMasterIndexService;
+use App\Services\Metadata\MediaFileOperationException;
+use App\Services\Metadata\MediaFileRenamingService;
 use App\Services\Metadata\MetadataAggregator;
 use App\Services\Metadata\TmdbProvider;
 use App\Services\Organizer\SceneNameParserService;
 use App\Services\Scanner\VirtualLibraryScannerService;
+use App\Support\ByteFormatter;
+use App\Support\LibraryPaths;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -27,25 +34,20 @@ use Symfony\Component\Finder\Finder;
 
 class MetadataManagementController extends Controller
 {
-    protected VirtualLibraryScannerService $scannerService;
+    /**
+     * Cache key for the studio's library counters; cleared by every write action below.
+     */
+    public const STATS_CACHE_KEY = 'metadata.index.stats';
 
-    protected MetadataAggregator $metadata;
-
-    protected ArtworkDownloadService $artwork;
-
-    protected SceneNameParserService $parser;
+    private const STATS_CACHE_SECONDS = 60;
 
     public function __construct(
-        VirtualLibraryScannerService $scannerService,
-        MetadataAggregator $metadata,
-        ArtworkDownloadService $artwork,
-        SceneNameParserService $parser
-    ) {
-        $this->scannerService = $scannerService;
-        $this->metadata = $metadata;
-        $this->artwork = $artwork;
-        $this->parser = $parser;
-    }
+        protected VirtualLibraryScannerService $scannerService,
+        protected MetadataAggregator $metadata,
+        protected ArtworkDownloadService $artwork,
+        protected SceneNameParserService $parser,
+        protected MediaFileRenamingService $fileRenamer,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -54,8 +56,8 @@ class MetadataManagementController extends Controller
         $page = max(1, (int) $request->input('page', 1));
         $perPage = min(100, max(12, (int) $request->input('per_page', 24)));
 
-        $moviesQuery = MediaItem::query()->withCount('subtitles');
-        $seriesQuery = Series::query()->withCount(['seasons', 'episodes']);
+        $moviesQuery = MediaItem::query();
+        $seriesQuery = Series::query();
 
         if ($search) {
             $moviesQuery->where(function ($q) use ($search) {
@@ -69,6 +71,8 @@ class MetadataManagementController extends Controller
                     ->orWhere('folder_path', 'like', "%{$search}%");
             });
         }
+
+        $missingArabic = fn ($q) => $q->whereNull('overview_ar')->orWhereNull('title_ar');
 
         match ($filter) {
             'unmatched' => [
@@ -88,8 +92,8 @@ class MetadataManagementController extends Controller
                 $seriesQuery->whereNull('poster_path'),
             ],
             'missing_arabic' => [
-                $moviesQuery->whereNull('overview_ar')->orWhereNull('title_ar'),
-                $seriesQuery->whereNull('overview_ar')->orWhereNull('title_ar'),
+                $moviesQuery->where($missingArabic),
+                $seriesQuery->where($missingArabic),
             ],
             'movies' => [
                 $seriesQuery->whereRaw('1 = 0'),
@@ -100,77 +104,45 @@ class MetadataManagementController extends Controller
             default => null,
         };
 
-        $movies = $moviesQuery->orderByDesc('created_at')->get()->map(function ($m) {
-            return [
-                'id' => $m->id,
-                'title' => $m->title,
-                'title_ar' => $m->title_ar,
-                'original_title' => $m->original_title,
-                'type' => 'movie',
-                'release_year' => $m->release_year,
-                'rating' => $m->rating,
-                'collection_name' => $m->collection_name,
-                'poster_path' => $m->poster_path,
-                'backdrop_path' => $m->backdrop_path,
-                'overview' => $m->overview,
-                'overview_ar' => $m->overview_ar,
-                'tmdb_id' => $m->tmdb_id,
-                'imdb_id' => $m->imdb_id,
-                'has_poster' => ! empty($m->poster_path),
-                'has_arabic' => ! empty($m->title_ar) || ! empty($m->overview_ar),
-                'is_matched' => ! empty($m->tmdb_id),
-                'subtitles_count' => (int) ($m->subtitles_count ?? 0),
-                'file_path' => $m->file_path,
-                'created_at_ts' => $m->created_at?->timestamp ?? 0,
-            ];
-        });
+        // Paginate the combined movie + series list in SQL: a UNION ALL of the two filtered key queries.
+        // toBase() keeps the models' global scopes (parental controls); this page is admin-only, where they are no-ops.
+        $combinedKeys = DB::query()->fromSub(
+            $moviesQuery->clone()->select(['id', 'created_at'])->selectRaw("'movie' as item_type")->toBase()
+                ->unionAll($seriesQuery->clone()->select(['id', 'created_at'])->selectRaw("'series' as item_type")->toBase()),
+            'combined_items'
+        );
 
-        $seriesList = $seriesQuery->orderByDesc('created_at')->get()->map(function ($s) {
-            return [
-                'id' => $s->id,
-                'title' => $s->title,
-                'title_ar' => $s->title_ar,
-                'original_title' => $s->original_title,
-                'type' => 'series',
-                'release_year' => $s->release_year,
-                'rating' => $s->rating,
-                'poster_path' => $s->poster_path,
-                'backdrop_path' => $s->backdrop_path,
-                'overview' => $s->overview,
-                'overview_ar' => $s->overview_ar,
-                'tmdb_id' => $s->tmdb_id,
-                'imdb_id' => $s->imdb_id,
-                'has_poster' => ! empty($s->poster_path),
-                'has_arabic' => ! empty($s->title_ar) || ! empty($s->overview_ar),
-                'is_matched' => ! empty($s->tmdb_id),
-                'seasons_count' => (int) ($s->seasons_count ?? 0),
-                'episodes_count' => (int) ($s->episodes_count ?? 0),
-                'file_path' => $s->folder_path,
-                'created_at_ts' => $s->created_at?->timestamp ?? 0,
-            ];
-        });
-
-        $combined = $movies
-            ->concat($seriesList)
-            ->sortByDesc('created_at_ts')
-            ->values();
-
-        $totalCombined = $combined->count();
+        $totalCombined = $combinedKeys->clone()->count();
         $lastPage = max(1, (int) ceil($totalCombined / $perPage));
         $page = min($page, $lastPage);
-        $items = $combined->slice(($page - 1) * $perPage, $perPage)->values()->all();
 
-        $moviesCount = MediaItem::count();
-        $seriesCount = Series::count();
+        $pageKeys = $combinedKeys
+            ->orderByDesc('created_at')
+            ->orderBy('item_type')
+            ->orderByDesc('id')
+            ->forPage($page, $perPage)
+            ->get();
 
-        $stats = [
-            'total_items' => $moviesCount + $seriesCount,
-            'unmatched_count' => MediaItem::whereNull('tmdb_id')->count() + Series::whereNull('tmdb_id')->count(),
-            'missing_posters_count' => MediaItem::whereNull('poster_path')->count() + Series::whereNull('poster_path')->count(),
-            'missing_arabic_count' => MediaItem::whereNull('overview_ar')->count() + Series::whereNull('overview_ar')->count(),
-            'movies_count' => $moviesCount,
-            'series_count' => $seriesCount,
-        ];
+        $movieIds = $pageKeys->where('item_type', 'movie')->pluck('id');
+        $seriesIds = $pageKeys->where('item_type', 'series')->pluck('id');
+
+        $movies = $movieIds->isEmpty()
+            ? collect()
+            : MediaItem::query()->withCount('subtitles')->whereKey($movieIds)->get()->keyBy('id');
+        $seriesById = $seriesIds->isEmpty()
+            ? collect()
+            : Series::query()->withCount(['seasons', 'episodes'])->whereKey($seriesIds)->get()->keyBy('id');
+
+        $items = $pageKeys
+            ->map(fn (object $key): ?array => match ($key->item_type) {
+                'movie' => $movies->has($key->id) ? $this->movieRow($movies->get($key->id)) : null,
+                default => $seriesById->has($key->id) ? $this->seriesRow($seriesById->get($key->id)) : null,
+            })
+            ->filter()
+            ->values()
+            ->all();
+
+        $stats = Cache::remember(self::STATS_CACHE_KEY, self::STATS_CACHE_SECONDS, fn (): array => $this->libraryStats());
 
         return Inertia::render('Metadata/Index', [
             'items' => $items,
@@ -192,20 +164,102 @@ class MetadataManagementController extends Controller
     }
 
     /**
+     * Library-wide counters shown above the metadata studio grid.
+     *
+     * @return array{total_items: int, unmatched_count: int, missing_posters_count: int, missing_arabic_count: int, movies_count: int, series_count: int}
+     */
+    protected function libraryStats(): array
+    {
+        $missingArabic = fn ($q) => $q->whereNull('overview_ar')->orWhereNull('title_ar');
+
+        $moviesCount = MediaItem::count();
+        $seriesCount = Series::count();
+
+        return [
+            'total_items' => $moviesCount + $seriesCount,
+            'unmatched_count' => MediaItem::whereNull('tmdb_id')->count() + Series::whereNull('tmdb_id')->count(),
+            'missing_posters_count' => MediaItem::whereNull('poster_path')->count() + Series::whereNull('poster_path')->count(),
+            'missing_arabic_count' => MediaItem::where($missingArabic)->count() + Series::where($missingArabic)->count(),
+            'movies_count' => $moviesCount,
+            'series_count' => $seriesCount,
+        ];
+    }
+
+    /**
+     * Drop the cached studio counters after a write so the next page load shows fresh numbers.
+     */
+    protected function forgetLibraryStats(): void
+    {
+        Cache::forget(self::STATS_CACHE_KEY);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function movieRow(MediaItem $m): array
+    {
+        return [
+            'id' => $m->id,
+            'title' => $m->title,
+            'title_ar' => $m->title_ar,
+            'original_title' => $m->original_title,
+            'type' => 'movie',
+            'release_year' => $m->release_year,
+            'rating' => $m->rating,
+            'collection_name' => $m->collection_name,
+            'poster_path' => $m->poster_path,
+            'backdrop_path' => $m->backdrop_path,
+            'overview' => $m->overview,
+            'overview_ar' => $m->overview_ar,
+            'tmdb_id' => $m->tmdb_id,
+            'imdb_id' => $m->imdb_id,
+            'has_poster' => ! empty($m->poster_path),
+            'has_arabic' => ! empty($m->title_ar) || ! empty($m->overview_ar),
+            'is_matched' => ! empty($m->tmdb_id),
+            'subtitles_count' => (int) ($m->subtitles_count ?? 0),
+            'file_path' => $m->file_path,
+            'created_at_ts' => $m->created_at->timestamp ?? 0,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function seriesRow(Series $s): array
+    {
+        return [
+            'id' => $s->id,
+            'title' => $s->title,
+            'title_ar' => $s->title_ar,
+            'original_title' => $s->original_title,
+            'type' => 'series',
+            'release_year' => $s->release_year,
+            'rating' => $s->rating,
+            'poster_path' => $s->poster_path,
+            'backdrop_path' => $s->backdrop_path,
+            'overview' => $s->overview,
+            'overview_ar' => $s->overview_ar,
+            'tmdb_id' => $s->tmdb_id,
+            'imdb_id' => $s->imdb_id,
+            'has_poster' => ! empty($s->poster_path),
+            'has_arabic' => ! empty($s->title_ar) || ! empty($s->overview_ar),
+            'is_matched' => ! empty($s->tmdb_id),
+            'seasons_count' => (int) ($s->seasons_count ?? 0),
+            'episodes_count' => (int) ($s->episodes_count ?? 0),
+            'file_path' => $s->folder_path,
+            'created_at_ts' => $s->created_at->timestamp ?? 0,
+        ];
+    }
+
+    /**
      * Direct ID Lookup & Apply for Fix Match Studio.
      * Supports TMDb numeric ID (e.g. 27205), IMDb ID (e.g. tt1375666), or TMDb/IMDb URLs.
      */
-    public function lookupId(Request $request): JsonResponse
+    public function lookupId(LookupMetadataIdRequest $request): JsonResponse
     {
-        $type = strtolower((string) $request->input('type', 'movie'));
-        $dbId = $request->input('id') ?: $request->input('media_id');
-        $externalId = trim((string) ($request->input('external_id') ?: $request->input('direct_id') ?: $request->input('query')));
-
-        // If external_id wasn't provided, check if id itself is the external_id string
-        if (empty($externalId) && ! empty($request->input('id')) && ! is_numeric($request->input('id'))) {
-            $externalId = trim((string) $request->input('id'));
-            $dbId = null;
-        }
+        $mediaType = $request->mediaType();
+        $dbId = $request->databaseId();
+        $externalId = $request->externalId();
 
         if (empty($externalId)) {
             return response()->json([
@@ -215,7 +269,6 @@ class MetadataManagementController extends Controller
         }
 
         // Fetch rich metadata via our unified lookup
-        $mediaType = ($type === 'series' || $type === 'tv') ? 'series' : 'movie';
         $details = $this->metadata->lookupByExternalId($externalId, $mediaType);
 
         if (! $details) {
@@ -235,7 +288,7 @@ class MetadataManagementController extends Controller
 
         // Apply metadata to the existing database record
         if ($mediaType === 'movie') {
-            $movie = MediaItem::find($dbId);
+            $movie = MediaItem::find((int) $dbId);
             if (! $movie) {
                 return response()->json([
                     'success' => false,
@@ -257,6 +310,7 @@ class MetadataManagementController extends Controller
                 'imdb_id' => $details['imdb_id'] ?? $movie->imdb_id,
                 'poster_path' => $details['poster_path'] ?? $movie->poster_path,
                 'backdrop_path' => $details['backdrop_path'] ?? $movie->backdrop_path,
+                'trailer_url' => $details['trailer_url'] ?? $movie->trailer_url,
                 'collection_name' => $details['collection_name'] ?? TmdbProvider::inferCollectionFromTitle($cleanTitle),
                 'rating' => $details['rating'] ?? $movie->rating,
                 'runtime_minutes' => $details['runtime_minutes'] ?? $movie->runtime_minutes,
@@ -281,6 +335,7 @@ class MetadataManagementController extends Controller
 
             $movie->refresh();
             $movie->load(['genres', 'subtitles']);
+            $this->forgetLibraryStats();
 
             return response()->json([
                 'success' => true,
@@ -289,7 +344,7 @@ class MetadataManagementController extends Controller
                 'details' => $details,
             ]);
         } else {
-            $series = Series::find($dbId);
+            $series = Series::find((int) $dbId);
             if (! $series) {
                 return response()->json([
                     'success' => false,
@@ -311,6 +366,7 @@ class MetadataManagementController extends Controller
                 'imdb_id' => $details['imdb_id'] ?? $series->imdb_id,
                 'poster_path' => $details['poster_path'] ?? $series->poster_path,
                 'backdrop_path' => $details['backdrop_path'] ?? $series->backdrop_path,
+                'trailer_url' => $details['trailer_url'] ?? $series->trailer_url,
                 'rating' => $details['rating'] ?? $series->rating,
                 'status' => $details['status'] ?? $series->status,
                 'network' => $details['network'] ?? $series->network,
@@ -352,6 +408,7 @@ class MetadataManagementController extends Controller
 
             $series->refresh();
             $series->load(['genres', 'seasons.episodes']);
+            $this->forgetLibraryStats();
 
             return response()->json([
                 'success' => true,
@@ -366,7 +423,7 @@ class MetadataManagementController extends Controller
     public function reparseItem(Request $request, string $type, int $id): JsonResponse
     {
         if ($type === 'movie') {
-            $item = MediaItem::findOrFail($id);
+            $item = MediaItem::findOrFail((int) $id);
             $parsed = $this->parser->parse($item->file_path ?? $item->title);
             $cleanTitle = $parsed['clean_title'] ?? $parsed['title'];
             $year = $parsed['year'] ?? $item->release_year;
@@ -383,14 +440,17 @@ class MetadataManagementController extends Controller
                 'imdb_id' => $meta['imdb_id'] ?? $item->imdb_id,
                 'poster_path' => $meta['poster_path'] ?? $item->poster_path,
                 'backdrop_path' => $meta['backdrop_path'] ?? $item->backdrop_path,
+                'trailer_url' => $meta['trailer_url'] ?? $item->trailer_url,
                 'collection_name' => $meta['collection_name'] ?? TmdbProvider::inferCollectionFromTitle($cleanTitle),
                 'rating' => $meta['rating'] ?? $item->rating,
                 'runtime_minutes' => $meta['runtime_minutes'] ?? $item->runtime_minutes,
             ]);
 
+            $this->forgetLibraryStats();
+
             return response()->json(['success' => true, 'message' => "Reparsed as: {$cleanTitle} ({$year})", 'item' => $item]);
         } else {
-            $item = Series::findOrFail($id);
+            $item = Series::findOrFail((int) $id);
             $parsed = $this->parser->parse($item->title);
             $cleanTitle = $parsed['series_title'] ?? ($parsed['clean_title'] ?? $item->title);
             $year = $parsed['year'] ?? $item->release_year;
@@ -407,8 +467,11 @@ class MetadataManagementController extends Controller
                 'imdb_id' => $meta['imdb_id'] ?? $item->imdb_id,
                 'poster_path' => $meta['poster_path'] ?? $item->poster_path,
                 'backdrop_path' => $meta['backdrop_path'] ?? $item->backdrop_path,
+                'trailer_url' => $meta['trailer_url'] ?? $item->trailer_url,
                 'rating' => $meta['rating'] ?? $item->rating,
             ]);
+
+            $this->forgetLibraryStats();
 
             return response()->json(['success' => true, 'message' => "Reparsed as: {$cleanTitle} ({$year})", 'item' => $item]);
         }
@@ -418,7 +481,7 @@ class MetadataManagementController extends Controller
     {
         if ($type === 'movie') {
             // Convert Movie to Series
-            $movie = MediaItem::findOrFail($id);
+            $movie = MediaItem::findOrFail((int) $id);
             $filePath = $movie->file_path;
             $title = $movie->title;
 
@@ -453,6 +516,7 @@ class MetadataManagementController extends Controller
             ]);
 
             $movie->delete();
+            $this->forgetLibraryStats();
 
             return response()->json([
                 'success' => true,
@@ -462,9 +526,9 @@ class MetadataManagementController extends Controller
             ]);
         } else {
             // Convert Series to Movie
-            $series = Series::with('episodes')->findOrFail($id);
+            $series = Series::with('episodes')->findOrFail((int) $id);
             $firstEp = $series->episodes->first();
-            $filePath = $firstEp?->file_path ?? '';
+            $filePath = $firstEp->file_path ?? '';
 
             $movie = MediaItem::create([
                 'title' => $series->title,
@@ -476,13 +540,14 @@ class MetadataManagementController extends Controller
                 'poster_path' => $series->poster_path,
                 'backdrop_path' => $series->backdrop_path,
                 'file_path' => $filePath,
-                'resolution' => $firstEp?->resolution ?? '1080p FHD',
-                'video_codec' => $firstEp?->video_codec ?? 'H.264',
-                'audio_codec' => $firstEp?->audio_codec ?? 'AAC',
-                'runtime_minutes' => $firstEp?->runtime_minutes ?? 110,
+                'resolution' => $firstEp->resolution ?? '1080p FHD',
+                'video_codec' => $firstEp->video_codec ?? 'H.264',
+                'audio_codec' => $firstEp->audio_codec ?? 'AAC',
+                'runtime_minutes' => $firstEp->runtime_minutes ?? 110,
             ]);
 
             $series->delete();
+            $this->forgetLibraryStats();
 
             return response()->json([
                 'success' => true,
@@ -493,331 +558,25 @@ class MetadataManagementController extends Controller
         }
     }
 
-    public function renameFile(Request $request, string $type, int $id): JsonResponse
+    public function renameFile(string $type, int $id): JsonResponse
     {
-        if ($type === 'movie') {
-            $item = MediaItem::find($id);
-            if (! $item) {
-                return response()->json(['success' => false, 'message' => 'Movie not found.'], 404);
-            }
-
-            $oldPath = str_replace('\\', '/', $item->file_path);
-            if (! file_exists($oldPath)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "Physical file does not exist on disk: {$oldPath}",
-                ], 404);
-            }
-
-            $dir = dirname($oldPath);
-            $ext = pathinfo($oldPath, PATHINFO_EXTENSION);
-
-            $cleanTitle = trim(preg_replace('~[\\/:*?"<>|]~', ' ', $item->title));
-            $cleanTitle = preg_replace('/\s+/', ' ', $cleanTitle);
-
-            $newFilename = $cleanTitle;
-            if ($item->release_year) {
-                $newFilename .= " ({$item->release_year})";
-            }
-            $newFilename .= ".{$ext}";
-            $newFilePath = str_replace('\\', '/', $dir.'/'.$newFilename);
-
-            // 1. Rename the movie file if needed
-            if ($oldPath !== $newFilePath) {
-                if (file_exists($newFilePath)) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => "Target file already exists: {$newFilename}",
-                    ], 400);
-                }
-
-                if (! @rename($oldPath, $newFilePath)) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Failed to rename physical file on disk. Check filesystem permissions.',
-                    ], 500);
-                }
-
-                // Also rename associated subtitle files with matching basename
-                $oldBase = pathinfo($oldPath, PATHINFO_FILENAME);
-                $newBase = pathinfo($newFilePath, PATHINFO_FILENAME);
-                foreach (['srt', 'vtt', 'sub', 'ass'] as $subExt) {
-                    $oldSub = $dir.'/'."{$oldBase}.{$subExt}";
-                    $newSub = $dir.'/'."{$newBase}.{$subExt}";
-                    if (file_exists($oldSub) && ! file_exists($newSub)) {
-                        @rename($oldSub, $newSub);
-                    }
-                }
-
-                $item->update([
-                    'file_path' => $newFilePath,
-                    'folder_path' => $dir,
-                ]);
-
-                // Update subtitle database records
-                foreach ($item->subtitles as $sub) {
-                    if ($sub->file_path && str_contains($sub->file_path, $oldBase)) {
-                        $updatedSubPath = str_replace($oldBase, $newBase, $sub->file_path);
-                        $sub->update(['file_path' => $updatedSubPath]);
-                    }
-                }
-            }
-
-            // 2. Check if movie is inside a dedicated movie folder (not monitored root and not containing other media)
-            $currentFolder = str_replace('\\', '/', dirname($item->file_path));
-            $folderRenamed = false;
-            if ($this->isDedicatedMovieFolder($currentFolder, $item->id)) {
-                $parentDir = dirname($currentFolder);
-                $cleanFolderTarget = $cleanTitle;
-                if ($item->release_year) {
-                    $cleanFolderTarget .= " ({$item->release_year})";
-                }
-                $newFolder = str_replace('\\', '/', $parentDir.'/'.$cleanFolderTarget);
-
-                if ($currentFolder !== $newFolder && ! file_exists($newFolder)) {
-                    if (@rename($currentFolder, $newFolder)) {
-                        $folderRenamed = true;
-                        $newFilePathInRenamedFolder = str_replace($currentFolder, $newFolder, $item->file_path);
-                        $item->update([
-                            'folder_path' => $newFolder,
-                            'file_path' => $newFilePathInRenamedFolder,
-                        ]);
-
-                        foreach ($item->subtitles as $sub) {
-                            if ($sub->file_path && str_contains($sub->file_path, $currentFolder)) {
-                                $sub->update([
-                                    'file_path' => str_replace($currentFolder, $newFolder, $sub->file_path),
-                                ]);
-                            }
-                        }
-                    }
-                }
-            }
-
-            $item->refresh();
-            $item->load(['genres', 'subtitles']);
-
-            return response()->json([
-                'success' => true,
-                'message' => $folderRenamed
-                    ? 'Movie file and folder successfully renamed!'
-                    : "Physical file successfully renamed to '{$newFilename}'!",
-                'old_path' => $oldPath,
-                'new_path' => $item->file_path,
-                'media' => $item,
-            ]);
-        } else {
-            $series = Series::with('seasons.episodes.subtitles')->find($id);
-            if (! $series) {
-                return response()->json(['success' => false, 'message' => 'Series not found.'], 404);
-            }
-
-            $seriesFolder = $this->resolveSeriesFolder($series);
-            if (! $seriesFolder || ! is_dir($seriesFolder)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Series folder could not be resolved or does not exist on disk.',
-                ], 404);
-            }
-
-            $seriesFolderNorm = str_replace('\\', '/', $seriesFolder);
-            $parentDir = dirname($seriesFolderNorm);
-
-            $cleanSeriesTitle = trim(preg_replace('~[\\/:*?"<>|]~', ' ', $series->title));
-            $cleanSeriesTitle = preg_replace('/\s+/', ' ', $cleanSeriesTitle);
-
-            $newFolderName = $cleanSeriesTitle;
-            if ($series->release_year) {
-                $newFolderName .= " ({$series->release_year})";
-            }
-            $newFolder = str_replace('\\', '/', $parentDir.'/'.$newFolderName);
-
-            // 1. Rename series folder if name changed
-            if ($seriesFolderNorm !== $newFolder) {
-                if (file_exists($newFolder)) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => "Target series folder already exists: {$newFolderName}",
-                    ], 400);
-                }
-
-                if (! @rename($seriesFolderNorm, $newFolder)) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Failed to rename series folder. Check permissions.',
-                    ], 500);
-                }
-
-                $series->update(['folder_path' => $newFolder]);
-
-                // Update all episodes file_path in DB before renaming files
-                foreach ($series->seasons as $season) {
-                    foreach ($season->episodes as $episode) {
-                        if ($episode->file_path) {
-                            $updatedEpPath = str_replace($seriesFolderNorm, $newFolder, str_replace('\\', '/', $episode->file_path));
-                            $episode->update(['file_path' => $updatedEpPath]);
-                            foreach ($episode->subtitles as $sub) {
-                                if ($sub->file_path) {
-                                    $sub->update([
-                                        'file_path' => str_replace($seriesFolderNorm, $newFolder, str_replace('\\', '/', $sub->file_path)),
-                                    ]);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 2. Rename physical episode files & subtitles across all seasons
-            $renamedEpisodesCount = 0;
-            foreach ($series->seasons as $season) {
-                $sNum = str_pad((string) ($season->season_number ?? 1), 2, '0', STR_PAD_LEFT);
-
-                foreach ($season->episodes as $episode) {
-                    if (! $episode->file_path) {
-                        continue;
-                    }
-
-                    $currentEpPath = str_replace('\\', '/', $episode->file_path);
-                    if (! file_exists($currentEpPath)) {
-                        continue;
-                    }
-
-                    $epDir = dirname($currentEpPath);
-                    $ext = pathinfo($currentEpPath, PATHINFO_EXTENSION);
-                    $eNum = str_pad((string) ($episode->episode_number ?? 1), 2, '0', STR_PAD_LEFT);
-
-                    $epName = "{$cleanSeriesTitle} - S{$sNum}E{$eNum}";
-                    if (! empty($episode->title) && ! preg_match('/^Episode \d+$/i', $episode->title)) {
-                        $cleanEpTitle = trim(preg_replace('~[\\/:*?"<>|]~', ' ', $episode->title));
-                        $cleanEpTitle = preg_replace('/\s+/', ' ', $cleanEpTitle);
-                        if ($cleanEpTitle) {
-                            $epName .= " - {$cleanEpTitle}";
-                        }
-                    }
-                    $newEpFilename = "{$epName}.{$ext}";
-                    $newEpPath = str_replace('\\', '/', "{$epDir}/{$newEpFilename}");
-
-                    if ($currentEpPath !== $newEpPath) {
-                        if (! file_exists($newEpPath)) {
-                            if (@rename($currentEpPath, $newEpPath)) {
-                                $renamedEpisodesCount++;
-
-                                // Rename associated subtitles
-                                $oldEpBase = pathinfo($currentEpPath, PATHINFO_FILENAME);
-                                $newEpBase = pathinfo($newEpPath, PATHINFO_FILENAME);
-                                foreach (['srt', 'vtt', 'sub', 'ass'] as $subExt) {
-                                    $oldSub = "{$epDir}/{$oldEpBase}.{$subExt}";
-                                    $newSub = "{$epDir}/{$newEpBase}.{$subExt}";
-                                    if (file_exists($oldSub) && ! file_exists($newSub)) {
-                                        @rename($oldSub, $newSub);
-                                    }
-                                }
-
-                                $episode->update(['file_path' => $newEpPath]);
-
-                                foreach ($episode->subtitles as $sub) {
-                                    if ($sub->file_path && str_contains($sub->file_path, $oldEpBase)) {
-                                        $sub->update([
-                                            'file_path' => str_replace($oldEpBase, $newEpBase, $sub->file_path),
-                                        ]);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            $series->refresh();
-            $series->load(['genres', 'seasons.episodes']);
-
-            return response()->json([
-                'success' => true,
-                'message' => "Series folder and {$renamedEpisodesCount} episode files successfully renamed!",
-                'old_path' => $seriesFolderNorm,
-                'new_path' => $series->folder_path,
-                'renamed_episodes_count' => $renamedEpisodesCount,
-                'series' => $series,
-            ]);
-        }
-    }
-
-    protected function isDedicatedMovieFolder(string $dir, int $movieId): bool
-    {
-        $dirNorm = str_replace('\\', '/', realpath($dir) ?: $dir);
-
-        // Monitored library root directories should never be renamed
-        $monitoredJson = AppSetting::where('key', 'scanner_monitored_directories')->first()?->value;
-        $monitored = $monitoredJson ? json_decode($monitoredJson, true) : [];
-        if (is_array($monitored)) {
-            foreach ($monitored as $mDir) {
-                $mPath = is_array($mDir) ? ($mDir['path'] ?? null) : $mDir;
-                if (! is_string($mPath) || $mPath === '') {
-                    continue;
-                }
-                $mNorm = str_replace('\\', '/', realpath($mPath) ?: $mPath);
-                if (strcasecmp($dirNorm, $mNorm) === 0) {
-                    return false;
-                }
-            }
+        try {
+            $result = $type === 'movie'
+                ? $this->fileRenamer->renameMovie($id)
+                : $this->fileRenamer->renameSeries($id);
+        } catch (MediaFileOperationException $e) {
+            return $e->render();
         }
 
-        // Check if other MediaItems have files inside this directory
-        $otherMediaCount = MediaItem::where('id', '!=', $movieId)
-            ->where(function ($q) use ($dirNorm) {
-                $q->where('folder_path', $dirNorm)
-                    ->orWhere('file_path', 'like', $dirNorm.'/%');
-            })->count();
+        $this->forgetLibraryStats();
 
-        if ($otherMediaCount > 0) {
-            return false;
-        }
-
-        // Check if directory contains series episodes
-        $episodeCount = Episode::where('file_path', 'like', $dirNorm.'/%')->count();
-        if ($episodeCount > 0) {
-            return false;
-        }
-
-        return true;
-    }
-
-    protected function resolveSeriesFolder(Series $series): ?string
-    {
-        if (! empty($series->folder_path) && is_dir($series->folder_path)) {
-            return str_replace('\\', '/', $series->folder_path);
-        }
-
-        $firstEp = Episode::where('series_id', $series->id)->whereNotNull('file_path')->first();
-        if (! $firstEp || ! file_exists($firstEp->file_path)) {
-            return null;
-        }
-
-        $epPath = str_replace('\\', '/', $firstEp->file_path);
-        $epDir = dirname($epPath);
-        $epDirBase = strtolower(basename($epDir));
-
-        if (preg_match('/^(season\s*\d+|s\d+|specials?)$/i', $epDirBase)) {
-            $candidate = dirname($epDir);
-        } else {
-            $candidate = $epDir;
-        }
-
-        if (is_dir($candidate)) {
-            $series->folder_path = $candidate;
-            $series->save();
-
-            return $candidate;
-        }
-
-        return null;
+        return response()->json($result);
     }
 
     public function deleteItem(Request $request, string $type, int $id): JsonResponse
     {
         if ($type === 'movie') {
-            $item = MediaItem::find($id);
+            $item = MediaItem::find((int) $id);
             if (! $item) {
                 return response()->json(['success' => false, 'message' => 'Movie not found.'], 404);
             }
@@ -827,13 +586,14 @@ class MetadataManagementController extends Controller
             $item->subtitles()->delete();
             $item->watchHistories()->delete();
             $item->delete();
+            $this->forgetLibraryStats();
 
             return response()->json([
                 'success' => true,
                 'message' => "Movie '{$title}' removed from library index.",
             ]);
         } else {
-            $series = Series::with(['seasons.episodes.subtitles'])->find($id);
+            $series = Series::with(['seasons.episodes.subtitles'])->find((int) $id);
             if (! $series) {
                 return response()->json(['success' => false, 'message' => 'Series not found.'], 404);
             }
@@ -848,6 +608,7 @@ class MetadataManagementController extends Controller
                 $season->delete();
             }
             $series->delete();
+            $this->forgetLibraryStats();
 
             return response()->json([
                 'success' => true,
@@ -860,6 +621,7 @@ class MetadataManagementController extends Controller
     {
         $limit = max(10, min(100, (int) $request->input('limit', 50)));
         $result = $this->scannerService->enrichMissingMetadata($limit);
+        $this->forgetLibraryStats();
 
         return response()->json([
             'success' => true,
@@ -871,7 +633,7 @@ class MetadataManagementController extends Controller
     public function verifyFile(Request $request, string $type, int $id): JsonResponse
     {
         if ($type === 'movie') {
-            $item = MediaItem::find($id);
+            $item = MediaItem::find((int) $id);
             if (! $item) {
                 return response()->json(['success' => false, 'message' => 'Movie not found.'], 404);
             }
@@ -884,16 +646,18 @@ class MetadataManagementController extends Controller
                 $candidatePath = $this->findCandidateMoviePath($item);
             }
 
+            $fileSize = $exists ? filesize($filePath) : false;
+
             return response()->json([
                 'success' => true,
                 'exists' => $exists,
                 'current_path' => $filePath,
-                'file_size' => $exists ? filesize($filePath) : null,
-                'size_formatted' => $exists ? $this->formatBytes(filesize($filePath)) : null,
+                'file_size' => $exists ? $fileSize : null,
+                'size_formatted' => $fileSize !== false ? ByteFormatter::format($fileSize) : null,
                 'candidate_path' => $candidatePath,
             ]);
         } else {
-            $series = Series::with(['seasons.episodes'])->find($id);
+            $series = Series::with(['seasons.episodes'])->find((int) $id);
             if (! $series) {
                 return response()->json(['success' => false, 'message' => 'Series not found.'], 404);
             }
@@ -928,71 +692,19 @@ class MetadataManagementController extends Controller
         }
     }
 
-    public function relocateFile(Request $request, string $type, int $id): JsonResponse
+    public function relocateFile(RelocateMediaFileRequest $request, string $type, int $id): JsonResponse
     {
-        $newPath = str_replace('\\', '/', trim($request->input('new_path', '')));
-        if (empty($newPath)) {
-            return response()->json(['success' => false, 'message' => 'New path is required.'], 422);
+        try {
+            $result = $type === 'movie'
+                ? $this->fileRenamer->relocateMovie($id, $request->newPath())
+                : $this->fileRenamer->relocateSeries($id, $request->newPath());
+        } catch (MediaFileOperationException $e) {
+            return $e->render();
         }
 
-        if ($type === 'movie') {
-            if (! file_exists($newPath) || is_dir($newPath)) {
-                return response()->json(['success' => false, 'message' => 'Specified file does not exist on disk.'], 404);
-            }
+        $this->forgetLibraryStats();
 
-            $item = MediaItem::find($id);
-            if (! $item) {
-                return response()->json(['success' => false, 'message' => 'Movie not found.'], 404);
-            }
-
-            $item->update([
-                'file_path' => $newPath,
-                'folder_path' => dirname($newPath),
-                'file_size_bytes' => filesize($newPath),
-            ]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Movie file path updated successfully!',
-                'item' => $item,
-            ]);
-        } else {
-            if (! is_dir($newPath)) {
-                return response()->json(['success' => false, 'message' => 'Specified series folder does not exist on disk.'], 404);
-            }
-
-            $series = Series::with(['seasons.episodes'])->find($id);
-            if (! $series) {
-                return response()->json(['success' => false, 'message' => 'Series not found.'], 404);
-            }
-
-            $series->update(['folder_path' => $newPath]);
-
-            $relinkedCount = 0;
-            foreach ($series->seasons as $season) {
-                foreach ($season->episodes as $ep) {
-                    if ($ep->file_path && ! file_exists($ep->file_path)) {
-                        $epFilename = basename($ep->file_path);
-                        $finder = new Finder;
-                        try {
-                            $finder->files()->in($newPath)->name($epFilename);
-                            foreach ($finder as $file) {
-                                $ep->update(['file_path' => str_replace('\\', '/', $file->getRealPath())]);
-                                $relinkedCount++;
-                                break;
-                            }
-                        } catch (\Throwable $e) {
-                        }
-                    }
-                }
-            }
-
-            return response()->json([
-                'success' => true,
-                'message' => "Series folder updated successfully! (Relinked {$relinkedCount} episodes)",
-                'series' => $series,
-            ]);
-        }
+        return response()->json($result);
     }
 
     protected function findCandidateMoviePath(MediaItem $item): ?string
@@ -1013,8 +725,8 @@ class MetadataManagementController extends Controller
         }
 
         $searchDirs = array_values(array_unique(array_merge($searchDirs, [
-            'H:/Entertainment/Movies',
-            'D:/Downloads',
+            LibraryPaths::movies(),
+            LibraryPaths::downloads(),
         ])));
 
         $cleanTitle = trim(preg_replace('/[^\p{L}\p{N}\s]/u', ' ', $item->title ?? ''));
@@ -1047,8 +759,8 @@ class MetadataManagementController extends Controller
     protected function findCandidateSeriesPath(Series $series): ?string
     {
         $searchDirs = [
-            'H:/Entertainment/TV Shows',
-            'D:/Downloads',
+            LibraryPaths::series(),
+            LibraryPaths::downloads(),
         ];
 
         $cleanTitle = trim(preg_replace('/[^\p{L}\p{N}\s]/u', ' ', $series->title ?? ''));
@@ -1075,11 +787,6 @@ class MetadataManagementController extends Controller
         return null;
     }
 
-    protected function formatBytes(int $bytes, int $precision = 2): string
-    {
-        return Number::fileSize($bytes, precision: $precision);
-    }
-
     public function listCollections(): JsonResponse
     {
         $collections = MediaItem::whereNotNull('collection_name')
@@ -1098,15 +805,10 @@ class MetadataManagementController extends Controller
         return response()->json($collections);
     }
 
-    public function updateMovieCollection(Request $request, int $id): JsonResponse
+    public function updateMovieCollection(UpdateMovieCollectionRequest $request, int $id): JsonResponse
     {
-        $movie = MediaItem::findOrFail($id);
-        $validated = $request->validate([
-            'collection_name' => 'nullable|string|max:255',
-            'collection_id' => 'nullable|string|max:100',
-            'collection_id_source' => 'nullable|string|in:tmdb,imdb,anilist,tvdb,custom',
-            'reorganize_folder' => 'nullable|boolean',
-        ]);
+        $movie = MediaItem::findOrFail((int) $id);
+        $validated = $request->validated();
 
         $newColName = trim($validated['collection_name'] ?? '');
         $newColId = $validated['collection_id'] ?? null;
@@ -1187,6 +889,7 @@ class MetadataManagementController extends Controller
         $movie->save();
 
         Cache::forget('collections.index.data.v3');
+        $this->forgetLibraryStats();
 
         try {
             app(LibraryMasterIndexService::class)->buildMasterIndex(false, false);

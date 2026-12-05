@@ -11,14 +11,17 @@ import { getBrowserCodecCapabilities } from '../codecCapabilities';
 export interface MseBackendClientOptions {
     videoElement: HTMLVideoElement;
     streamUrl: string;
+    /** Whether this item's HEVC variant (8-bit vs 10-bit) can be decoded via MSE; defaults to 8-bit support. */
+    allowHevcCopy?: boolean;
     onBuffering?: (isBuffering: boolean) => void;
     onOffsetResolved?: (actualStartSeconds: number) => void;
-    onError?: (err: any) => void;
+    onError?: (err: unknown) => void;
 }
 
 export class MseBackendClient {
     private videoElement: HTMLVideoElement;
     private baseStreamUrl: string;
+    private allowHevcCopy: boolean | undefined;
     private mediaSource: MediaSource | null = null;
     private sourceBuffer: SourceBuffer | null = null;
     private objectUrl: string | null = null;
@@ -34,7 +37,7 @@ export class MseBackendClient {
     private seekLockPromise: Promise<void> = Promise.resolve();
     private onBuffering?: (isBuffering: boolean) => void;
     private onOffsetResolved?: (actualStartSeconds: number) => void;
-    private onError?: (err: any) => void;
+    private onError?: (err: unknown) => void;
 
     private onVideoTimeUpdate = () => {
         if (
@@ -52,6 +55,7 @@ export class MseBackendClient {
     constructor(options: MseBackendClientOptions) {
         this.videoElement = options.videoElement;
         this.baseStreamUrl = options.streamUrl;
+        this.allowHevcCopy = options.allowHevcCopy;
         this.onBuffering = options.onBuffering;
         this.onOffsetResolved = options.onOffsetResolved;
         this.onError = options.onError;
@@ -142,7 +146,9 @@ export class MseBackendClient {
         }
 
         const caps = getBrowserCodecCapabilities();
-        if (caps.mseHevc) urlObj.searchParams.set('cap_hevc', '1');
+        if (this.allowHevcCopy ?? caps.mseHevc) {
+            urlObj.searchParams.set('cap_hevc', '1');
+        }
         if (caps.mseAv1) urlObj.searchParams.set('cap_av1', '1');
         if (caps.mseVp9) urlObj.searchParams.set('cap_vp9', '1');
 
@@ -263,9 +269,9 @@ export class MseBackendClient {
             const reader = res.body.getReader();
             void this.pumpStreamReader(reader, generation);
             return true;
-        } catch (e: any) {
+        } catch (e) {
             if (
-                e.name === 'AbortError' ||
+                (e instanceof Error && e.name === 'AbortError') ||
                 generation !== this.streamGeneration
             ) {
                 return true;
@@ -353,9 +359,9 @@ export class MseBackendClient {
                     }
                 }
             }
-        } catch (err: any) {
+        } catch (err) {
             if (
-                err.name !== 'AbortError' &&
+                !(err instanceof Error && err.name === 'AbortError') &&
                 !this.isDestroyed &&
                 generation === this.streamGeneration
             ) {
@@ -409,9 +415,9 @@ export class MseBackendClient {
                 this.sourceBuffer.appendBuffer(
                     chunk as unknown as BufferSource,
                 );
-            } catch (e: any) {
+            } catch (e) {
                 this.isAppending = false;
-                if (e?.name === 'QuotaExceededError') {
+                if (e instanceof Error && e.name === 'QuotaExceededError') {
                     this.pendingBufferQueue.unshift(chunk);
                     this.tryQuotaRecoveryEviction();
                 } else {
@@ -461,9 +467,9 @@ export class MseBackendClient {
             try {
                 this.isAppending = true;
                 this.sourceBuffer.appendBuffer(next as unknown as BufferSource);
-            } catch (e: any) {
+            } catch (e) {
                 this.isAppending = false;
-                if (e?.name === 'QuotaExceededError') {
+                if (e instanceof Error && e.name === 'QuotaExceededError') {
                     this.pendingBufferQueue.unshift(next);
                     this.tryQuotaRecoveryEviction();
                 }

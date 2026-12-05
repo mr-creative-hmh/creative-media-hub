@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Episode;
+use App\Models\MediaItem;
 use App\Models\Subtitle;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
@@ -52,7 +54,7 @@ class RepairEmbeddedSubtitlesCommand extends Command
 
             // Path is stale or broken, attempt parent resolution
             $parent = $sub->subtitlable;
-            $parentPath = $parent?->file_path;
+            $parentPath = $parent instanceof MediaItem || $parent instanceof Episode ? $parent->file_path : null;
 
             if ($parentPath && File::exists($parentPath)) {
                 $normParentPath = str_replace('\\', '/', $parentPath);

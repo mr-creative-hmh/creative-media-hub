@@ -1,15 +1,24 @@
 <script setup lang="ts">
 import { ref, computed, watch, defineAsyncComponent } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import AppLayout from '@/components/layout/AppLayout.vue';
+import { usePlayer } from '@/composables/usePlayer';
 import WatchHistoryBar from '@/components/layout/WatchHistoryBar.vue';
 import PageBanner from '@/components/common/PageBanner.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
+import { useIsAdmin } from '@/composables/useIsAdmin';
+import { index as scannerRoute } from '@/routes/scanner';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import FilterPills, {
     type FilterPillOption,
 } from '@/components/common/FilterPills.vue';
 import MotionList from '@/components/motion/MotionList.vue';
 import { useI18n } from '@/i18n/useI18n';
+import {
+    index as collectionsIndex,
+    show as showCollection,
+} from '@/routes/collections';
 import {
     Layers,
     Search,
@@ -30,6 +39,8 @@ import {
     ArrowUpNarrowWide,
     Filter,
 } from '@lucide/vue';
+
+const { play } = usePlayer();
 
 const CollectionManagementModal = defineAsyncComponent(
     () => import('@/components/collections/CollectionManagementModal.vue'),
@@ -63,7 +74,7 @@ interface MovieCollection {
     total_parts?: number;
     is_complete?: boolean;
     completion_percentage?: number;
-    missing_parts?: any[];
+    missing_parts?: { tmdb_id?: number | string | null; title: string }[];
     year_span?: string;
     earliest_year?: number;
     latest_year?: number;
@@ -88,24 +99,28 @@ const props = defineProps<{
     total_franchise_movies: number;
 }>();
 
-const { isRTL } = useI18n();
+const { isRTL, t } = useI18n();
+const isAdmin = useIsAdmin();
 
 // Filter & Sort State
 const searchQuery = ref(props.filters.search || '');
-const selectedSort = ref<
-    'name' | 'rating' | 'movies_count' | 'year' | 'completion'
->((props.filters.sort as any) || 'name');
+type SortOption = 'name' | 'rating' | 'movies_count' | 'year' | 'completion';
+type StatusOption = 'all' | 'complete' | 'in_progress' | 'top_rated' | 'large';
+
+const selectedSort = ref<SortOption>(
+    (props.filters.sort as SortOption | undefined) || 'name',
+);
 const sortDirection = ref<'asc' | 'desc'>(
-    (props.filters.direction as any) ||
+    (props.filters.direction as 'asc' | 'desc' | undefined) ||
         (['rating', 'movies_count', 'year', 'completion'].includes(
             selectedSort.value,
         )
             ? 'desc'
             : 'asc'),
 );
-const activeStatus = ref<
-    'all' | 'complete' | 'in_progress' | 'top_rated' | 'large'
->((props.filters.status as any) || 'all');
+const activeStatus = ref<StatusOption>(
+    (props.filters.status as StatusOption | undefined) || 'all',
+);
 const selectedGenre = ref<string | number>(props.filters.genre || '');
 
 const isRefreshing = ref(false);
@@ -149,7 +164,7 @@ const refreshCollections = () => {
     if (isRefreshing.value) return;
     isRefreshing.value = true;
     router.get(
-        '/collections',
+        collectionsIndex.url(),
         { refresh: true, search: searchQuery.value || undefined },
         {
             preserveState: false,
@@ -178,27 +193,27 @@ const largeSagasCount = computed(
 const statusFilterOptions = computed<FilterPillOption[]>(() => [
     {
         value: 'all',
-        label: isRTL.value ? 'جميع السلاسل' : 'All Sagas',
+        label: t('collections.filter_all'),
         count: props.collections.length,
     },
     {
         value: 'complete',
-        label: isRTL.value ? 'مكتملة 100%' : 'Complete',
+        label: t('collections.filter_complete'),
         count: completeCount.value,
     },
     {
         value: 'in_progress',
-        label: isRTL.value ? 'ينقصها أجزاء' : 'Missing Parts',
+        label: t('collections.filter_missing_parts'),
         count: inProgressCount.value,
     },
     {
         value: 'top_rated',
-        label: isRTL.value ? 'الأعلى تقييماً (8.0+)' : 'Top Rated (8.0+)',
+        label: t('collections.filter_top_rated'),
         count: topRatedCount.value,
     },
     {
         value: 'large',
-        label: isRTL.value ? 'سلاسل كبرى (4+ أفلام)' : 'Epic Sagas (4+)',
+        label: t('collections.filter_epic'),
         count: largeSagasCount.value,
     },
 ]);
@@ -328,30 +343,16 @@ const paginatedCollections = computed(() => {
 </script>
 
 <template>
-    <AppLayout v-slot="{ play }">
-        <Head
-            :title="
-                isRTL
-                    ? 'سلاسل الأفلام ومجموعات البوكس سيت'
-                    : 'Movie Collections & Boxsets'
-            "
-        />
+    <div>
+        <Head :title="t('collections.page_title')" />
 
         <div class="space-y-8 pb-12">
             <!-- Hero PageBanner -->
             <PageBanner
                 :icon="Layers"
-                :title="
-                    isRTL
-                        ? 'سلاسل ومجموعات الأفلام العالمية'
-                        : 'Movie Collections & Sagas'
-                "
-                :description="
-                    isRTL
-                        ? 'استكشف سلاسل الأفلام الكاملة مرتبة بالتسلسل الزمني للإنتاج مع تتبع الأجزاء المملوكة والمفقودة وترتيب السلاسل حسب رغبتك.'
-                        : 'Browse entire movie franchises chronologically organized with full control over sorting, filters, and missing saga parts.'
-                "
-                :badge="isRTL ? 'سلاسل الأفلام الكاملة' : 'Franchise Boxsets'"
+                :title="t('collections.banner_title')"
+                :description="t('collections.banner_description')"
+                :badge="t('collections.banner_badge')"
             >
                 <template #actions>
                     <div class="flex flex-wrap items-center gap-3">
@@ -364,9 +365,9 @@ const paginatedCollections = computed(() => {
                                 {{ total_collections }}
                             </div>
                             <div
-                                class="text-muted-foreground mt-0.5 text-[10px] font-semibold tracking-wider uppercase"
+                                class="text-muted-foreground text-2xs mt-0.5 font-semibold tracking-wider uppercase"
                             >
-                                {{ isRTL ? 'سلسلة أفلام' : 'Collections' }}
+                                {{ t('collections.stat_collections') }}
                             </div>
                         </div>
                         <div
@@ -378,9 +379,9 @@ const paginatedCollections = computed(() => {
                                 {{ total_franchise_movies }}
                             </div>
                             <div
-                                class="text-muted-foreground mt-0.5 text-[10px] font-semibold tracking-wider uppercase"
+                                class="text-muted-foreground text-2xs mt-0.5 font-semibold tracking-wider uppercase"
                             >
-                                {{ isRTL ? 'فيلماً مجمعاً' : 'Total Films' }}
+                                {{ t('collections.stat_total_films') }}
                             </div>
                         </div>
                     </div>
@@ -401,30 +402,25 @@ const paginatedCollections = computed(() => {
                     <!-- Live Instant Search -->
                     <div class="relative max-w-md flex-1">
                         <Search
-                            class="text-muted-foreground pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2"
-                            :class="isRTL ? 'right-3.5' : 'left-3.5'"
+                            class="text-muted-foreground pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
                         />
                         <input
                             v-model="searchQuery"
                             type="text"
-                            :placeholder="
-                                isRTL
-                                    ? 'ابحث في السلاسل أو أسماء الأفلام (مثال: Batman, هاري بوتر)...'
-                                    : 'Filter collections or movie titles (e.g. Batman, Matrix)...'
-                            "
-                            class="cf-field border-border/80 bg-background/60 text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20 h-10 w-full rounded-2xl border py-2 text-xs focus:ring-2 focus:outline-none sm:text-sm"
-                            :class="isRTL ? 'pr-10 pl-9' : 'pr-9 pl-10'"
+                            :placeholder="t('collections.search_placeholder')"
+                            class="cf-field placeholder:text-muted-foreground w-full ps-10 pe-9 text-xs sm:text-sm"
                         />
-                        <button
+                        <Button
                             v-if="searchQuery"
-                            type="button"
-                            @click="clearSearch"
-                            class="text-muted-foreground hover:text-foreground absolute top-1/2 -translate-y-1/2 cursor-pointer p-1 transition-colors"
-                            :class="isRTL ? 'left-2.5' : 'right-2.5'"
+                            variant="ghost"
+                            size="icon-sm"
+                            class="text-muted-foreground hover:text-foreground absolute end-1 top-1/2 -translate-y-1/2"
                             title="Clear search"
+                            aria-label="Clear search"
+                            @click="clearSearch"
                         >
-                            <X class="h-3.5 w-3.5" />
-                        </button>
+                            <X class="size-3.5" />
+                        </Button>
                     </div>
 
                     <!-- Sort Controls & Studio Tools -->
@@ -433,16 +429,13 @@ const paginatedCollections = computed(() => {
                         <div class="relative min-w-[130px] sm:min-w-[145px]">
                             <select
                                 v-model="selectedGenre"
-                                class="cf-glass border-border/80 text-foreground hover:border-primary/40 focus:border-primary h-10 w-full cursor-pointer appearance-none rounded-2xl border px-3.5 text-xs font-bold transition-all focus:outline-none"
-                                :class="isRTL ? 'pr-3.5 pl-8' : 'pr-8 pl-3.5'"
+                                class="cf-glass border-border/80 text-foreground hover:border-primary/40 focus:border-primary h-11 w-full cursor-pointer appearance-none rounded-2xl border px-3.5 ps-3.5 pe-8 text-xs font-bold transition focus:outline-none sm:h-10"
                             >
                                 <option
                                     value=""
                                     class="bg-card text-foreground"
                                 >
-                                    {{
-                                        isRTL ? 'جميع التصنيفات' : 'All Genres'
-                                    }}
+                                    {{ t('common.all_genres') }}
                                 </option>
                                 <option
                                     v-for="g in availableGenres"
@@ -458,8 +451,7 @@ const paginatedCollections = computed(() => {
                                 </option>
                             </select>
                             <ChevronDown
-                                class="text-muted-foreground pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2"
-                                :class="isRTL ? 'left-3' : 'right-3'"
+                                class="text-muted-foreground pointer-events-none absolute end-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
                             />
                         </div>
 
@@ -467,79 +459,59 @@ const paginatedCollections = computed(() => {
                         <div class="relative min-w-[160px] sm:min-w-[185px]">
                             <select
                                 v-model="selectedSort"
-                                class="cf-glass border-border/80 text-foreground hover:border-primary/40 focus:border-primary h-10 w-full cursor-pointer appearance-none rounded-2xl border px-3.5 text-xs font-bold transition-all focus:outline-none"
-                                :class="isRTL ? 'pr-3.5 pl-8' : 'pr-8 pl-3.5'"
+                                class="cf-glass border-border/80 text-foreground hover:border-primary/40 focus:border-primary h-11 w-full cursor-pointer appearance-none rounded-2xl border px-3.5 ps-3.5 pe-8 text-xs font-bold transition focus:outline-none sm:h-10"
                             >
                                 <option
                                     value="name"
                                     class="bg-card text-foreground"
                                 >
-                                    {{
-                                        isRTL
-                                            ? 'الأبجدي (A - Z)'
-                                            : 'Alphabetical (A - Z)'
-                                    }}
+                                    {{ t('collections.sort_alphabetical') }}
                                 </option>
                                 <option
                                     value="rating"
                                     class="bg-card text-foreground"
                                 >
-                                    {{
-                                        isRTL
-                                            ? 'التقييم الأعلى ⭐'
-                                            : 'Highest Rating ⭐'
-                                    }}
+                                    {{ t('collections.sort_rating') }}
                                 </option>
                                 <option
                                     value="movies_count"
                                     class="bg-card text-foreground"
                                 >
-                                    {{
-                                        isRTL
-                                            ? 'الأكثر أفلاماً 🎬'
-                                            : 'Most Films 🎬'
-                                    }}
+                                    {{ t('collections.sort_movies_count') }}
                                 </option>
                                 <option
                                     value="year"
                                     class="bg-card text-foreground"
                                 >
-                                    {{
-                                        isRTL
-                                            ? 'أحدث إصدار 📅'
-                                            : 'Newest Release 📅'
-                                    }}
+                                    {{ t('collections.sort_newest') }}
                                 </option>
                                 <option
                                     value="completion"
                                     class="bg-card text-foreground"
                                 >
-                                    {{
-                                        isRTL
-                                            ? 'نسبة الاكتمال 💯'
-                                            : 'Completion % 💯'
-                                    }}
+                                    {{ t('collections.sort_completion') }}
                                 </option>
                             </select>
                             <ChevronDown
-                                class="text-muted-foreground pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2"
-                                :class="isRTL ? 'left-3' : 'right-3'"
+                                class="text-muted-foreground pointer-events-none absolute end-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
                             />
                         </div>
 
                         <!-- Sort Direction Toggle Button -->
-                        <button
-                            type="button"
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            class="sm:size-10"
                             @click="toggleSortDirection"
-                            class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground flex size-10 cursor-pointer items-center justify-center rounded-2xl border transition-all active:scale-95"
                             :title="
-                                isRTL
-                                    ? sortDirection === 'asc'
-                                        ? 'تصاعدي (انقر للتبديل لتنازلي)'
-                                        : 'تنازلي (انقر للتبديل لتصاعدي)'
-                                    : sortDirection === 'asc'
-                                      ? 'Ascending (Click for Descending)'
-                                      : 'Descending (Click for Ascending)'
+                                sortDirection === 'asc'
+                                    ? t('collections.sort_ascending_hint')
+                                    : t('collections.sort_descending_hint')
+                            "
+                            :aria-label="
+                                sortDirection === 'asc'
+                                    ? t('collections.sort_ascending_hint')
+                                    : t('collections.sort_descending_hint')
                             "
                         >
                             <ArrowDownAZ
@@ -564,53 +536,35 @@ const paginatedCollections = computed(() => {
                                 v-else
                                 class="text-primary h-4 w-4"
                             />
-                        </button>
+                        </Button>
 
                         <!-- Studio Management Button -->
-                        <button
-                            type="button"
+                        <Button
+                            variant="outline"
+                            class="max-sm:min-h-11"
                             @click="showManagementModal = true"
-                            class="border-primary/35 bg-primary/15 text-primary hover:border-primary/50 hover:bg-primary/25 flex h-10 cursor-pointer items-center gap-1.5 rounded-2xl border px-3.5 text-xs font-bold transition-all active:scale-95"
-                            :title="
-                                isRTL
-                                    ? 'إدارة وتدقيق وتعديل السلاسل'
-                                    : 'Manage & Curate Collections'
-                            "
+                            :title="t('collections.manage_curate')"
+                            :aria-label="t('collections.manage_curate')"
                         >
-                            <SlidersHorizontal class="h-3.5 w-3.5" />
+                            <SlidersHorizontal class="text-primary size-3.5" />
                             <span class="hidden sm:inline">{{
-                                isRTL ? 'إدارة السلاسل' : 'Manage Franchises'
+                                t('collections.manage_franchises')
                             }}</span>
-                        </button>
+                        </Button>
 
                         <!-- Resync Cache Button -->
-                        <button
-                            type="button"
+                        <ActionButton
+                            variant="outline"
+                            :icon="RefreshCw"
+                            :label="t('collections.sync')"
+                            :loading-text="t('collections.syncing')"
+                            :loading="isRefreshing"
+                            collapse="md"
+                            class="max-sm:min-h-11"
+                            :title="t('collections.resync_status')"
+                            :aria-label="t('collections.resync_status')"
                             @click="refreshCollections"
-                            :disabled="isRefreshing"
-                            class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-primary flex h-10 cursor-pointer items-center gap-1.5 rounded-2xl border px-3 text-xs font-semibold transition-all active:scale-95 disabled:opacity-50"
-                            :title="
-                                isRTL
-                                    ? 'مزامنة وتحديث بيانات السلاسل'
-                                    : 'Resync collections status'
-                            "
-                        >
-                            <RefreshCw
-                                class="h-3.5 w-3.5"
-                                :class="{
-                                    'text-primary animate-spin': isRefreshing,
-                                }"
-                            />
-                            <span class="hidden md:inline">{{
-                                isRefreshing
-                                    ? isRTL
-                                        ? 'جارٍ التحديث...'
-                                        : 'Syncing...'
-                                    : isRTL
-                                      ? 'مزامنة'
-                                      : 'Sync'
-                            }}</span>
-                        </button>
+                        />
                     </div>
                 </div>
 
@@ -621,7 +575,9 @@ const paginatedCollections = computed(() => {
                     <FilterPills
                         :model-value="activeStatus"
                         :options="statusFilterOptions"
-                        @update:model-value="(v) => (activeStatus = v as any)"
+                        @update:model-value="
+                            (v) => (activeStatus = v as StatusOption)
+                        "
                     />
 
                     <!-- Active Filter Indicator & Reset -->
@@ -630,20 +586,22 @@ const paginatedCollections = computed(() => {
                     >
                         <span>
                             {{
-                                isRTL
-                                    ? `عرض ${filteredAndSortedCollections.length} من أصل ${collections.length} سلسلة`
-                                    : `Showing ${filteredAndSortedCollections.length} of ${collections.length} sagas`
+                                t('collections.showing_count', {
+                                    shown: filteredAndSortedCollections.length,
+                                    total: collections.length,
+                                })
                             }}
                         </span>
-                        <button
+                        <Button
                             v-if="hasActiveFilters"
-                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            class="text-primary hover:text-primary -my-2"
                             @click="resetFilters"
-                            class="text-primary flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors hover:brightness-110"
                         >
-                            <RotateCcw class="h-3 w-3" />
-                            <span>{{ isRTL ? 'إعادة ضبط' : 'Reset' }}</span>
-                        </button>
+                            <RotateCcw class="size-3" />
+                            <span>{{ t('collections.reset') }}</span>
+                        </Button>
                     </div>
                 </div>
             </div>
@@ -654,17 +612,17 @@ const paginatedCollections = computed(() => {
                 class="space-y-6"
             >
                 <MotionList
-                    class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                    class="3xl:grid-cols-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
                 >
                     <Link
                         v-for="col in paginatedCollections"
                         :key="col.slug"
-                        :href="`/collections/${col.slug}`"
-                        class="cf-glass group border-border/80 hover:border-primary/50 relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border transition-all duration-200 hover:-translate-y-1 hover:shadow-2xl"
+                        :href="showCollection.url(col.slug)"
+                        class="cf-glass group border-border/80 hover:border-primary/50 relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border transition duration-200 hover:-translate-y-1 hover:shadow-2xl"
                     >
                         <!-- Collection Backdrop / Cover -->
                         <div
-                            class="relative aspect-video w-full overflow-hidden bg-slate-950"
+                            class="bg-surface relative aspect-video w-full overflow-hidden"
                         >
                             <img
                                 v-if="col.backdrop_path || col.poster_path"
@@ -675,12 +633,12 @@ const paginatedCollections = computed(() => {
                             />
                             <div
                                 v-else
-                                class="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-900 to-slate-950 text-slate-700"
+                                class="from-surface-raised to-surface text-ink-faint flex h-full w-full items-center justify-center bg-gradient-to-br"
                             >
                                 <Film class="h-12 w-12" />
                             </div>
                             <div
-                                class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-transparent"
+                                class="from-surface via-surface/50 absolute inset-0 bg-gradient-to-t to-transparent"
                             ></div>
 
                             <!-- Pill Badge for movie count & completion status -->
@@ -689,29 +647,27 @@ const paginatedCollections = computed(() => {
                             >
                                 <div
                                     v-if="col.is_complete"
-                                    class="flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-950/85 px-3 py-1 text-xs font-black text-emerald-400 shadow-lg backdrop-blur-md"
+                                    class="border-success-500/40 bg-success-950/85 text-success-400 flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-black shadow-lg backdrop-blur-md"
                                 >
                                     <CheckCircle2 class="h-3.5 w-3.5" />
-                                    <span>{{
-                                        isRTL ? 'مكتملة' : 'Complete'
-                                    }}</span>
+                                    <span>{{ t('collections.complete') }}</span>
                                 </div>
                                 <div
                                     v-else
-                                    class="flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-black/75 px-3 py-1 text-xs font-black text-amber-300 tabular-nums shadow-lg backdrop-blur-md"
+                                    class="border-warning-500/35 text-warning-300 flex items-center gap-1.5 rounded-full border bg-black/75 px-3 py-1 text-xs font-black tabular-nums shadow-lg backdrop-blur-md"
                                 >
-                                    <Film class="h-3.5 w-3.5 text-amber-400" />
+                                    <Film
+                                        class="text-warning-400 h-3.5 w-3.5"
+                                    />
                                     <span
                                         >{{ col.movies_count }} /
                                         {{
                                             col.total_parts || col.movies_count
                                         }}
                                         {{
-                                            isRTL
-                                                ? col.movies_count > 10
-                                                    ? 'فيلماً'
-                                                    : 'أفلام'
-                                                : 'Films'
+                                            col.movies_count > 10
+                                                ? t('collections.films_many')
+                                                : t('collections.films')
                                         }}</span
                                     >
                                 </div>
@@ -720,7 +676,7 @@ const paginatedCollections = computed(() => {
                             <!-- Year Span -->
                             <div
                                 v-if="col.year_span"
-                                class="absolute start-3 bottom-3 flex items-center gap-1 rounded-lg border border-white/15 bg-black/70 px-2.5 py-0.5 text-xs font-semibold text-slate-200 tabular-nums backdrop-blur-md"
+                                class="text-ink absolute start-3 bottom-3 flex items-center gap-1 rounded-lg border border-white/15 bg-black/70 px-2.5 py-0.5 text-xs font-semibold tabular-nums backdrop-blur-md"
                             >
                                 <Calendar class="text-primary h-3 w-3" />
                                 <span>{{ col.year_span }}</span>
@@ -761,12 +717,12 @@ const paginatedCollections = computed(() => {
                                             col.missing_parts &&
                                             col.missing_parts.length > 0
                                         "
-                                        class="shrink-0 rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 tabular-nums"
+                                        class="border-warning-500/30 bg-warning-500/15 text-warning-300 text-2xs shrink-0 rounded-md border px-2 py-0.5 font-bold tabular-nums"
                                     >
                                         {{
-                                            isRTL
-                                                ? `مفقود ${col.missing_parts.length}`
-                                                : `-${col.missing_parts.length}`
+                                            t('collections.missing_count', {
+                                                count: col.missing_parts.length,
+                                            })
                                         }}
                                     </span>
                                 </div>
@@ -779,12 +735,12 @@ const paginatedCollections = computed(() => {
                                                 ? col.movies
                                                 : Object.values(
                                                       col.movies || {},
-                                                  )) as any[]
+                                                  )) as MovieItem[]
                                         ).slice(0, 3)"
-                                        :key="(m as any).id"
-                                        class="border-border/70 bg-muted/40 text-muted-foreground max-w-[140px] truncate rounded-md border px-2 py-0.5 text-[10px] font-medium"
+                                        :key="m.id"
+                                        class="border-border/70 bg-muted/40 text-muted-foreground text-2xs max-w-[140px] truncate rounded-md border px-2 py-0.5 font-medium"
                                     >
-                                        {{ (m as any).title }}
+                                        {{ m.title }}
                                     </span>
                                     <span
                                         v-if="
@@ -793,7 +749,7 @@ const paginatedCollections = computed(() => {
                                                 : Object.keys(col.movies || {})
                                                       .length) > 3
                                         "
-                                        class="border-primary/30 bg-primary/15 text-primary rounded-md border px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
+                                        class="border-primary/30 bg-primary/15 text-primary text-2xs rounded-md border px-1.5 py-0.5 font-bold tabular-nums"
                                     >
                                         +{{
                                             (Array.isArray(col.movies)
@@ -810,9 +766,11 @@ const paginatedCollections = computed(() => {
                                 class="border-border/60 text-muted-foreground flex items-center justify-between border-t pt-2.5 text-xs"
                             >
                                 <div
-                                    class="flex items-center gap-1 font-bold text-amber-400 tabular-nums"
+                                    class="text-warning-400 flex items-center gap-1 font-bold tabular-nums"
                                 >
-                                    <Star class="h-3.5 w-3.5 fill-amber-400" />
+                                    <Star
+                                        class="fill-warning-400 h-3.5 w-3.5"
+                                    />
                                     <span>{{ col.avg_rating || '7.5' }}</span>
                                 </div>
 
@@ -820,7 +778,7 @@ const paginatedCollections = computed(() => {
                                     class="text-primary inline-flex items-center gap-1 font-bold transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
                                 >
                                     <span>{{
-                                        isRTL ? 'عرض السلسلة' : 'Explore Saga'
+                                        t('collections.explore_saga')
                                     }}</span>
                                     <ArrowRight
                                         class="h-3.5 w-3.5 rtl:rotate-180"
@@ -842,76 +800,33 @@ const paginatedCollections = computed(() => {
                 />
             </div>
 
-            <!-- Empty Filter State -->
-            <div
+            <!-- Filters match nothing -->
+            <EmptyState
                 v-else-if="collections.length > 0"
-                class="cf-glass border-border/80 mx-auto max-w-lg space-y-4 rounded-3xl border px-4 py-16 text-center"
+                :icon="Filter"
+                :title="t('collections.no_matches_title')"
+                :description="t('collections.no_matches_description')"
             >
-                <div
-                    class="border-primary/25 bg-primary/10 text-primary mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border"
-                >
-                    <Filter class="h-8 w-8" />
-                </div>
-                <h3 class="text-foreground text-lg font-bold">
-                    {{
-                        isRTL
-                            ? 'لا توجد سلاسل مطابقة للتصفية'
-                            : 'No Matching Collections Found'
-                    }}
-                </h3>
-                <p class="text-muted-foreground text-xs leading-relaxed">
-                    {{
-                        isRTL
-                            ? 'لم يتم العثور على أي سلسلة تطابق معايير البحث أو التصفية الحالية. يمكنك إعادة تعيين التصفية لعرض جميع السلاسل.'
-                            : 'No movie collections match your current search or filter criteria. You can reset filters to view all sagas.'
-                    }}
-                </p>
-                <button
-                    type="button"
-                    @click="resetFilters"
-                    class="bg-primary text-primary-foreground shadow-primary/25 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-sm transition-all hover:brightness-105 active:scale-95"
-                >
-                    <RotateCcw class="h-4 w-4" />
-                    <span>{{
-                        isRTL ? 'إعادة ضبط خيارات التصفية' : 'Reset Filters'
-                    }}</span>
-                </button>
-            </div>
+                <Button @click="resetFilters">
+                    <RotateCcw />
+                    <span>{{ t('collections.reset_filters') }}</span>
+                </Button>
+            </EmptyState>
 
-            <!-- Completely Empty Library State -->
-            <div
+            <!-- No collections in the library yet -->
+            <EmptyState
                 v-else
-                class="cf-glass border-border/80 mx-auto max-w-lg space-y-4 rounded-3xl border px-4 py-16 text-center"
+                :icon="Layers"
+                :title="t('collections.empty_title')"
+                :description="t('collections.empty_description')"
             >
-                <div
-                    class="border-primary/25 bg-primary/10 text-primary mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border"
-                >
-                    <Layers class="h-8 w-8" />
-                </div>
-                <h3 class="text-foreground text-lg font-bold">
-                    {{
-                        isRTL
-                            ? 'لم يتم العثور على سلاسل أفلام'
-                            : 'No Movie Collections Found'
-                    }}
-                </h3>
-                <p class="text-muted-foreground text-xs leading-relaxed">
-                    {{
-                        isRTL
-                            ? 'عند قيامك بفهرسة مكتبة أفلامك التي تحتوي على أفلام ذات أجزاء متعددة (مثل هاري بوتر، حرب النجوم، فاست آند فيوريوس)، سيتم تجميعها تلقائياً هنا.'
-                            : 'When scanning your movie library with multi-part franchises (Harry Potter, Star Wars, Fast & Furious), they will automatically be grouped into collections here.'
-                    }}
-                </p>
-                <Link
-                    href="/scanner"
-                    class="bg-primary text-primary-foreground shadow-primary/25 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold shadow-sm transition-all hover:brightness-105 active:scale-95"
-                >
-                    <Sparkles class="h-4 w-4" />
-                    <span>{{
-                        isRTL ? 'تشغيل الفاحص الذكي' : 'Run Virtual Scanner'
-                    }}</span>
-                </Link>
-            </div>
+                <Button v-if="isAdmin" as-child>
+                    <Link :href="scannerRoute.url()">
+                        <Sparkles />
+                        <span>{{ t('collections.run_scanner') }}</span>
+                    </Link>
+                </Button>
+            </EmptyState>
         </div>
 
         <CollectionManagementModal
@@ -920,5 +835,5 @@ const paginatedCollections = computed(() => {
             @close="showManagementModal = false"
             @changed="refreshCollections"
         />
-    </AppLayout>
+    </div>
 </template>

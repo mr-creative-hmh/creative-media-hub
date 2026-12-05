@@ -3,27 +3,33 @@ import { ref, computed, onMounted, watch, defineAsyncComponent } from 'vue';
 import { useSubtitleJob } from '@/composables/useSubtitleJob';
 import { Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
-import AppLayout from '@/components/layout/AppLayout.vue';
 import PageBanner from '@/components/common/PageBanner.vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import ClientPagination from '@/components/common/ClientPagination.vue';
+import DataTableCard from '@/components/common/DataTableCard.vue';
+import SubtitleHealthStatusBadge from '@/components/subtitles/SubtitleHealthStatusBadge.vue';
+import SubtitleHealthAction from '@/components/subtitles/SubtitleHealthAction.vue';
 import { useToast } from '@/composables/useToast';
 import { formatBytes } from '@/lib/formatters';
+import { api, isHttpError } from '@/lib/http';
+import {
+    search as searchSubtitlesRoute,
+    download as downloadSubtitleRoute,
+    generateArabic as generateArabicRoute,
+} from '@/routes/api/subtitles';
 import {
     Subtitles,
     Download,
     Check,
     Sparkles,
     Search,
-    CheckCircle2,
     Globe,
-    RefreshCw,
     FileText,
     CheckCheck,
     ChevronLeft,
     ChevronRight,
     ShieldCheck,
-    Trash2,
-    Tag,
     Play,
     AlertTriangle,
 } from '@lucide/vue';
@@ -32,19 +38,46 @@ const SubtitlePickerModal = defineAsyncComponent(
     () => import('@/components/subtitles/SubtitlePickerModal.vue'),
 );
 
+interface MissingSubtitleItem {
+    id: number;
+    type: 'movie' | 'episode';
+    title: string;
+    title_ar?: string | null;
+    year?: number | null;
+    release_year?: number | null;
+    series_title?: string | null;
+    season_info?: string;
+    season_number?: number;
+    episode_number?: number;
+    file_path: string | null;
+    missing_ar: boolean;
+    missing_en: boolean;
+    imdb_id?: string | null;
+}
+
+interface CloudSubtitleResult {
+    id?: string | number;
+    file_name?: string;
+    release?: string;
+    provider?: string;
+    rating?: number | string;
+    downloads?: number;
+    [key: string]: unknown;
+}
+
 const props = defineProps<{
-    missingSubtitles: any[];
+    missingSubtitles: MissingSubtitleItem[];
 }>();
 
-const { isRTL } = useI18n();
+const { t, isRTL } = useI18n();
 const toast = useToast();
 
 // Subtitle Picker Modal State
 const isPickerOpen = ref(false);
-const selectedMediaForPicker = ref<any | null>(null);
+const selectedMediaForPicker = ref<MissingSubtitleItem | null>(null);
 const pickerLanguage = ref<'ar' | 'en'>('ar');
 
-const openPickerModal = (item: any, lang: 'ar' | 'en') => {
+const openPickerModal = (item: MissingSubtitleItem, lang: 'ar' | 'en') => {
     selectedMediaForPicker.value = item;
     pickerLanguage.value = lang;
     isPickerOpen.value = true;
@@ -75,9 +108,21 @@ const checkerDryRun = ref(true);
 const checkerDeleteInvalid = ref(true);
 const checkerAutoRename = ref(true);
 const checkerCustomPath = ref('');
-const checkerFilter = ref<
-    'all' | 'invalid' | 'renamed' | 'already_standard' | 'valid'
->('all');
+type CheckerFilter =
+    | 'all'
+    | 'invalid'
+    | 'renamed'
+    | 'already_standard'
+    | 'valid';
+
+const checkerFilter = ref<CheckerFilter>('all');
+const checkerFilters: { id: CheckerFilter; labelKey: string }[] = [
+    { id: 'all', labelKey: 'subtitles.checker_filter_all' },
+    { id: 'invalid', labelKey: 'subtitles.checker_filter_invalid' },
+    { id: 'renamed', labelKey: 'subtitles.checker_filter_renamed' },
+    { id: 'already_standard', labelKey: 'subtitles.checker_filter_standard' },
+    { id: 'valid', labelKey: 'subtitles.checker_filter_valid' },
+];
 const checkerSearchText = ref('');
 const checkerCurrentPage = ref(1);
 const checkerPerPage = ref(15);
@@ -145,6 +190,12 @@ watch([checkerFilter, checkerSearchText, checkerPerPage], () => {
     checkerCurrentPage.value = 1;
 });
 
+/** Formats a 0..1 language-detection confidence for both the table and card views. */
+const confidenceLabel = (confidence: number): string =>
+    t('subtitles.confidence_percent', {
+        percent: Math.round(confidence * 100),
+    });
+
 const paginatedCheckerItems = computed(() => {
     const start = (checkerCurrentPage.value - 1) * checkerPerPage.value;
     return filteredCheckerItems.value.slice(
@@ -158,7 +209,7 @@ const downloadingId = ref<string | null>(null);
 const searchQuery = ref('Inception');
 const searchLang = ref('ar');
 const isSearching = ref(false);
-const searchResults = ref<any[] | null>(null);
+const searchResults = ref<CloudSubtitleResult[] | null>(null);
 const cloudCurrentPage = ref(1);
 const cloudPerPage = ref(15);
 
@@ -228,59 +279,57 @@ const performSearch = async () => {
     cloudCurrentPage.value = 1;
     isSearching.value = true;
     try {
-        const res = await fetch(
-            `/api/subtitles/search?query=${encodeURIComponent(searchQuery.value.trim())}&language=${encodeURIComponent(searchLang.value)}`,
+        const data = await api.get<{ results?: CloudSubtitleResult[] }>(
+            searchSubtitlesRoute({
+                query: {
+                    query: searchQuery.value.trim(),
+                    language: searchLang.value,
+                },
+            }),
         );
-        if (res.ok) {
-            const data = await res.json();
-            searchResults.value = data.results || [];
-        }
+        searchResults.value = data.results || [];
+    } catch {
+        // Keep the previous results when the search request fails.
     } finally {
         isSearching.value = false;
     }
 };
 
-const downloadSub = async (item: any, lang: string) => {
+const downloadSub = async (item: MissingSubtitleItem, lang: string) => {
     downloadingId.value = `${item.id}-${lang}`;
     try {
-        const res = await fetch('/api/subtitles/download', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({
-                media_id: item.id,
-                media_type: item.type,
-                language: lang,
-                title: item.title,
-                release_year: item.release_year,
-                season: item.season_number,
-                episode: item.episode_number,
-            }),
+        await api.post(downloadSubtitleRoute(), {
+            media_id: item.id,
+            media_type: item.type,
+            language: lang,
+            title: item.title,
+            release_year: item.release_year,
+            season: item.season_number,
+            episode: item.episode_number,
         });
 
-        if (res.ok) {
-            if (lang === 'ar') item.missing_ar = false;
-            if (lang === 'en') item.missing_en = false;
-            toast.success(
-                isRTL.value
-                    ? `تم تحميل وتفعيل ترجمة ${lang === 'ar' ? 'العربية' : 'الإنجليزية'} بنجاح!`
-                    : `Downloaded ${lang.toUpperCase()} subtitle!`,
-                'Subtitle Ready',
+        if (lang === 'ar') item.missing_ar = false;
+        if (lang === 'en') item.missing_en = false;
+        toast.success(
+            t(
+                lang === 'ar'
+                    ? 'subtitles.downloaded_subtitle_ar'
+                    : 'subtitles.downloaded_subtitle_en',
+            ),
+            t('subtitles.subtitle_ready'),
+        );
+    } catch (e) {
+        if (isHttpError(e)) {
+            toast.error(
+                t('subtitles.no_online_subtitle_matched_this_media'),
+                t('subtitles.subtitle_not_found'),
             );
         } else {
             toast.error(
-                isRTL.value
-                    ? 'لم يتم العثور على ترجمة مناسبة لدى المزودات'
-                    : 'No online subtitle matched this media',
-                'Subtitle Not Found',
+                t('subtitles.failed_to_download_subtitle'),
+                t('subtitles.download_error'),
             );
         }
-    } catch {
-        toast.error('Failed to download subtitle', 'Download Error');
     } finally {
         downloadingId.value = null;
     }
@@ -297,45 +346,46 @@ const downloadAllMissing = async (lang: string) => {
 
 const isGeneratingArabicId = ref<number | null>(null);
 
-const generateArabicFromEnglish = async (item: any) => {
+const generateArabicFromEnglish = async (item: MissingSubtitleItem) => {
     isGeneratingArabicId.value = item.id;
     try {
-        const res = await fetch('/api/subtitles/generate-arabic', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({
-                media_id: item.id,
-                media_type: item.type,
-            }),
-        });
-
-        const data = await res.json();
-        if (res.ok && data.status === 'success') {
+        const data = await api
+            .post<{ status?: string; message?: string }>(
+                generateArabicRoute(),
+                {
+                    media_id: item.id,
+                    media_type: item.type,
+                },
+            )
+            .catch((e: unknown) => {
+                if (isHttpError(e)) {
+                    return (e.data ?? {}) as {
+                        status?: string;
+                        message?: string;
+                    };
+                }
+                throw e;
+            });
+        if (data.status === 'success') {
             item.missing_ar = false;
             toast.success(
-                isRTL.value
-                    ? 'تم توليد وترجمة ملف الترجمة العربية بنجاح وحفظه!'
-                    : 'Arabic subtitle successfully translated from English!',
-                isRTL.value ? 'تم التوليد' : 'Translation Ready',
+                t(
+                    'subtitles.arabic_subtitle_successfully_translated_from_english',
+                ),
+                t('subtitles.translation_ready'),
             );
         } else {
             toast.error(
                 data.message ||
-                    (isRTL.value
-                        ? 'تعذر توليد الترجمة العربية: تأكد من وجود ترجمة إنجليزية أولاً'
-                        : 'Failed to generate Arabic translation: Ensure English subtitle is available'),
-                isRTL.value ? 'خطأ في التوليد' : 'Generation Failed',
+                    t('subtitles.failed_to_generate_arabic_translation_ensure'),
+                t('subtitles.generation_failed'),
             );
         }
-    } catch (e: any) {
+    } catch (e) {
         toast.error(
-            e.message || 'Error communicating with translation service',
-            'Error',
+            (e instanceof Error && e.message) ||
+                t('subtitles.translation_service_error'),
+            t('subtitles.error'),
         );
     } finally {
         isGeneratingArabicId.value = null;
@@ -357,56 +407,31 @@ onMounted(() => {
 </script>
 
 <template>
-    <AppLayout>
-        <Head
-            :title="
-                isRTL
-                    ? 'إدارة ومطهر الترجمات الذكي'
-                    : 'Subtitle Studio & Health Normalizer'
-            "
-        />
+    <div>
+        <Head :title="t('subtitles.subtitle_studio_and_health_normalizer')" />
 
         <!-- Header PageBanner -->
         <PageBanner
             class="mb-6"
             :icon="Subtitles"
-            :title="
-                isRTL
-                    ? 'فاحص ومطهر الترجمات الذكي'
-                    : 'Subtitle Studio & Health Normalizer'
-            "
+            :title="t('subtitles.subtitle_studio_and_health_normalizer')"
             :description="
-                isRTL
-                    ? 'فحص ملفات الترجمة، حذف القوالب التالفة والوهمية، الكشف فائق الدقة عن اللغة، وتوحيد الامتدادات (.ar.srt, .en.srt).'
-                    : 'Inspect library subtitles, prune corrupt/stub files, accurately detect dialogue language, and standardize extensions (.ar.srt, .en.srt).'
+                t('subtitles.inspect_library_subtitles_prune_corrupt_stub')
             "
-            :badge="`${props.missingSubtitles?.length || 0} ${isRTL ? 'بدون ترجمة' : 'Missing'}`"
+            :badge="`${props.missingSubtitles?.length || 0} ${t('subtitles.missing')}`"
         >
             <template v-if="activeMainTab === 'missing'" #actions>
-                <button
-                    type="button"
-                    @click="downloadAllMissing('ar')"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-lg transition-all hover:brightness-105 active:scale-95"
-                >
-                    <Download class="h-4 w-4" />
-                    <span>{{
-                        isRTL
-                            ? 'تحميل كل الترجمات العربية'
-                            : 'Download All Arabic'
-                    }}</span>
-                </button>
-                <button
-                    type="button"
-                    @click="downloadAllMissing('en')"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all active:scale-95"
-                >
-                    <Download class="h-4 w-4" />
-                    <span>{{
-                        isRTL
-                            ? 'تحميل كل الترجمات الإنجليزية'
-                            : 'Download All English'
-                    }}</span>
-                </button>
+                <ActionButton
+                    action="download"
+                    :label="t('subtitles.download_all_arabic')"
+                    @click="() => downloadAllMissing('ar')"
+                />
+                <ActionButton
+                    variant="outline"
+                    action="download"
+                    :label="t('subtitles.download_all_english')"
+                    @click="() => downloadAllMissing('en')"
+                />
             </template>
         </PageBanner>
 
@@ -417,7 +442,7 @@ onMounted(() => {
             <button
                 type="button"
                 @click="activeMainTab = 'checker'"
-                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition-all active:scale-95"
+                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition active:scale-95"
                 :class="
                     activeMainTab === 'checker'
                         ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-sm'
@@ -425,17 +450,13 @@ onMounted(() => {
                 "
             >
                 <ShieldCheck class="h-4 w-4" />
-                <span>{{
-                    isRTL
-                        ? 'فاحص ومطهر الترجمات الذكي (Checker)'
-                        : 'Subtitle Health & Normalizer'
-                }}</span>
+                <span>{{ t('subtitles.subtitle_health_and_normalizer') }}</span>
             </button>
 
             <button
                 type="button"
                 @click="activeMainTab = 'missing'"
-                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold tabular-nums transition-all active:scale-95"
+                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold tabular-nums transition active:scale-95"
                 :class="
                     activeMainTab === 'missing'
                         ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-sm'
@@ -444,19 +465,16 @@ onMounted(() => {
             >
                 <FileText class="h-4 w-4" />
                 <span
-                    >{{
-                        isRTL
-                            ? 'الترجمات الناقصة في المكتبة'
-                            : 'Missing Subtitles Ingestor'
-                    }}
-                    ({{ props.missingSubtitles?.length || 0 }})</span
+                    >{{ t('subtitles.missing_subtitles_ingestor') }} ({{
+                        props.missingSubtitles?.length || 0
+                    }})</span
                 >
             </button>
 
             <button
                 type="button"
                 @click="activeMainTab = 'cloud'"
-                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition-all active:scale-95"
+                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition active:scale-95"
                 :class="
                     activeMainTab === 'cloud'
                         ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-sm'
@@ -464,9 +482,7 @@ onMounted(() => {
                 "
             >
                 <Globe class="h-4 w-4" />
-                <span>{{
-                    isRTL ? 'البحث السحابي المباشر' : 'Live Cloud Search'
-                }}</span>
+                <span>{{ t('subtitles.live_cloud_search') }}</span>
             </button>
         </div>
 
@@ -485,44 +501,38 @@ onMounted(() => {
                         >
                             <ShieldCheck class="text-primary h-5 w-5" />
                             <span>{{
-                                isRTL
-                                    ? 'أداة الفحص الشامل وتطهير ملفات الترجمة'
-                                    : 'Automated Subtitle Health & Normalizer'
+                                t(
+                                    'subtitles.automated_subtitle_health_and_normalizer',
+                                )
                             }}</span>
                         </h3>
                         <p
                             class="text-muted-foreground mt-1 max-w-2xl text-xs leading-relaxed"
                         >
                             {{
-                                isRTL
-                                    ? 'يقوم الفاحص بالمرور على جميع ملفات .srt و .vtt في مجلدات الأفلام والمسلسلات، ويفحص محتواها: يحذف الملفات الفارغة والقوالب الوهمية المكسورة، ويكتشف اللغة الحقيقية للحوار بدقة 100%، ويعيد ربط وتسمية الملف بصيغة الفيلم المعتمدة (.ar.srt, .en.srt).'
-                                    : 'Inspects all subtitle files across film & TV series directories, detects and deletes corrupt/dummy templates, identifies the exact dialogue language, and renames files to standardized .ar.srt / .en.srt format.'
+                                t(
+                                    'subtitles.inspects_all_subtitle_files_across_film',
+                                )
                             }}
                         </p>
                     </div>
 
                     <!-- Primary Execution Button -->
-                    <button
-                        type="button"
-                        @click="runHealthCheck"
-                        :disabled="isSubtitleRunning"
-                        class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition-all hover:brightness-105 active:scale-95 disabled:opacity-50 sm:text-sm"
-                    >
-                        <RefreshCw
-                            v-if="isSubtitleRunning"
-                            class="h-4 w-4 animate-spin"
-                        />
-                        <Play v-else class="h-4 w-4 fill-current" />
-                        <span>{{
+                    <ActionButton
+                        variant="gradient"
+                        size="lg"
+                        :loading="isSubtitleRunning"
+                        :label="
                             checkerDryRun
-                                ? isRTL
-                                    ? 'بدء المعاينة والفحص (Dry-Run)'
-                                    : 'Run Preview Scan (Dry-Run)'
-                                : isRTL
-                                  ? 'تطبيق الفحص والتطهير الفعلي'
-                                  : 'Execute Health Clean & Rename'
-                        }}</span>
-                    </button>
+                                ? t('subtitles.run_preview_scan_dry_run')
+                                : t('subtitles.execute_health_clean_and_rename')
+                        "
+                        @click="runHealthCheck"
+                    >
+                        <template #icon>
+                            <Play class="size-4 fill-current" />
+                        </template>
+                    </ActionButton>
                 </div>
 
                 <!-- Settings & Toggles Grid -->
@@ -530,7 +540,7 @@ onMounted(() => {
                     <!-- Dry-Run Toggle -->
                     <div
                         @click="checkerDryRun = !checkerDryRun"
-                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-all"
+                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition"
                         :class="
                             checkerDryRun
                                 ? 'border-primary/45 bg-primary/10 text-foreground'
@@ -550,18 +560,14 @@ onMounted(() => {
                         <div>
                             <span
                                 class="text-foreground block text-xs font-bold"
-                                >{{
-                                    isRTL
-                                        ? 'معاينة تجريبية (Dry-Run Preview)'
-                                        : 'Dry-Run Preview Only'
-                                }}</span
+                                >{{ t('subtitles.dry_run_preview_only') }}</span
                             >
                             <span
-                                class="text-muted-foreground mt-0.5 block text-[11px]"
+                                class="text-muted-foreground mt-0.5 block text-xs"
                                 >{{
-                                    isRTL
-                                        ? 'عرض النتائج والتوصيات دون حذف أو تعديل أي ملف على القرص'
-                                        : 'Simulate checks and report without touching files on disk'
+                                    t(
+                                        'subtitles.simulate_checks_and_report_without_touching',
+                                    )
                                 }}</span
                             >
                         </div>
@@ -570,7 +576,7 @@ onMounted(() => {
                     <!-- Delete Invalid Subtitles Toggle -->
                     <div
                         @click="checkerDeleteInvalid = !checkerDeleteInvalid"
-                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-all"
+                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition"
                         :class="
                             checkerDeleteInvalid
                                 ? 'border-destructive/45 bg-destructive/10 text-foreground'
@@ -594,17 +600,15 @@ onMounted(() => {
                             <span
                                 class="text-foreground block text-xs font-bold"
                                 >{{
-                                    isRTL
-                                        ? 'حذف الملفات التالفة والقوالب الوهمية'
-                                        : 'Delete Corrupt & Stub Files'
+                                    t('subtitles.delete_corrupt_and_stub_files')
                                 }}</span
                             >
                             <span
-                                class="text-muted-foreground mt-0.5 block text-[11px]"
+                                class="text-muted-foreground mt-0.5 block text-xs"
                                 >{{
-                                    isRTL
-                                        ? 'حذف أي ترجمة أقل من 5 حوارات أو تحتوي صفحات خطأ HTML'
-                                        : 'Purges files with < 5 cues, broken timecodes, or HTML 404 stubs'
+                                    t(
+                                        'subtitles.purges_files_with_5_cues_broken',
+                                    )
                                 }}</span
                             >
                         </div>
@@ -613,7 +617,7 @@ onMounted(() => {
                     <!-- Auto-Rename Extension Toggle -->
                     <div
                         @click="checkerAutoRename = !checkerAutoRename"
-                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-all"
+                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition"
                         :class="
                             checkerAutoRename
                                 ? 'border-primary/45 bg-primary/10 text-foreground'
@@ -637,17 +641,15 @@ onMounted(() => {
                             <span
                                 class="text-foreground block text-xs font-bold"
                                 >{{
-                                    isRTL
-                                        ? 'توحيد صيغة الامتداد (.ar.srt)'
-                                        : 'Standardize Language Extension'
+                                    t(
+                                        'subtitles.standardize_language_extension',
+                                    )
                                 }}</span
                             >
                             <span
-                                class="text-muted-foreground mt-0.5 block text-[11px]"
+                                class="text-muted-foreground mt-0.5 block text-xs"
                                 >{{
-                                    isRTL
-                                        ? 'إعادة تسمية الملف تلقائياً وفقاً للغة الحوار المكتشفة'
-                                        : 'Renames to {media}.{lang}.srt matching detected language'
+                                    t('subtitles.renames_to_detected_language')
                                 }}</span
                             >
                         </div>
@@ -660,16 +662,16 @@ onMounted(() => {
                         class="text-muted-foreground mb-1.5 block text-xs font-bold"
                     >
                         {{
-                            isRTL
-                                ? 'مسار مجلد محدد (اختياري، اتركه فارغاً لفحص كامل المكتبة):'
-                                : 'Specific Target Folder (Optional, leave blank to scan entire library):'
+                            t(
+                                'subtitles.specific_target_folder_optional_leave_blank',
+                            )
                         }}
                     </label>
                     <input
                         type="text"
                         v-model="checkerCustomPath"
-                        placeholder="e.g. H:\Entertainment\Movies\Inception (2010)"
-                        class="cf-field border-border/80 bg-card/80 text-primary focus:border-primary focus:ring-primary/20 h-11 w-full rounded-xl border px-4 font-mono text-xs outline-none focus:ring-2"
+                        :placeholder="t('subtitles.target_folder_placeholder')"
+                        class="cf-field text-primary w-full px-4 font-mono text-xs"
                     />
                 </div>
             </div>
@@ -683,8 +685,8 @@ onMounted(() => {
                     class="cf-glass border-border/80 rounded-2xl border p-4 text-center"
                 >
                     <span
-                        class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
-                        >{{ isRTL ? 'إجمالي الملفات' : 'Total Scanned' }}</span
+                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
+                        >{{ t('subtitles.total_scanned') }}</span
                     >
                     <span
                         class="text-foreground mt-1 block font-mono text-2xl font-black tabular-nums"
@@ -697,14 +699,14 @@ onMounted(() => {
                 </div>
 
                 <div
-                    class="cf-glass rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-center"
+                    class="cf-glass border-success-500/30 bg-success-500/5 rounded-2xl border p-4 text-center"
                 >
                     <span
-                        class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
-                        >{{ isRTL ? 'ترجمات سليمة' : 'Valid Subtitles' }}</span
+                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
+                        >{{ t('subtitles.valid_subtitles') }}</span
                     >
                     <span
-                        class="mt-1 block font-mono text-2xl font-black text-emerald-400 tabular-nums"
+                        class="text-success-400 mt-1 block font-mono text-2xl font-black tabular-nums"
                         >{{
                             healthResults.valid_count ??
                             healthResults.summary?.valid_count ??
@@ -717,10 +719,8 @@ onMounted(() => {
                     class="cf-glass border-destructive/30 bg-destructive/5 rounded-2xl border p-4 text-center"
                 >
                     <span
-                        class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
-                        >{{
-                            isRTL ? 'ملفات تالفة / وهمية' : 'Corrupt / Stubs'
-                        }}</span
+                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
+                        >{{ t('subtitles.corrupt_stubs') }}</span
                     >
                     <span
                         class="text-destructive mt-1 block font-mono text-2xl font-black tabular-nums"
@@ -736,10 +736,8 @@ onMounted(() => {
                     class="cf-glass border-primary/30 bg-primary/5 rounded-2xl border p-4 text-center"
                 >
                     <span
-                        class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
-                        >{{
-                            isRTL ? 'تعديل التسمية' : 'Renamed / Standard'
-                        }}</span
+                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
+                        >{{ t('subtitles.renamed_standard_2') }}</span
                     >
                     <span
                         class="text-primary mt-1 block font-mono text-2xl font-black tabular-nums"
@@ -752,16 +750,14 @@ onMounted(() => {
                 </div>
 
                 <div
-                    class="cf-glass rounded-2xl border border-indigo-500/30 bg-indigo-500/5 p-4 text-center"
+                    class="cf-glass border-accent-500/30 bg-accent-500/5 rounded-2xl border p-4 text-center"
                 >
                     <span
-                        class="text-muted-foreground block text-[11px] font-bold tracking-wider uppercase"
-                        >{{
-                            isRTL ? 'مطابقة معيارياً' : 'Already Standard'
-                        }}</span
+                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
+                        >{{ t('subtitles.already_standard') }}</span
                     >
                     <span
-                        class="mt-1 block font-mono text-2xl font-black text-indigo-400 tabular-nums"
+                        class="text-accent-400 mt-1 block font-mono text-2xl font-black tabular-nums"
                         >{{
                             healthResults.already_standard_count ??
                             healthResults.summary?.already_standard_count ??
@@ -781,7 +777,7 @@ onMounted(() => {
                 class="cf-glass border-border/80 flex flex-wrap items-center gap-3 rounded-2xl border p-4"
             >
                 <span class="text-muted-foreground text-xs font-bold">{{
-                    isRTL ? 'توزيع اللغات المكتشفة:' : 'Detected Languages:'
+                    t('subtitles.detected_languages')
                 }}</span>
                 <div
                     v-for="lang in healthResults.language_breakdown"
@@ -808,47 +804,21 @@ onMounted(() => {
                         class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0"
                     >
                         <button
-                            v-for="f in [
-                                {
-                                    id: 'all',
-                                    label_en: 'All',
-                                    label_ar: 'الكل',
-                                },
-                                {
-                                    id: 'invalid',
-                                    label_en: 'Invalid / Stubs',
-                                    label_ar: 'التالفة / الوهمية',
-                                },
-                                {
-                                    id: 'renamed',
-                                    label_en: 'Renamed',
-                                    label_ar: 'المعدلة',
-                                },
-                                {
-                                    id: 'already_standard',
-                                    label_en: 'Standard',
-                                    label_ar: 'المعيارية',
-                                },
-                                {
-                                    id: 'valid',
-                                    label_en: 'All Valid',
-                                    label_ar: 'السليمة',
-                                },
-                            ]"
+                            v-for="f in checkerFilters"
                             :key="f.id"
                             type="button"
                             @click="
-                                checkerFilter = f.id as any;
+                                checkerFilter = f.id;
                                 checkerCurrentPage = 1;
                             "
-                            class="min-h-9 shrink-0 cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95"
+                            class="min-h-9 shrink-0 cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-bold transition active:scale-95"
                             :class="
                                 checkerFilter === f.id
                                     ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-sm'
                                     : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground border'
                             "
                         >
-                            {{ isRTL ? f.label_ar : f.label_en }}
+                            {{ t(f.labelKey) }}
                         </button>
                     </div>
 
@@ -860,11 +830,9 @@ onMounted(() => {
                             v-model="checkerSearchText"
                             type="text"
                             :placeholder="
-                                isRTL
-                                    ? 'بحث بالاسم أو اللغة...'
-                                    : 'Filter files or language...'
+                                t('subtitles.filter_files_or_language')
                             "
-                            class="cf-field border-border/80 bg-card/80 text-foreground focus:border-primary h-9 w-full rounded-xl border ps-9 pe-3 text-xs font-semibold focus:outline-none"
+                            class="cf-field w-full ps-9 pe-3 text-xs font-semibold"
                         />
                     </div>
                 </div>
@@ -873,40 +841,28 @@ onMounted(() => {
                 <div
                     class="cf-table-wrapper cf-glass border-border/80 overflow-hidden rounded-3xl border shadow-xl"
                 >
-                    <div class="overflow-x-auto">
+                    <div class="hidden overflow-x-auto sm:block">
                         <table
                             class="cf-table w-full border-collapse text-start text-xs"
                         >
                             <thead>
                                 <tr
-                                    class="border-border/70 bg-muted/30 text-muted-foreground border-b font-mono text-[10px] tracking-wider uppercase"
+                                    class="border-border/70 bg-muted/30 text-muted-foreground text-2xs border-b font-mono tracking-wider uppercase"
                                 >
                                     <th class="px-4 py-3 text-start font-bold">
-                                        {{
-                                            isRTL
-                                                ? 'اسم الملف الأصلي'
-                                                : 'File Name'
-                                        }}
+                                        {{ t('subtitles.file_name') }}
                                     </th>
                                     <th class="px-4 py-3 text-start font-bold">
-                                        {{ isRTL ? 'الحالة' : 'Status' }}
+                                        {{ t('common.status') }}
                                     </th>
                                     <th class="px-4 py-3 text-start font-bold">
-                                        {{
-                                            isRTL
-                                                ? 'اللغة المكتشفة'
-                                                : 'Detected Language'
-                                        }}
+                                        {{ t('subtitles.detected_language') }}
                                     </th>
                                     <th class="px-4 py-3 text-start font-bold">
-                                        {{ isRTL ? 'الحوارات' : 'Cues' }}
+                                        {{ t('subtitles.cues') }}
                                     </th>
                                     <th class="px-4 py-3 text-start font-bold">
-                                        {{
-                                            isRTL
-                                                ? 'الإجراء المتخذ / المقترح'
-                                                : 'Action / Target Name'
-                                        }}
+                                        {{ t('subtitles.action_target_name') }}
                                     </th>
                                 </tr>
                             </thead>
@@ -925,7 +881,7 @@ onMounted(() => {
                                             {{ item.file_name }}
                                         </div>
                                         <div
-                                            class="text-muted-foreground mt-0.5 truncate text-[10px]"
+                                            class="text-muted-foreground text-2xs mt-0.5 truncate"
                                             :title="item.original_path"
                                         >
                                             {{ item.original_path }}
@@ -935,7 +891,7 @@ onMounted(() => {
                                                 item.issues &&
                                                 item.issues.length > 0
                                             "
-                                            class="text-destructive mt-1 flex items-center gap-1.5 text-[10px] font-bold"
+                                            class="text-destructive text-2xs mt-1 flex items-center gap-1.5 font-bold"
                                         >
                                             <AlertTriangle
                                                 class="h-3 w-3 shrink-0"
@@ -948,28 +904,9 @@ onMounted(() => {
 
                                     <!-- Status -->
                                     <td class="px-4 py-3 whitespace-nowrap">
-                                        <span
-                                            class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider uppercase"
-                                            :class="
-                                                item.is_valid
-                                                    ? 'border border-emerald-500/30 bg-emerald-500/20 text-emerald-400'
-                                                    : 'border-destructive/30 bg-destructive/20 text-destructive border'
-                                            "
-                                        >
-                                            <span
-                                                class="h-1.5 w-1.5 rounded-full"
-                                                :class="
-                                                    item.is_valid
-                                                        ? 'bg-emerald-400'
-                                                        : 'bg-destructive'
-                                                "
-                                            ></span>
-                                            <span>{{
-                                                item.is_valid
-                                                    ? 'VALID'
-                                                    : 'INVALID STUB'
-                                            }}</span>
-                                        </span>
+                                        <SubtitleHealthStatusBadge
+                                            :is-valid="!!item.is_valid"
+                                        />
                                     </td>
 
                                     <!-- Detected Language -->
@@ -987,13 +924,12 @@ onMounted(() => {
                                                 >
                                                 <span
                                                     v-if="item.confidence"
-                                                    class="text-muted-foreground font-mono text-[10px] tabular-nums"
+                                                    class="text-muted-foreground text-2xs font-mono tabular-nums"
                                                     >{{
-                                                        Math.round(
-                                                            item.confidence *
-                                                                100,
+                                                        confidenceLabel(
+                                                            item.confidence,
                                                         )
-                                                    }}% confidence</span
+                                                    }}</span
                                                 >
                                             </div>
                                         </div>
@@ -1003,9 +939,15 @@ onMounted(() => {
                                     <td
                                         class="text-muted-foreground px-4 py-3 font-mono whitespace-nowrap tabular-nums"
                                     >
-                                        <div>{{ item.cue_count }} cues</div>
+                                        <div>
+                                            {{
+                                                t('subtitles.cue_count', {
+                                                    count: item.cue_count,
+                                                })
+                                            }}
+                                        </div>
                                         <div
-                                            class="text-muted-foreground/75 text-[10px]"
+                                            class="text-muted-foreground/75 text-2xs"
                                         >
                                             {{ formatBytes(item.file_size) }}
                                         </div>
@@ -1013,106 +955,107 @@ onMounted(() => {
 
                                     <!-- Action / Target Filename -->
                                     <td class="px-4 py-3">
-                                        <div
-                                            v-if="
-                                                item.action === 'deleted' ||
-                                                item.action ===
-                                                    'deleted_invalid'
+                                        <SubtitleHealthAction
+                                            :action="item.action"
+                                            :target-filename="
+                                                item.target_filename
                                             "
-                                            class="text-destructive flex items-center gap-1 text-xs font-bold"
-                                        >
-                                            <Trash2 class="h-3.5 w-3.5" />
-                                            <span>{{
-                                                isRTL
-                                                    ? 'تم الحذف بنجاح'
-                                                    : 'Deleted'
-                                            }}</span>
-                                        </div>
-                                        <div
-                                            v-else-if="
-                                                item.action ===
-                                                'flagged_for_deletion'
-                                            "
-                                            class="text-destructive flex items-center gap-1 text-xs font-bold"
-                                        >
-                                            <AlertTriangle
-                                                class="h-3.5 w-3.5"
-                                            />
-                                            <span>{{
-                                                isRTL
-                                                    ? 'مرشح للحذف (تالف/وهمي)'
-                                                    : 'Flagged for Deletion'
-                                            }}</span>
-                                        </div>
-                                        <div
-                                            v-else-if="
-                                                item.action === 'renamed'
-                                            "
-                                            class="text-primary text-xs font-bold"
-                                        >
-                                            <div
-                                                class="flex items-center gap-1"
-                                            >
-                                                <Tag
-                                                    class="text-primary h-3.5 w-3.5 shrink-0"
-                                                />
-                                                <span class="truncate">{{
-                                                    item.target_filename
-                                                }}</span>
-                                            </div>
-                                            <span
-                                                class="text-[10px] text-emerald-400"
-                                                >{{
-                                                    isRTL
-                                                        ? 'تمت إعادة التسمية بنجاح'
-                                                        : 'Renamed'
-                                                }}</span
-                                            >
-                                        </div>
-                                        <div
-                                            v-else-if="
-                                                item.action === 'would_rename'
-                                            "
-                                            class="text-xs font-bold text-indigo-400"
-                                        >
-                                            <div
-                                                class="flex items-center gap-1"
-                                            >
-                                                <Tag
-                                                    class="h-3.5 w-3.5 shrink-0 text-indigo-400"
-                                                />
-                                                <span class="truncate">{{
-                                                    item.target_filename
-                                                }}</span>
-                                            </div>
-                                            <span
-                                                class="text-muted-foreground text-[10px]"
-                                                >{{
-                                                    isRTL
-                                                        ? 'سيتم التعديل عند التنفيذ'
-                                                        : 'Target Standard Name'
-                                                }}</span
-                                            >
-                                        </div>
-                                        <div
-                                            v-else-if="
-                                                item.action ===
-                                                'already_standard'
-                                            "
-                                            class="flex items-center gap-1 text-xs font-bold text-emerald-400"
-                                        >
-                                            <CheckCircle2 class="h-3.5 w-3.5" />
-                                            <span>{{
-                                                isRTL
-                                                    ? 'تسمية معيارية صحيحة'
-                                                    : 'Already Standard'
-                                            }}</span>
-                                        </div>
+                                        />
                                     </td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
+
+                    <!-- Stacked cards (phones) -->
+                    <ul class="space-y-3 p-3 sm:hidden">
+                        <li
+                            v-for="(item, idx) in paginatedCheckerItems"
+                            :key="idx"
+                        >
+                            <DataTableCard
+                                class="gap-3 p-4"
+                                :title="item.file_name"
+                                :subtitle="item.original_path"
+                            >
+                                <template #badge>
+                                    <SubtitleHealthStatusBadge
+                                        :is-valid="!!item.is_valid"
+                                    />
+                                </template>
+                                <div
+                                    v-if="item.issues && item.issues.length > 0"
+                                    class="text-destructive text-2xs flex items-center gap-1.5 font-bold"
+                                >
+                                    <AlertTriangle class="h-3 w-3 shrink-0" />
+                                    <span>{{ item.issues.join(', ') }}</span>
+                                </div>
+                                <dl class="grid grid-cols-2 gap-3 text-xs">
+                                    <div class="min-w-0">
+                                        <dt
+                                            class="text-muted-foreground text-2xs font-mono tracking-wider uppercase"
+                                        >
+                                            {{
+                                                t('subtitles.detected_language')
+                                            }}
+                                        </dt>
+                                        <dd class="flex items-center gap-1.5">
+                                            <span>{{ item.flag }}</span>
+                                            <span
+                                                class="text-foreground truncate font-bold"
+                                                >{{ item.language_name }}</span
+                                            >
+                                        </dd>
+                                        <dd
+                                            v-if="item.confidence"
+                                            class="text-muted-foreground text-2xs font-mono tabular-nums"
+                                        >
+                                            {{
+                                                confidenceLabel(item.confidence)
+                                            }}
+                                        </dd>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <dt
+                                            class="text-muted-foreground text-2xs font-mono tracking-wider uppercase"
+                                        >
+                                            {{ t('subtitles.cues') }}
+                                        </dt>
+                                        <dd
+                                            class="text-muted-foreground font-mono tabular-nums"
+                                        >
+                                            {{
+                                                t('subtitles.cue_count', {
+                                                    count: item.cue_count,
+                                                })
+                                            }}
+                                            ·
+                                            {{ formatBytes(item.file_size) }}
+                                        </dd>
+                                    </div>
+                                    <div class="col-span-2 min-w-0">
+                                        <dt
+                                            class="text-muted-foreground text-2xs font-mono tracking-wider uppercase"
+                                        >
+                                            {{
+                                                t(
+                                                    'subtitles.action_target_name',
+                                                )
+                                            }}
+                                        </dt>
+                                        <dd>
+                                            <SubtitleHealthAction
+                                                :action="item.action"
+                                                :target-filename="
+                                                    item.target_filename
+                                                "
+                                            />
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </DataTableCard>
+                        </li>
+                    </ul>
 
                     <!-- Pagination -->
                     <div
@@ -1146,12 +1089,8 @@ onMounted(() => {
                     <input
                         v-model="filterText"
                         type="text"
-                        :placeholder="
-                            isRTL
-                                ? 'تصفية حسب الاسم...'
-                                : 'Filter media items...'
-                        "
-                        class="cf-field border-border/80 bg-card/80 text-foreground focus:border-primary h-10 w-full rounded-xl border ps-9 pe-3 text-xs font-semibold focus:outline-none"
+                        :placeholder="t('subtitles.filter_media_items')"
+                        class="cf-field w-full ps-9 pe-3 text-xs font-semibold"
                     />
                 </div>
 
@@ -1163,13 +1102,13 @@ onMounted(() => {
                         class="cf-glass border-border/80 bg-card text-foreground focus:border-primary h-10 rounded-xl border px-3 text-xs font-bold focus:outline-none"
                     >
                         <option value="all" class="bg-card text-foreground">
-                            {{ isRTL ? 'كل الوسائط' : 'All Media Types' }}
+                            {{ t('subtitles.all_media_types') }}
                         </option>
                         <option value="movie" class="bg-card text-foreground">
-                            {{ isRTL ? 'الأفلام فقط' : 'Movies Only' }}
+                            {{ t('subtitles.movies_only') }}
                         </option>
                         <option value="episode" class="bg-card text-foreground">
-                            {{ isRTL ? 'حلقات المسلسلات' : 'Series Episodes' }}
+                            {{ t('subtitles.series_episodes') }}
                         </option>
                     </select>
 
@@ -1179,25 +1118,19 @@ onMounted(() => {
                         class="cf-glass border-border/80 bg-card text-foreground focus:border-primary h-10 rounded-xl border px-3 text-xs font-bold focus:outline-none"
                     >
                         <option value="all" class="bg-card text-foreground">
-                            {{ isRTL ? 'كل الحالات' : 'All Status' }}
+                            {{ t('subtitles.all_status') }}
                         </option>
                         <option
                             value="missing_ar"
                             class="bg-card text-foreground"
                         >
-                            {{
-                                isRTL ? 'ينقصها ترجمة عربية' : 'Missing Arabic'
-                            }}
+                            {{ t('subtitles.missing_arabic') }}
                         </option>
                         <option
                             value="missing_en"
                             class="bg-card text-foreground"
                         >
-                            {{
-                                isRTL
-                                    ? 'ينقصها ترجمة إنجليزية'
-                                    : 'Missing English'
-                            }}
+                            {{ t('subtitles.missing_english') }}
                         </option>
                     </select>
 
@@ -1224,13 +1157,13 @@ onMounted(() => {
                 class="text-muted-foreground flex items-center justify-between px-1 text-xs font-bold tabular-nums"
             >
                 <span>
-                    {{ isRTL ? 'إجمالي العناصر:' : 'Total items:' }}
+                    {{ t('subtitles.total_items') }}
                     <strong class="text-primary">{{
                         filteredItems.length
                     }}</strong>
                 </span>
                 <span v-if="totalPages > 1">
-                    {{ isRTL ? 'الصفحة' : 'Page' }} {{ currentPage }} /
+                    {{ t('common.page') }} {{ currentPage }} /
                     {{ totalPages }}
                 </span>
             </div>
@@ -1243,32 +1176,28 @@ onMounted(() => {
                 <div
                     v-for="item in paginatedItems"
                     :key="`${item.type}-${item.id}`"
-                    class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition-all"
+                    class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition"
                 >
                     <div>
                         <div
                             class="mb-2 flex items-center justify-between gap-2"
                         >
                             <span
-                                class="cinema-badge text-[10px] font-bold"
+                                class="cinema-badge text-2xs font-bold"
                                 :class="
                                     item.type === 'movie'
                                         ? 'border-primary/30 bg-primary/15 text-primary border'
-                                        : 'border border-purple-500/30 bg-purple-500/15 text-purple-300'
+                                        : 'border-accent-500/30 bg-accent-500/15 text-accent-300 border'
                                 "
                             >
                                 {{
                                     item.type === 'movie'
-                                        ? isRTL
-                                            ? 'فيلم'
-                                            : 'Movie'
-                                        : isRTL
-                                          ? 'حلقة مسلسل'
-                                          : 'Episode'
+                                        ? t('subtitles.movie')
+                                        : t('subtitles.episode')
                                 }}
                             </span>
                             <span
-                                class="text-muted-foreground font-mono text-[10px] tabular-nums"
+                                class="text-muted-foreground text-2xs font-mono tabular-nums"
                             >
                                 {{ item.year || item.season_info || '' }}
                             </span>
@@ -1295,85 +1224,75 @@ onMounted(() => {
                     <div class="border-border/60 mt-4 space-y-2 border-t pt-3">
                         <div class="flex items-center gap-2">
                             <!-- Arabic Subtitle Action -->
-                            <button
-                                type="button"
-                                @click="openPickerModal(item, 'ar')"
-                                :disabled="!item.missing_ar"
-                                class="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-all active:scale-95"
-                                :class="
-                                    !item.missing_ar
-                                        ? 'cursor-default border border-emerald-500/25 bg-emerald-500/10 text-emerald-400'
-                                        : 'bg-primary text-primary-foreground shadow-primary/25 shadow-sm hover:brightness-105'
+                            <Button
+                                :variant="
+                                    item.missing_ar ? 'default' : 'outline'
                                 "
+                                size="sm"
+                                class="flex-1"
+                                :class="
+                                    !item.missing_ar &&
+                                    'border-success-500/25 bg-success-500/10 text-success-400 disabled:opacity-100'
+                                "
+                                :disabled="!item.missing_ar"
+                                @click="openPickerModal(item, 'ar')"
                             >
                                 <Check
                                     v-if="!item.missing_ar"
-                                    class="h-3.5 w-3.5"
+                                    class="size-3.5"
                                 />
-                                <Download v-else class="h-3.5 w-3.5" />
+                                <Download v-else class="size-3.5" />
                                 <span>{{
                                     !item.missing_ar
-                                        ? isRTL
-                                            ? 'العربية متوفرة'
-                                            : 'Arabic Ready'
-                                        : isRTL
-                                          ? 'تحميل العربية'
-                                          : 'Get Arabic'
+                                        ? t('subtitles.arabic_ready')
+                                        : t('subtitles.get_arabic')
                                 }}</span>
-                            </button>
+                            </Button>
 
                             <!-- English Subtitle Action -->
-                            <button
-                                type="button"
-                                @click="openPickerModal(item, 'en')"
-                                :disabled="!item.missing_en"
-                                class="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-all active:scale-95"
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                class="flex-1"
                                 :class="
-                                    !item.missing_en
-                                        ? 'cursor-default border border-emerald-500/25 bg-emerald-500/10 text-emerald-400'
-                                        : 'cf-glass border-border/80 text-foreground hover:border-primary/40 border'
+                                    !item.missing_en &&
+                                    'border-success-500/25 bg-success-500/10 text-success-400 disabled:opacity-100'
                                 "
+                                :disabled="!item.missing_en"
+                                @click="openPickerModal(item, 'en')"
                             >
                                 <Check
                                     v-if="!item.missing_en"
-                                    class="h-3.5 w-3.5"
+                                    class="size-3.5"
                                 />
-                                <Download v-else class="h-3.5 w-3.5" />
+                                <Download v-else class="size-3.5" />
                                 <span>{{
                                     !item.missing_en
-                                        ? isRTL
-                                            ? 'الإنجليزية متوفرة'
-                                            : 'English Ready'
-                                        : isRTL
-                                          ? 'تحميل الإنجليزية'
-                                          : 'Get English'
+                                        ? t('subtitles.english_ready')
+                                        : t('subtitles.get_english')
                                 }}</span>
-                            </button>
+                            </Button>
                         </div>
 
                         <!-- 1-Click Arabic Translation from English -->
-                        <button
+                        <ActionButton
                             v-if="item.missing_ar"
-                            type="button"
+                            variant="outline"
+                            size="sm"
+                            class="text-primary hover:text-primary w-full"
+                            :loading="isGeneratingArabicId === item.id"
+                            :loading-text="
+                                t('subtitles.translating_from_english')
+                            "
+                            :label="
+                                t('subtitles.translate_arabic_from_english')
+                            "
                             @click="generateArabicFromEnglish(item)"
-                            :disabled="isGeneratingArabicId === item.id"
-                            class="border-primary/35 bg-primary/10 text-primary hover:bg-primary/20 flex min-h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-all active:scale-95 disabled:opacity-50"
                         >
-                            <RefreshCw
-                                v-if="isGeneratingArabicId === item.id"
-                                class="text-primary h-3 w-3 animate-spin"
-                            />
-                            <Sparkles v-else class="text-primary h-3 w-3" />
-                            <span>{{
-                                isGeneratingArabicId === item.id
-                                    ? isRTL
-                                        ? 'جارٍ الترجمة والتوليد...'
-                                        : 'Translating from English...'
-                                    : isRTL
-                                      ? 'توليد ترجمة عربية من الإنجليزية'
-                                      : 'Translate Arabic from English'
-                            }}</span>
-                        </button>
+                            <template #icon>
+                                <Sparkles class="text-primary size-3.5" />
+                            </template>
+                        </ActionButton>
                     </div>
                 </div>
             </div>
@@ -1383,20 +1302,12 @@ onMounted(() => {
                 v-else
                 class="cf-glass border-border/80 text-muted-foreground rounded-3xl border p-12 text-center"
             >
-                <CheckCheck class="mx-auto mb-3 h-12 w-12 text-emerald-400" />
+                <CheckCheck class="text-success-400 mx-auto mb-3 h-12 w-12" />
                 <h3 class="text-foreground text-base font-bold">
-                    {{
-                        isRTL
-                            ? 'جميع الوسائط تحتوي على ترجمات كاملة!'
-                            : 'All Media Subtitles Synchronized!'
-                    }}
+                    {{ t('subtitles.all_media_subtitles_synchronized') }}
                 </h3>
                 <p class="text-muted-foreground mt-1 text-xs">
-                    {{
-                        isRTL
-                            ? 'لا توجد وسائط تنقصها ترجمات وفقاً لخيارات التصفية المحددة.'
-                            : 'No items match your filter criteria.'
-                    }}
+                    {{ t('subtitles.no_items_match_your_filter_criteria') }}
                 </p>
             </div>
 
@@ -1423,20 +1334,16 @@ onMounted(() => {
                 <div class="flex items-center gap-2">
                     <Sparkles class="text-primary h-5 w-5" />
                     <h3 class="text-foreground text-base font-extrabold">
-                        {{
-                            isRTL
-                                ? 'البحث السحابي الفوري (SubDL & OpenSubtitles Engine)'
-                                : 'Live Cloud Subtitle Search Engine'
-                        }}
+                        {{ t('subtitles.live_cloud_subtitle_search_engine') }}
                     </h3>
                 </div>
                 <div
-                    class="flex items-center gap-2 font-mono text-xs font-bold text-emerald-400"
+                    class="text-success-400 flex items-center gap-2 font-mono text-xs font-bold"
                 >
                     <span
-                        class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"
+                        class="bg-success-400 h-2 w-2 animate-pulse rounded-full"
                     ></span>
-                    <span>SubDL & OpenSubtitles Live Active</span>
+                    <span>{{ t('subtitles.providers_live_active') }}</span>
                 </div>
             </div>
 
@@ -1450,11 +1357,9 @@ onMounted(() => {
                         @keyup.enter="performSearch"
                         type="text"
                         :placeholder="
-                            isRTL
-                                ? 'ابحث عن اسم الفيلم أو المسلسل...'
-                                : 'Search movie or series title...'
+                            t('subtitles.search_movie_or_series_title')
                         "
-                        class="cf-field border-border/80 bg-card/80 text-foreground focus:border-primary h-11 w-full rounded-2xl border ps-10 pe-4 text-sm font-semibold focus:outline-none"
+                        class="cf-field w-full ps-10 pe-4 text-sm font-semibold"
                     />
                 </div>
 
@@ -1482,19 +1387,13 @@ onMounted(() => {
                     </option>
                 </select>
 
-                <button
-                    type="button"
+                <ActionButton
+                    size="lg"
+                    :icon="Search"
+                    :loading="isSearching"
+                    :label="t('subtitles.search_cloud')"
                     @click="performSearch"
-                    :disabled="isSearching"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-black shadow-lg transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
-                >
-                    <RefreshCw
-                        v-if="isSearching"
-                        class="h-4 w-4 animate-spin"
-                    />
-                    <Search v-else class="h-4 w-4" />
-                    <span>{{ isRTL ? 'بحث سحابي' : 'Search Cloud' }}</span>
-                </button>
+                />
             </div>
 
             <!-- Search Results Display -->
@@ -1505,11 +1404,7 @@ onMounted(() => {
                 <div
                     class="text-muted-foreground mb-2 text-xs font-bold tracking-wider uppercase tabular-nums"
                 >
-                    {{
-                        isRTL
-                            ? 'نتائج البحث السحابية'
-                            : 'Cloud Subtitle Matches'
-                    }}
+                    {{ t('subtitles.cloud_subtitle_matches') }}
                     ({{ searchResults.length }})
                 </div>
                 <div
@@ -1526,10 +1421,10 @@ onMounted(() => {
                                 {{ sub.release || sub.file_name }}
                             </div>
                             <div
-                                class="text-muted-foreground mt-0.5 flex items-center gap-2 text-[11px] tabular-nums"
+                                class="text-muted-foreground mt-0.5 flex items-center gap-2 text-xs tabular-nums"
                             >
                                 <span
-                                    class="cinema-badge border-primary/30 bg-primary/10 text-primary border text-[10px]"
+                                    class="cinema-badge border-primary/30 bg-primary/10 text-primary text-2xs border"
                                     >{{ sub.provider }}</span
                                 >
                                 <span
@@ -1542,9 +1437,9 @@ onMounted(() => {
                         </div>
                     </div>
                     <span
-                        class="cinema-badge shrink-0 border border-emerald-500/30 bg-emerald-500/20 text-xs font-bold text-emerald-400"
+                        class="cinema-badge border-success-500/30 bg-success-500/20 text-success-400 shrink-0 border text-xs font-bold"
                     >
-                        {{ isRTL ? 'متطابق بنسبة 100%' : '100% Synced' }}
+                        {{ t('subtitles.100_synced') }}
                     </span>
                 </div>
 
@@ -1570,5 +1465,5 @@ onMounted(() => {
             @close="isPickerOpen = false"
             @downloaded="onSubtitleDownloaded"
         />
-    </AppLayout>
+    </div>
 </template>

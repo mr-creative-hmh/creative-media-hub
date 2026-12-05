@@ -23,10 +23,13 @@ class QualityUpgradeAuditService
 
     protected ?string $ffmpegPath = null;
 
+    /** @var array{movies: array<int, array<string, mixed>>, episodes: array<int, array<string, mixed>>, series_groups: array<int, array<string, mixed>>, total_count: int}|null */
     protected ?array $memoizedLowRes = null;
 
+    /** @var array{items: array<int, array<string, mixed>>, total_count: int, by_category: array<string, int>}|null */
     protected ?array $memoizedPoorQuality = null;
 
+    /** @var array<string, int>|null */
     protected ?array $memoizedUpgradeMetrics = null;
 
     public function __construct()
@@ -129,7 +132,7 @@ class QualityUpgradeAuditService
                 }
 
                 $series = $ep->series;
-                $sNum = (int) ($ep->season?->season_number ?? 1);
+                $sNum = (int) ($ep->season->season_number ?? 1);
                 $epNum = (int) $ep->episode_number;
                 $sizeBytes = (int) ($ep->file_size_bytes ?: ($ep->file_path && file_exists($ep->file_path) ? filesize($ep->file_path) : 0));
 
@@ -141,7 +144,7 @@ class QualityUpgradeAuditService
                     'title' => $ep->title ?: ($series?->title ? "{$series->title} - ".sprintf('S%02dE%02d', $sNum, $epNum) : 'Episode'),
                     'title_ar' => $ep->title_ar,
                     'episode_title' => $ep->title,
-                    'series_title' => $series?->title ?? 'TV Series',
+                    'series_title' => $series->title ?? 'TV Series',
                     'series_title_ar' => $series?->title_ar,
                     'season_number' => $sNum,
                     'episode_number' => $epNum,
@@ -170,7 +173,7 @@ class QualityUpgradeAuditService
                     $seriesGroupsMap[$sKey] = [
                         'id' => $sKey,
                         'series_id' => $series?->id,
-                        'series_title' => $series?->title ?? 'TV Series',
+                        'series_title' => $series->title ?? 'TV Series',
                         'series_title_ar' => $series?->title_ar,
                         'poster_path' => $series?->poster_path ?: $ep->still_path,
                         'release_year' => $series?->release_year,
@@ -238,10 +241,15 @@ class QualityUpgradeAuditService
                 'watermarked_rip' => 0,
             ];
 
-            // Preload all DownloadItem records to eliminate N+1 SQL queries across 5,700+ items
+            // Preload the DownloadItem records that can match a file (streamed, slim columns) to avoid N+1 queries
             $downloadByPath = [];
             $downloadByIndexId = [];
-            foreach (DownloadItem::query()->select(['id', 'title', 'organized_path', 'indexed_id'])->get() as $dl) {
+            $matchableDownloads = DownloadItem::query()
+                ->select(['id', 'title', 'organized_path', 'indexed_id'])
+                ->where(fn ($query) => $query->whereNotNull('organized_path')->orWhereNotNull('indexed_id'))
+                ->lazyById(1000);
+
+            foreach ($matchableDownloads as $dl) {
                 if (! empty($dl->organized_path)) {
                     $downloadByPath[strtolower(str_replace('\\', '/', $dl->organized_path))] = $dl;
                 }
@@ -329,7 +337,7 @@ class QualityUpgradeAuditService
                 $normPath = strtolower(str_replace('\\', '/', (string) $ep->file_path));
                 $matchedDownload = $downloadByPath[$normPath] ?? null;
 
-                $seriesYear = (int) ($series?->release_year ?? 0);
+                $seriesYear = (int) ($series->release_year ?? 0);
                 $epAudioCh = (int) ($ep->audio_channels ?? 2);
                 $shouldInspectBinary = $seriesYear >= 2024
                     || $epAudioCh === 1
@@ -338,8 +346,8 @@ class QualityUpgradeAuditService
 
                 $inspection = $this->inspectFileForQualityIssues((string) $ep->file_path, 'episode', [
                     'id' => $ep->id,
-                    'title' => $ep->title ?: ($series?->title ?? ''),
-                    'series_title' => $series?->title ?? '',
+                    'title' => $ep->title ?: ($series->title ?? ''),
+                    'series_title' => $series->title ?? '',
                     'release_year' => $series?->release_year,
                     'audio_channels' => $ep->audio_channels,
                     'audio_codec' => $ep->audio_codec,
@@ -360,7 +368,7 @@ class QualityUpgradeAuditService
                     $category = $inspection['category'];
                     $categoriesCount[$category] = ($categoriesCount[$category] ?? 0) + 1;
 
-                    $sNum = (int) ($ep->season?->season_number ?? 1);
+                    $sNum = (int) ($ep->season->season_number ?? 1);
                     $epNum = (int) $ep->episode_number;
                     $sizeBytes = (int) ($ep->file_size_bytes ?: ($ep->file_path && file_exists($ep->file_path) ? filesize($ep->file_path) : 0));
                     $effectiveRes = $this->resolveEffectiveResolution($ep->resolution, $ep->file_path);
@@ -373,7 +381,7 @@ class QualityUpgradeAuditService
                         'title' => $ep->title ?: ($series?->title ? "{$series->title} - ".sprintf('S%02dE%02d', $sNum, $epNum) : 'Episode'),
                         'title_ar' => $ep->title_ar,
                         'episode_title' => $ep->title,
-                        'series_title' => $series?->title ?? 'TV Series',
+                        'series_title' => $series->title ?? 'TV Series',
                         'series_title_ar' => $series?->title_ar,
                         'season_number' => $sNum,
                         'episode_number' => $epNum,

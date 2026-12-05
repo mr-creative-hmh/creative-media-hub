@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\MetadataManagementController;
 use App\Models\AppSetting;
 use App\Models\Episode;
 use App\Models\MediaItem;
@@ -11,6 +10,7 @@ use App\Models\Series;
 use App\Models\Subtitle;
 use App\Services\Metadata\ArtworkDownloadService;
 use App\Services\Metadata\LibraryMasterIndexService;
+use App\Services\Metadata\MediaFileRenamingService;
 use App\Services\Organizer\PhysicalOrganizerService;
 use App\Services\Scanner\VirtualLibraryScannerService;
 use App\Services\Scout\LibraryGapService;
@@ -67,7 +67,7 @@ class Phase1BackendBugFixesTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonPath('total', 2);
 
-        $cached = Cache::get('instant_search_v4_'.md5('matrix'));
+        $cached = Cache::get('instant_search_v4_'.md5('matrix').'.all');
         $this->assertIsArray($cached);
         $this->assertIsArray($cached['movies']);
         $this->assertIsArray($cached['collections']);
@@ -174,9 +174,7 @@ class Phase1BackendBugFixesTest extends TestCase
             ->assertJsonPath('exists', false)
             ->assertJsonPath('candidate_path', $candidate);
 
-        $controller = app(MetadataManagementController::class);
-        $method = new \ReflectionMethod($controller, 'isDedicatedMovieFolder');
-        $this->assertFalse($method->invoke($controller, $moviesDir, $movie->id));
+        $this->assertFalse(app(MediaFileRenamingService::class)->isDedicatedMovieFolder($moviesDir, $movie->id));
     }
 
     public function test_fix_match_collection_rejects_series_media_type(): void

@@ -38,9 +38,6 @@ class FixMatchCollectionController extends Controller
             if ($item->collection_id && ! $collectionsMap[$name]['id']) {
                 $collectionsMap[$name]['id'] = $item->collection_id;
             }
-            if ($item->collection_id_source && ! $collectionsMap[$name]['source']) {
-                $collectionsMap[$name]['source'] = $item->collection_id_source;
-            }
         }
 
         // Also check collections_extended.json for additional metadata
@@ -52,9 +49,6 @@ class FixMatchCollectionController extends Controller
                 if ($name && isset($collectionsMap[$name])) {
                     if (! empty($ext['collection_id']) && ! $collectionsMap[$name]['id']) {
                         $collectionsMap[$name]['id'] = $ext['collection_id'];
-                    }
-                    if (! empty($ext['collection_id_source']) && ! $collectionsMap[$name]['source']) {
-                        $collectionsMap[$name]['source'] = $ext['collection_id_source'];
                     }
                 }
             }
@@ -80,7 +74,7 @@ class FixMatchCollectionController extends Controller
             'collection_mode' => 'required|string|in:existing,new,none',
             'existing_collection_name' => 'nullable|string',
             'new_collection_name' => 'nullable|string',
-            'collection_external_id' => 'nullable|string',
+            'collection_external_id' => 'nullable|integer|min:1',
             'collection_source' => 'nullable|string',
             'reorganize_folder' => 'nullable|boolean',
         ]);
@@ -137,7 +131,7 @@ class FixMatchCollectionController extends Controller
             if (! $collectionName) {
                 return response()->json(['success' => false, 'error' => 'New collection name is required.'], 422);
             }
-            $collectionId = $validated['collection_external_id'] ? trim($validated['collection_external_id']) : null;
+            $collectionId = $validated['collection_external_id'] ? (int) $validated['collection_external_id'] : null;
             $collectionSource = $validated['collection_source'] ?: 'tmdb';
         }
 
@@ -146,7 +140,7 @@ class FixMatchCollectionController extends Controller
         $media->collection_id_source = $collectionSource;
 
         // Physical folder relocation if requested
-        if ($reorganize && $media instanceof MediaItem && $media->folder_path && File::isDirectory($media->folder_path)) {
+        if ($reorganize && $media->folder_path && File::isDirectory($media->folder_path)) {
             $sanitizedColName = trim(preg_replace('/[:*?"<>|]/', '', $collectionName));
             $currentFolder = str_replace('\\', '/', $media->folder_path);
 

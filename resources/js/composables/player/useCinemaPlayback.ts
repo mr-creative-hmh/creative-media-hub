@@ -1,9 +1,28 @@
 import { ref, computed, nextTick, type Ref } from 'vue';
+import { canSeekInElement } from '@/lib/player/elementSeek';
+import { createRelativeSeekQueue } from '@/lib/player/relativeSeekQueue';
 import { MseBackendClient } from '@/lib/player/webEngine/mseBackendClient';
 import {
     getBrowserCodecCapabilities,
+    hevcSupportFor,
     selectOptimalEngineMode,
 } from '@/lib/player/codecCapabilities';
+import { useI18n } from '@/i18n/useI18n';
+import { api } from '@/lib/http';
+import { seekKeyframe } from '@/routes/api/media';
+import { progress as playbackProgress } from '@/routes/api/playback';
+import {
+    episode as directEpisodeStream,
+    movie as directMovieStream,
+} from '@/routes/stream';
+import {
+    episode as mseEpisodeStream,
+    movie as mseMovieStream,
+} from '@/routes/stream/mse';
+import {
+    episode as remuxEpisodeStream,
+    movie as remuxMovieStream,
+} from '@/routes/stream/remux';
 
 export interface UseCinemaPlaybackOptions {
     item: Ref<any>;
@@ -14,10 +33,11 @@ export interface UseCinemaPlaybackOptions {
     onTimeUpdateCallback?: (currentTime: number) => void;
     onItemChange?: (item: any) => void;
     onToast?: (message: string) => void;
-    t?: (key: string, params?: any) => string;
+    t?: (key: string, params?: Record<string, string | number>) => string;
 }
 
 export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
+    const { t } = useI18n();
     const activeItem = ref<any>(options.item.value);
     const videoRef = options.videoRef || ref<HTMLVideoElement | null>(null);
     const playerContainerRef =
@@ -80,32 +100,112 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         return selectOptimalEngineMode(mediaItem) !== 'direct';
     };
 
-    const getInitialEngineMode = (): 'web' | 'remux' | 'direct' => {
-        return selectOptimalEngineMode(options.item.value);
+    const savedEngineFor = (item: any): 'web' | 'remux' | 'direct' | null => {
+        try {
+            const type =
+                item?.series_id || item?.type === 'episode'
+                    ? 'episode'
+                    : 'movie';
+            const id = item?.watchable_id || item?.id;
+            const saved = localStorage.getItem(`stream_engine_${type}_${id}`);
+            return saved === 'web' || saved === 'remux' || saved === 'direct'
+                ? saved
+                : null;
+        } catch {
+            return null;
+        }
     };
 
-    const isRemuxStream = ref(checkNeedsRemux(options.item.value));
+    /** "Data saver": a light 720p server stream for weak devices and slow Wi-Fi. */
+    const dataSaver = ref(false);
+    try {
+        dataSaver.value = localStorage.getItem('cinema_data_saver') === 'true';
+    } catch {}
+
+    const getInitialEngineMode = (): 'web' | 'remux' | 'direct' => {
+        const mode =
+            savedEngineFor(options.item.value) ??
+            selectOptimalEngineMode(options.item.value);
+
+        // A direct stream sends the original file; data saver needs the server to re-encode.
+        return dataSaver.value && mode === 'direct' ? 'remux' : mode;
+    };
+
     const engineMode = ref<'web' | 'remux' | 'direct'>(getInitialEngineMode());
+    const isRemuxStream = ref(engineMode.value !== 'direct');
     const playbackRate = ref<number>(1.0);
     const remuxStartOffset = ref(
         isRemuxStream.value && pendingInitialSeek.value > 0
             ? pendingInitialSeek.value
             : 0,
     );
-    const isServerCached = ref(false);
-    const cachedStreamUrl = ref('');
     const webEngineInstance = ref<MseBackendClient | null>(null);
     const isSeekPending = ref(false);
+    /** Server stream fell back to a full video re-encode after a copy stream failed. */
+    const forceTranscode = ref(false);
+    /** Shown instead of an endless spinner when no playback mode works. */
+    const playbackError = ref<string | null>(null);
+    /**
+     * Negative audio delay (audio earlier than video). The browser's DelayNode can only delay
+     * audio, so the server trims the start of the audio instead (`audio_delay` stream param).
+     */
+    const serverAudioDelayMs = ref(0);
 
-    let audioWatchdogTimer: any = null;
+    /**
+     * Server remux/transcode streams start on a keyframe at or before the requested time. Ask the
+     * server which one *before* building the stream URL, so the scrubber, subtitles and saved
+     * progress use the stream's real start (otherwise they run 1-3 s ahead of the picture).
+     */
+    const resolveStreamStart = async (time: number): Promise<number> => {
+        if (time <= 2) {
+            return 0;
+        }
+        try {
+            const data = await api.get<{ keyframe?: number }>(
+                seekKeyframe({
+                    query: {
+                        type: isEpisode.value ? 'episode' : 'movie',
+                        id:
+                            activeItem.value?.watchable_id ||
+                            activeItem.value?.id,
+                        time,
+                    },
+                }),
+            );
+            if (typeof data.keyframe === 'number' && data.keyframe >= 0) {
+                return data.keyframe;
+            }
+        } catch {}
+
+        return time;
+    };
+
+    // A resumed remux stream must not be requested until its real start is known.
+    const isStreamStartResolved = ref(
+        !(
+            isRemuxStream.value &&
+            engineMode.value !== 'web' &&
+            remuxStartOffset.value > 0
+        ),
+    );
+    if (!isStreamStartResolved.value) {
+        void resolveStreamStart(remuxStartOffset.value).then((start) => {
+            remuxStartOffset.value = start;
+            currentTime.value = start;
+            options.onTimeUpdateCallback?.(start);
+            isStreamStartResolved.value = true;
+        });
+    }
+
+    let audioWatchdogTimer: ReturnType<typeof setTimeout> | undefined;
     let fallbackAttemptedForItemKey = '';
-    let mseSeekDebounceTimer: any = null;
+    let mseSeekDebounceTimer: ReturnType<typeof setTimeout> | undefined;
     let resolvePendingMseDebounce: (() => void) | null = null;
 
     const clearAudioWatchdog = () => {
         if (audioWatchdogTimer) {
             clearTimeout(audioWatchdogTimer);
-            audioWatchdogTimer = null;
+            audioWatchdogTimer = undefined;
         }
     };
 
@@ -113,7 +213,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         clearAudioWatchdog();
         if (mseSeekDebounceTimer) {
             clearTimeout(mseSeekDebounceTimer);
-            mseSeekDebounceTimer = null;
+            mseSeekDebounceTimer = undefined;
         }
         if (resolvePendingMseDebounce) {
             resolvePendingMseDebounce();
@@ -142,8 +242,10 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         destroyWebEngine();
         engineMode.value = 'remux';
         isRemuxStream.value = true;
-        remuxStartOffset.value = resumeAt;
         pendingInitialSeek.value = 0;
+        const start = await resolveStreamStart(resumeAt);
+        remuxStartOffset.value = start;
+        currentTime.value = start;
 
         if (options.onToast) {
             options.onToast(reason);
@@ -158,12 +260,125 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         }
     };
 
-    const handleDirectVideoError = () => {
-        if (engineMode.value === 'direct') {
-            void hotSwapEngineFallback(
-                'Switching to Server Remux (K-Lite Pipeline)',
-            );
+    /**
+     * Reload the server stream at the current position (start resolved to a keyframe).
+     */
+    const reloadServerStream = async () => {
+        const start = await resolveStreamStart(currentTime.value);
+        remuxStartOffset.value = start;
+        currentTime.value = start;
+        isSeekPending.value = true;
+        await nextTick();
+        if (videoRef.value) {
+            videoRef.value.src = streamUrl.value;
+            videoRef.value.load();
+            videoRef.value.playbackRate = playbackRate.value;
+            videoRef.value.play().catch(() => {});
         }
+    };
+
+    /**
+     * Step down one playback mode on a media error instead of leaving an endless spinner:
+     * direct -> server remux -> server re-encode -> visible error with Retry.
+     */
+    const handleVideoError = () => {
+        const video = videoRef.value;
+        const error = video?.error;
+        // Ignore aborted loads and errors from a previous source: switching engines changes `src`,
+        // and the cancelled request must not count as a failure of the new stream.
+        if (!video || !error || error.code === MediaError.MEDIA_ERR_ABORTED) {
+            return;
+        }
+        if (
+            engineMode.value !== 'web' &&
+            streamUrl.value &&
+            video.currentSrc &&
+            video.currentSrc !==
+                new URL(streamUrl.value, window.location.origin).href
+        ) {
+            return;
+        }
+
+        if (engineMode.value === 'direct') {
+            void hotSwapEngineFallback(t('player.fallback_klite_pipeline'));
+            return;
+        }
+        if (engineMode.value !== 'remux') {
+            return;
+        }
+        if (!forceTranscode.value) {
+            forceTranscode.value = true;
+            options.onToast?.(t('player.fallback_transcoding'));
+            void reloadServerStream();
+            return;
+        }
+        isBuffering.value = false;
+        playbackError.value = t('player.stream_failed');
+        void explainPlaybackFailure();
+    };
+
+    /**
+     * Distinguish "file not on disk" (e.g. drive disconnected) from a busy/failed server stream.
+     * The direct stream URL answers a HEAD request cheaply (no ffmpeg) with 404 for missing files.
+     */
+    const explainPlaybackFailure = async () => {
+        const targetId = activeItem.value?.watchable_id || activeItem.value?.id;
+        if (!targetId) {
+            return;
+        }
+        try {
+            const directUrl = isEpisode.value
+                ? directEpisodeStream.url(targetId)
+                : directMovieStream.url(targetId);
+            const response = await fetch(directUrl, {
+                method: 'HEAD',
+                credentials: 'same-origin',
+            });
+            if (response.status === 404 && playbackError.value) {
+                playbackError.value = t('player.file_missing');
+            }
+        } catch {}
+    };
+
+    /** Kept for callers using the old name. */
+    const handleDirectVideoError = handleVideoError;
+
+    const retryPlayback = () => {
+        playbackError.value = null;
+        isBuffering.value = true;
+        void reloadServerStream();
+    };
+
+    /**
+     * Apply a negative audio delay through the server stream (switching direct playback to the
+     * server stream when needed). Positive delays are handled in the browser and pass 0 here.
+     */
+    const setServerAudioDelay = async (delayMs: number) => {
+        const next = Math.min(0, Math.round(delayMs));
+        if (next === serverAudioDelayMs.value) {
+            return;
+        }
+        serverAudioDelayMs.value = next;
+
+        if (engineMode.value === 'web') {
+            await initWebEngine();
+            return;
+        }
+        if (engineMode.value === 'direct') {
+            if (next === 0) {
+                return;
+            }
+            engineMode.value = 'remux';
+            isRemuxStream.value = true;
+        }
+        await reloadServerStream();
+    };
+
+    /** Called when a different title starts playing in the same player. */
+    const resetPlaybackRecovery = () => {
+        forceTranscode.value = false;
+        playbackError.value = null;
+        fallbackAttemptedForItemKey = '';
     };
 
     const initWebEngine = async (): Promise<boolean> => {
@@ -174,14 +389,25 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         const targetId = activeItem.value?.watchable_id || activeItem.value?.id;
         if (!targetId) return false;
 
+        const query: Record<string, string> = {};
+        if (serverAudioDelayMs.value < 0) {
+            query.audio_delay = String(serverAudioDelayMs.value);
+        }
+        if (forceTranscode.value) {
+            query.transcode = '1';
+        }
+        if (dataSaver.value) {
+            query.quality = 'saver';
+        }
         const mseStreamUrl = isEpisode.value
-            ? `/stream/mse/episode/${targetId}`
-            : `/stream/mse/movie/${targetId}`;
+            ? mseEpisodeStream.url(targetId, { query })
+            : mseMovieStream.url(targetId, { query });
 
         isBuffering.value = true;
         const engine = new MseBackendClient({
             videoElement: videoRef.value,
             streamUrl: mseStreamUrl,
+            allowHevcCopy: hevcSupportFor(activeItem.value).mse,
             onBuffering: (buffering) => {
                 isBuffering.value = buffering;
             },
@@ -199,7 +425,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
                     err,
                 );
                 void hotSwapEngineFallback(
-                    'Web Media Engine interrupted — switching to Server Remux',
+                    t('player.fallback_web_engine_interrupted'),
                 );
             },
         });
@@ -228,7 +454,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             return true;
         }
         if (engineMode.value === 'web') {
-            await hotSwapEngineFallback('Falling back to Server Remux (AAC)');
+            await hotSwapEngineFallback(t('player.fallback_server_remux_aac'));
         }
         return false;
     };
@@ -239,7 +465,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             videoRef.value.playbackRate = rate;
         }
         if (options.onToast) {
-            options.onToast(`Playback Speed: ${rate}x`);
+            options.onToast(t('player.playback_speed_toast', { rate }));
         }
     };
 
@@ -258,23 +484,26 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
                 );
             }
             const caps = getBrowserCodecCapabilities();
-            if (caps.nativeHevcMp4) {
+            if (hevcSupportFor(activeItem.value).mse) {
                 params.push('cap_hevc=1');
             }
             if (caps.nativeAv1Mp4) {
                 params.push('cap_av1=1');
             }
+            if (forceTranscode.value) {
+                params.push('transcode=1');
+            }
+            if (dataSaver.value) {
+                params.push('quality=saver');
+            }
             const queryString = params.length > 0 ? `?${params.join('&')}` : '';
             if (isEpisode.value) {
-                return `/stream/mse/episode/${targetId}${queryString}`;
+                return `${mseEpisodeStream.url(targetId)}${queryString}`;
             }
-            return `/stream/mse/movie/${targetId}${queryString}`;
+            return `${mseMovieStream.url(targetId)}${queryString}`;
         }
 
         if (isRemuxStream.value) {
-            if (isServerCached.value && cachedStreamUrl.value) {
-                return cachedStreamUrl.value;
-            }
             const params: string[] = [];
             if (remuxStartOffset.value > 0) {
                 params.push(
@@ -282,27 +511,36 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
                 );
             }
             const caps = getBrowserCodecCapabilities();
-            if (caps.nativeHevcMp4) {
+            if (hevcSupportFor(activeItem.value).native) {
                 params.push('cap_hevc=1');
             }
             if (caps.nativeAv1Mp4) {
                 params.push('cap_av1=1');
             }
+            if (forceTranscode.value) {
+                params.push('transcode=1');
+            }
+            if (serverAudioDelayMs.value < 0) {
+                params.push(`audio_delay=${serverAudioDelayMs.value}`);
+            }
+            if (dataSaver.value) {
+                params.push('quality=saver');
+            }
             const queryString = params.length > 0 ? `?${params.join('&')}` : '';
             if (isEpisode.value) {
-                return `/stream/remux/episode/${targetId}${queryString}`;
+                return `${remuxEpisodeStream.url(targetId)}${queryString}`;
             }
-            return `/stream/remux/movie/${targetId}${queryString}`;
+            return `${remuxMovieStream.url(targetId)}${queryString}`;
         }
 
         if (isEpisode.value) {
-            return `/stream/episode/${targetId}`;
+            return directEpisodeStream.url(targetId);
         }
-        return `/stream/movie/${targetId}`;
+        return directMovieStream.url(targetId);
     });
 
     const effectiveVideoSrc = computed<string | undefined>(() => {
-        if (engineMode.value === 'web') {
+        if (engineMode.value === 'web' || !isStreamStartResolved.value) {
             return undefined;
         }
         return streamUrl.value;
@@ -365,12 +603,25 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         } else if (engineMode.value === 'remux') {
             engineMode.value = 'direct';
             isRemuxStream.value = false;
+            // The direct stream is the original file, so it cannot be the light one.
+            if (dataSaver.value) {
+                dataSaver.value = false;
+                try {
+                    localStorage.setItem('cinema_data_saver', 'false');
+                } catch {}
+            }
         } else {
             engineMode.value = 'web';
             isRemuxStream.value = true;
         }
 
-        remuxStartOffset.value = currentTime.value;
+        remuxStartOffset.value =
+            engineMode.value === 'remux'
+                ? await resolveStreamStart(currentTime.value)
+                : currentTime.value;
+        if (engineMode.value === 'remux') {
+            currentTime.value = remuxStartOffset.value;
+        }
         try {
             const type = isEpisode.value ? 'episode' : 'movie';
             const targetId =
@@ -388,10 +639,10 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         if (options.onToast) {
             const label =
                 engineMode.value === 'web'
-                    ? 'Web Media Engine active (In-Browser MSE)'
+                    ? t('player.web_engine_active')
                     : engineMode.value === 'remux'
-                      ? 'Server Remux active (AAC Sync)'
-                      : 'Direct Native Stream (Hardware)';
+                      ? t('player.remux_enabled')
+                      : t('player.remux_native_stream');
             options.onToast(label);
         }
 
@@ -409,7 +660,42 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         }
     };
 
+    /**
+     * Switch the light 720p stream on or off and restart the stream at the current position.
+     * Remembered for every title, since it describes the device and network, not the movie.
+     */
+    const toggleDataSaver = async () => {
+        dataSaver.value = !dataSaver.value;
+        try {
+            localStorage.setItem('cinema_data_saver', String(dataSaver.value));
+        } catch {}
+
+        options.onToast?.(
+            t(
+                dataSaver.value
+                    ? 'player.data_saver_on'
+                    : 'player.data_saver_off',
+            ),
+        );
+
+        if (engineMode.value === 'web') {
+            await initWebEngine();
+            return;
+        }
+        if (engineMode.value === 'direct') {
+            if (!dataSaver.value) {
+                return;
+            }
+            engineMode.value = 'remux';
+            isRemuxStream.value = true;
+        }
+        await reloadServerStream();
+    };
+
     let currentSeekToken = 0;
+
+    /** Where the user asked to go while a server-stream seek reloads (it starts at an earlier keyframe). */
+    let intendedSeekTarget: number | null = null;
 
     const executeSeek = async (targetSecs: number) => {
         const clamped = Math.max(
@@ -497,49 +783,25 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             return;
         }
 
-        if (isRemuxStream.value && !isServerCached.value) {
-            if (videoRef.value) {
-                const localTarget = clamped - remuxStartOffset.value;
-                if (localTarget >= 0) {
-                    const buffered = videoRef.value.buffered;
-                    for (let i = 0; i < buffered.length; i++) {
-                        if (
-                            localTarget >= buffered.start(i) &&
-                            buffered.end(i) - localTarget >= 0.25
-                        ) {
-                            videoRef.value.currentTime = localTarget;
-                            videoRef.value.playbackRate = playbackRate.value;
-                            if (videoRef.value.paused) {
-                                videoRef.value.play().catch(() => {});
-                            }
-                            return;
-                        }
-                    }
+        if (isRemuxStream.value) {
+            if (
+                videoRef.value &&
+                canSeekInElement(
+                    videoRef.value,
+                    clamped - remuxStartOffset.value,
+                )
+            ) {
+                videoRef.value.currentTime = clamped - remuxStartOffset.value;
+                videoRef.value.playbackRate = playbackRate.value;
+                if (videoRef.value.paused) {
+                    videoRef.value.play().catch(() => {});
                 }
+                return;
             }
             isBuffering.value = true;
             const seekToken = ++currentSeekToken;
-            let actualTarget = clamped;
-
-            if (clamped > 2) {
-                try {
-                    const type = isEpisode.value ? 'episode' : 'movie';
-                    const id =
-                        activeItem.value?.watchable_id || activeItem.value?.id;
-                    const res = await fetch(
-                        `/api/media/seek-keyframe?type=${type}&id=${id}&time=${clamped}`,
-                    );
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (
-                            typeof data.keyframe === 'number' &&
-                            data.keyframe >= 0
-                        ) {
-                            actualTarget = data.keyframe;
-                        }
-                    }
-                } catch {}
-            }
+            intendedSeekTarget = clamped;
+            const actualTarget = await resolveStreamStart(clamped);
 
             if (seekToken !== currentSeekToken) return;
 
@@ -568,22 +830,20 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         }
     };
 
-    let seekDebounceTimer: any = null;
+    const relativeSeeks = createRelativeSeekQueue({
+        // While a server stream reloads, count from where the user asked to go, not the keyframe.
+        currentTime: () => intendedSeekTarget ?? currentTime.value,
+        duration: () => duration.value,
+        run: (target) => void executeSeek(target),
+        // Each server-stream seek restarts ffmpeg, so wait a little longer to group presses.
+        delayMs: () => (isRemuxStream.value ? 450 : 150),
+    });
     const seekRelative = (seconds: number) => {
-        const current = currentTime.value;
-        const target = Math.max(
-            0,
-            Math.min(duration.value || 0, current + seconds),
-        );
+        const target = relativeSeeks.add(seconds);
         currentTime.value = target;
         if (options.onTimeUpdateCallback) {
             options.onTimeUpdateCallback(target);
         }
-
-        clearTimeout(seekDebounceTimer);
-        seekDebounceTimer = setTimeout(() => {
-            void executeSeek(currentTime.value);
-        }, 150);
     };
 
     const updateBufferProgress = () => {
@@ -620,12 +880,18 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
     const onTimeUpdate = () => {
         if (!videoRef.value) return;
 
+        // A queued relative seek owns the displayed time until it runs.
+        if (relativeSeeks.pendingTarget() !== null) {
+            return;
+        }
+
         const rawCurrent = videoRef.value.currentTime;
         if (isSeekPending.value) {
             if (rawCurrent > 1.0) {
                 return;
             }
             isSeekPending.value = false;
+            intendedSeekTarget = null;
         }
 
         if (
@@ -704,7 +970,11 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             fallbackAttemptedForItemKey !== itemKey.value
         ) {
             audioWatchdogTimer = setTimeout(() => {
-                const v = videoRef.value as any;
+                const v = videoRef.value as
+                    | (HTMLVideoElement & {
+                          webkitAudioDecodedByteCount?: number;
+                      })
+                    | null;
                 if (
                     !v ||
                     engineMode.value !== 'direct' ||
@@ -718,7 +988,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
                     v.webkitAudioDecodedByteCount === 0
                 ) {
                     void hotSwapEngineFallback(
-                        'Unsupported audio track detected — switching to Server Remux',
+                        t('player.fallback_unsupported_audio'),
                     );
                 }
             }, 2200);
@@ -737,6 +1007,9 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
             });
     };
 
+    /** Set when the server says this profile's daily watch time is used up. */
+    const timeLimitReached = ref(false);
+
     const savePlaybackProgress = async (isCompleted = false) => {
         if (!activeItem.value || !duration.value || duration.value <= 0) return;
         const timeSec = Math.floor(currentTime.value);
@@ -745,26 +1018,24 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         const completed = isCompleted || progressPct >= 92;
 
         try {
-            await fetch('/api/playback/progress', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as HTMLMetaElement
-                        )?.content || '',
-                },
-                body: JSON.stringify({
+            // keepalive: progress is also saved while the page/player is closing.
+            const response = await api.post<{
+                time_limit?: { reached: boolean } | null;
+            }>(
+                playbackProgress(),
+                {
                     watchable_id:
                         activeItem.value.watchable_id || activeItem.value.id,
                     watchable_type: isEpisode.value ? 'episode' : 'movie',
                     progress_seconds: completed ? 0 : timeSec,
                     duration_seconds: durSec,
                     is_completed: completed,
-                }),
-            });
+                },
+                { keepalive: true },
+            );
+            if (response?.time_limit?.reached) {
+                timeLimitReached.value = true;
+            }
         } catch {}
     };
 
@@ -804,8 +1075,7 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         playbackRate,
         setPlaybackRate,
         remuxStartOffset,
-        isServerCached,
-        cachedStreamUrl,
+        pendingInitialSeek,
         isEpisode,
         itemKey,
         streamUrl,
@@ -815,16 +1085,26 @@ export function useCinemaPlayback(options: UseCinemaPlaybackOptions) {
         toggleMute,
         toggleFullscreen,
         toggleStreamEngine,
+        dataSaver,
+        toggleDataSaver,
         executeSeek,
         seekRelative,
         onTimeUpdate,
         onLoadedMetadata,
         updateLiveResolution,
         savePlaybackProgress,
+        timeLimitReached,
         formatTime,
         checkNeedsRemux,
         selectOptimalEngine,
         handleDirectVideoError,
+        handleVideoError,
+        retryPlayback,
+        resetPlaybackRecovery,
+        setServerAudioDelay,
+        serverAudioDelayMs,
+        playbackError,
+        forceTranscode,
         effectiveVideoSrc,
         initWebEngine,
         destroyWebEngine,

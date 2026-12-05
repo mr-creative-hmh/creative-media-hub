@@ -17,6 +17,7 @@ use App\Services\Organizer\ZeroKeyGenreClassifierService;
 use App\Services\Scanner\VirtualLibraryScannerService;
 use App\Services\Subtitles\SubtitleLanguageDetectorService;
 use App\Services\Subtitles\SubtitleManagerService;
+use App\Support\LibraryPaths;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
@@ -33,6 +34,9 @@ class LibraryAcquisitionService
 
     /**
      * Organize a downloaded file and immediately scan it into the library.
+     *
+     * @param  array<mixed>  $metadata
+     * @return array<mixed>
      */
     public function organizeAndScanFile(
         string $sourceFilePath,
@@ -110,6 +114,8 @@ class LibraryAcquisitionService
     /**
      * Process completed DownloadItem if marked for auto-organize.
      * Supports single-file downloads and multi-file full season torrents.
+     *
+     * @return array<mixed>
      */
     public function handleCompletedDownload(DownloadItem $item): array
     {
@@ -165,7 +171,7 @@ class LibraryAcquisitionService
         }
 
         // Filter out any file that belongs to another active downloading item
-        $mediaFiles = array_values(array_filter(array_unique($mediaFiles), function ($path) use ($activeDownloadingPaths) {
+        $mediaFiles = array_values(array_filter(array_unique($mediaFiles), function (string $path) use ($activeDownloadingPaths): bool {
             $norm = str_replace('\\', '/', $path);
             foreach ($activeDownloadingPaths as $active) {
                 if ($norm === $active || str_starts_with($norm, rtrim($active, '/').'/')) {
@@ -213,9 +219,9 @@ class LibraryAcquisitionService
             }
         }
 
-        if (empty($sourceDir) && ! empty($mediaFiles)) {
+        if (empty($sourceDir)) {
             $firstDir = dirname($mediaFiles[0]);
-            $destFolder = str_replace('\\', '/', $item->destination_folder ?: 'D:/Media/Movies');
+            $destFolder = str_replace('\\', '/', $item->destination_folder ?: LibraryPaths::fallbackMovies());
             if ($firstDir && rtrim(str_replace('\\', '/', $firstDir), '/') !== rtrim($destFolder, '/') && File::isDirectory($firstDir)) {
                 $sourceDir = $firstDir;
             }
@@ -243,6 +249,8 @@ class LibraryAcquisitionService
 
     /**
      * Calculate destination path matching H:\Entertainment naming standards.
+     *
+     * @param  array<mixed>  $metadata
      */
     public function calculateCanonicalDestination(
         string $sourceFilePath,
@@ -288,6 +296,8 @@ class LibraryAcquisitionService
 
     /**
      * Build TV Series destination: H:/Entertainment/TV Shows/{Show} ({Years})/Season {SS}/{Show} - S{SS}E{EE} - {Title} [{Res}].{ext}
+     *
+     * @param  array<mixed>  $metadata
      */
     protected function buildSeriesDestination(string $sourcePath, string $targetRoot, string $ext, array $metadata): string
     {
@@ -322,7 +332,7 @@ class LibraryAcquisitionService
         // Look for existing series in DB (support exact & normalized title)
         $series = null;
         if (! empty($metadata['series_id'])) {
-            $series = Series::find($metadata['series_id']);
+            $series = Series::find((int) $metadata['series_id']);
         } elseif (! empty($seriesTitle)) {
             $series = Series::where('title', $seriesTitle)->first();
             if (! $series) {
@@ -398,6 +408,8 @@ class LibraryAcquisitionService
 
     /**
      * Build Movie destination: H:/Entertainment/Movies/{Genre}/{Collection}/{Title} ({Year})/{Title} ({Year}).{ext}
+     *
+     * @param  array<mixed>  $metadata
      */
     protected function buildMovieDestination(string $sourcePath, string $targetRoot, string $ext, array $metadata): string
     {
@@ -556,7 +568,7 @@ class LibraryAcquisitionService
 
             // Detect language accurately using SubtitleLanguageDetectorService (content + filename analysis)
             $detection = $subtitleDetector->detectLanguage($subFile, $subFilename);
-            $langCode = $detection['language'] ?? 'und';
+            $langCode = $detection['language'];
 
             if ($langCode === 'und') {
                 $langCode = 'en';
@@ -625,12 +637,8 @@ class LibraryAcquisitionService
             }
         }
 
-        // Fallbacks matching user's drive
-        if ($mediaType === 'series') {
-            return File::isDirectory('H:/Entertainment/TV Shows') ? 'H:/Entertainment/TV Shows' : 'D:/Media/Series';
-        }
-
-        return File::isDirectory('H:/Entertainment/Movies') ? 'H:/Entertainment/Movies' : 'D:/Media/Movies';
+        // Fallbacks: the library folder when its drive is connected, else the fallback folder
+        return LibraryPaths::destinationFor($mediaType === 'series' ? 'series' : 'movie');
     }
 
     /**

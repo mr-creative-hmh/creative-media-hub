@@ -140,16 +140,40 @@ return new class extends Migration
     {
         Schema::dropIfExists('user_favorites');
 
-        Schema::table('series', function (Blueprint $table): void {
-            if (Schema::hasColumn('series', 'content_rating')) {
+        // SQLite cannot drop a column that still has an index; drop the indexes first.
+        if (Schema::hasColumn('series', 'content_rating')) {
+            Schema::table('series', function (Blueprint $table): void {
+                $table->dropIndex(['content_rating']);
+            });
+            Schema::table('series', function (Blueprint $table): void {
                 $table->dropColumn('content_rating');
-            }
-        });
+            });
+        }
 
-        Schema::table('media_items', function (Blueprint $table): void {
-            if (Schema::hasColumn('media_items', 'content_rating')) {
+        if (Schema::hasColumn('media_items', 'content_rating')) {
+            Schema::table('media_items', function (Blueprint $table): void {
+                $table->dropIndex(['content_rating']);
+            });
+            Schema::table('media_items', function (Blueprint $table): void {
                 $table->dropColumn('content_rating');
-            }
+            });
+        }
+
+        // Restore the pre-profile unique key on watch_histories (best effort: it cannot be
+        // re-created while several profiles have history for the same title).
+        try {
+            Schema::table('watch_histories', function (Blueprint $table): void {
+                $table->dropUnique('watch_histories_user_watchable_unique');
+            });
+            Schema::table('watch_histories', function (Blueprint $table): void {
+                $table->unique(['watchable_type', 'watchable_id'], 'watch_histories_watchable_unique');
+            });
+        } catch (Throwable) {
+            // Keep the per-profile key when the old one cannot be restored.
+        }
+
+        Schema::table('users', function (Blueprint $table): void {
+            $table->dropUnique(['username']);
         });
 
         Schema::table('users', function (Blueprint $table): void {

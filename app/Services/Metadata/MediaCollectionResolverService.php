@@ -15,8 +15,14 @@ class MediaCollectionResolverService
 
     protected MetadataAggregator $aggregator;
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $runtimeCache = [];
 
+    /**
+     * @var array<mixed>
+     */
     protected array $knownFranchises = [
         'Harry Potter' => 'Harry Potter Collection',
         'Lord of the Rings' => 'The Lord of the Rings Collection',
@@ -130,6 +136,10 @@ class MediaCollectionResolverService
      * Tier 2: Sibling Batch Co-Occurrence Detection (for flat folders e.g. Downloads/)
      * Tier 3: Multi-Source Online Waterfall (TMDb details, TMDb collection search, Wikipedia, OMDb)
      * Tier 4: Directory / Path Analysis & Known Franchise Dictionary
+     *
+     * @param  array<mixed>  $parsed
+     * @param  array<mixed>  $siblingBatchFiles
+     * @return array<mixed>
      */
     public function resolveCollection(
         string $filePath,
@@ -331,6 +341,9 @@ class MediaCollectionResolverService
 
     /**
      * Sibling Batch Co-Occurrence: Detects collections when all files are in a flat folder.
+     *
+     * @param  array<mixed>  $siblingFiles
+     * @return array<mixed>
      */
     protected function detectBatchCoOccurrence(string $cleanTitle, string $stem, array $siblingFiles, bool $allowOnline): ?array
     {
@@ -367,6 +380,8 @@ class MediaCollectionResolverService
 
     /**
      * Multi-Source Online Waterfall: TMDb, Wikipedia, OMDb.
+     *
+     * @return array<mixed>
      */
     protected function resolveOnlineMultiSource(string $cleanTitle, string $stem, ?int $year, ?int $tmdbId = null): ?array
     {
@@ -459,6 +474,8 @@ class MediaCollectionResolverService
 
     /**
      * Search TMDb collection endpoint by stem.
+     *
+     * @return array<mixed>
      */
     protected function searchOnlineCollectionByStem(string $stem): ?array
     {
@@ -546,6 +563,9 @@ class MediaCollectionResolverService
         return $name;
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function buildResult(string $name, ?int $id, ?string $poster, string $source): array
     {
         $formatted = $this->formatCollectionName($name);

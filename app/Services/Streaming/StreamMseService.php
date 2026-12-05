@@ -41,49 +41,17 @@ class StreamMseService
         $isWin = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
         $nullDevice = $isWin ? 'NUL' : '/dev/null';
 
+        $transcodeSlot = app(TranscodeSlots::class)->acquireFor($cmd);
+
         if (session_status() === PHP_SESSION_ACTIVE) {
             @session_write_close();
         }
 
-        return new StreamedResponse(function () use ($cmd, $nullDevice) {
-            $descriptors = [
-                0 => ['pipe', 'r'],
-                1 => ['pipe', 'w'],
-                2 => ['file', $nullDevice, 'w'],
-            ];
-
-            @set_time_limit(0);
-            if (function_exists('apache_setenv')) {
-                @apache_setenv('no-gzip', '1');
-            }
-            @ini_set('zlib.output_compression', 'Off');
-
-            $process = proc_open($cmd, $descriptors, $pipes);
-            if (is_resource($process)) {
-                fclose($pipes[0]);
-
-                $chunksSent = 0;
-                while (! feof($pipes[1])) {
-                    $readSize = $chunksSent < 16 ? 65536 : 262144;
-                    $chunk = fread($pipes[1], $readSize);
-                    if ($chunk !== false && strlen($chunk) > 0) {
-                        echo $chunk;
-                        if (ob_get_level() > 0) {
-                            @ob_flush();
-                        }
-                        flush();
-                        $chunksSent++;
-                    } else {
-                        break;
-                    }
-                    if (connection_aborted()) {
-                        break;
-                    }
-                }
-
-                fclose($pipes[1]);
-                proc_terminate($process);
-                proc_close($process);
+        return new StreamedResponse(function () use ($cmd, $nullDevice, $transcodeSlot) {
+            try {
+                $this->pipeFfmpegOutput($cmd, $nullDevice);
+            } finally {
+                $transcodeSlot?->release();
             }
         }, 200, [
             'Content-Type' => 'video/mp4',
@@ -101,9 +69,57 @@ class StreamMseService
     }
 
     /**
+     * Run ffmpeg and relay its fragmented MP4 output to the client until it ends or the client disconnects.
+     *
+     * @param  list<string>  $cmd
+     */
+    protected function pipeFfmpegOutput(array $cmd, string $nullDevice): void
+    {
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['file', $nullDevice, 'w'],
+        ];
+
+        @set_time_limit(0);
+        if (function_exists('apache_setenv')) {
+            @apache_setenv('no-gzip', '1');
+        }
+        @ini_set('zlib.output_compression', 'Off');
+
+        $process = proc_open($cmd, $descriptors, $pipes);
+        if (is_resource($process)) {
+            fclose($pipes[0]);
+
+            $chunksSent = 0;
+            while (! feof($pipes[1])) {
+                $readSize = $chunksSent < 16 ? 65536 : 262144;
+                $chunk = fread($pipes[1], $readSize);
+                if ($chunk !== false && strlen($chunk) > 0) {
+                    echo $chunk;
+                    if (ob_get_level() > 0) {
+                        @ob_flush();
+                    }
+                    flush();
+                    $chunksSent++;
+                } else {
+                    break;
+                }
+                if (connection_aborted()) {
+                    break;
+                }
+            }
+
+            fclose($pipes[1]);
+            proc_terminate($process);
+            proc_close($process);
+        }
+    }
+
+    /**
      * Build the FFmpeg fMP4 command arguments, MIME codec string, and seek offset.
      *
-     * @return array{command: array<int, string>, mime_type: string, start_seconds: float}
+     * @return array{command: list<string>, mime_type: string, start_seconds: float}
      */
     public function buildFfmpegCommand(
         string $filePath,
@@ -140,7 +156,8 @@ class StreamMseService
         $isNativeAv1 = $capAv1 && str_contains($vc, 'av1');
         $isNativeVp9 = $capVp9 && str_contains($vc, 'vp9');
 
-        $forceTranscode = $request->query('transcode') === '1';
+        $dataSaver = StreamRemuxService::wantsDataSaver($request);
+        $forceTranscode = $request->query('transcode') === '1' || $dataSaver;
         $isCopyVideo = ! $forceTranscode && ($isNativeH264 || $isNativeHevc || $isNativeAv1 || $isNativeVp9);
 
         $videoArgs = [];
@@ -160,12 +177,14 @@ class StreamMseService
                 $mimeVideoCodec = 'avc1.640028';
             }
         } else {
-            $videoArgs = FfmpegLocatorService::getVideoEncodeArgs();
+            $videoArgs = $dataSaver
+                ? FfmpegLocatorService::getDataSaverVideoEncodeArgs()
+                : FfmpegLocatorService::getVideoEncodeArgs();
             $mimeVideoCodec = 'avc1.42e01e';
         }
 
         $audioDelayMs = (int) $request->query('audio_delay', 0);
-        $isNativeAac = (str_contains($ac, 'aac') || str_contains($ac, 'mp4a')) && $audioDelayMs == 0;
+        $isNativeAac = (str_contains($ac, 'aac') || str_contains($ac, 'mp4a')) && $audioDelayMs == 0 && ! $dataSaver;
 
         if ($isNativeAac) {
             $audioArgs = [
@@ -195,20 +214,16 @@ class StreamMseService
                 '-center_mix_level', '0.707',
                 '-surround_mix_level', '0.707',
                 '-lfe_mix_level', '0.0',
-                '-b:a', '256k',
+                '-b:a', $dataSaver ? FfmpegLocatorService::DATA_SAVER_AUDIO_BITRATE : '256k',
                 '-ac', '2',
                 '-sn',
             ];
         }
 
-        $seekArgs = [];
-        if ($startSeconds > 0) {
-            if ($isCopyVideo) {
-                $seekArgs = ['-noaccurate_seek', '-ss', (string) $startSeconds];
-            } else {
-                $seekArgs = ['-ss', (string) $startSeconds];
-            }
-        }
+        // Same keyframe-exact seek as the remux path; start_seconds becomes the real stream start
+        // (the client reads it from X-Stream-Start-Offset to place the scrubber and subtitles).
+        ['seek_args' => $seekArgs, 'start' => $startSeconds] = ($this->remuxService ?? app(StreamRemuxService::class))
+            ->resolveSeek($filePath, $startSeconds, $isCopyVideo, $modelType, $modelId);
 
         $cmd = array_merge(
             [

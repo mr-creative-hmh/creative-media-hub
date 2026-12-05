@@ -20,8 +20,22 @@ const applyDocumentLocale = (localeCode: string): void => {
     document.documentElement.lang = localeCode;
 };
 
+/**
+ * Mirror the locale into a cookie so the server can render `lang`/`dir`
+ * on <html> before any JavaScript runs (prevents the RTL flash).
+ */
+const persistLocaleCookie = (localeCode: string): void => {
+    if (typeof document === 'undefined') {
+        return;
+    }
+    try {
+        document.cookie = `app_locale=${localeCode}; path=/; max-age=31536000; SameSite=Lax`;
+    } catch {}
+};
+
 const currentLocale = ref<string>(getInitialLocale());
 applyDocumentLocale(currentLocale.value);
+persistLocaleCookie(currentLocale.value);
 
 const translations = shallowRef<Record<string, any>>({
     en,
@@ -62,6 +76,7 @@ export function useI18n() {
                     window.localStorage.setItem('app_locale', newLocale);
                 } catch {}
             }
+            persistLocaleCookie(newLocale);
             applyDocumentLocale(newLocale);
         }
     };

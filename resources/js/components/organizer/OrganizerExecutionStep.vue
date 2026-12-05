@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
-import { Play, Pause, StopCircle, RefreshCw } from '@lucide/vue';
+import { Play, Pause, StopCircle, RefreshCw, LibraryBig } from '@lucide/vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
 import OrganizerLogViewer, {
     type OrganizerLogItem,
 } from '@/components/organizer/OrganizerLogViewer.vue';
@@ -14,16 +16,22 @@ const props = defineProps<{
     currentFile: string | null;
     currentAction: string | null;
     logs: OrganizerLogItem[];
+    /** State of the "add organized files to the library" scan for this run. */
+    libraryScan: 'idle' | 'starting' | 'started' | 'failed';
 }>();
+
+/** Scan the organized files automatically when the run completes (remembered per browser). */
+const autoScan = defineModel<boolean>('autoScan', { default: true });
 
 const emit = defineEmits<{
     (e: 'pause'): void;
     (e: 'resume'): void;
     (e: 'cancel'): void;
     (e: 'reset'): void;
+    (e: 'scan-library'): void;
 }>();
 
-const { isRTL } = useI18n();
+const { t } = useI18n();
 
 const isCompleted = computed(() => props.status === 'completed');
 const isPaused = computed(() => props.status === 'paused');
@@ -42,23 +50,21 @@ const isRunning = computed(() => props.status === 'running');
                     <h2 class="text-foreground text-xl font-extrabold">
                         {{
                             isCompleted
-                                ? isRTL
-                                    ? 'اكتملت عملية التنظيم بنجاح!'
-                                    : 'Organization Completed Successfully!'
-                                : isRTL
-                                  ? 'جاري نقل وتنظيم الملفات...'
-                                  : 'Executing File Operations...'
+                                ? t(
+                                      'organizer.organization_completed_successfully',
+                                  )
+                                : t('organizer.executing_file_operations')
                         }}
                     </h2>
                     <p class="text-muted-foreground mt-1 text-xs">
                         {{
                             isCompleted
-                                ? isRTL
-                                    ? 'تم نقل وإعادة تسمية كافة الملفات وفق الهيكل المعتمد'
-                                    : 'All approved items have been placed in their destination library'
-                                : isRTL
-                                  ? 'يتم تطبيق النقل الفعلي وتحديث قاعدة البيانات'
-                                  : 'Applying disk changes and updating library index'
+                                ? t(
+                                      'organizer.all_approved_items_have_been_placed',
+                                  )
+                                : t(
+                                      'organizer.applying_disk_changes_and_updating',
+                                  )
                         }}
                     </p>
                 </div>
@@ -69,9 +75,9 @@ const isRunning = computed(() => props.status === 'running');
                     :class="{
                         'border-primary/40 bg-primary/20 text-primary':
                             isRunning,
-                        'border-amber-500/40 bg-amber-500/20 text-amber-300':
+                        'border-warning-500/40 bg-warning-500/20 text-warning-300':
                             isPaused,
-                        'border-emerald-500/40 bg-emerald-500/20 text-emerald-300':
+                        'border-success-500/40 bg-success-500/20 text-success-300':
                             isCompleted,
                         'border-destructive/40 bg-destructive/20 text-destructive':
                             props.status === 'error' ||
@@ -92,7 +98,7 @@ const isRunning = computed(() => props.status === 'running');
                 >
                     <span class="text-muted-foreground">
                         {{ processedCount }} / {{ totalFiles }}
-                        {{ isRTL ? 'ملف' : 'files' }}
+                        {{ t('common.files') }}
                     </span>
                     <span class="text-primary text-sm font-black"
                         >{{ Math.round(progressPercent) }}%</span
@@ -103,7 +109,7 @@ const isRunning = computed(() => props.status === 'running');
                 >
                     <div
                         class="h-full rounded-full transition-all duration-300 ease-out"
-                        :class="isCompleted ? 'bg-emerald-400' : 'bg-primary'"
+                        :class="isCompleted ? 'bg-success-400' : 'bg-primary'"
                         :style="{ width: `${progressPercent}%` }"
                     />
                 </div>
@@ -115,7 +121,7 @@ const isRunning = computed(() => props.status === 'running');
                 class="cf-glass border-border/70 space-y-1 rounded-2xl border p-3.5 font-mono text-xs"
             >
                 <div
-                    class="text-muted-foreground text-[10px] tracking-wider uppercase"
+                    class="text-muted-foreground text-2xs tracking-wider uppercase"
                 >
                     {{ currentAction || 'Processing' }}
                 </div>
@@ -127,49 +133,66 @@ const isRunning = computed(() => props.status === 'running');
                 </div>
             </div>
 
+            <!-- Add organized files to the library -->
+            <div
+                class="border-border/70 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5"
+            >
+                <label
+                    class="text-muted-foreground flex cursor-pointer items-center gap-2 text-xs font-semibold"
+                >
+                    <input
+                        v-model="autoScan"
+                        type="checkbox"
+                        class="accent-primary size-4"
+                    />
+                    {{ t('organizer.auto_scan_when_done') }}
+                </label>
+
+                <ActionButton
+                    v-if="isCompleted"
+                    variant="outline"
+                    class="text-primary hover:text-primary"
+                    :icon="LibraryBig"
+                    :loading="libraryScan === 'starting'"
+                    :disabled="libraryScan === 'started'"
+                    :label="
+                        libraryScan === 'started'
+                            ? t('organizer.library_scan_started')
+                            : t('organizer.add_organized_files_to_library')
+                    "
+                    @click="emit('scan-library')"
+                />
+            </div>
+
             <!-- Control Buttons -->
             <div class="flex items-center justify-between pt-2">
-                <button
+                <Button
                     v-if="isCompleted"
-                    type="button"
+                    variant="gradient"
+                    size="lg"
                     @click="emit('reset')"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition-all hover:brightness-105 active:scale-95"
                 >
-                    <RefreshCw class="h-4 w-4" />
-                    {{
-                        isRTL
-                            ? 'بدء فحص أو تنظيم جديد'
-                            : 'Start New Organizer Task'
-                    }}
-                </button>
+                    <RefreshCw />
+                    {{ t('organizer.start_new_organizer_task') }}
+                </Button>
 
                 <div v-else class="flex items-center gap-3">
-                    <button
+                    <Button
                         v-if="isRunning"
-                        type="button"
+                        variant="outline"
                         @click="emit('pause')"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all active:scale-95"
                     >
-                        <Pause class="h-4 w-4" />
-                        {{ isRTL ? 'إيقاف مؤقت' : 'Pause' }}
-                    </button>
-                    <button
-                        v-else-if="isPaused"
-                        type="button"
-                        @click="emit('resume')"
-                        class="border-primary/40 bg-primary/20 text-primary hover:bg-primary/30 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all active:scale-95"
-                    >
-                        <Play class="h-4 w-4" />
-                        {{ isRTL ? 'استئناف' : 'Resume' }}
-                    </button>
-                    <button
-                        type="button"
-                        @click="emit('cancel')"
-                        class="border-destructive/35 bg-destructive/15 text-destructive hover:bg-destructive/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all active:scale-95"
-                    >
-                        <StopCircle class="h-4 w-4" />
-                        {{ isRTL ? 'إلغاء العملية' : 'Cancel' }}
-                    </button>
+                        <Pause />
+                        {{ t('common.pause') }}
+                    </Button>
+                    <Button v-else-if="isPaused" @click="emit('resume')">
+                        <Play />
+                        {{ t('common.resume') }}
+                    </Button>
+                    <Button variant="destructive" @click="emit('cancel')">
+                        <StopCircle />
+                        {{ t('organizer.cancel') }}
+                    </Button>
                 </div>
             </div>
         </div>

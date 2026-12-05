@@ -40,6 +40,8 @@ class SubtitleManagerService
 
     /**
      * Scan database for media items missing Arabic or English subtitles.
+     *
+     * @return array<mixed>
      */
     public function findMissingSubtitles(): array
     {
@@ -91,7 +93,7 @@ class SubtitleManagerService
             $hasEn = (bool) $episode->getAttribute('has_en');
 
             if (! $hasAr || ! $hasEn) {
-                $seasonNum = $episode->season?->season_number ?? 1;
+                $seasonNum = $episode->season->season_number ?? 1;
 
                 $missing[] = [
                     'id' => $episode->id,
@@ -114,6 +116,9 @@ class SubtitleManagerService
 
     /**
      * Unified multi-engine online search across free and authenticated providers.
+     *
+     * @param  array<mixed>  $lang
+     * @return array<mixed>
      */
     public function searchOnline(
         string $title,
@@ -191,6 +196,9 @@ class SubtitleManagerService
         }
         if ($langCode === 'eng') {
             $langCode = 'en';
+        }
+        if (preg_match('/^[a-z]{2,3}(-[a-z0-9]{2,4})?$/', $langCode) !== 1) {
+            throw new \InvalidArgumentException("Invalid subtitle language code [{$lang}].");
         }
 
         $detector = app(EmbeddedSubtitleDetectorService::class);
@@ -341,11 +349,12 @@ class SubtitleManagerService
         $srtPath = "{$destDir}/{$baseName}.{$langCode}.srt";
 
         // Clean up numbered duplicate files on disk (e.g. *.ar (1).srt, *.ar (2).srt)
-        $pattern = "{$destDir}/{$baseName}*{$langCode}*.srt";
-        foreach (glob($pattern) ?: [] as $existingFile) {
-            $norm = str_replace('\\', '/', $existingFile);
-            if ($norm !== str_replace('\\', '/', $srtPath)) {
-                @File::delete($existingFile);
+        // (Matched by name instead of glob(): titles like "Movie [1080p]" contain glob metacharacters.)
+        $duplicatePattern = '/^'.preg_quote($baseName, '/').'.*\.'.preg_quote($langCode, '/').'(\s*\(\d+\))?\.srt$/i';
+        foreach (File::files($destDir) as $existingFile) {
+            $name = $existingFile->getFilename();
+            if (preg_match($duplicatePattern, $name) === 1 && $name !== basename($srtPath)) {
+                @File::delete($existingFile->getPathname());
             }
         }
 
@@ -420,7 +429,7 @@ class SubtitleManagerService
      */
     public function isValidSubtitleContent(?string $content): bool
     {
-        if (empty($content) || ! is_string($content)) {
+        if (empty($content)) {
             return false;
         }
 
@@ -471,7 +480,7 @@ class SubtitleManagerService
             if ($zip->open($tempZip) === true) {
                 for ($i = 0; $i < $zip->numFiles; $i++) {
                     $entry = $zip->getNameIndex($i);
-                    if (preg_match('/\.(srt|vtt|sub|ass|ssa)$/i', $entry)) {
+                    if ($entry !== false && preg_match('/\.(srt|vtt|sub|ass|ssa)$/i', $entry)) {
                         $extracted = $zip->getFromIndex($i);
                         if (! empty($extracted)) {
                             $rawBody = $extracted;

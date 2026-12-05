@@ -9,11 +9,13 @@ use App\Models\UserFavorite;
 use App\Services\Metadata\ArtworkDownloadService;
 use App\Services\Metadata\MetadataAggregator;
 use App\Services\ParentalControlService;
+use App\Support\CatalogCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class MediaController extends Controller
 {
@@ -23,15 +25,13 @@ class MediaController extends Controller
         protected ParentalControlService $parentalControl,
     ) {}
 
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $query = MediaItem::query()->with(['genres', 'directors', 'subtitles']);
-        $query = $this->parentalControl->applyScope($query, $request->user());
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('title_ar', 'like', "%{$search}%")
+                $q->where(fn ($titles) => $titles->matchingSearch((string) $search))
                     ->orWhere('collection_name', 'like', "%{$search}%")
                     ->orWhere('overview', 'like', "%{$search}%")
                     ->orWhereHas('people', fn ($p) => $p->where('name', 'like', "%{$search}%"));
@@ -125,7 +125,7 @@ class MediaController extends Controller
         $genres = Genre::orderBy('name_en')->get();
 
         // Spotlight / Hero items (Latest added & top rated movies for slides carousel cached for 30m as plain array)
-        $heroItems = Cache::remember('movies.hero_items.v4', 1800, function () {
+        $heroItems = Cache::remember(CatalogCache::key(CatalogCache::MOVIE_HERO, $request->user()), 1800, function () {
             $items = MediaItem::with(['genres', 'directors', 'actors', 'subtitles'])
                 ->where(function ($q) {
                     $q->whereNotNull('backdrop_path')->orWhereNotNull('poster_path');
@@ -155,9 +155,9 @@ class MediaController extends Controller
         ]);
     }
 
-    public function show(Request $request, MediaItem $mediaItem)
+    public function show(Request $request, MediaItem $mediaItem): Response|JsonResponse
     {
-        $mediaItem->load(['genres', 'people', 'directors', 'actors', 'subtitles', 'watchHistories']);
+        $mediaItem->load(['genres', 'people', 'directors', 'actors', 'subtitles', 'watchHistories' => fn ($query) => $query->where('user_id', auth()->id())]);
 
         if ($request->wantsJson()) {
             return response()->json($mediaItem);
@@ -300,9 +300,7 @@ class MediaController extends Controller
 
         $mediaItem->load(['genres', 'subtitles']);
 
-        Cache::forget('movies.hero_items.v4');
-        Cache::forget('movies.hero_items.v3');
-        Cache::forget('movies.hero_items.v2');
+        CatalogCache::flush(CatalogCache::MOVIE_HERO);
 
         return response()->json([
             'success' => true,
@@ -334,9 +332,7 @@ class MediaController extends Controller
         $mediaItem->update($validated);
         $mediaItem->load(['genres', 'subtitles']);
 
-        Cache::forget('movies.hero_items.v4');
-        Cache::forget('movies.hero_items.v3');
-        Cache::forget('movies.hero_items.v2');
+        CatalogCache::flush(CatalogCache::MOVIE_HERO);
 
         return response()->json([
             'success' => true,
@@ -345,14 +341,14 @@ class MediaController extends Controller
         ]);
     }
 
-    public function getVibes()
+    public function getVibes(): JsonResponse
     {
         $allMoods = MediaItem::whereNotNull('mood_tags')->pluck('mood_tags')->flatten()->unique()->values();
 
         return response()->json($allMoods);
     }
 
-    public function getCastExplorer(Person $person)
+    public function getCastExplorer(Person $person): JsonResponse
     {
         $person->load(['mediaItems.genres', 'series.genres']);
 
@@ -363,7 +359,7 @@ class MediaController extends Controller
         ]);
     }
 
-    public function showBySlug(Request $request, string $slug)
+    public function showBySlug(Request $request, string $slug): Response
     {
         $movie = is_numeric($slug)
             ? MediaItem::with(['genres', 'subtitles', 'people'])->find($slug)

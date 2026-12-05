@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { formatBytes } from '@/lib/formatters';
+import { useI18n } from '@/i18n/useI18n';
 import { TorrentTreeNode } from '@/composables/useDownloader';
 import {
     ChevronDown,
@@ -38,6 +39,8 @@ const emit = defineEmits<{
     (e: 'toggleFile', index: number): void;
     (e: 'toggleFolder', indexes: number[], select: boolean): void;
 }>();
+
+const { t } = useI18n();
 
 const isOpen = ref(true);
 
@@ -84,10 +87,7 @@ const handleFileClick = () => {
 };
 
 const indentStyle = computed(() => {
-    const px = props.depth * 16 + 8;
-    return props.isRTL
-        ? { paddingRight: px + 'px' }
-        : { paddingLeft: px + 'px' };
+    return { paddingInlineStart: `${props.depth * 16 + 8}px` };
 });
 </script>
 
@@ -97,12 +97,16 @@ const indentStyle = computed(() => {
         <div
             v-if="node.type === 'folder'"
             @click="toggleOpen"
-            class="hover:border-border/80 hover:bg-muted/50 group flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-transparent px-2.5 py-1.5 transition-all"
+            class="hover:border-border/80 hover:bg-muted/50 group flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-transparent px-2.5 py-1.5 transition"
             :style="indentStyle"
         >
             <div class="flex min-w-0 flex-1 items-center gap-2">
                 <!-- Expand / Collapse Arrow -->
                 <button
+                    :aria-label="
+                        isOpen ? t('common.collapse') : t('common.expand')
+                    "
+                    :aria-expanded="isOpen"
                     type="button"
                     class="text-muted-foreground group-hover:text-foreground cursor-pointer rounded p-0.5 transition-colors"
                     @click.stop="toggleOpen"
@@ -117,11 +121,8 @@ const indentStyle = computed(() => {
                     type="button"
                     @click="handleFolderCheckboxClick"
                     class="text-muted-foreground hover:text-primary cursor-pointer rounded p-0.5 transition-transform active:scale-95"
-                    :title="
-                        isRTL
-                            ? 'تحديد / إلغاء تحديد المجلد بالكامل'
-                            : 'Select / Deselect entire folder'
-                    "
+                    :title="t('downloader.toggle_folder_selection')"
+                    :aria-label="t('downloader.toggle_folder_selection')"
                 >
                     <CheckSquare
                         v-if="isAllSelected"
@@ -140,9 +141,9 @@ const indentStyle = computed(() => {
                 <!-- Folder Icon -->
                 <FolderOpen
                     v-if="isOpen"
-                    class="size-4 shrink-0 text-amber-400"
+                    class="text-warning-400 size-4 shrink-0"
                 />
-                <Folder v-else class="size-4 shrink-0 text-amber-500/80" />
+                <Folder v-else class="text-warning-500/80 size-4 shrink-0" />
 
                 <!-- Folder Name -->
                 <span
@@ -155,22 +156,22 @@ const indentStyle = computed(() => {
                 <!-- Video badge if folder has videos -->
                 <span
                     v-if="node.video_count && node.video_count > 0"
-                    class="border-primary/35 bg-primary/15 py-0.2 text-primary flex shrink-0 items-center gap-1 rounded-md border px-1.5 text-[9px] font-medium tabular-nums"
+                    class="border-primary/35 bg-primary/15 text-primary text-2xs flex shrink-0 items-center gap-1 rounded-md border px-1.5 font-medium tabular-nums"
                 >
                     <Film class="size-2.5" />
                     <span
                         >{{ node.video_count }}
-                        {{ isRTL ? 'فيديو' : 'vid' }}</span
+                        {{ t('downloader.video_files_count') }}</span
                     >
                 </span>
             </div>
 
             <!-- Folder Metadata -->
             <div
-                class="text-muted-foreground flex shrink-0 items-center gap-2 font-mono text-[10px] tabular-nums"
+                class="text-muted-foreground text-2xs flex shrink-0 items-center gap-2 font-mono tabular-nums"
             >
                 <span v-if="node.file_count">
-                    {{ node.file_count }} {{ isRTL ? 'ملف' : 'files' }}
+                    {{ node.file_count }} {{ t('downloader.files_count') }}
                 </span>
                 <span class="text-foreground font-semibold">
                     {{ formatBytes(node.size) }}
@@ -204,7 +205,7 @@ const indentStyle = computed(() => {
         <div
             v-else-if="node.type === 'file'"
             @click="handleFileClick"
-            class="group flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 transition-all"
+            class="group flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 transition"
             :class="
                 isFileSelected
                     ? 'border-primary/40 bg-primary/15 text-foreground shadow-xs'
@@ -215,7 +216,7 @@ const indentStyle = computed(() => {
             <div class="flex min-w-0 flex-1 items-center gap-2.5">
                 <!-- Checkbox -->
                 <div
-                    class="flex size-4 shrink-0 items-center justify-center rounded-md border transition-all"
+                    class="flex size-4 shrink-0 items-center justify-center rounded-md border transition"
                     :class="
                         isFileSelected
                             ? 'border-primary bg-primary text-primary-foreground shadow-primary/30 shadow-xs'
@@ -232,13 +233,13 @@ const indentStyle = computed(() => {
                 />
                 <FileText
                     v-else-if="node.is_subtitle"
-                    class="size-3.5 shrink-0 text-emerald-400"
+                    class="text-success-400 size-3.5 shrink-0"
                 />
                 <File v-else class="text-muted-foreground size-3.5 shrink-0" />
 
                 <!-- File Name -->
                 <span
-                    class="truncate font-mono text-[11px] tracking-tight"
+                    class="truncate font-mono text-xs tracking-tight"
                     :class="
                         isFileSelected
                             ? 'text-foreground font-medium'
@@ -252,13 +253,13 @@ const indentStyle = computed(() => {
                 <!-- Video / Subtitle Tag -->
                 <span
                     v-if="node.is_video"
-                    class="border-primary/30 bg-primary/15 py-0.2 text-primary shrink-0 rounded border px-1.5 font-sans text-[9px] font-bold uppercase"
+                    class="border-primary/30 bg-primary/15 text-primary text-2xs shrink-0 rounded border px-1.5 font-sans font-bold uppercase"
                 >
                     {{ node.extension || 'video' }}
                 </span>
                 <span
                     v-else-if="node.is_subtitle"
-                    class="py-0.2 shrink-0 rounded border border-emerald-500/30 bg-emerald-500/15 px-1.5 font-sans text-[9px] font-bold text-emerald-300 uppercase"
+                    class="border-success-500/30 bg-success-500/15 text-success-300 text-2xs shrink-0 rounded border px-1.5 font-sans font-bold uppercase"
                 >
                     SUB
                 </span>
@@ -266,7 +267,7 @@ const indentStyle = computed(() => {
 
             <!-- File Size -->
             <span
-                class="shrink-0 font-mono text-[10px] tabular-nums"
+                class="text-2xs shrink-0 font-mono tabular-nums"
                 :class="
                     isFileSelected
                         ? 'text-primary font-semibold'

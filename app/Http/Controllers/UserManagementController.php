@@ -32,6 +32,7 @@ class UserManagementController extends Controller
                 'is_kids' => (bool) $u->is_kids,
                 'max_content_rating' => $u->max_content_rating ?: 'ALL',
                 'blocked_genres' => $u->blocked_genres ?: [],
+                'daily_watch_limit_minutes' => $u->daily_watch_limit_minutes,
                 'is_active' => (bool) $u->is_active,
                 'has_pin' => $u->hasPin(),
                 'pin_length' => (int) ($u->pin_length ?: 4),
@@ -64,6 +65,7 @@ class UserManagementController extends Controller
             'max_content_rating' => ['required', 'in:ALL,G,PG,PG-13,R,NC-17'],
             'blocked_genres' => ['nullable', 'array'],
             'blocked_genres.*' => ['string'],
+            'daily_watch_limit_minutes' => ['nullable', 'integer', 'min:15', 'max:1440'],
         ]);
 
         $pin = ! empty($validated['pin']) ? (string) $validated['pin'] : null;
@@ -79,6 +81,7 @@ class UserManagementController extends Controller
             'is_kids' => (bool) ($validated['is_kids'] ?? false),
             'max_content_rating' => $validated['max_content_rating'],
             'blocked_genres' => $validated['blocked_genres'] ?? [],
+            'daily_watch_limit_minutes' => $validated['daily_watch_limit_minutes'] ?? null,
             'is_active' => true,
         ]);
 
@@ -94,6 +97,7 @@ class UserManagementController extends Controller
                 'is_kids' => (bool) $user->is_kids,
                 'max_content_rating' => $user->max_content_rating,
                 'blocked_genres' => $user->blocked_genres,
+                'daily_watch_limit_minutes' => $user->daily_watch_limit_minutes,
                 'is_active' => (bool) $user->is_active,
                 'has_pin' => $user->hasPin(),
                 'pin_length' => (int) ($user->pin_length ?: 4),
@@ -122,6 +126,7 @@ class UserManagementController extends Controller
             'max_content_rating' => ['required', 'in:ALL,G,PG,PG-13,R,NC-17'],
             'blocked_genres' => ['nullable', 'array'],
             'blocked_genres.*' => ['string'],
+            'daily_watch_limit_minutes' => ['nullable', 'integer', 'min:15', 'max:1440'],
             'is_active' => ['boolean'],
         ]);
 
@@ -147,6 +152,7 @@ class UserManagementController extends Controller
             'is_kids' => (bool) ($validated['is_kids'] ?? false),
             'max_content_rating' => $validated['max_content_rating'],
             'blocked_genres' => $validated['blocked_genres'] ?? [],
+            'daily_watch_limit_minutes' => $validated['daily_watch_limit_minutes'] ?? null,
             'is_active' => (bool) ($validated['is_active'] ?? true),
         ]);
 
@@ -162,6 +168,7 @@ class UserManagementController extends Controller
                 'is_kids' => (bool) $user->is_kids,
                 'max_content_rating' => $user->max_content_rating,
                 'blocked_genres' => $user->blocked_genres,
+                'daily_watch_limit_minutes' => $user->daily_watch_limit_minutes,
                 'is_active' => (bool) $user->is_active,
                 'has_pin' => $user->hasPin(),
                 'pin_length' => (int) ($user->pin_length ?: 4),

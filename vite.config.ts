@@ -4,6 +4,7 @@ import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 const sharedIgnorePatterns = [
@@ -53,6 +54,44 @@ export default defineConfig({
         wayfinder({
             formVariants: true,
             command: 'php -d memory_limit=512M artisan wayfinder:generate',
+        }),
+        // Installable app. Laravel builds into public/build, but the worker must sit at the
+        // site root to control every page, so it and the manifest are written to public/.
+        VitePWA({
+            outDir: 'public',
+            buildBase: '/',
+            scope: '/',
+            base: '/',
+            registerType: 'autoUpdate',
+            injectRegister: null,
+            // Static public/manifest.webmanifest, so it sits at the root next to the worker.
+            manifest: false,
+            workbox: {
+                globDirectory: 'public',
+                // Built assets and the offline page only; video, subtitles and API calls are
+                // never matched, so the worker leaves them alone and nothing large is stored.
+                globPatterns: [
+                    'build/assets/*.{js,css,woff2}',
+                    'offline.html',
+                    'manifest.webmanifest',
+                    'icon-192.png',
+                ],
+                maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+                navigateFallback: null,
+                cleanupOutdatedCaches: true,
+                runtimeCaching: [
+                    {
+                        // Pages always come from the server (live data, session); when it
+                        // cannot be reached, show the "server not reachable" page.
+                        urlPattern: ({ request }) =>
+                            request.mode === 'navigate',
+                        handler: 'NetworkOnly',
+                        options: {
+                            precacheFallback: { fallbackURL: '/offline.html' },
+                        },
+                    },
+                ],
+            },
         }),
     ]),
     server: {

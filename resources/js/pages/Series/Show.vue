@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, watch, defineAsyncComponent } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import AppLayout from '@/components/layout/AppLayout.vue';
+import { usePlayer } from '@/composables/usePlayer';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import MotionList from '@/components/motion/MotionList.vue';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
 import {
     Play,
@@ -14,47 +15,23 @@ import {
     SlidersHorizontal,
     Clock,
     Gamepad2,
+    Clapperboard,
 } from '@lucide/vue';
+import type { Episode, Series } from '@/types';
+
+const { play } = usePlayer();
 
 const FixMatchModal = defineAsyncComponent(
     () => import('@/components/media/FixMatchModal.vue'),
 );
+const TrailerModal = defineAsyncComponent(
+    () => import('@/components/media/TrailerModal.vue'),
+);
+
+const showTrailer = ref(false);
 
 const props = defineProps<{
-    series: {
-        id: number;
-        title: string;
-        title_ar?: string;
-        overview?: string;
-        overview_ar?: string;
-        poster_path?: string;
-        backdrop_path?: string;
-        release_year?: number;
-        end_year?: number;
-        rating?: number;
-        genres?: Array<{ id: number; name_en: string; name_ar?: string }>;
-        seasons?: Array<{
-            id: number;
-            season_number: number;
-            title?: string;
-            title_ar?: string;
-            episodes?: Array<{
-                id: number;
-                episode_number: number;
-                title: string;
-                title_ar?: string;
-                overview?: string;
-                overview_ar?: string;
-                still_path?: string;
-                air_date?: string;
-                runtime_minutes?: number;
-                resolution?: string;
-                video_codec?: string;
-                audio_codec?: string;
-                subtitles?: any[];
-            }>;
-        }>;
-    };
+    series: Series;
 }>();
 
 const { t, isRTL } = useI18n();
@@ -83,11 +60,11 @@ const paginatedEpisodes = computed(() => {
     return seasonEpisodes.value.slice(start, start + perPage.value);
 });
 
-const handleMetadataUpdated = (updatedItem: any) => {
+const handleMetadataUpdated = (updatedItem: Partial<Series>) => {
     Object.assign(props.series, updatedItem);
 };
 
-const isBandersnatch = (ep: any) => {
+const isBandersnatch = (ep: Episode) => {
     return (
         ep?.id === 5764 ||
         (ep?.title && /bandersnatch/i.test(ep.title)) ||
@@ -97,7 +74,7 @@ const isBandersnatch = (ep: any) => {
     );
 };
 
-const launchInteractiveBandersnatch = (ep: any, e?: Event) => {
+const launchInteractiveBandersnatch = (ep: Episode, e?: Event) => {
     if (e) e.stopPropagation();
     window.dispatchEvent(
         new CustomEvent('play-bandersnatch', {
@@ -111,24 +88,19 @@ const launchInteractiveBandersnatch = (ep: any, e?: Event) => {
 };
 
 const playEpisode = (
-    ep: any,
-    playFn: (item: any, playlist?: any[]) => void,
+    ep: Episode,
+    playFn: (item: unknown, playlist?: unknown[]) => void,
 ) => {
     const seasons = (props.series.seasons || [])
         .slice()
-        .sort(
-            (a: any, b: any) => (a.season_number || 0) - (b.season_number || 0),
-        );
-    const allSeriesEps: any[] = [];
-    seasons.forEach((season: any) => {
+        .sort((a, b) => (a.season_number || 0) - (b.season_number || 0));
+    const allSeriesEps: Record<string, unknown>[] = [];
+    seasons.forEach((season) => {
         const sNum = season.season_number || 1;
         const eps = (season.episodes || [])
             .slice()
-            .sort(
-                (a: any, b: any) =>
-                    (a.episode_number || 0) - (b.episode_number || 0),
-            );
-        eps.forEach((e: any) => {
+            .sort((a, b) => (a.episode_number || 0) - (b.episode_number || 0));
+        eps.forEach((e) => {
             allSeriesEps.push({
                 ...e,
                 id: e.id,
@@ -156,7 +128,7 @@ const playEpisode = (
     const playlist =
         allSeriesEps.length > 0
             ? allSeriesEps
-            : (selectedSeason()?.episodes || []).map((e: any) => ({
+            : (selectedSeason()?.episodes || []).map((e) => ({
                   ...e,
                   id: e.id,
                   type: 'episode',
@@ -205,31 +177,42 @@ const playEpisode = (
 </script>
 
 <template>
-    <AppLayout v-slot="{ play }">
+    <div>
         <Head
             :title="isRTL && series.title_ar ? series.title_ar : series.title"
         />
 
         <!-- Top Back Bar & Actions -->
         <div class="mb-6 flex items-center justify-between gap-3">
-            <Link
-                href="/series"
-                class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-all active:scale-95"
-            >
-                <ArrowLeft v-if="!isRTL" class="h-4 w-4" />
-                <ArrowRight v-else class="h-4 w-4" />
-                <span>{{ t('series.title') }}</span>
-            </Link>
+            <Button variant="outline" as-child>
+                <Link href="/series">
+                    <ArrowLeft v-if="!isRTL" />
+                    <ArrowRight v-else />
+                    <span>{{ t('series.title') }}</span>
+                </Link>
+            </Button>
 
-            <button
-                type="button"
-                @click="showFixMatch = true"
-                class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all active:scale-95"
-            >
-                <SlidersHorizontal class="text-primary h-3.5 w-3.5" />
-                <span>{{ t('series.fix_match') }}</span>
-            </button>
+            <div class="flex items-center gap-2">
+                <Button
+                    v-if="series.trailer_url"
+                    variant="outline"
+                    @click="showTrailer = true"
+                >
+                    <Clapperboard class="text-primary size-3.5" />
+                    <span>{{ t('common.trailer') }}</span>
+                </Button>
+                <Button variant="outline" @click="showFixMatch = true">
+                    <SlidersHorizontal class="text-primary size-3.5" />
+                    <span>{{ t('series.fix_match') }}</span>
+                </Button>
+            </div>
         </div>
+        <TrailerModal
+            v-if="showTrailer && series.trailer_url"
+            :url="series.trailer_url"
+            :title="series.title"
+            @close="showTrailer = false"
+        />
 
         <!-- Series Hero Banner Card -->
         <div
@@ -262,14 +245,14 @@ const playEpisode = (
                 <div class="flex-1 space-y-3">
                     <div class="flex flex-wrap items-center gap-2">
                         <span
-                            class="cinema-badge flex items-center gap-1 border border-amber-500/30 bg-black/70 font-bold text-amber-300 tabular-nums"
+                            class="cinema-badge border-warning-500/30 text-warning-300 flex items-center gap-1 border bg-black/70 font-bold tabular-nums"
                         >
                             <Star class="h-3.5 w-3.5 fill-current" />
                             {{ series.rating || '8.0' }}
                         </span>
                         <span
                             v-if="series.release_year"
-                            class="cinema-badge border border-white/15 bg-black/70 font-mono text-slate-200 tabular-nums"
+                            class="cinema-badge text-ink border border-white/15 bg-black/70 font-mono tabular-nums"
                         >
                             {{ series.release_year
                             }}<template
@@ -290,7 +273,7 @@ const playEpisode = (
                         <span
                             v-for="g in series.genres?.slice(0, 4)"
                             :key="g.id"
-                            class="cinema-badge border border-white/15 bg-black/70 text-slate-200"
+                            class="cinema-badge text-ink border border-white/15 bg-black/70"
                         >
                             {{ isRTL && g.name_ar ? g.name_ar : g.name_en }}
                         </span>
@@ -307,7 +290,7 @@ const playEpisode = (
                     </h1>
 
                     <p
-                        class="line-clamp-3 max-w-3xl text-xs leading-relaxed text-slate-200 drop-shadow sm:text-sm"
+                        class="text-ink line-clamp-3 max-w-3xl text-xs leading-relaxed drop-shadow sm:text-sm"
                     >
                         {{
                             isRTL && series.overview_ar
@@ -332,7 +315,7 @@ const playEpisode = (
                     role="tab"
                     :aria-selected="selectedSeasonId === s.id"
                     @click="selectedSeasonId = s.id"
-                    class="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold whitespace-nowrap transition-all active:scale-95 sm:text-sm"
+                    class="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold whitespace-nowrap transition active:scale-95 sm:text-sm"
                     :class="
                         selectedSeasonId === s.id
                             ? 'border-primary bg-primary text-primary-foreground shadow-primary/25 shadow-sm'
@@ -346,7 +329,7 @@ const playEpisode = (
                               `${t('series.season')} ${s.season_number}`
                     }}</span>
                     <span
-                        class="rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums"
+                        class="rounded-full px-2 py-0.5 font-mono text-xs font-semibold tabular-nums"
                         :class="
                             selectedSeasonId === s.id
                                 ? 'bg-primary-foreground/20 text-primary-foreground'
@@ -368,10 +351,10 @@ const playEpisode = (
                     v-for="ep in paginatedEpisodes"
                     :key="ep.id"
                     @click="playEpisode(ep, play)"
-                    class="cf-glass group border-border/80 hover:border-primary/50 flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl"
+                    class="cf-glass group border-border/80 hover:border-primary/50 flex cursor-pointer flex-col overflow-hidden rounded-2xl border shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-xl"
                 >
                     <div
-                        class="relative aspect-video w-full overflow-hidden bg-slate-950"
+                        class="bg-surface relative aspect-video w-full overflow-hidden"
                     >
                         <img
                             :src="
@@ -398,24 +381,20 @@ const playEpisode = (
                                 @click.stop="
                                     launchInteractiveBandersnatch(ep, $event)
                                 "
-                                class="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 px-3 py-2 text-xs font-black text-white shadow-xl shadow-rose-600/50 transition-all hover:scale-105 hover:from-rose-500 hover:to-red-500 active:scale-95"
+                                class="from-danger-600 shadow-danger-600/50 hover:from-danger-500 to-danger-600 hover:to-danger-500 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r px-3 py-2 text-xs font-black text-white shadow-xl transition hover:scale-105 active:scale-95"
                             >
                                 <Gamepad2 class="h-4 w-4" />
                                 <span>{{
-                                    isRTL
-                                        ? 'بدء العرض التفاعلي'
-                                        : 'Play Interactive Story'
+                                    t('series.play_interactive_story')
                                 }}</span>
                             </button>
                             <button
                                 type="button"
                                 @click.stop="playEpisode(ep, play)"
-                                class="flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-white/10 px-3 py-1 text-[10px] font-medium text-slate-200 transition-colors hover:bg-white/20 hover:text-white"
+                                class="text-2xs text-ink flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-white/10 px-3 py-1 font-medium transition-colors hover:bg-white/20 hover:text-white"
                             >
                                 <Play class="h-3 w-3 fill-current" />
-                                <span>{{
-                                    isRTL ? 'مشاهدة عادية' : 'Normal Playback'
-                                }}</span>
+                                <span>{{ t('series.normal_playback') }}</span>
                             </button>
                         </div>
                         <div
@@ -432,18 +411,20 @@ const playEpisode = (
                         <!-- Episode Number / Interactive Badge -->
                         <span
                             v-if="isBandersnatch(ep)"
-                            class="cinema-badge absolute start-2.5 top-2.5 flex animate-pulse items-center gap-1 border border-red-400 bg-gradient-to-r from-red-600 to-rose-600 text-[10px] font-black tracking-wider text-white shadow-lg shadow-red-500/40"
+                            class="cinema-badge to-danger-600 border-danger-400 from-danger-600 text-2xs shadow-danger-500/40 absolute start-2.5 top-2.5 flex animate-pulse items-center gap-1 border bg-gradient-to-r font-black tracking-wider text-white shadow-lg"
                         >
                             <Gamepad2 class="h-3.5 w-3.5" />
-                            <span>{{
-                                isRTL ? 'فيلم تفاعلي' : 'INTERACTIVE'
-                            }}</span>
+                            <span>{{ t('series.interactive_badge') }}</span>
                         </span>
                         <span
                             v-else
-                            class="cinema-badge border-primary/40 text-primary absolute start-2.5 top-2.5 border bg-black/80 text-[10px] font-bold tabular-nums"
+                            class="cinema-badge border-primary/40 text-primary text-2xs absolute start-2.5 top-2.5 border bg-black/80 font-bold tabular-nums"
                         >
-                            EP {{ ep.episode_number }}
+                            {{
+                                t('series.ep_number', {
+                                    num: ep.episode_number,
+                                })
+                            }}
                         </span>
 
                         <!-- Resolution & Subtitles Badges -->
@@ -452,7 +433,7 @@ const playEpisode = (
                         >
                             <span
                                 v-if="ep.subtitles && ep.subtitles.length > 0"
-                                class="cinema-badge flex items-center gap-0.5 border border-emerald-500/40 bg-black/80 text-[9px] text-emerald-400 tabular-nums"
+                                class="cinema-badge border-success-500/40 text-success-400 text-2xs flex items-center gap-0.5 border bg-black/80 tabular-nums"
                             >
                                 <Subtitles class="h-2.5 w-2.5" />
                                 <span>{{ ep.subtitles.length }} CC</span>
@@ -461,7 +442,7 @@ const playEpisode = (
                                 v-if="
                                     ep.resolution && ep.resolution !== 'Unknown'
                                 "
-                                class="cinema-badge border-primary/40 text-primary border bg-black/80 text-[9px] tabular-nums"
+                                class="cinema-badge border-primary/40 text-primary text-2xs border bg-black/80 tabular-nums"
                             >
                                 {{ ep.resolution }}
                             </span>
@@ -492,7 +473,7 @@ const playEpisode = (
                         </div>
 
                         <div
-                            class="border-border/60 text-muted-foreground mt-3 flex items-center justify-between border-t pt-2 text-[11px] font-semibold tabular-nums"
+                            class="border-border/60 text-muted-foreground mt-3 flex items-center justify-between border-t pt-2 text-xs font-semibold tabular-nums"
                         >
                             <span class="flex items-center gap-1">
                                 <Clock class="text-primary h-3 w-3" />
@@ -502,7 +483,7 @@ const playEpisode = (
                                         : t('series.ready_to_stream')
                                 }}</span>
                             </span>
-                            <span class="font-mono text-[10px]">{{
+                            <span class="text-2xs font-mono">{{
                                 ep.video_codec || 'HEVC'
                             }}</span>
                         </div>
@@ -513,13 +494,11 @@ const playEpisode = (
                             @click.stop="
                                 launchInteractiveBandersnatch(ep, $event)
                             "
-                            class="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-400 shadow-sm transition-all hover:border-rose-500/60 hover:bg-rose-500/20"
+                            class="border-danger-500/30 bg-danger-500/10 text-danger-400 hover:border-danger-500/60 hover:bg-danger-500/20 mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold shadow-sm transition"
                         >
                             <Gamepad2 class="h-3.5 w-3.5" />
                             <span>{{
-                                isRTL
-                                    ? 'تجربة تفاعلية (اختر مسارك)'
-                                    : 'Interactive Experience (Choose Your Path)'
+                                t('series.interactive_experience_desc')
                             }}</span>
                         </button>
                     </div>
@@ -553,5 +532,5 @@ const playEpisode = (
             @close="showFixMatch = false"
             @updated="handleMetadataUpdated"
         />
-    </AppLayout>
+    </div>
 </template>

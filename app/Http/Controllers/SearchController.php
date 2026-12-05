@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\MediaItem;
 use App\Models\Series;
+use App\Services\Media\FuzzyTitleSearchService;
+use App\Services\ParentalControlService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -29,18 +31,22 @@ class SearchController extends Controller
             ]);
         }
 
-        $cacheKey = 'instant_search_v4_'.md5(mb_strtolower($query));
+        $cacheKey = 'instant_search_v4_'.md5(mb_strtolower($query)).'.'.app(ParentalControlService::class)->cacheScopeKey($request->user());
 
         $results = Cache::remember($cacheKey, 300, function () use ($query) {
             $prefixTerm = "{$query}%";
             $containsTerm = "%{$query}%";
 
+            // Nothing contains the query: fall back to titles within a typo or two of it.
+            $useFuzzy = ! MediaItem::query()->matchingSearch($query)->exists()
+                && ! Series::query()->matchingSearch($query)->exists();
+            $fuzzy = app(FuzzyTitleSearchService::class);
+
             // 1. Top Matching Movies (up to 5)
             $movies = MediaItem::query()
-                ->where(function ($q) use ($containsTerm) {
-                    $q->where('title', 'like', $containsTerm)
-                        ->orWhere('title_ar', 'like', $containsTerm);
-                })
+                ->tap(fn ($builder) => $useFuzzy
+                    ? $builder->whereIn('id', $fuzzy->closestIds(MediaItem::class, $query, 5))
+                    : $builder->matchingSearch($query))
                 ->select(['id', 'slug', 'title', 'title_ar', 'release_year', 'rating', 'poster_path', 'resolution'])
                 ->orderByRaw('CASE WHEN title LIKE ? THEN 1 WHEN title_ar LIKE ? THEN 2 ELSE 3 END', [$prefixTerm, $prefixTerm])
                 ->orderByDesc('rating')
@@ -87,19 +93,20 @@ class SearchController extends Controller
                 ->orderByDesc('count')
                 ->limit(3)
                 ->get()
-                ->map(function ($item) {
+                ->map(function (MediaItem $item): array {
                     $slug = Str::slug($item->collection_name);
+                    $movieCount = $item->getAttribute('count');
 
                     return [
                         'id' => $slug,
                         'slug' => $slug,
                         'title' => $item->collection_name,
                         'title_ar' => null,
-                        'year' => $item->year,
+                        'year' => $item->getAttribute('year'),
                         'rating' => $item->rating ? round($item->rating, 1) : null,
-                        'poster' => $item->poster,
-                        'quality' => "{$item->count} Movies",
-                        'count' => $item->count,
+                        'poster' => $item->getAttribute('poster'),
+                        'quality' => "{$movieCount} Movies",
+                        'count' => $movieCount,
                         'type' => 'collection',
                         'url' => '/collections/'.$slug,
                     ];
@@ -107,10 +114,9 @@ class SearchController extends Controller
 
             // 3. Top Matching Series (up to 3)
             $series = Series::query()
-                ->where(function ($q) use ($containsTerm) {
-                    $q->where('title', 'like', $containsTerm)
-                        ->orWhere('title_ar', 'like', $containsTerm);
-                })
+                ->tap(fn ($builder) => $useFuzzy
+                    ? $builder->whereIn('id', $fuzzy->closestIds(Series::class, $query, 3))
+                    : $builder->matchingSearch($query))
                 ->select(['id', 'slug', 'title', 'title_ar', 'release_year', 'rating', 'poster_path'])
                 ->withCount('seasons')
                 ->orderByRaw('CASE WHEN title LIKE ? THEN 1 WHEN title_ar LIKE ? THEN 2 ELSE 3 END', [$prefixTerm, $prefixTerm])

@@ -6,7 +6,10 @@ import { useLocale } from '@/composables/useLocale';
 import AppLogo from '@/components/common/AppLogo.vue';
 import AppAmbientBackground from '@/components/common/AppAmbientBackground.vue';
 import PinPad from '@/components/auth/PinPad.vue';
+import { Button } from '@/components/ui/button';
 import { Globe, Lock, ShieldCheck, Sparkles } from '@lucide/vue';
+import { api, isHttpError } from '@/lib/http';
+import { profiles as profilesRoute, verifyPin } from '@/routes/api/auth';
 
 interface Profile {
     id: number;
@@ -18,6 +21,12 @@ interface Profile {
     max_content_rating: string;
     has_pin: boolean;
     pin_length?: number;
+}
+
+interface VerifyPinResponse {
+    success: boolean;
+    redirect?: string;
+    message?: string;
 }
 
 const { t } = useI18n();
@@ -33,12 +42,7 @@ const pinPadRef = ref<InstanceType<typeof PinPad> | null>(null);
 const fetchProfiles = async () => {
     loadingProfiles.value = true;
     try {
-        const res = await fetch('/api/auth/profiles', {
-            headers: {
-                Accept: 'application/json',
-            },
-        });
-        const data = await res.json();
+        const data = await api.get<{ profiles?: Profile[] }>(profilesRoute());
         profiles.value = data.profiles || [];
     } catch {
         profiles.value = [];
@@ -74,45 +78,23 @@ const submitPin = async (profileOrPin: Profile | string, maybePin?: string) => {
     errorMessage.value = null;
 
     try {
-        const csrfToken =
-            (
-                document.querySelector(
-                    'meta[name="csrf-token"]',
-                ) as HTMLMetaElement | null
-            )?.content || '';
-
-        const res = await fetch('/api/auth/verify-pin', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-            body: JSON.stringify({
-                user_id: profile.id,
-                pin,
-            }),
+        const data = await api.post<VerifyPinResponse>(verifyPin(), {
+            user_id: profile.id,
+            pin,
         });
 
-        const data = await res.json();
-
-        if (res.ok && data.success) {
+        if (data.success) {
             router.visit(data.redirect || '/');
         } else {
-            errorMessage.value =
-                data.message ||
-                t('auth.pin_error') ||
-                'Incorrect PIN. Please try again.';
-            if (pinPadRef.value) {
-                pinPadRef.value.triggerShake();
-            }
+            errorMessage.value = data.message || t('auth.pin_error');
+            pinPadRef.value?.triggerShake();
         }
-    } catch {
-        errorMessage.value =
-            'Failed to authenticate. Please check server connection.';
-        if (pinPadRef.value) {
-            pinPadRef.value.triggerShake();
-        }
+    } catch (e) {
+        // 401/422 (wrong PIN) and 429 (too many attempts) carry a server message.
+        errorMessage.value = isHttpError(e)
+            ? e.data?.message || t('auth.pin_error')
+            : t('auth.connection_error');
+        pinPadRef.value?.triggerShake();
     } finally {
         authenticating.value = false;
     }
@@ -133,7 +115,7 @@ onMounted(() => {
         :lang="locale"
         class="bg-background text-foreground selection:bg-primary selection:text-primary-foreground relative flex min-h-screen flex-col justify-between overflow-hidden font-sans"
     >
-        <Head :title="t('auth.whos_watching') || 'Who is Watching?'" />
+        <Head :title="t('auth.whos_watching')" />
 
         <!-- Pure Cinema Ambient Backdrop -->
         <AppAmbientBackground />
@@ -145,14 +127,15 @@ onMounted(() => {
             <AppLogo :animated="true" size="md" />
 
             <div class="flex items-center gap-3">
-                <button
-                    type="button"
+                <Button
+                    variant="outline"
+                    size="sm"
+                    class="text-muted-foreground"
                     @click="toggleLanguage"
-                    class="cf-glass-elevated border-border/80 text-muted-foreground hover:text-foreground inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition-all"
                 >
                     <Globe class="text-primary size-3.5" />
                     <span>{{ locale === 'en' ? 'العربية' : 'English' }}</span>
-                </button>
+                </Button>
             </div>
         </header>
 
@@ -186,6 +169,15 @@ onMounted(() => {
                         </p>
                     </div>
 
+                    <!-- Login error for PIN-free profiles (e.g. 429 too many attempts) -->
+                    <p
+                        v-if="errorMessage"
+                        role="alert"
+                        class="border-destructive/30 bg-destructive/10 text-destructive mb-6 rounded-xl border px-4 py-2 text-center text-sm font-medium"
+                    >
+                        {{ errorMessage }}
+                    </p>
+
                     <!-- Loading Skeletons -->
                     <div
                         v-if="loadingProfiles"
@@ -211,16 +203,16 @@ onMounted(() => {
                             :key="profile.id"
                             type="button"
                             @click="handleSelectProfile(profile)"
-                            class="group flex cursor-pointer flex-col items-center rounded-3xl p-3 transition-all duration-300 hover:scale-105 focus:outline-none active:scale-95"
+                            class="group flex cursor-pointer flex-col items-center rounded-3xl p-3 transition duration-300 hover:scale-105 focus:outline-none active:scale-95"
                         >
                             <!-- Avatar Card with Dynamic Accent Glow -->
                             <div
-                                class="relative flex size-24 items-center justify-center rounded-3xl p-1.5 transition-all duration-300 group-hover:shadow-[0_0_35px_color-mix(in_oklab,var(--primary)_35%,transparent)] sm:size-28 md:size-32"
+                                class="relative flex size-24 items-center justify-center rounded-3xl p-1.5 transition duration-300 group-hover:shadow-[0_0_35px_color-mix(in_oklab,var(--primary)_35%,transparent)] sm:size-28 md:size-32"
                                 :class="[
                                     profile.role === 'admin'
                                         ? 'from-primary/30 via-card to-primary/15 border-primary/50 group-hover:border-primary border-2 bg-gradient-to-br'
                                         : profile.is_kids
-                                          ? 'via-card border-2 border-amber-500/50 bg-gradient-to-br from-amber-500/30 to-emerald-600/15 group-hover:border-amber-400'
+                                          ? 'via-card border-warning-500/50 from-warning-500/30 to-success-600/15 group-hover:border-warning-400 border-2 bg-gradient-to-br'
                                           : 'cf-glass-elevated border-border/80 group-hover:border-primary/70 border-2',
                                 ]"
                             >
@@ -246,21 +238,21 @@ onMounted(() => {
                                 <!-- Role Badges -->
                                 <span
                                     v-if="profile.role === 'admin'"
-                                    class="bg-primary text-primary-foreground absolute -top-2 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-black tracking-wider uppercase shadow-md"
+                                    class="bg-primary text-primary-foreground text-2xs absolute -top-2 rounded-full px-2.5 py-0.5 font-mono font-black tracking-wider uppercase shadow-md"
                                 >
-                                    {{ t('auth.admin_badge') || 'Admin' }}
+                                    {{ t('auth.admin_badge') }}
                                 </span>
                                 <span
                                     v-else-if="profile.is_kids"
-                                    class="absolute -top-2 rounded-full bg-amber-500 px-2.5 py-0.5 font-mono text-[10px] font-black tracking-wider text-slate-950 uppercase shadow-md"
+                                    class="bg-warning-500 text-2xs text-surface absolute -top-2 rounded-full px-2.5 py-0.5 font-mono font-black tracking-wider uppercase shadow-md"
                                 >
-                                    {{ t('auth.kids_badge') || 'Kids' }}
+                                    {{ t('auth.kids_badge') }}
                                 </span>
 
                                 <!-- PIN Protected Lock Icon -->
                                 <span
                                     v-if="profile.has_pin"
-                                    class="bg-background/85 border-border/80 text-primary absolute right-2 bottom-2 rounded-full border p-1.5 shadow-md backdrop-blur-sm"
+                                    class="bg-background/85 border-border/80 text-primary absolute end-2 bottom-2 rounded-full border p-1.5 shadow-md backdrop-blur-sm"
                                     :title="t('auth.pin_protected')"
                                 >
                                     <Lock class="size-3.5" />
@@ -274,7 +266,7 @@ onMounted(() => {
                                 {{ profile.name }}
                             </span>
                             <span
-                                class="text-muted-foreground group-hover:text-primary text-[11px] font-medium transition-colors"
+                                class="text-muted-foreground group-hover:text-primary text-xs font-medium transition-colors"
                             >
                                 {{
                                     profile.has_pin
@@ -312,8 +304,8 @@ onMounted(() => {
                 <ShieldCheck class="text-primary size-4" />
                 <span>{{ t('app_tagline') }}</span>
             </div>
-            <div class="text-muted-foreground font-mono text-[11px]">
-                LAN Streaming Server v3.5
+            <div class="text-muted-foreground font-mono text-xs">
+                {{ t('auth.server_version') }}
             </div>
         </footer>
     </div>

@@ -6,6 +6,8 @@ class SceneNameParserService
 {
     /**
      * Map of Arabic ordinal words to integer values.
+     *
+     * @var array<mixed>
      */
     protected array $arabicNumerals = [
         'الاولى' => 1, 'الاول' => 1, 'الأولى' => 1, 'الأول' => 1, 'الاولي' => 1, 'الأولي' => 1,
@@ -42,7 +44,7 @@ class SceneNameParserService
         'الثاني والعشرون' => 22, 'الثانية والعشرون' => 22, 'الثاني والعشرين' => 22, 'الثانية والعشرين' => 22,
         'الثانية وعشرون' => 22, 'الثانية وعشرين' => 22, 'الثاني وعشرون' => 22, 'الثاني وعشرين' => 22,
 
-        'الثالث والعشرون' => 23, 'الثالثة والعشرون' => 23, 'الثالث والعشرين' => 23, 'الثانية والعشرين' => 22, 'الثالثة والعشرين' => 23,
+        'الثالث والعشرون' => 23, 'الثالثة والعشرون' => 23, 'الثالث والعشرين' => 23, 'الثالثة والعشرين' => 23,
         'الثالثة وعشرون' => 23, 'الثالثة وعشرين' => 23, 'الثالث وعشرون' => 23, 'الثالث وعشرين' => 23,
 
         'الرابع والعشرون' => 24, 'الرابعة والعشرون' => 24, 'الرابع والعشرين' => 24, 'الرابعة والعشرين' => 24,
@@ -93,6 +95,8 @@ class SceneNameParserService
 
     /**
      * Generic folder names that should not be used as media titles.
+     *
+     * @var array<mixed>
      */
     protected array $genericFolderNames = [
         'movies', 'movie', 'films', 'film', 'cinema', 'افلام', 'أفلام', 'فلم', 'فيلم',
@@ -103,6 +107,8 @@ class SceneNameParserService
 
     /**
      * Parse any filename or full path into structured metadata.
+     *
+     * @return array<mixed>
      */
     public function parse(string $filenameOrPath): array
     {
@@ -226,11 +232,11 @@ class SceneNameParserService
         if (preg_match('/^(?:E)?(\d{1,2})[.\-\s_]+(.*?)$/i', trim($working), $numPrefixMatch)) {
             $restOfName = trim($numPrefixMatch[2]);
             $hasYearInRest = preg_match('/(19\d\d|20\d\d)/', $restOfName);
-            if (($isInsideMovieTree || $isCollectionFolder || $hasYearInRest) && ! $isInsideSeriesTree && ! $isParentSeasonFolder) {
+            if (($isInsideMovieTree || $isCollectionFolder || $hasYearInRest) && ! $isInsideSeriesTree) {
                 $part = (int) $numPrefixMatch[1];
                 $working = $restOfName;
                 $baseName = $restOfName;
-                if ($isCollectionFolder && empty($collectionName)) {
+                if ($isCollectionFolder) {
                     $collectionName = $detectedCollectionName;
                 }
             }
@@ -427,7 +433,7 @@ class SceneNameParserService
             if (in_array($cleanBaseLower, $knownEpisodeNames) || $edition === 'OVA') {
                 $type = 'series';
                 $season = $season ?? 1;
-                $episode = $episode ?? 1;
+                $episode = 1;
                 $episodeTitle = $this->toProperTitleCase($cleanBaseLower);
                 $seriesTitle = $this->cleanTitleString($parentFolder);
                 $isSeriesDetected = true;
@@ -467,7 +473,7 @@ class SceneNameParserService
             }
 
             // Episode Title from remaining string
-            if ($rawAfterPart && ! $episodeTitle) {
+            if ($rawAfterPart) {
                 // If rawAfterPart is merely a secondary Latin series title + Ep number (e.g. "- Elnadam Ep 1"),
                 // extract any secondary Latin series title and don't treat the show name as an episode title!
                 if (preg_match('/^\s*[-–—_.]*\s*([a-zA-Z0-9\s\']+?)\s*(?:Ep|Episode|E|Part|P)\s*(\d{1,3})\b(?:\s*[-–—_.]*\s*(.*))?$/i', $rawAfterPart, $bilingualMatch)) {
@@ -636,7 +642,7 @@ class SceneNameParserService
             'series_title_en' => $type === 'series' ? $seriesTitleEn : null,
             'collection_name' => $type === 'series' ? null : ($collectionName ?? $detectedCollectionName ?? null),
             'type' => $type,
-            'season' => $season ?? ($type === 'series' ? 1 : null),
+            'season' => $season,
             'episode' => $episode ?? ($type === 'series' ? 1 : null),
             'episode_end' => $episodeEnd,
             'episode_title' => $episodeTitle,
@@ -707,7 +713,7 @@ class SceneNameParserService
         $filename = $filename ?: '';
         // 1. Check parent folder segments
         if (! empty($parentFolder)) {
-            $segments = preg_split('/\s*[-–—|¦]\s*/u', $parentFolder);
+            $segments = preg_split('/\s*[-–—|¦]\s*/u', $parentFolder) ?: [];
             foreach ($segments as $seg) {
                 $seg = trim($seg);
                 if (preg_match('/\p{Arabic}/u', $seg)) {
@@ -782,6 +788,8 @@ class SceneNameParserService
 
     /**
      * Map of keywords/patterns to canonical movie collection and franchise names.
+     *
+     * @var array<mixed>
      */
     protected array $canonicalFranchises = [
         'fast & furious' => 'Fast & Furious',

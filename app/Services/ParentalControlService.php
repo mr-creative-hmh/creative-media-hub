@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Episode;
+use App\Models\MediaItem;
+use App\Models\Series;
+use App\Models\Subtitle;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -81,10 +85,12 @@ class ParentalControlService
 
         $allowedRatings = self::$ratingTiers[$cap] ?? self::$ratingTiers['PG-13'];
 
-        return $query->where(function (Builder $q) use ($allowedRatings, $user): void {
-            $q->whereIn('content_rating', $allowedRatings);
+        $column = $query->qualifyColumn('content_rating');
+
+        return $query->where(function (Builder $q) use ($allowedRatings, $user, $column): void {
+            $q->whereIn($column, $allowedRatings);
             if (! $user->is_kids) {
-                $q->orWhereNull('content_rating')->orWhere('content_rating', '');
+                $q->orWhereNull($column)->orWhere($column, '');
             }
         });
     }
@@ -116,14 +122,42 @@ class ParentalControlService
     }
 
     /**
-     * Check if a specific media item can be viewed by the user.
-     *
-     * @param  mixed  $mediaItem
+     * Cache-key fragment shared by every profile that sees exactly the same catalog.
      */
-    public function canAccess(User $user, $mediaItem): bool
+    public function cacheScopeKey(?User $user): string
+    {
+        if (! $user || $user->isAdmin()) {
+            return 'all';
+        }
+
+        $cap = $user->is_kids ? 'KIDS' : strtoupper($user->max_content_rating ?: 'ALL');
+        $blocked = $user->blocked_genres ?? [];
+        sort($blocked);
+
+        return $cap === 'ALL' && $blocked === [] ? 'all' : md5($cap.'|'.implode(',', $blocked));
+    }
+
+    /**
+     * Check if a specific title (movie, series, episode or subtitle) can be viewed by the user.
+     */
+    public function canAccess(User $user, MediaItem|Series|Episode|Subtitle|null $mediaItem): bool
     {
         if ($user->isAdmin()) {
             return true;
+        }
+
+        if ($mediaItem instanceof Subtitle) {
+            $owner = $mediaItem->subtitlable()->withoutGlobalScopes()->first();
+
+            return $owner instanceof MediaItem || $owner instanceof Episode ? $this->canAccess($user, $owner) : false;
+        }
+
+        if ($mediaItem instanceof Episode) {
+            $mediaItem = $mediaItem->series()->withoutGlobalScopes()->first();
+        }
+
+        if ($mediaItem === null) {
+            return false;
         }
 
         $cap = strtoupper($user->max_content_rating ?: 'ALL');
@@ -143,8 +177,9 @@ class ParentalControlService
         }
 
         $blocked = $user->blocked_genres ?? [];
-        if (! empty($blocked) && method_exists($mediaItem, 'genres')) {
-            $genres = $mediaItem->genres ?? [];
+        if (! empty($blocked)) {
+            // Route-bound models arrive without relations (and lazy loading is disabled outside production).
+            $genres = $mediaItem->loadMissing('genres')->genres;
             foreach ($genres as $genre) {
                 if (in_array($genre->name_en, $blocked, true) ||
                     in_array($genre->name_ar, $blocked, true) ||

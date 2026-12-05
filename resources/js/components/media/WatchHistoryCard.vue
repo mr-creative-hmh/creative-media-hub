@@ -12,6 +12,7 @@ import {
     Subtitles,
 } from '@lucide/vue';
 import { getCleanEpisodeTitle } from '@/lib/mediaTitle';
+import type { Series, Subtitle } from '@/types';
 
 export interface WatchHistoryItem {
     id: number;
@@ -41,8 +42,10 @@ export interface WatchHistoryItem {
     audio_codec?: string;
     backdrop_path?: string;
     poster_path?: string;
-    playlist?: any[];
-    subtitles?: any[];
+    series_id?: number | null;
+    series?: Pick<Series, 'id'> & Partial<Pick<Series, 'title' | 'title_ar'>>;
+    playlist?: unknown[];
+    subtitles?: Subtitle[];
 }
 
 const props = defineProps<{
@@ -51,7 +54,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    (e: 'play', item: WatchHistoryItem, playlist?: any[]): void;
+    (e: 'play', item: WatchHistoryItem, playlist?: unknown[]): void;
     (e: 'remove', item: WatchHistoryItem, event: MouseEvent): void;
     (e: 'play-interactive', item: WatchHistoryItem, event: MouseEvent): void;
 }>();
@@ -101,12 +104,12 @@ const seriesName = computed(() => {
 const seasonNum = computed(() => props.item.season_number ?? 1);
 const episodeNum = computed(() => props.item.episode_number ?? 1);
 
-const episodeCode = computed(() => {
-    if (isRTL.value) {
-        return `م${seasonNum.value} · ح${episodeNum.value}`;
-    }
-    return `S${seasonNum.value} · E${episodeNum.value}`;
-});
+const episodeCode = computed(() =>
+    t('watch_history.episode_code', {
+        season: seasonNum.value,
+        episode: episodeNum.value,
+    }),
+);
 
 const episodeTitle = computed(() => {
     if (!isEpisode.value) return '';
@@ -118,9 +121,7 @@ const episodeTitle = computed(() => {
     }
     const clean = getCleanEpisodeTitle(props.item, isRTL.value);
     if (clean) return clean;
-    return isRTL.value
-        ? `الحلقة ${episodeNum.value}`
-        : `Episode ${episodeNum.value}`;
+    return t('watch_history.episode_label', { num: episodeNum.value });
 });
 
 const mainTitle = computed(() => {
@@ -137,15 +138,15 @@ const remainingText = computed(() => {
         const parts = props.item.remaining_formatted.split(':');
         if (parts.length === 2) {
             const mins = parseInt(parts[0], 10);
-            return isRTL.value ? `${mins} د متبقية` : `${mins}m left`;
+            return t('watch_history.mins_left', { mins });
         } else if (parts.length === 3) {
             const hrs = parseInt(parts[0], 10);
             const mins = parseInt(parts[1], 10);
-            return isRTL.value ? `${hrs} س ${mins} د` : `${hrs}h ${mins}m left`;
+            return t('watch_history.hrs_mins_left', { hrs, mins });
         }
-        return isRTL.value
-            ? `${props.item.remaining_formatted} متبقي`
-            : `${props.item.remaining_formatted} left`;
+        return t('watch_history.time_left', {
+            time: props.item.remaining_formatted,
+        });
     }
 
     if (props.item.duration_seconds && props.item.progress_seconds) {
@@ -157,11 +158,9 @@ const remainingText = computed(() => {
         if (mins > 60) {
             const hrs = Math.floor(mins / 60);
             const rMins = mins % 60;
-            return isRTL.value
-                ? `${hrs} س ${rMins} د`
-                : `${hrs}h ${rMins}m left`;
+            return t('watch_history.hrs_mins_left', { hrs, mins: rMins });
         }
-        return isRTL.value ? `${mins} د متبقية` : `${mins}m left`;
+        return t('watch_history.mins_left', { mins });
     }
 
     return null;
@@ -177,7 +176,7 @@ const subtitlesCount = computed(() => {
 <template>
     <div
         @click="emit('play', item, item.playlist)"
-        class="cf-glass border-border/80 hover:border-primary/45 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl"
+        class="cf-glass border-border/80 hover:border-primary/45 group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition duration-200 hover:-translate-y-0.5 hover:shadow-xl"
     >
         <!-- Thumbnail Media Frame (16:9 Aspect Ratio) -->
         <div class="bg-background relative aspect-video w-full overflow-hidden">
@@ -200,28 +199,25 @@ const subtitlesCount = computed(() => {
             <!-- Center Hover Play Overlay (z-20) -->
             <div
                 v-if="isInteractive"
-                class="absolute inset-0 z-20 flex items-center justify-center gap-2 bg-black/40 opacity-0 backdrop-blur-xs transition-opacity group-hover:opacity-100"
+                class="absolute inset-0 z-20 flex items-center justify-center gap-2 bg-black/40 opacity-0 backdrop-blur-xs transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
             >
                 <button
                     type="button"
                     @click.stop="emit('play', item, item.playlist)"
                     class="bg-primary text-primary-foreground shadow-primary/50 flex size-10 cursor-pointer items-center justify-center rounded-full shadow-xl transition-transform hover:scale-110 active:scale-95"
-                    :title="isRTL ? 'مشاهدة عادية' : 'Normal Playback'"
+                    :title="t('series.normal_playback')"
+                    :aria-label="t('series.normal_playback')"
                 >
                     <Play class="ms-0.5 size-4 fill-current" />
                 </button>
                 <button
                     type="button"
                     @click.stop="(e) => emit('play-interactive', item, e)"
-                    class="flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-500 px-2.5 py-1.5 text-xs font-bold text-white shadow-xl shadow-rose-600/50 transition-transform hover:scale-105 hover:from-rose-500 hover:to-red-400 active:scale-95"
-                    :title="
-                        isRTL
-                            ? 'بدء التجربة التفاعلية'
-                            : 'Launch Interactive Experience'
-                    "
+                    class="from-danger-600 shadow-danger-600/50 hover:from-danger-500 to-danger-500 hover:to-danger-400 flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r px-2.5 py-1.5 text-xs font-bold text-white shadow-xl transition-transform hover:scale-105 active:scale-95"
+                    :title="t('watch_history.launch_interactive')"
                 >
                     <Gamepad2 class="size-3.5" />
-                    <span>{{ isRTL ? 'تفاعلي' : 'Interactive' }}</span>
+                    <span>{{ t('watch_history.interactive') }}</span>
                 </button>
             </div>
             <div
@@ -245,15 +241,15 @@ const subtitlesCount = computed(() => {
                 >
                     <span
                         v-if="isInteractive"
-                        class="pointer-events-auto flex animate-pulse items-center gap-1 rounded-md bg-gradient-to-r from-red-600 to-rose-500 px-2 py-0.5 text-[10px] font-black tracking-wider text-white uppercase shadow-lg shadow-rose-600/30 backdrop-blur-md"
+                        class="to-danger-500 shadow-danger-600/30 from-danger-600 text-2xs pointer-events-auto flex animate-pulse items-center gap-1 rounded-md bg-gradient-to-r px-2 py-0.5 font-black tracking-wider text-white uppercase shadow-lg backdrop-blur-md"
                     >
                         <Gamepad2 class="size-3" />
-                        <span>{{ isRTL ? 'تفاعلي' : 'Interactive' }}</span>
+                        <span>{{ t('watch_history.interactive') }}</span>
                     </span>
 
                     <span
                         v-else-if="isEpisode"
-                        class="border-primary/35 bg-primary/90 text-primary-foreground pointer-events-auto flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-black tracking-wider tabular-nums shadow-md backdrop-blur-md"
+                        class="border-primary/35 bg-primary/90 text-primary-foreground text-2xs pointer-events-auto flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono font-black tracking-wider tabular-nums shadow-md backdrop-blur-md"
                     >
                         <Tv class="size-3" />
                         <span>{{ episodeCode }}</span>
@@ -261,7 +257,7 @@ const subtitlesCount = computed(() => {
 
                     <span
                         v-else-if="isCollection"
-                        class="pointer-events-auto flex items-center gap-1 rounded-md bg-amber-500/90 px-2 py-0.5 text-[10px] font-black tracking-wider text-slate-950 uppercase shadow-md backdrop-blur-md"
+                        class="bg-warning-500/90 text-surface text-2xs pointer-events-auto flex items-center gap-1 rounded-md px-2 py-0.5 font-black tracking-wider uppercase shadow-md backdrop-blur-md"
                     >
                         <Layers class="size-3" />
                         <span class="max-w-[120px] truncate">{{
@@ -272,10 +268,10 @@ const subtitlesCount = computed(() => {
 
                     <span
                         v-else
-                        class="border-primary/35 text-primary pointer-events-auto flex items-center gap-1 rounded-md border bg-black/70 px-2 py-0.5 text-[10px] font-bold tracking-wider backdrop-blur-md"
+                        class="border-primary/35 text-primary text-2xs pointer-events-auto flex items-center gap-1 rounded-md border bg-black/70 px-2 py-0.5 font-bold tracking-wider backdrop-blur-md"
                     >
                         <Film class="size-3" />
-                        <span>{{ isRTL ? 'فيلم' : 'Movie' }}</span>
+                        <span>{{ t('media.movie') }}</span>
                     </span>
                 </div>
 
@@ -284,10 +280,14 @@ const subtitlesCount = computed(() => {
                     type="button"
                     @click.stop="(e) => emit('remove', item, e)"
                     :title="t('watch_history.remove_tooltip')"
-                    aria-label="Remove from history"
-                    class="pointer-events-auto z-40 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/80 text-slate-200 opacity-80 shadow-xl backdrop-blur-md transition-all group-hover:opacity-100 hover:border-rose-500 hover:bg-rose-600 hover:text-white active:scale-90 sm:opacity-0"
+                    :aria-label="t('watch_history.remove_tooltip')"
+                    class="group/remove pointer-events-auto z-40 -m-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-80 transition group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-focus-within:opacity-100"
                 >
-                    <X class="size-3.5" />
+                    <span
+                        class="group-hover/remove:border-danger-500 group-hover/remove:bg-danger-600 text-ink group-focus-visible/remove:ring-accent-300 flex size-7 items-center justify-center rounded-full border border-white/20 bg-black/80 shadow-xl backdrop-blur-md transition group-hover/remove:text-white group-focus-visible/remove:ring-2 group-active/remove:scale-90 motion-reduce:transition-none"
+                    >
+                        <X class="size-3.5" />
+                    </span>
                 </button>
             </div>
 
@@ -297,7 +297,7 @@ const subtitlesCount = computed(() => {
                 class="pointer-events-none absolute end-2.5 bottom-2.5 z-30"
             >
                 <span
-                    class="flex items-center gap-1 rounded-md border border-white/10 bg-black/80 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-200 tabular-nums shadow-sm backdrop-blur-md"
+                    class="text-ink text-2xs flex items-center gap-1 rounded-md border border-white/10 bg-black/80 px-2 py-0.5 font-mono font-bold tabular-nums shadow-sm backdrop-blur-md"
                 >
                     <Clock class="text-primary size-2.5" />
                     <span>{{ remainingText }}</span>
@@ -328,11 +328,11 @@ const subtitlesCount = computed(() => {
                 <div class="flex shrink-0 items-center gap-1">
                     <span
                         v-if="subtitlesCount > 0"
-                        class="flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-400 tabular-nums"
+                        class="border-success-500/30 bg-success-500/10 text-success-400 text-2xs flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono font-bold tabular-nums"
                         :title="
-                            isRTL
-                                ? `يتوفر ${subtitlesCount} ملفات ترجمة`
-                                : `${subtitlesCount} subtitle tracks available`
+                            t('watch_history.subtitles_available', {
+                                count: subtitlesCount,
+                            })
                         "
                     >
                         <Subtitles class="size-2.5" />
@@ -340,7 +340,7 @@ const subtitlesCount = computed(() => {
                     </span>
                     <span
                         v-if="item.resolution"
-                        class="border-border/80 bg-muted/40 text-primary shrink-0 rounded border px-1.5 py-0.5 font-mono text-[9px] tabular-nums"
+                        class="border-border/80 bg-muted/40 text-primary text-2xs shrink-0 rounded border px-1.5 py-0.5 font-mono tabular-nums"
                     >
                         {{ item.resolution }}
                     </span>
@@ -353,7 +353,7 @@ const subtitlesCount = computed(() => {
                 class="flex min-w-0 items-center gap-1.5 text-xs"
             >
                 <span
-                    class="border-primary/25 bg-primary/15 text-primary inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums"
+                    class="border-primary/25 bg-primary/15 text-primary text-2xs inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 font-mono font-bold tabular-nums"
                 >
                     {{ episodeCode }}
                 </span>
@@ -367,7 +367,7 @@ const subtitlesCount = computed(() => {
 
             <div
                 v-else-if="isCollection"
-                class="flex min-w-0 items-center gap-1.5 text-xs font-medium text-amber-400"
+                class="text-warning-400 flex min-w-0 items-center gap-1.5 text-xs font-medium"
             >
                 <Layers class="size-3.5 shrink-0" />
                 <span class="truncate" :title="item.collection_name">
@@ -381,7 +381,7 @@ const subtitlesCount = computed(() => {
             >
                 <span class="flex items-center gap-1">
                     <Film class="text-primary size-3" />
-                    <span>{{ isRTL ? 'فيلم سينمائي' : 'Feature Film' }}</span>
+                    <span>{{ t('watch_history.feature_film') }}</span>
                 </span>
                 <span v-if="item.release_year" class="text-muted-foreground/80">
                     • {{ item.release_year }}
@@ -390,10 +390,10 @@ const subtitlesCount = computed(() => {
 
             <!-- Line 3: Structured Footer with Timestamp & Percentage -->
             <div
-                class="border-border/60 mt-1.5 flex items-center justify-between border-t pt-2 text-[11px] tabular-nums"
+                class="border-border/60 mt-1.5 flex items-center justify-between border-t pt-2 text-xs tabular-nums"
             >
                 <div
-                    class="text-muted-foreground flex items-center gap-1.5 font-mono text-[11px]"
+                    class="text-muted-foreground flex items-center gap-1.5 font-mono text-xs"
                 >
                     <span class="text-primary font-semibold">{{
                         item.current_time_formatted
@@ -404,7 +404,7 @@ const subtitlesCount = computed(() => {
 
                 <div class="flex items-center gap-1.5">
                     <span
-                        class="border-border/80 bg-muted/40 text-foreground rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums"
+                        class="border-border/80 bg-muted/40 text-foreground text-2xs rounded border px-1.5 py-0.5 font-mono font-bold tabular-nums"
                     >
                         {{ item.percent }}%
                     </span>

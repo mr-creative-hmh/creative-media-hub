@@ -4,7 +4,7 @@ import { router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { Sparkles } from '@lucide/vue';
 
-const { isRTL } = useI18n();
+const { t, isRTL } = useI18n();
 
 const isNavigating = ref(false);
 let startTimer: ReturnType<typeof setTimeout> | null = null;
@@ -22,7 +22,12 @@ const stopLoading = () => {
 };
 
 onMounted(() => {
-    removeStartListener = router.on('start', () => {
+    removeStartListener = router.on('start', (event) => {
+        // Partial reloads (deferred props, `router.reload({ only })`) refresh data on the
+        // current page; showing the page-navigation loader for them is misleading.
+        if (event.detail.visit.only.length > 0) {
+            return;
+        }
         if (startTimer !== null) {
             clearTimeout(startTimer);
             startTimer = null;
@@ -52,17 +57,17 @@ onBeforeUnmount(() => {
     <transition name="cinema-island">
         <div
             v-if="isNavigating"
-            class="pointer-events-none fixed top-4 left-1/2 z-[99999] flex -translate-x-1/2 items-center select-none"
+            class="pointer-events-none fixed inset-x-0 top-4 z-[99999] mx-auto flex w-fit items-center select-none"
             :dir="isRTL ? 'rtl' : 'ltr'"
         >
             <!-- Ambient Glow -->
             <div
-                class="absolute -inset-1 animate-pulse rounded-full bg-gradient-to-r from-cyan-500/30 via-indigo-500/30 to-purple-500/30 blur-md"
+                class="from-accent-500/30 via-accent-500/30 to-accent-500/30 absolute -inset-1 animate-pulse rounded-full bg-gradient-to-r blur-md"
             ></div>
 
             <!-- Island Capsule -->
             <div
-                class="relative flex items-center gap-2.5 rounded-full border border-cyan-500/40 bg-slate-950/90 px-3.5 py-1.5 shadow-[0_8px_32px_rgba(6,182,212,0.3)] backdrop-blur-2xl"
+                class="border-accent-500/40 bg-surface/90 relative flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 shadow-[0_8px_32px_rgba(6,182,212,0.3)] backdrop-blur-2xl"
             >
                 <!-- Mini Holographic Orbit Spinner -->
                 <div
@@ -74,41 +79,41 @@ onBeforeUnmount(() => {
                     ></div>
                     <!-- Cyan Spinning Comet -->
                     <div
-                        class="border-1.5 absolute inset-0 animate-spin rounded-full border-transparent border-t-cyan-400 border-r-cyan-300"
+                        class="border-1.5 border-t-accent-400 border-e-accent-300 absolute inset-0 animate-spin rounded-full border-transparent"
                     ></div>
                     <!-- Violet Counter-Spinning Comet -->
                     <div
-                        class="animate-spin-reverse absolute inset-0.5 rounded-full border border-transparent border-b-purple-400"
+                        class="animate-spin-reverse border-b-accent-400 absolute inset-0.5 rounded-full border border-transparent"
                     ></div>
                     <!-- Core Glowing Dot -->
                     <div
-                        class="h-1 w-1 animate-pulse rounded-full bg-cyan-300 shadow-[0_0_6px_#22d3ee]"
+                        class="bg-accent-300 h-1 w-1 animate-pulse rounded-full shadow-[0_0_6px_#22d3ee]"
                     ></div>
                 </div>
 
                 <!-- Localized Status Label -->
                 <span
-                    class="font-sans text-xs font-bold tracking-wide text-slate-100"
+                    class="text-ink font-sans text-xs font-bold tracking-wide"
                 >
-                    {{ isRTL ? 'جاري الانتقال والتحديث...' : 'Loading Page...' }}
+                    {{ t('common.loading_page') }}
                 </span>
 
                 <!-- Animated Equalizer Bars -->
                 <div class="flex h-3 items-center gap-0.5 px-0.5">
                     <span
-                        class="animate-bar-1 w-0.5 rounded-full bg-cyan-400"
+                        class="animate-bar-1 bg-accent-400 w-0.5 rounded-full"
                     ></span>
                     <span
-                        class="animate-bar-2 w-0.5 rounded-full bg-purple-400"
+                        class="animate-bar-2 bg-accent-400 w-0.5 rounded-full"
                     ></span>
                     <span
-                        class="animate-bar-3 w-0.5 rounded-full bg-cyan-300"
+                        class="animate-bar-3 bg-accent-300 w-0.5 rounded-full"
                     ></span>
                 </div>
 
                 <!-- Subtle Sparkle Icon -->
                 <Sparkles
-                    class="h-3 w-3 shrink-0 animate-pulse text-cyan-300/80"
+                    class="text-accent-300/80 h-3 w-3 shrink-0 animate-pulse"
                 />
             </div>
         </div>

@@ -2,15 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSearchText;
+use App\Models\Scopes\ParentalControlScope;
+use App\Support\CatalogCache;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -29,6 +33,7 @@ use Illuminate\Support\Str;
  * @property ?string $poster_path
  * @property ?string $backdrop_path
  * @property ?string $trailer_url
+ * @property ?string $search_text
  * @property float $rating
  * @property string $status
  * @property ?string $network
@@ -47,10 +52,13 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, Person> $actors
  * @property-read Collection<int, UserFavorite> $userFavorites
  */
+#[ScopedBy([ParentalControlScope::class])]
 class Series extends Model
 {
     /** @use HasFactory<Factory<self>> */
     use HasFactory;
+
+    use HasSearchText;
 
     protected $guarded = [];
 
@@ -64,13 +72,11 @@ class Series extends Model
         });
 
         static::saved(function (): void {
-            Cache::forget('series.hero_items.v3');
-            Cache::forget('series.hero_items.v2');
+            CatalogCache::flush(CatalogCache::SERIES_HERO);
         });
 
         static::deleted(function (): void {
-            Cache::forget('series.hero_items.v3');
-            Cache::forget('series.hero_items.v2');
+            CatalogCache::flush(CatalogCache::SERIES_HERO);
         });
     }
 
@@ -137,6 +143,29 @@ class Series extends Model
     public function scopeFavorites(Builder $query): Builder
     {
         return $query->where('is_favorite', true);
+    }
+
+    /**
+     * Adds `resolution`: the resolution most of the series' episodes have (the higher one on a
+     * tie), so series show their real quality badge like movies do. Null when no episode has one.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeWithTypicalResolution(Builder $query): Builder
+    {
+        return $query->addSelect([
+            'resolution' => Episode::withoutGlobalScopes()
+                ->select('resolution')
+                ->whereColumn('episodes.series_id', 'series.id')
+                ->whereNotNull('resolution')
+                ->where('resolution', '!=', '')
+                ->where('resolution', '!=', 'Unknown')
+                ->groupBy('resolution')
+                ->orderByRaw('COUNT(*) DESC')
+                ->orderByRaw('CAST(resolution AS INTEGER) DESC')
+                ->limit(1),
+        ]);
     }
 
     /**

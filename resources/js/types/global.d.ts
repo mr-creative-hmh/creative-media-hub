@@ -1,3 +1,4 @@
+/// <reference types="vite-plugin-pwa/client" />
 import type { Page, Router } from '@inertiajs/core';
 import type { createHeadManager } from '@inertiajs/vue3';
 import type { AuthProfile } from './auth';

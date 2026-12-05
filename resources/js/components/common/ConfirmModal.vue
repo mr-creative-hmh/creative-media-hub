@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Trash2, RotateCcw, Sparkles } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 
 const props = withDefaults(
     defineProps<{
@@ -27,7 +29,7 @@ const emit = defineEmits<{
     (e: 'close'): void;
 }>();
 
-const { isRTL } = useI18n();
+const { t } = useI18n();
 
 const handleClose = () => {
     emit('cancel');
@@ -47,7 +49,8 @@ const handleConfirm = () => {
             :class="{
                 'border-destructive/40 shadow-destructive/10':
                     type === 'danger',
-                'border-amber-500/40 shadow-amber-500/10': type === 'warning',
+                'border-warning-500/40 shadow-warning-500/10':
+                    type === 'warning',
                 'border-primary/40 shadow-primary/10': type === 'info',
             }"
             :show-close-button="true"
@@ -57,7 +60,7 @@ const handleConfirm = () => {
                 class="ambient-glow pointer-events-none absolute -end-20 -top-20 h-64 w-64 rounded-full blur-3xl"
                 :class="{
                     'bg-destructive/15': type === 'danger',
-                    'bg-amber-500/15': type === 'warning',
+                    'bg-warning-500/15': type === 'warning',
                     'bg-primary/15': type === 'info',
                 }"
             ></div>
@@ -69,7 +72,7 @@ const handleConfirm = () => {
                     :class="{
                         'border-destructive/30 bg-destructive/15 text-destructive':
                             type === 'danger',
-                        'border-amber-500/30 bg-amber-500/15 text-amber-400':
+                        'border-warning-500/30 bg-warning-500/15 text-warning-400':
                             type === 'warning',
                         'border-primary/30 bg-primary/15 text-primary':
                             type === 'info',
@@ -104,36 +107,23 @@ const handleConfirm = () => {
             <div
                 class="border-border/60 relative z-10 flex items-center justify-end gap-2.5 border-t pt-3"
             >
-                <button
-                    type="button"
-                    @click="handleClose"
-                    class="border-border/80 cf-glass text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:ring-primary/30 h-10 cursor-pointer rounded-xl border px-4 text-xs font-bold transition-all focus-visible:ring-2 focus-visible:outline-none active:scale-95"
-                >
-                    {{ cancelText || (isRTL ? 'إلغاء' : 'Cancel') }}
-                </button>
+                <Button variant="outline" @click="handleClose">
+                    {{ cancelText || t('common.cancel') }}
+                </Button>
 
-                <button
-                    type="button"
-                    @click="handleConfirm"
+                <Button
+                    :variant="type === 'danger' ? 'destructive' : 'default'"
                     :disabled="loading"
-                    class="focus-visible:ring-primary/30 flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-5 text-xs font-extrabold shadow-lg transition-all focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-50"
-                    :class="{
-                        'bg-destructive text-destructive-foreground shadow-destructive/20 hover:bg-destructive/90':
-                            type === 'danger',
-                        'bg-amber-500 text-slate-950 shadow-amber-500/20 hover:bg-amber-400':
-                            type === 'warning',
-                        'bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90':
-                            type === 'info',
-                    }"
+                    :aria-busy="loading ? 'true' : undefined"
+                    :class="
+                        type === 'warning' &&
+                        'bg-warning-500 text-surface hover:bg-warning-400 shadow-warning-500/20'
+                    "
+                    @click="handleConfirm"
                 >
-                    <span
-                        v-if="loading"
-                        class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
-                    ></span>
-                    <span>{{
-                        confirmText || (isRTL ? 'تأكيد' : 'Confirm')
-                    }}</span>
-                </button>
+                    <Spinner v-if="loading" class="size-4" />
+                    {{ confirmText || t('common.confirm') }}
+                </Button>
             </div>
         </DialogContent>
     </Dialog>

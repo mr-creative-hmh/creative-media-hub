@@ -1,161 +1,289 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
+import { CheckCircle2, ChevronDown, ChevronUp, Compass, Tv } from '@lucide/vue';
+import ClientPagination from '@/components/common/ClientPagination.vue';
+import { Button } from '@/components/ui/button';
+import { paginateList } from '@/components/scout/scoutHelpers';
+import type { ScoutItem } from '@/components/scout/types';
 import { useI18n } from '@/i18n/useI18n';
-import {
-    Tv,
-    Search,
-    Download,
-    ChevronRight,
-    Layers,
-    Sparkles,
-} from '@lucide/vue';
 
 const props = defineProps<{
-    seriesGaps?: any[];
-    isLoading?: boolean;
+    seriesGaps: ScoutItem[];
+    expandedSeries: Record<number, boolean>;
 }>();
 
+const seriesGapsPage = defineModel<number>('seriesGapsPage', {
+    required: true,
+});
+
 const emit = defineEmits<{
-    (e: 'search-torrent', query: string, meta?: any): void;
+    (e: 'toggle-series', seriesId: number): void;
+    (e: 'open-torrent', item: ScoutItem): void;
 }>();
 
 const { t, isRTL } = useI18n();
 
-const gapsList = computed(() => props.seriesGaps || []);
+const paginatedSeriesGaps = computed(() =>
+    paginateList(props.seriesGaps, seriesGapsPage.value, 10),
+);
+
+const toggleSeriesAccordion = (seriesId: number) =>
+    emit('toggle-series', seriesId);
+
+const openTorrentModal = (item: ScoutItem) => emit('open-torrent', item);
 </script>
 
 <template>
     <div class="space-y-4">
         <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-                <Tv class="h-5 w-5 text-purple-400" />
-                <h3 class="text-base font-extrabold text-white">
-                    {{
-                        isRTL ? 'نواقص المسلسلات التلفزيونية' : 'TV Series Gaps'
-                    }}
-                </h3>
+                <Tv class="text-accent-400 h-5 w-5" />
+                <h2 class="text-xl font-black tracking-tight text-white">
+                    {{ t('scout.tv_series_with_missing_content') }}
+                </h2>
             </div>
-            <span class="text-xs font-semibold text-slate-400">
-                {{ gapsList.length }}
-                {{ isRTL ? 'مسلسل بحاجة لإكمال' : 'series require attention' }}
+            <span class="text-muted-foreground text-xs font-bold">
+                {{ seriesGaps.length }}
+                {{ t('scout.series_2') }}
             </span>
         </div>
 
-        <!-- Empty State -->
+        <!-- Series Cards Grid -->
         <div
-            v-if="gapsList.length === 0 && !isLoading"
-            class="space-y-2 rounded-3xl border border-white/5 bg-slate-900/40 p-12 text-center"
+            v-if="seriesGaps.length > 0"
+            class="grid grid-cols-1 gap-6 lg:grid-cols-2"
         >
-            <Tv class="mx-auto h-8 w-8 text-slate-600" />
-            <h4 class="text-sm font-bold text-white">
-                {{
-                    isRTL
-                        ? 'مكتبة المسلسلات مكتملة تماماً!'
-                        : 'All series are 100% complete!'
-                }}
-            </h4>
-            <p class="text-xs text-slate-500">
-                {{
-                    isRTL
-                        ? 'لا توجد مواسم أو حلقات مفقودة حالياً'
-                        : 'No missing seasons or episodes detected.'
-                }}
-            </p>
-        </div>
-
-        <!-- Series Gaps Cards -->
-        <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div
-                v-for="series in gapsList"
-                :key="series.id || series.series_id"
-                class="group space-y-4 rounded-3xl border border-white/10 bg-slate-900/60 p-5 backdrop-blur-xl transition-all hover:border-purple-500/30"
+                v-for="sg in paginatedSeriesGaps"
+                :key="sg.series_id"
+                class="glass-panel hover:border-accent-500/30 bg-surface-raised/40 flex flex-col justify-between space-y-5 overflow-hidden rounded-3xl border border-white/10 p-6 transition"
             >
-                <!-- Series Meta -->
-                <div class="flex items-start justify-between gap-3">
-                    <div class="flex min-w-0 items-start gap-3">
-                        <div
-                            class="h-16 w-12 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-slate-800"
-                        >
-                            <img
-                                v-if="series.poster_path"
-                                :src="series.poster_path"
-                                :alt="series.title"
-                                class="h-full w-full object-cover"
-                                loading="lazy"
-                            />
-                            <div
-                                v-else
-                                class="flex h-full w-full items-center justify-center text-xs text-slate-600"
+                <!-- Show Header -->
+                <div class="flex items-start gap-4">
+                    <img
+                        v-if="sg.poster_path"
+                        :src="sg.poster_path"
+                        :alt="sg.series_title"
+                        class="h-28 w-20 shrink-0 rounded-2xl border border-white/10 object-cover shadow-lg"
+                        loading="lazy"
+                        @error="
+                            (e: Event) =>
+                                ((e.target as HTMLElement).style.display =
+                                    'none')
+                        "
+                    />
+                    <div
+                        v-else
+                        class="bg-surface text-ink-faint flex h-28 w-20 shrink-0 items-center justify-center rounded-2xl border border-white/10"
+                    >
+                        <Tv class="h-8 w-8" />
+                    </div>
+
+                    <div class="min-w-0 flex-1 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="truncate text-lg font-black text-white">
+                                {{ sg.series_title }}
+                            </h3>
+                            <span
+                                class="border-accent-500/30 bg-accent-500/20 text-accent-300 shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-black"
                             >
-                                TV
-                            </div>
+                                {{ sg.completion_percent }}%
+                            </span>
                         </div>
-                        <div class="min-w-0">
-                            <h4
-                                class="truncate text-sm font-bold text-white transition-colors group-hover:text-purple-300"
-                            >
-                                {{
-                                    isRTL && series.title_ar
-                                        ? series.title_ar
-                                        : series.title
-                                }}
-                            </h4>
+                        <p
+                            v-if="sg.series_title_ar"
+                            class="text-muted-foreground truncate text-xs"
+                        >
+                            {{ sg.series_title_ar }}
+                        </p>
+
+                        <!-- Completion Bar -->
+                        <div class="space-y-1 pt-1">
                             <div
-                                class="mt-1 flex items-center gap-2 text-[11px] text-slate-400"
+                                class="bg-surface h-2 w-full overflow-hidden rounded-full border border-white/5"
+                            >
+                                <div
+                                    class="h-full rounded-full transition-all duration-500"
+                                    :class="
+                                        sg.completion_percent >= 90
+                                            ? 'from-accent-500 to-success-400 bg-gradient-to-r'
+                                            : 'from-warning-500 to-accent-400 bg-gradient-to-r'
+                                    "
+                                    :style="{
+                                        width: `${sg.completion_percent}%`,
+                                    }"
+                                ></div>
+                            </div>
+                            <div
+                                class="text-muted-foreground flex items-center justify-between text-xs font-semibold"
                             >
                                 <span
-                                    v-if="series.year"
-                                    class="font-semibold"
-                                    >{{ series.year }}</span
+                                    >{{ sg.local_episodes_count }}
+                                    {{ t('scout.episodes_owned') }}</span
                                 >
-                                <span
-                                    class="rounded bg-purple-500/20 px-1.5 py-0.5 text-[10px] font-bold text-purple-300"
-                                >
-                                    {{ series.missing_seasons_count || 0 }}
-                                    {{
-                                        isRTL ? 'موسم ناقص' : 'seasons missing'
-                                    }}
+                                <span class="text-warning-400 font-bold">
+                                    {{ sg.missing_episodes_count }}
+                                    {{ t('scout.missing') }}
+                                    <span v-if="sg.missing_seasons_count > 0">
+                                        +
+                                        {{ sg.missing_seasons_count }}
+                                        {{ t('common.seasons') }}
+                                    </span>
                                 </span>
                             </div>
                         </div>
                     </div>
-
-                    <!-- Search Button -->
-                    <button
-                        @click="emit('search-torrent', series.title, series)"
-                        class="shrink-0 rounded-xl border border-purple-500/30 bg-purple-500/10 p-2.5 text-purple-300 transition-all hover:bg-purple-500/20 active:scale-95"
-                        :title="
-                            isRTL
-                                ? 'بحث عن تورنت للمسلسل'
-                                : 'Search torrents for this series'
-                        "
-                    >
-                        <Search class="h-4 w-4" />
-                    </button>
                 </div>
 
-                <!-- Missing Seasons / Episodes Tags -->
-                <div
-                    v-if="
-                        series.missing_items && series.missing_items.length > 0
-                    "
-                    class="flex flex-wrap gap-1.5 border-t border-white/5 pt-2"
-                >
-                    <span
-                        v-for="(item, idx) in series.missing_items.slice(0, 6)"
-                        :key="idx"
-                        class="flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 font-mono text-[10px] font-bold text-slate-300"
+                <!-- Missing Content Breakdown -->
+                <div class="space-y-2.5 border-t border-white/5 pt-2">
+                    <div
+                        class="text-ink-soft flex items-center justify-between text-xs font-bold"
                     >
-                        {{ item.name || item.code || `Season ${item.season}` }}
-                    </span>
-                    <span
-                        v-if="series.missing_items.length > 6"
-                        class="rounded-lg px-2 py-1 font-mono text-[10px] text-slate-500"
+                        <span>{{ t('scout.available_missing_content') }}</span>
+                        <button
+                            v-if="sg.missing_episodes.length > 2"
+                            @click="toggleSeriesAccordion(sg.series_id)"
+                            class="text-accent-400 hover:text-accent-300 flex cursor-pointer items-center gap-1 text-xs"
+                        >
+                            <span>{{
+                                expandedSeries[sg.series_id]
+                                    ? t('scout.show_less')
+                                    : t('scout.show_all_count', {
+                                          count: sg.missing_episodes.length,
+                                      })
+                            }}</span>
+                            <component
+                                :is="
+                                    expandedSeries[sg.series_id]
+                                        ? ChevronUp
+                                        : ChevronDown
+                                "
+                                class="h-3.5 w-3.5"
+                            />
+                        </button>
+                    </div>
+
+                    <!-- Missing Entire Seasons (Distinct Season Pack) -->
+                    <div
+                        v-for="sGap in sg.missing_seasons"
+                        :key="sGap.id"
+                        class="border-accent-500/30 flex items-center justify-between gap-3 rounded-2xl border bg-black/40 p-3"
                     >
-                        +{{ series.missing_items.length - 6 }} more
-                    </span>
+                        <div class="space-y-0.5">
+                            <div class="flex items-center gap-2">
+                                <span
+                                    class="border-accent-500/30 bg-accent-500/20 text-2xs text-accent-300 rounded-md border px-2 py-0.5 font-black"
+                                >
+                                    {{ sGap.season_name }}
+                                </span>
+                                <span class="text-xs font-bold text-white">
+                                    {{
+                                        t('scout.entire_season_eps', {
+                                            count: sGap.episode_count,
+                                        })
+                                    }}
+                                </span>
+                            </div>
+                            <div class="text-muted-foreground text-xs">
+                                {{ t('scout.aired') }}
+                                {{ sGap.air_date }}
+                            </div>
+                        </div>
+
+                        <Button
+                            size="sm"
+                            @click="
+                                openTorrentModal({
+                                    ...sGap,
+                                    type: 'season',
+                                })
+                            "
+                        >
+                            <Compass class="size-3.5" />
+                            <span>{{ t('scout.find_season_pack') }}</span>
+                        </Button>
+                    </div>
+
+                    <!-- Missing Specific Episodes -->
+                    <div
+                        v-for="ep in expandedSeries[sg.series_id]
+                            ? sg.missing_episodes
+                            : sg.missing_episodes.slice(0, 2)"
+                        :key="ep.id"
+                        class="hover:border-accent-500/30 flex items-center justify-between gap-3 rounded-2xl border border-white/5 bg-black/40 p-3 transition"
+                    >
+                        <div class="min-w-0 space-y-0.5">
+                            <div class="flex items-center gap-2">
+                                <span
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs shrink-0 rounded-md border px-2 py-0.5 font-black"
+                                >
+                                    {{ ep.episode_code }}
+                                </span>
+                                <span
+                                    class="truncate text-xs font-bold text-white"
+                                >
+                                    {{
+                                        isRTL && ep.episode_title_ar
+                                            ? ep.episode_title_ar
+                                            : ep.episode_title
+                                    }}
+                                </span>
+                            </div>
+                            <div
+                                class="text-muted-foreground flex items-center gap-3 text-xs"
+                            >
+                                <span
+                                    >{{ t('scout.aired') }}
+                                    {{ ep.air_date }}</span
+                                >
+                                <span
+                                    v-if="ep.rating"
+                                    class="text-warning-400 flex items-center gap-0.5 font-bold"
+                                >
+                                    ★ {{ ep.rating }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <Button
+                            size="sm"
+                            class="tap-area-y"
+                            @click="
+                                openTorrentModal({
+                                    ...ep,
+                                    type: 'episode',
+                                })
+                            "
+                        >
+                            <Compass class="size-3.5" />
+                            <span>{{ t('scout.find_episode') }}</span>
+                        </Button>
+                    </div>
                 </div>
             </div>
+
+            <ClientPagination
+                :current-page="seriesGapsPage"
+                :total-items="seriesGaps.length"
+                :per-page="10"
+                :scroll-to-top="true"
+                @update:current-page="seriesGapsPage = $event"
+            />
+        </div>
+
+        <!-- Series Empty State -->
+        <div
+            v-else
+            class="glass-panel space-y-2 rounded-3xl border border-white/10 px-4 py-12 text-center"
+        >
+            <CheckCircle2 class="text-success-400 mx-auto h-10 w-10" />
+            <h3 class="text-base font-bold text-white">
+                {{ t('scout.all_tv_series_are_100_complete') }}
+            </h3>
+            <p class="text-muted-foreground text-xs">
+                {{ t('scout.no_missing_released_episodes_detected') }}
+            </p>
         </div>
     </div>
 </template>

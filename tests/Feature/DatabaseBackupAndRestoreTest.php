@@ -112,7 +112,7 @@ class DatabaseBackupAndRestoreTest extends TestCase
                 'mode' => 'merge',
             ]);
 
-        $this->assertFileExists($this->backupDir.'/auto_pre_restore_safety_backup.json');
+        $this->assertNotEmpty(glob($this->backupDir.'/auto_pre_restore_safety_backup_*.json'));
     }
 
     public function test_selective_restore_movies_only_leaves_series_untouched(): void
@@ -232,7 +232,7 @@ class DatabaseBackupAndRestoreTest extends TestCase
                 'sections' => ['movies', 'settings'],
             ]);
 
-        $this->assertFileExists($this->backupDir.'/auto_pre_restore_safety_backup.json');
+        $this->assertNotEmpty(glob($this->backupDir.'/auto_pre_restore_safety_backup_*.json'));
     }
 
     public function test_can_delete_local_backup(): void

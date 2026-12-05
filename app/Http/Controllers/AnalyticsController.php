@@ -7,12 +7,14 @@ use App\Models\Genre;
 use App\Models\MediaItem;
 use App\Models\Series;
 use App\Models\WatchHistory;
+use App\Services\System\SystemHealthService;
 use App\Support\ByteFormatter;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class AnalyticsController extends Controller
 {
-    public function index()
+    public function index(SystemHealthService $healthService): Response
     {
         $totalMovies = MediaItem::count();
         $totalSeries = Series::count();
@@ -82,8 +84,8 @@ class AnalyticsController extends Controller
             } elseif (str_contains($res, '720')) {
                 $cat = '720p';
             }
-            $resolutions[$cat]['count'] += (int) $row->cnt;
-            $resolutions[$cat]['bytes'] += (int) $row->total_bytes;
+            $resolutions[$cat]['count'] += (int) $row->getAttribute('cnt');
+            $resolutions[$cat]['bytes'] += (int) $row->getAttribute('total_bytes');
         }
         foreach ($resolutions as $k => $data) {
             $resolutions[$k]['formatted'] = ByteFormatter::format($data['bytes']);
@@ -110,8 +112,8 @@ class AnalyticsController extends Controller
             } elseif (str_contains($vc, 'h.264') || str_contains($vc, 'h264') || str_contains($vc, 'avc')) {
                 $cat = 'h264';
             }
-            $codecs[$cat]['count'] += (int) $row->cnt;
-            $codecs[$cat]['bytes'] += (int) $row->total_bytes;
+            $codecs[$cat]['count'] += (int) $row->getAttribute('cnt');
+            $codecs[$cat]['bytes'] += (int) $row->getAttribute('total_bytes');
         }
         foreach ($codecs as $k => $data) {
             $codecs[$k]['formatted'] = ByteFormatter::format($data['bytes']);
@@ -173,8 +175,8 @@ class AnalyticsController extends Controller
             ->get()
             ->map(fn ($e) => [
                 'id' => $e->id,
-                'title' => ($e->series?->title ?? 'Series')." S{$e->season_number}E{$e->episode_number}".($e->title ? " - {$e->title}" : ''),
-                'title_ar' => ($e->series?->title_ar ?? $e->series?->title ?? 'مسلسل')." م{$e->season_number} ح{$e->episode_number}",
+                'title' => ($e->series->title ?? 'Series')." S{$e->season_number}E{$e->episode_number}".($e->title ? " - {$e->title}" : ''),
+                'title_ar' => ($e->series->title_ar ?? $e->series->title ?? 'مسلسل')." م{$e->season_number} ح{$e->episode_number}",
                 'type' => 'episode',
                 'size_bytes' => (int) $e->file_size_bytes,
                 'size_formatted' => ByteFormatter::format((int) $e->file_size_bytes),
@@ -243,6 +245,7 @@ class AnalyticsController extends Controller
                 ],
                 'top_genres' => $genres,
             ],
+            'health' => Inertia::defer(fn (): array => $healthService->report()),
         ]);
     }
 }

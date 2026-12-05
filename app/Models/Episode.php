@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Metadata\EpisodeTitleLanguageService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
@@ -17,7 +19,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property int $season_id
  * @property int $episode_number
  * @property string $title
- * @property ?string $title_ar
+ * @property ?string $title_ar Hidden (null) when the season shows English titles; see storedArabicTitle()
+ * @property bool $prefers_english_title
  * @property ?string $overview
  * @property ?string $overview_ar
  * @property ?string $still_path
@@ -47,6 +50,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property-read ?Season $season
  * @property-read Collection<int, Subtitle> $subtitles
  * @property-read Collection<int, WatchHistory> $watchHistories
+ * @property-read Collection<int, MediaSegment> $segments
  * @property-read int $season_number
  * @property-read ?string $clean_episode_title
  * @property-read ?string $clean_episode_title_ar
@@ -60,6 +64,24 @@ class Episode extends Model
     use HasFactory;
 
     protected $guarded = [];
+
+    /**
+     * A new or re-pointed episode can change what the season's episodes share, so the
+     * library-wide intro / credits run checks that season again.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (Episode $episode): void {
+            if ($episode->wasRecentlyCreated || $episode->wasChanged(['file_path', 'season_id'])) {
+                Season::query()->whereKey($episode->season_id)->update(['segments_checked_at' => null]);
+            }
+
+            // Whether a season can show Arabic titles depends on all of its episodes having one.
+            if (($episode->wasRecentlyCreated || $episode->wasChanged(['title_ar', 'season_id'])) && $episode->season) {
+                app(EpisodeTitleLanguageService::class)->refreshSeason($episode->season);
+            }
+        });
+    }
 
     /**
      * @return array<string, string>
@@ -78,6 +100,7 @@ class Episode extends Model
             'audio_bitrate' => 'integer',
             'framerate' => 'decimal:2',
             'total_bitrate' => 'integer',
+            'prefers_english_title' => 'boolean',
         ];
     }
 
@@ -95,6 +118,32 @@ class Episode extends Model
     public function season(): BelongsTo
     {
         return $this->belongsTo(Season::class);
+    }
+
+    /**
+     * Detected or hand-set intro / credits ranges.
+     *
+     * @return HasMany<MediaSegment, $this>
+     */
+    public function segments(): HasMany
+    {
+        return $this->hasMany(MediaSegment::class);
+    }
+
+    /**
+     * Intro / credits ranges in the shape the player reads.
+     *
+     * @return list<array{type: string, start: float, end: float}>
+     */
+    public function segmentsForPlayer(): array
+    {
+        return array_values($this->segments
+            ->map(fn (MediaSegment $segment): array => [
+                'type' => $segment->type,
+                'start' => $segment->start_seconds,
+                'end' => $segment->end_seconds,
+            ])
+            ->all());
     }
 
     /**
@@ -140,6 +189,27 @@ class Episode extends Model
                 return $raw;
             },
         );
+    }
+
+    /**
+     * The Arabic title as the UI should see it: none when the season shows English titles,
+     * so a season never mixes the two languages. Writes are unchanged.
+     *
+     * @return Attribute<?string, never>
+     */
+    protected function titleAr(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value): ?string => $this->prefers_english_title ? null : $value,
+        );
+    }
+
+    /**
+     * The Arabic title as stored, for editing and metadata enrichment.
+     */
+    public function storedArabicTitle(): ?string
+    {
+        return $this->getAttributes()['title_ar'] ?? null;
     }
 
     /**

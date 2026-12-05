@@ -1,8 +1,10 @@
-﻿<script setup lang="ts">
-import { ref, computed } from 'vue';
+<script setup lang="ts">
+import { ref, computed, type Component } from 'vue';
+
+const { play } = usePlayer();
 import { Head, Link } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
-import AppLayout from '@/components/layout/AppLayout.vue';
+import { usePlayer } from '@/composables/usePlayer';
 import PageBanner from '@/components/common/PageBanner.vue';
 import {
     BookOpen,
@@ -41,9 +43,9 @@ import {
     Globe,
 } from '@lucide/vue';
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
 
-const activeTab = ref<
+type DocsTab =
     | 'getting_started'
     | 'system_architecture'
     | 'core_processes'
@@ -51,58 +53,51 @@ const activeTab = ref<
     | 'metadata_providers'
     | 'player_streaming'
     | 'naming_rules'
-    | 'faq'
->('system_architecture');
+    | 'faq';
+
+const activeTab = ref<DocsTab>('system_architecture');
 const searchQuery = ref('');
 
-const tabs = [
+const tabs: { key: DocsTab; icon: Component; nameKey: string }[] = [
     {
         key: 'system_architecture',
         icon: Cpu,
-        nameAr: '١. البنية الهيكلية المعمارية (Architecture)',
-        nameEn: '1. System Architecture & Structure',
+        nameKey: 'docs.tabs.system_architecture',
     },
     {
         key: 'core_processes',
         icon: Activity,
-        nameAr: '٢. خطوط المعالجة وسير العمليات (Pipelines)',
-        nameEn: '2. Core Processes & Pipelines',
+        nameKey: 'docs.tabs.core_processes',
     },
     {
         key: 'getting_started',
         icon: Sparkles,
-        nameAr: '٣. دليل البداية السريعة والتشغيل',
-        nameEn: '3. Getting Started & Setup',
+        nameKey: 'docs.tabs.getting_started',
     },
     {
         key: 'scanner_vs_organizer',
         icon: FolderSync,
-        nameAr: '٤. الفاحص الافتراضي مقابل المنظم الفعلي',
-        nameEn: '4. Virtual Scanner vs Organizer',
+        nameKey: 'docs.tabs.scanner_vs_organizer',
     },
     {
         key: 'metadata_providers',
         icon: Database,
-        nameAr: '٥. مجمّع الميتاداتا ومزودات API',
-        nameEn: '5. Metadata Waterfall Providers',
+        nameKey: 'docs.tabs.metadata_providers',
     },
     {
         key: 'player_streaming',
         icon: Play,
-        nameAr: '٦. محرك البث والترميز الفوري',
-        nameEn: '6. Streaming & Remuxing Engine',
+        nameKey: 'docs.tabs.player_streaming',
     },
     {
         key: 'naming_rules',
         icon: Layers,
-        nameAr: '٧. قواعد ومعايير تسمية الملفات',
-        nameEn: '7. Scene Naming & Arabic Rules',
+        nameKey: 'docs.tabs.naming_rules',
     },
     {
         key: 'faq',
         icon: HelpCircle,
-        nameAr: '٨. الأسئلة الشائعة والحلول التقنية',
-        nameEn: '8. FAQ & Troubleshooting',
+        nameKey: 'docs.tabs.faq',
     },
 ];
 const filteredTabs = computed(() => {
@@ -110,41 +105,24 @@ const filteredTabs = computed(() => {
     if (!q) return tabs;
     return tabs.filter(
         (tab) =>
-            tab.nameEn.toLowerCase().includes(q) ||
-            tab.nameAr.toLowerCase().includes(q) ||
+            t(tab.nameKey).toLowerCase().includes(q) ||
             tab.key.toLowerCase().includes(q),
     );
 });
 </script>
 
 <template>
-    <AppLayout v-slot="{ play }">
-        <Head
-            :title="
-                isRTL
-                    ? 'دليل المعمارية والتوثيق التقني'
-                    : 'Architecture & Technical Documentation'
-            "
-        />
+    <div>
+        <Head :title="t('docs.architecture_technical_documentation')" />
         <!-- Header PageBanner -->
         <PageBanner
             class="mb-8"
             :icon="BookOpen"
-            :title="
-                isRTL
-                    ? 'دليل المعمارية والتوثيق التقني'
-                    : 'System Architecture & Technical Guide'
-            "
+            :title="t('docs.system_architecture_technical_guide')"
             :description="
-                isRTL
-                    ? 'توثيق معماري عميق للبنية الطبقية، مسارات المعالجة الخلفية، خوارزمية تحليل المشهد متعددة اللغات، محرك البث الهجين، ونظام الروابط الصلبة.'
-                    : 'In-depth architectural specifications, layered system design, background processing pipelines, hybrid zero-lag streaming, and hardlink organization.'
+                t('docs.depth_architectural_specifications_layered_system')
             "
-            :badge="
-                isRTL
-                    ? 'التوثيق التقني الشامل v2.0'
-                    : 'Technical Documentation v2.0'
-            "
+            :badge="t('docs.technical_documentation_v2_0')"
         />
 
         <!-- Documentation Layout -->
@@ -155,13 +133,9 @@ const filteredTabs = computed(() => {
                     class="cf-glass border-border/80 sticky top-24 space-y-2 rounded-3xl border p-4"
                 >
                     <div
-                        class="border-border/70 text-muted-foreground mb-2 border-b px-3 py-2 text-[10px] font-black tracking-wider uppercase"
+                        class="border-border/70 text-muted-foreground text-2xs mb-2 border-b px-3 py-2 font-black tracking-wider uppercase"
                     >
-                        {{
-                            isRTL
-                                ? 'فهرس الفصول المعمارية'
-                                : 'Architectural Chapters'
-                        }}
+                        {{ t('docs.architectural_chapters') }}
                     </div>
 
                     <div class="relative mb-2">
@@ -171,12 +145,8 @@ const filteredTabs = computed(() => {
                         <input
                             v-model="searchQuery"
                             type="search"
-                            :placeholder="
-                                isRTL
-                                    ? 'ابحث في الفصول...'
-                                    : 'Filter chapters...'
-                            "
-                            class="cf-field w-full rounded-xl py-2 ps-9 pe-3 text-xs"
+                            :placeholder="t('docs.filter_chapters')"
+                            class="cf-field w-full ps-9 pe-3 text-xs"
                         />
                     </div>
 
@@ -184,8 +154,8 @@ const filteredTabs = computed(() => {
                         v-for="tab in filteredTabs"
                         :key="tab.key"
                         type="button"
-                        @click="activeTab = tab.key as any"
-                        class="flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-2xl px-3.5 py-2.5 text-start text-xs font-bold transition-all"
+                        @click="activeTab = tab.key"
+                        class="flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-2xl px-3.5 py-2.5 text-start text-xs font-bold transition"
                         :class="
                             activeTab === tab.key
                                 ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-md'
@@ -193,35 +163,25 @@ const filteredTabs = computed(() => {
                         "
                     >
                         <component :is="tab.icon" class="h-4 w-4 shrink-0" />
-                        <span class="truncate">{{
-                            isRTL ? tab.nameAr : tab.nameEn
-                        }}</span>
+                        <span class="truncate">{{ t(tab.nameKey) }}</span>
                     </button>
 
                     <div
                         v-if="filteredTabs.length === 0"
                         class="text-muted-foreground px-3 py-4 text-center text-xs"
                     >
-                        {{
-                            isRTL
-                                ? 'لا توجد فصول مطابقة'
-                                : 'No matching chapters'
-                        }}
+                        {{ t('docs.no_matching_chapters') }}
                     </div>
 
                     <!-- Quick Metadata Studio Link -->
                     <div class="border-border/70 mt-2 border-t pt-4">
                         <Link
                             href="/metadata"
-                            class="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 flex min-h-10 items-center justify-between rounded-2xl border p-3 text-xs font-bold transition-all"
+                            class="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 flex min-h-10 items-center justify-between rounded-2xl border p-3 text-xs font-bold transition"
                         >
                             <span class="flex items-center gap-2">
                                 <Wand2 class="h-3.5 w-3.5" />
-                                <span>{{
-                                    isRTL
-                                        ? 'استوديو تصحيح الميتاداتا'
-                                        : 'Fix Match Studio'
-                                }}</span>
+                                <span>{{ t('docs.fix_match_studio') }}</span>
                             </span>
                             <ExternalLink class="h-3.5 w-3.5" />
                         </Link>
@@ -242,15 +202,15 @@ const filteredTabs = computed(() => {
                         <div
                             class="border-border/70 flex items-center gap-3 border-b pb-4"
                         >
-                            <Cpu class="h-6 w-6 text-cyan-400" />
+                            <Cpu class="text-accent-400 h-6 w-6" />
                             <div>
                                 <h2
                                     class="text-foreground text-xl font-black sm:text-2xl"
                                 >
                                     {{
-                                        isRTL
-                                            ? 'البنية الهيكلية المعمارية للنظام (System Architecture)'
-                                            : 'Deep System Architecture & Layered Structure'
+                                        t(
+                                            'docs.deep_system_architecture_layered_structure',
+                                        )
                                     }}
                                 </h2>
                                 <p class="text-muted-foreground text-xs">
@@ -263,16 +223,12 @@ const filteredTabs = computed(() => {
                         <p
                             class="text-foreground/85 text-xs leading-relaxed sm:text-sm"
                         >
-                            {{
-                                isRTL
-                                    ? 'يتبع نظام Creative Media Hub نموذج Clean Architecture الصارم عبر أربع طبقات رئيسية، مما يضمن قابلية التوسع، استقلالية المحركات، وسهولة الصيانة والفحص:'
-                                    : 'Creative Media Hub follows strict Clean Layered Architecture principles across 4 discrete layers, ensuring high throughput, decoupled processing, and robust maintainability:'
-                            }}
+                            {{ t('docs.creative_media_hub_follows_strict') }}
                         </p>
 
                         <!-- ASCII Layer Diagram -->
                         <div
-                            class="bg-background/80 overflow-x-auto rounded-2xl border border-cyan-500/30 p-5 font-mono text-[11px] leading-relaxed text-cyan-300 shadow-inner"
+                            class="bg-background/80 border-accent-500/30 text-accent-300 overflow-x-auto rounded-2xl border p-5 font-mono text-xs leading-relaxed shadow-inner"
                         >
                             <pre>
 +-----------------------------------------------------------------------------------+
@@ -321,11 +277,11 @@ const filteredTabs = computed(() => {
                             <h3
                                 class="text-foreground flex items-center gap-2 text-sm font-bold tracking-wider uppercase"
                             >
-                                <Layers class="h-4 w-4 text-purple-400" />
+                                <Layers class="text-accent-400 h-4 w-4" />
                                 <span>{{
-                                    isRTL
-                                        ? 'توزيع الوحدات والمسؤوليات البرمجية'
-                                        : 'Module Responsibilities & Directory Map'
+                                    t(
+                                        'docs.module_responsibilities_directory_map',
+                                    )
                                 }}</span>
                             </h3>
 
@@ -336,14 +292,14 @@ const filteredTabs = computed(() => {
                                     class="border-border/70 cf-glass space-y-1.5 rounded-2xl border p-4"
                                 >
                                     <span
-                                        class="block font-mono font-bold text-cyan-400"
+                                        class="text-accent-400 block font-mono font-bold"
                                         >app/Services/Scanner/</span
                                     >
                                     <p class="text-foreground/85">
                                         {{
-                                            isRTL
-                                                ? 'إدارة الفحص المتوازي، تقسيم المسارات إلى حزم غير حاجزة (Non-blocking Chunks)، وحفظ السجلات في الذاكرة.'
-                                                : 'Non-blocking parallel directory crawler, chunked queue execution, and live state store.'
+                                            t(
+                                                'docs.non_blocking_parallel_directory_crawler',
+                                            )
                                         }}
                                     </p>
                                 </div>
@@ -351,14 +307,14 @@ const filteredTabs = computed(() => {
                                     class="border-border/70 cf-glass space-y-1.5 rounded-2xl border p-4"
                                 >
                                     <span
-                                        class="block font-mono font-bold text-purple-400"
+                                        class="text-accent-400 block font-mono font-bold"
                                         >app/Services/Organizer/</span
                                     >
                                     <p class="text-foreground/85">
                                         {{
-                                            isRTL
-                                                ? 'خوارزمية SceneNameParserService الذكية متعددة اللغات ومحرك إنشاء الروابط الصلبة NTFS.'
-                                                : 'Intelligent multi-lingual scene parser and atomic zero-copy NTFS hardlink executor.'
+                                            t(
+                                                'docs.intelligent_multi_lingual_scene_parser',
+                                            )
                                         }}
                                     </p>
                                 </div>
@@ -366,14 +322,14 @@ const filteredTabs = computed(() => {
                                     class="border-border/70 cf-glass space-y-1.5 rounded-2xl border p-4"
                                 >
                                     <span
-                                        class="block font-mono font-bold text-amber-400"
+                                        class="text-warning-400 block font-mono font-bold"
                                         >app/Services/Metadata/</span
                                     >
                                     <p class="text-foreground/85">
                                         {{
-                                            isRTL
-                                                ? 'شلال جلب البيانات الوصفية (TMDb, OMDb, AniList) مع التعريب التلقائي وتجميع السلاسل (Boxsets).'
-                                                : 'Metadata waterfall aggregator with Arabic translator and movie franchise clustering.'
+                                            t(
+                                                'docs.metadata_waterfall_aggregator_arabic_translator',
+                                            )
                                         }}
                                     </p>
                                 </div>
@@ -381,14 +337,14 @@ const filteredTabs = computed(() => {
                                     class="border-border/70 cf-glass space-y-1.5 rounded-2xl border p-4"
                                 >
                                     <span
-                                        class="block font-mono font-bold text-emerald-400"
+                                        class="text-success-400 block font-mono font-bold"
                                         >app/Services/Subtitles/</span
                                     >
                                     <p class="text-foreground/85">
                                         {{
-                                            isRTL
-                                                ? 'محلل المسارات الصوتية والترجمات المدمجة FFprobe ومحرك تنزيل الترجمات من SubDL و OpenSubtitles.'
-                                                : 'Embedded subtitle stream extractor (FFprobe -> WebVTT) and SubDL/OpenSubtitles synchronization.'
+                                            t(
+                                                'docs.embedded_subtitle_stream_extractor_ffprobe',
+                                            )
                                         }}
                                     </p>
                                 </div>
@@ -408,15 +364,15 @@ const filteredTabs = computed(() => {
                         <div
                             class="border-border/70 flex items-center gap-3 border-b pb-4"
                         >
-                            <Activity class="h-6 w-6 text-indigo-400" />
+                            <Activity class="text-accent-400 h-6 w-6" />
                             <div>
                                 <h2
                                     class="text-foreground text-xl font-black sm:text-2xl"
                                 >
                                     {{
-                                        isRTL
-                                            ? 'خطوط المعالجة وسير العمليات (Core Pipelines)'
-                                            : 'Core Processing Pipelines & Workflows'
+                                        t(
+                                            'docs.core_processing_pipelines_workflows',
+                                        )
                                     }}
                                 </h2>
                                 <p class="text-muted-foreground text-xs">
@@ -435,17 +391,17 @@ const filteredTabs = computed(() => {
                                     class="text-foreground flex items-center gap-2 text-sm font-bold"
                                 >
                                     <span
-                                        class="flex h-6 w-6 items-center justify-center rounded-lg bg-cyan-500/20 text-xs font-black text-cyan-400"
+                                        class="bg-accent-500/20 text-accent-400 flex h-6 w-6 items-center justify-center rounded-lg text-xs font-black"
                                         >1</span
                                     >
                                     <span>{{
-                                        isRTL
-                                            ? 'خوارزمية تحليل المشهد وسياق المجلدات (Scene & Folder Parser)'
-                                            : 'Scene & Folder-Context Parsing Pipeline'
+                                        t(
+                                            'docs.scene_folder_context_parsing_pipeline',
+                                        )
                                     }}</span>
                                 </h3>
                                 <span
-                                    class="rounded bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-400"
+                                    class="bg-accent-500/10 text-accent-400 text-2xs rounded px-2 py-0.5 font-mono"
                                     >SceneNameParserService</span
                                 >
                             </div>
@@ -453,25 +409,23 @@ const filteredTabs = computed(() => {
                                 class="text-foreground/85 text-xs leading-relaxed"
                             >
                                 {{
-                                    isRTL
-                                        ? 'تعالج الخوارزمية الأسماء المعقدة، الترقيم الشرقي (١, ٢, ٣)، كلمات المواسم العربية (الموسم الأول، الجزء 2)، وتقوم بالوراثة الذكية من المجلد الأب عند وجود ملفات بأرقام فقط (مثل: مسلسل الاختيار\الحلقة 01.mp4).'
-                                        : 'Parses complex scene release tags, normalizes Eastern Arabic numerals (١, ٢, ٣ -> 1, 2, 3), resolves Arabic season/episode keywords, and inherits context from ancestor directory names when filenames are purely numeric.'
+                                    t('docs.parses_complex_scene_release_tags')
                                 }}
                             </p>
                             <div
-                                class="bg-background/80 text-foreground/85 space-y-1 rounded-xl p-3 font-mono text-[11px]"
+                                class="bg-background/80 text-foreground/85 space-y-1 rounded-xl p-3 font-mono text-xs"
                             >
-                                <div class="font-bold text-cyan-400">
+                                <div class="text-accent-400 font-bold">
                                     // Raw Filename Input:
                                 </div>
                                 <div class="text-muted-foreground">
                                     "H:\Series\باب الحارة\الموسم ٢\الحلقة ٠٥
                                     (1080p Web-DL).mkv"
                                 </div>
-                                <div class="mt-2 font-bold text-emerald-400">
+                                <div class="text-success-400 mt-2 font-bold">
                                     // Parsed Domain Structure:
                                 </div>
-                                <div class="text-emerald-300">
+                                <div class="text-success-300">
                                     { title: "باب الحارة", season: 2, episode:
                                     5, resolution: "1080p", audio: "Web-DL" }
                                 </div>
@@ -487,17 +441,17 @@ const filteredTabs = computed(() => {
                                     class="text-foreground flex items-center gap-2 text-sm font-bold"
                                 >
                                     <span
-                                        class="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-500/20 text-xs font-black text-indigo-400"
+                                        class="bg-accent-500/20 text-accent-400 flex h-6 w-6 items-center justify-center rounded-lg text-xs font-black"
                                         >2</span
                                     >
                                     <span>{{
-                                        isRTL
-                                            ? 'محرك البث الهجين والترميز الفوري (Hybrid Streaming Engine)'
-                                            : 'Hybrid Byte-Range & Remuxing Pipeline'
+                                        t(
+                                            'docs.hybrid_byte_range_remuxing_pipeline',
+                                        )
                                     }}</span>
                                 </h3>
                                 <span
-                                    class="rounded bg-indigo-500/10 px-2 py-0.5 font-mono text-[10px] text-indigo-400"
+                                    class="bg-accent-500/10 text-2xs text-accent-400 rounded px-2 py-0.5 font-mono"
                                     >StreamController</span
                                 >
                             </div>
@@ -505,9 +459,9 @@ const filteredTabs = computed(() => {
                                 class="text-foreground/85 text-xs leading-relaxed"
                             >
                                 {{
-                                    isRTL
-                                        ? 'يتحقق المشغل من توافق ترميز الفيديو؛ إن كان متوافقاً (MP4/H.264) يتم البث المباشر عبر HTTP 206 Byte-Range باستهلاك 0% معالج. وإن كان بتنسيق قديم (AVI/MPEG-4) أو صوت غير مدعوم، يبدأ تحويل فوري مع تخزين كاش بالخلفية.'
-                                        : 'Inspects media container and codecs. Compatible formats stream via zero-CPU HTTP 206 Partial Content in 256KB chunks. Incompatible audio/containers trigger on-the-fly fragmented MP4 remuxing with asynchronous background caching.'
+                                    t(
+                                        'docs.inspects_media_container_codecs_compatible',
+                                    )
                                 }}
                             </p>
                         </div>
@@ -521,17 +475,17 @@ const filteredTabs = computed(() => {
                                     class="text-foreground flex items-center gap-2 text-sm font-bold"
                                 >
                                     <span
-                                        class="flex h-6 w-6 items-center justify-center rounded-lg bg-purple-500/20 text-xs font-black text-purple-400"
+                                        class="bg-accent-500/20 text-accent-400 flex h-6 w-6 items-center justify-center rounded-lg text-xs font-black"
                                         >3</span
                                     >
                                     <span>{{
-                                        isRTL
-                                            ? 'محرك تجميع سلاسل الأفلام (Franchise Boxsets & Collections)'
-                                            : 'Franchise Boxset Clustering Pipeline'
+                                        t(
+                                            'docs.franchise_boxset_clustering_pipeline',
+                                        )
                                     }}</span>
                                 </h3>
                                 <span
-                                    class="rounded bg-purple-500/10 px-2 py-0.5 font-mono text-[10px] text-purple-400"
+                                    class="bg-accent-500/10 text-2xs text-accent-400 rounded px-2 py-0.5 font-mono"
                                     >CollectionController</span
                                 >
                             </div>
@@ -539,9 +493,9 @@ const filteredTabs = computed(() => {
                                 class="text-foreground/85 text-xs leading-relaxed"
                             >
                                 {{
-                                    isRTL
-                                        ? 'تجميع الأفلام تلقائياً ضمن سلاسلها الرسمية (مثل: Harry Potter Collection، Lord of the Rings، Fast & Furious) وعرضها بتسلسل زمني دقيق في صفحة /collections.'
-                                        : 'Clusters franchise installments automatically via TMDb collection IDs and offline heuristic keyword clustering, presenting complete chronological sagas under /collections.'
+                                    t(
+                                        'docs.clusters_franchise_installments_automatically_via',
+                                    )
                                 }}
                             </p>
                         </div>
@@ -555,17 +509,17 @@ const filteredTabs = computed(() => {
                                     class="text-foreground flex items-center gap-2 text-sm font-bold"
                                 >
                                     <span
-                                        class="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/20 text-xs font-black text-emerald-400"
+                                        class="bg-success-500/20 text-success-400 flex h-6 w-6 items-center justify-center rounded-lg text-xs font-black"
                                         >4</span
                                     >
                                     <span>{{
-                                        isRTL
-                                            ? 'محرك التنظيم والروابط الصلبة (Zero-Copy NTFS Hardlinks)'
-                                            : 'Zero-Copy NTFS Hardlink Organizer'
+                                        t(
+                                            'docs.zero_copy_ntfs_hardlink_organizer',
+                                        )
                                     }}</span>
                                 </h3>
                                 <span
-                                    class="rounded bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-400"
+                                    class="bg-success-500/10 text-success-400 text-2xs rounded px-2 py-0.5 font-mono"
                                     >PhysicalOrganizerService</span
                                 >
                             </div>
@@ -573,9 +527,9 @@ const filteredTabs = computed(() => {
                                 class="text-foreground/85 text-xs leading-relaxed"
                             >
                                 {{
-                                    isRTL
-                                        ? 'إعادة هيكلة وتسمية مكتبة الوسائط بدون استهلاك أي مساحة إضافية على القرص وبدون قطع مسارات التورنت النشطة عبر روابط NTFS الصلبة مع حماية من تكرار التنفيذ.'
-                                        : 'Restructures media into standard directory hierarchies using zero-copy NTFS hardlinks without consuming extra disk space or breaking active torrent seeding.'
+                                    t(
+                                        'docs.restructures_media_into_standard_directory',
+                                    )
                                 }}
                             </p>
                         </div>
@@ -593,16 +547,12 @@ const filteredTabs = computed(() => {
                         <div
                             class="border-border/70 flex items-center gap-3 border-b pb-4"
                         >
-                            <Sparkles class="h-6 w-6 text-cyan-400" />
+                            <Sparkles class="text-accent-400 h-6 w-6" />
                             <div>
                                 <h2
                                     class="text-foreground text-xl font-black sm:text-2xl"
                                 >
-                                    {{
-                                        isRTL
-                                            ? 'البداية السريعة ومتطلبات التشغيل'
-                                            : 'Getting Started & System Setup'
-                                    }}
+                                    {{ t('docs.getting_started_system_setup') }}
                                 </h2>
                                 <p class="text-muted-foreground text-xs">
                                     Installation • Environment Config • Desktop
@@ -617,11 +567,7 @@ const filteredTabs = computed(() => {
                             <h3
                                 class="text-foreground text-sm font-bold tracking-wider uppercase"
                             >
-                                {{
-                                    isRTL
-                                        ? 'متطلبات النظام الأساسية'
-                                        : 'System Prerequisites'
-                                }}
+                                {{ t('docs.system_prerequisites') }}
                             </h3>
                             <ul
                                 class="text-foreground/85 list-inside list-disc space-y-1.5"
@@ -642,14 +588,10 @@ const filteredTabs = computed(() => {
                             <h3
                                 class="text-foreground pt-4 text-sm font-bold tracking-wider uppercase"
                             >
-                                {{
-                                    isRTL
-                                        ? 'أوامر التثبيت والتشغيل'
-                                        : 'Installation Commands'
-                                }}
+                                {{ t('docs.installation_commands') }}
                             </h3>
                             <div
-                                class="border-border/70 bg-background/80 space-y-2 rounded-2xl border p-4 font-mono text-xs text-cyan-300"
+                                class="border-border/70 bg-background/80 text-accent-300 space-y-2 rounded-2xl border p-4 font-mono text-xs"
                             >
                                 <div>composer install</div>
                                 <div>npm install</div>
@@ -657,7 +599,7 @@ const filteredTabs = computed(() => {
                                 <div>npm run build</div>
                                 <div>
                                     npm run desktop:build
-                                    <span class="text-slate-500"
+                                    <span class="text-ink-muted"
                                         >// Builds standalone Windows .exe</span
                                     >
                                 </div>
@@ -677,15 +619,15 @@ const filteredTabs = computed(() => {
                         <div
                             class="border-border/70 flex items-center gap-3 border-b pb-4"
                         >
-                            <FolderSync class="h-6 w-6 text-cyan-400" />
+                            <FolderSync class="text-accent-400 h-6 w-6" />
                             <div>
                                 <h2
                                     class="text-foreground text-xl font-black sm:text-2xl"
                                 >
                                     {{
-                                        isRTL
-                                            ? 'الفاحص الافتراضي مقابل المنظم الفعلي'
-                                            : 'Virtual Scanner vs Physical Organizer'
+                                        t(
+                                            'docs.virtual_scanner_vs_physical_organizer',
+                                        )
                                     }}
                                 </h2>
                                 <p class="text-muted-foreground text-xs">
@@ -699,45 +641,41 @@ const filteredTabs = computed(() => {
                             class="grid grid-cols-1 gap-4 text-xs md:grid-cols-2"
                         >
                             <div
-                                class="space-y-2 rounded-2xl border border-cyan-500/20 bg-cyan-500/5 p-5"
+                                class="border-accent-500/20 bg-accent-500/5 space-y-2 rounded-2xl border p-5"
                             >
                                 <h4
-                                    class="flex items-center gap-2 text-sm font-bold text-cyan-400"
+                                    class="text-accent-400 flex items-center gap-2 text-sm font-bold"
                                 >
                                     <ScanLine class="h-4 w-4" />
                                     <span>{{
-                                        isRTL
-                                            ? 'الفاحص الافتراضي (Virtual Scanner)'
-                                            : 'Virtual Scanner (Read-Only)'
+                                        t('docs.virtual_scanner_read_only')
                                     }}</span>
                                 </h4>
                                 <p class="text-foreground/85 leading-relaxed">
                                     {{
-                                        isRTL
-                                            ? 'يقوم بقراءة المجلدات وفهرستها داخل قاعدة بيانات SQLite بدون لمس أو تحريك أي ملف من مكانه الأصلي على الإطلاق. آمن 100% للتصفح السريع.'
-                                            : 'Reads directories and stores metadata into the SQLite database without moving, renaming, or touching original files. 100% read-only.'
+                                        t(
+                                            'docs.reads_directories_stores_metadata_into',
+                                        )
                                     }}
                                 </p>
                             </div>
 
                             <div
-                                class="space-y-2 rounded-2xl border border-purple-500/20 bg-purple-500/5 p-5"
+                                class="border-accent-500/20 bg-accent-500/5 space-y-2 rounded-2xl border p-5"
                             >
                                 <h4
-                                    class="flex items-center gap-2 text-sm font-bold text-purple-400"
+                                    class="text-accent-400 flex items-center gap-2 text-sm font-bold"
                                 >
                                     <FolderSync class="h-4 w-4" />
                                     <span>{{
-                                        isRTL
-                                            ? 'المنظم الفعلي (Physical Organizer)'
-                                            : 'Physical Hardlink Organizer'
+                                        t('docs.physical_hardlink_organizer')
                                     }}</span>
                                 </h4>
                                 <p class="text-foreground/85 leading-relaxed">
                                     {{
-                                        isRTL
-                                            ? 'يقوم بإنشاء روابط صلبة NTFS في مجلد جديد منظم (Movies / Series) بدون مضاعفة المساحة، مع إمكانية المعاينة قبل التنفيذ وتأكيد كل خطوة.'
-                                            : 'Creates zero-copy NTFS hardlinks inside standard destination directories without doubling disk space usage or interrupting active torrent seeds.'
+                                        t(
+                                            'docs.creates_zero_copy_ntfs_hardlinks',
+                                        )
                                     }}
                                 </p>
                             </div>
@@ -756,16 +694,12 @@ const filteredTabs = computed(() => {
                         <div
                             class="border-border/70 flex items-center gap-3 border-b pb-4"
                         >
-                            <Database class="h-6 w-6 text-amber-400" />
+                            <Database class="text-warning-400 h-6 w-6" />
                             <div>
                                 <h2
                                     class="text-foreground text-xl font-black sm:text-2xl"
                                 >
-                                    {{
-                                        isRTL
-                                            ? 'شلال مزودات الميتاداتا ومصادر البيانات'
-                                            : 'Metadata Waterfall Providers'
-                                    }}
+                                    {{ t('docs.metadata_waterfall_providers') }}
                                 </h2>
                                 <p class="text-muted-foreground text-xs">
                                     Hierarchical Resolution • Arabic Translation
@@ -789,7 +723,7 @@ const filteredTabs = computed(() => {
                                     </p>
                                 </div>
                                 <span
-                                    class="rounded-xl bg-cyan-500/20 px-2.5 py-1 text-[10px] font-bold text-cyan-300"
+                                    class="bg-accent-500/20 text-accent-300 text-2xs rounded-xl px-2.5 py-1 font-bold"
                                     >Primary API</span
                                 >
                             </div>
@@ -807,7 +741,7 @@ const filteredTabs = computed(() => {
                                     </p>
                                 </div>
                                 <span
-                                    class="rounded-xl bg-amber-500/20 px-2.5 py-1 text-[10px] font-bold text-amber-300"
+                                    class="bg-warning-500/20 text-warning-300 text-2xs rounded-xl px-2.5 py-1 font-bold"
                                     >IMDb Scores</span
                                 >
                             </div>
@@ -825,7 +759,7 @@ const filteredTabs = computed(() => {
                                     </p>
                                 </div>
                                 <span
-                                    class="rounded-xl bg-purple-500/20 px-2.5 py-1 text-[10px] font-bold text-purple-300"
+                                    class="bg-accent-500/20 text-2xs text-accent-300 rounded-xl px-2.5 py-1 font-bold"
                                     >Anime Engine</span
                                 >
                             </div>
@@ -843,7 +777,7 @@ const filteredTabs = computed(() => {
                                     </p>
                                 </div>
                                 <span
-                                    class="rounded-xl bg-emerald-500/20 px-2.5 py-1 text-[10px] font-bold text-emerald-300"
+                                    class="bg-success-500/20 text-success-300 text-2xs rounded-xl px-2.5 py-1 font-bold"
                                     >Bilingual Hub</span
                                 >
                             </div>
@@ -862,15 +796,13 @@ const filteredTabs = computed(() => {
                         <div
                             class="border-border/70 flex items-center gap-3 border-b pb-4"
                         >
-                            <Play class="h-6 w-6 text-cyan-400" />
+                            <Play class="text-accent-400 h-6 w-6" />
                             <div>
                                 <h2
                                     class="text-foreground text-xl font-black sm:text-2xl"
                                 >
                                     {{
-                                        isRTL
-                                            ? 'المشغل السينمائي ومحرك البث والترميز'
-                                            : 'Cinema Player & Streaming Engine'
+                                        t('docs.cinema_player_streaming_engine')
                                     }}
                                 </h2>
                                 <p class="text-muted-foreground text-xs">
@@ -885,9 +817,9 @@ const filteredTabs = computed(() => {
                         >
                             <p class="leading-relaxed">
                                 {{
-                                    isRTL
-                                        ? 'يتميز المشغل بدعم اختصارات لوحة المفاتيح الكاملة، استئناف التشغيل الذكي، التحكم بحجم الصوت وسرعة العرض، وتحميل الترجمات العربية بضغطة زر.'
-                                        : 'Features rich keyboard shortcuts, smart progress resume, audio booster (up to 200%), custom playback speeds, and instant Arabic subtitle matching.'
+                                    t(
+                                        'docs.features_rich_keyboard_shortcuts_smart',
+                                    )
                                 }}
                             </p>
 
@@ -897,55 +829,41 @@ const filteredTabs = computed(() => {
                                 <div
                                     class="border-border/70 bg-background/80 rounded-xl border p-3 text-center"
                                 >
-                                    <div class="font-bold text-cyan-400">
+                                    <div class="text-accent-400 font-bold">
                                         Space / K
                                     </div>
-                                    <div
-                                        class="text-muted-foreground text-[10px]"
-                                    >
-                                        {{
-                                            isRTL
-                                                ? 'تشغيل / إيقاف'
-                                                : 'Play / Pause'
-                                        }}
+                                    <div class="text-muted-foreground text-2xs">
+                                        {{ t('docs.play_pause') }}
                                     </div>
                                 </div>
                                 <div
                                     class="border-border/70 bg-background/80 rounded-xl border p-3 text-center"
                                 >
-                                    <div class="font-bold text-cyan-400">F</div>
-                                    <div
-                                        class="text-muted-foreground text-[10px]"
-                                    >
-                                        {{
-                                            isRTL ? 'شاشة كاملة' : 'Fullscreen'
-                                        }}
+                                    <div class="text-accent-400 font-bold">
+                                        F
+                                    </div>
+                                    <div class="text-muted-foreground text-2xs">
+                                        {{ t('docs.fullscreen') }}
                                     </div>
                                 </div>
                                 <div
                                     class="border-border/70 bg-background/80 rounded-xl border p-3 text-center"
                                 >
-                                    <div class="font-bold text-cyan-400">
+                                    <div class="text-accent-400 font-bold">
                                         Left / Right
                                     </div>
-                                    <div
-                                        class="text-muted-foreground text-[10px]"
-                                    >
-                                        {{
-                                            isRTL
-                                                ? 'تقديم / ترجيع 5ث'
-                                                : 'Seek 5s'
-                                        }}
+                                    <div class="text-muted-foreground text-2xs">
+                                        {{ t('docs.seek_5s') }}
                                     </div>
                                 </div>
                                 <div
                                     class="border-border/70 bg-background/80 rounded-xl border p-3 text-center"
                                 >
-                                    <div class="font-bold text-cyan-400">M</div>
-                                    <div
-                                        class="text-muted-foreground text-[10px]"
-                                    >
-                                        {{ isRTL ? 'كتم الصوت' : 'Mute Audio' }}
+                                    <div class="text-accent-400 font-bold">
+                                        M
+                                    </div>
+                                    <div class="text-muted-foreground text-2xs">
+                                        {{ t('docs.mute_audio') }}
                                     </div>
                                 </div>
                             </div>
@@ -958,21 +876,17 @@ const filteredTabs = computed(() => {
                                     class="border-border/70 cf-glass space-y-1.5 rounded-2xl border p-4"
                                 >
                                     <div
-                                        class="text-xs font-bold text-cyan-400"
+                                        class="text-accent-400 text-xs font-bold"
                                     >
                                         {{
-                                            isRTL
-                                                ? 'بث مباشر فوري (Direct Stream)'
-                                                : 'Zero-CPU Direct Streaming'
+                                            t('docs.zero_cpu_direct_streaming')
                                         }}
                                     </div>
-                                    <p
-                                        class="text-muted-foreground text-[11px]"
-                                    >
+                                    <p class="text-muted-foreground text-xs">
                                         {{
-                                            isRTL
-                                                ? 'تشغيل فوري بصيغ H.264 و AAC و Dolby Digital بدون أي حمل على المعالج أو تأخير في الصوت.'
-                                                : 'Hardware-accelerated HTTP 206 streaming for H.264/AAC/AC3 with zero server transcode latency.'
+                                            t(
+                                                'docs.hardware_accelerated_http_206_streaming',
+                                            )
                                         }}
                                     </p>
                                 </div>
@@ -980,21 +894,17 @@ const filteredTabs = computed(() => {
                                     class="border-border/70 cf-glass space-y-1.5 rounded-2xl border p-4"
                                 >
                                     <div
-                                        class="text-xs font-bold text-purple-400"
+                                        class="text-accent-400 text-xs font-bold"
                                     >
                                         {{
-                                            isRTL
-                                                ? 'استوديو الخطوط والترجمة'
-                                                : 'Subtitle Typography Studio'
+                                            t('docs.subtitle_typography_studio')
                                         }}
                                     </div>
-                                    <p
-                                        class="text-muted-foreground text-[11px]"
-                                    >
+                                    <p class="text-muted-foreground text-xs">
                                         {{
-                                            isRTL
-                                                ? 'خطوط عربية مخصصة (Cairo, Jakarta) مع تباين سينمائي فائق ودعم كامل لاتجاه RTL.'
-                                                : 'Native Cairo & Jakarta fonts, high-contrast text outlines, and full RTL menu alignment.'
+                                            t(
+                                                'docs.native_cairo_jakarta_fonts_high',
+                                            )
                                         }}
                                     </p>
                                 </div>
@@ -1002,21 +912,15 @@ const filteredTabs = computed(() => {
                                     class="border-border/70 cf-glass space-y-1.5 rounded-2xl border p-4"
                                 >
                                     <div
-                                        class="text-xs font-bold text-emerald-400"
+                                        class="text-success-400 text-xs font-bold"
                                     >
-                                        {{
-                                            isRTL
-                                                ? 'إدارة الذاكرة المؤقتة'
-                                                : 'Media Cache Maintenance'
-                                        }}
+                                        {{ t('docs.media_cache_maintenance') }}
                                     </div>
-                                    <p
-                                        class="text-muted-foreground text-[11px]"
-                                    >
+                                    <p class="text-muted-foreground text-xs">
                                         {{
-                                            isRTL
-                                                ? 'مراقبة سعة تخزين البث وتنظيف ملفات الترميز المؤقتة بضغطة زر من صفحة الإعدادات.'
-                                                : 'Real-time cache monitoring and 1-click transcode cache purge from the Settings dashboard.'
+                                            t(
+                                                'docs.real_time_cache_monitoring_1',
+                                            )
                                         }}
                                     </p>
                                 </div>
@@ -1033,15 +937,15 @@ const filteredTabs = computed(() => {
                         <div
                             class="border-border/70 flex items-center gap-3 border-b pb-4"
                         >
-                            <Layers class="h-6 w-6 text-purple-400" />
+                            <Layers class="text-accent-400 h-6 w-6" />
                             <div>
                                 <h2
                                     class="text-foreground text-xl font-black sm:text-2xl"
                                 >
                                     {{
-                                        isRTL
-                                            ? 'معايير وقواعد تسمية الملفات والمجلدات'
-                                            : 'Scene Naming Rules & Arabic Patterns'
+                                        t(
+                                            'docs.scene_naming_rules_arabic_patterns',
+                                        )
                                     }}
                                 </h2>
                                 <p class="text-muted-foreground text-xs">
@@ -1055,19 +959,15 @@ const filteredTabs = computed(() => {
                             class="text-foreground/85 space-y-4 text-xs sm:text-sm"
                         >
                             <p class="leading-relaxed">
-                                {{
-                                    isRTL
-                                        ? 'يتعامل المحرك بمرونة فائقة مع كافة أنماط التسمية؛ ومع ذلك يُنصح باتباع الأنماط القياسية للحصول على دقة مطابقة 100%:'
-                                        : 'While the engine handles almost any chaotic naming pattern, following standard scene conventions ensures 100% instant match accuracy:'
-                                }}
+                                {{ t('docs.while_engine_handles_almost_any') }}
                             </p>
 
                             <div class="space-y-2 font-mono text-xs">
                                 <div
-                                    class="bg-background/80 rounded-xl border border-emerald-500/30 p-3"
+                                    class="bg-background/80 border-success-500/30 rounded-xl border p-3"
                                 >
                                     <span
-                                        class="block font-bold text-emerald-400"
+                                        class="text-success-400 block font-bold"
                                         >// Movies Standard:</span
                                     >
                                     <span class="text-foreground/85"
@@ -1076,9 +976,9 @@ const filteredTabs = computed(() => {
                                     >
                                 </div>
                                 <div
-                                    class="bg-background/80 rounded-xl border border-cyan-500/30 p-3"
+                                    class="bg-background/80 border-accent-500/30 rounded-xl border p-3"
                                 >
-                                    <span class="font-bold text-cyan-400"
+                                    <span class="text-accent-400 font-bold"
                                         >// TV Series Standard:</span
                                     >
                                     <span class="text-foreground/85"
@@ -1087,9 +987,9 @@ const filteredTabs = computed(() => {
                                     >
                                 </div>
                                 <div
-                                    class="bg-background/80 rounded-xl border border-purple-500/30 p-3"
+                                    class="bg-background/80 border-accent-500/30 rounded-xl border p-3"
                                 >
-                                    <span class="font-bold text-purple-400"
+                                    <span class="text-accent-400 font-bold"
                                         >// Arabic TV Series Pattern:</span
                                     >
                                     <span class="text-foreground/85"
@@ -1110,15 +1010,13 @@ const filteredTabs = computed(() => {
                         <div
                             class="border-border/70 flex items-center gap-3 border-b pb-4"
                         >
-                            <HelpCircle class="h-6 w-6 text-amber-400" />
+                            <HelpCircle class="text-warning-400 h-6 w-6" />
                             <div>
                                 <h2
                                     class="text-foreground text-xl font-black sm:text-2xl"
                                 >
                                     {{
-                                        isRTL
-                                            ? 'الأسئلة الشائعة والحلول التقنية'
-                                            : 'FAQ & Technical Troubleshooting'
+                                        t('docs.faq_technical_troubleshooting')
                                     }}
                                 </h2>
                                 <p class="text-muted-foreground text-xs">
@@ -1135,19 +1033,15 @@ const filteredTabs = computed(() => {
                                 class="border-border/70 cf-glass space-y-1.5 rounded-2xl border p-4"
                             >
                                 <h4 class="text-foreground text-xs font-bold">
-                                    {{
-                                        isRTL
-                                            ? 'س: ماذا أفعل إذا تم التعرف على اسم فيلم أو مسلسل بشكل خاطئ؟'
-                                            : 'Q: What should I do if a file was incorrectly identified?'
-                                    }}
+                                    {{ t('docs.q_what_should_i_do') }}
                                 </h4>
                                 <p
                                     class="text-muted-foreground text-xs leading-relaxed"
                                 >
                                     {{
-                                        isRTL
-                                            ? 'افتح صفحة "استوديو الميتاداتا" (/metadata) أو انقر على أيقونة "Fix Match" على بطاقة الفيلم، يمكنك البحث بالاسم أو وضع رقم TMDb / IMDb مباشرة لجلب البيانات الصحيحة في ثانية واحدة.'
-                                            : 'Open the Metadata Studio (/metadata) or click "Fix Match" on the media card. You can search online or input a direct TMDb/IMDb ID to fetch exact details instantly.'
+                                        t(
+                                            'docs.open_metadata_studio_metadata_click',
+                                        )
                                     }}
                                 </p>
                             </div>
@@ -1157,19 +1051,15 @@ const filteredTabs = computed(() => {
                             >
                                 <h4 class="text-foreground text-xs font-bold">
                                     {{
-                                        isRTL
-                                            ? 'س: هل يستهلك المنظم الفعلي مساحة إضافية على الهارد ديسك؟'
-                                            : 'Q: Does the physical organizer duplicate files and consume extra space?'
+                                        t(
+                                            'docs.q_does_physical_organizer_duplicate',
+                                        )
                                     }}
                                 </h4>
                                 <p
                                     class="text-muted-foreground text-xs leading-relaxed"
                                 >
-                                    {{
-                                        isRTL
-                                            ? 'كلا! يستخدم النظام الروابط الصلبة NTFS (Hardlinks) التي تشير إلى نفس كتل البيانات على القرص بدون استهلاك بايت واحد إضافي، وبدون التأثير على ملفات التورنت الأصلية.'
-                                            : 'No! The system creates zero-copy NTFS hardlinks pointing to the exact same disk sectors with 0% extra space usage.'
-                                    }}
+                                    {{ t('docs.no_system_creates_zero_copy') }}
                                 </p>
                             </div>
                         </div>
@@ -1184,13 +1074,9 @@ const filteredTabs = computed(() => {
                         >Creative Media Hub</span
                     >
                     —
-                    {{
-                        isRTL
-                            ? 'تم التصميم والتطوير بواسطة م. حسن محمد حسن'
-                            : 'Engineered & Developed by Eng. Hasan Mohammad Hasan'
-                    }}
+                    {{ t('docs.engineered_developed_eng_hasan_mohammad') }}
                 </div>
             </div>
         </div>
-    </AppLayout>
+    </div>
 </template>

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\CollectionController;
 use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Season;
@@ -183,6 +184,9 @@ class ScannerRelocationAndUpgradeTest extends TestCase
             'file_path' => 'H:/Entertainment/Movies/Action/Test Multi Collection/Test Movie 2 (2025)/Test Movie 2.mp4',
             'folder_path' => 'H:/Entertainment/Movies/Action/Test Multi Collection/Test Movie 2 (2025)',
         ]);
+
+        // The index is cached (same path as production); collection writes invalidate it.
+        CollectionController::clearCache();
 
         $response2 = $this->get('/collections');
         $page2 = $response2->viewData('page') ?? $response2->original->getData()['page'] ?? null;

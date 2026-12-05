@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ScoutDownloadRequest;
+use App\Http\Requests\ScoutSeriesDetailsRequest;
+use App\Http\Requests\ScoutTorrentSearchRequest;
 use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Series;
@@ -11,6 +14,7 @@ use App\Services\Organizer\SceneNameParserService;
 use App\Services\Scout\LibraryAcquisitionService;
 use App\Services\Scout\LibraryGapService;
 use App\Services\Scout\QualityUpgradeAuditService;
+use App\Services\Scout\SeriesDiscoveryService;
 use App\Services\Scout\TorrentDiscoveryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,19 +40,17 @@ class MediaScoutController extends Controller
      */
     public function index(): Response
     {
-        $isTest = app()->runningUnitTests();
-
         return Inertia::render('Scout/Index', [
             'initialMetrics' => $this->gapService->getMetrics(false),
             'initialUpgradeMetrics' => $this->qualityService->getUpgradeMetrics(false),
-            'initialSeriesGaps' => $isTest ? $this->gapService->getGroupedSeriesGaps(false) : Inertia::defer(fn () => $this->gapService->getGroupedSeriesGaps(false)),
-            'initialCollectionGaps' => $isTest ? $this->gapService->getGroupedCollectionGaps(false) : Inertia::defer(fn () => $this->gapService->getGroupedCollectionGaps(false)),
-            'initialEpisodes' => $isTest ? $this->gapService->getMissingEpisodesSummary(false) : Inertia::defer(fn () => $this->gapService->getMissingEpisodesSummary(false)),
-            'initialSeasons' => $isTest ? $this->gapService->getMissingSeasonsSummary(false) : Inertia::defer(fn () => $this->gapService->getMissingSeasonsSummary(false)),
-            'initialMovies' => $isTest ? $this->gapService->getMissingCollectionMoviesSummary(false) : Inertia::defer(fn () => $this->gapService->getMissingCollectionMoviesSummary(false)),
-            'initialTrending' => $isTest ? $this->enrichWithLibraryStatus($this->tmdb->getTrendingMedia('all', 'week')) : Inertia::defer(fn () => $this->enrichWithLibraryStatus($this->tmdb->getTrendingMedia('all', 'week'))),
-            'initialLowRes' => $isTest ? $this->qualityService->getLowResolutionMedia(false) : Inertia::defer(fn () => $this->qualityService->getLowResolutionMedia(false)),
-            'initialPoorQuality' => $isTest ? $this->qualityService->getPoorQualityMedia(false) : Inertia::defer(fn () => $this->qualityService->getPoorQualityMedia(false)),
+            'initialSeriesGaps' => Inertia::defer(fn () => $this->gapService->getGroupedSeriesGaps(false)),
+            'initialCollectionGaps' => Inertia::defer(fn () => $this->gapService->getGroupedCollectionGaps(false)),
+            'initialEpisodes' => Inertia::defer(fn () => $this->gapService->getMissingEpisodesSummary(false)),
+            'initialSeasons' => Inertia::defer(fn () => $this->gapService->getMissingSeasonsSummary(false)),
+            'initialMovies' => Inertia::defer(fn () => $this->gapService->getMissingCollectionMoviesSummary(false)),
+            'initialTrending' => Inertia::defer(fn () => $this->enrichWithLibraryStatus($this->tmdb->getTrendingMedia('all', 'week'))),
+            'initialLowRes' => Inertia::defer(fn () => $this->qualityService->getLowResolutionMedia(false)),
+            'initialPoorQuality' => Inertia::defer(fn () => $this->qualityService->getPoorQualityMedia(false)),
         ]);
     }
 
@@ -284,34 +286,12 @@ class MediaScoutController extends Controller
     /**
      * API: Search torrent suggestions for a specific gap or new media item.
      */
-    public function getTorrents(Request $request): JsonResponse
+    public function getTorrents(ScoutTorrentSearchRequest $request): JsonResponse
     {
-        $title = $request->input('title')
-            ?: $request->input('name')
-            ?: $request->input('series_title')
-            ?: $request->input('movie_title')
-            ?: $request->input('original_title')
-            ?: $request->input('original_name');
-
-        $originalTitle = $request->input('original_title')
-            ?: $request->input('original_name');
-
-        if (empty($title)) {
-            return response()->json([
-                'message' => 'The title field is required.',
-                'errors' => ['title' => ['The title field is required.']],
-            ], 422);
-        }
-
-        $request->validate([
-            'type' => 'required|in:movie,collection_movie,episode,season,series,season_pack,tv',
-        ]);
-
-        $type = $request->input('type');
-        if ($type === 'tv') {
-            $type = 'series';
-        }
-        $year = $request->filled('year') ? (int) $request->input('year') : ($request->filled('release_year') ? (int) $request->input('release_year') : null);
+        $title = $request->input('title');
+        $originalTitle = $request->originalTitle();
+        $type = $request->searchType();
+        $year = $request->year();
         $imdbId = $request->input('imdb_id');
         $tmdbId = $request->filled('tmdb_id') ? (int) $request->input('tmdb_id') : null;
         $season = $request->filled('season') ? (int) $request->input('season') : 1;
@@ -376,50 +356,15 @@ class MediaScoutController extends Controller
     /**
      * API: Get detailed series seasons & episodes breakdown for discover inspector.
      */
-    public function discoverSeriesDetails(Request $request): JsonResponse
+    public function discoverSeriesDetails(ScoutSeriesDetailsRequest $request, SeriesDiscoveryService $discovery): JsonResponse
     {
-        $request->validate(['tmdb_id' => 'required|integer']);
-        $tmdbId = (int) $request->input('tmdb_id');
+        $details = $discovery->seriesDetails((int) $request->validated('tmdb_id'));
 
-        $details = $this->tmdb->getSeriesDetails($tmdbId);
-        if (empty($details)) {
+        if ($details === null) {
             return response()->json(['error' => 'Series not found on TMDb'], 404);
         }
 
-        $localSeries = Series::with(['seasons'])->where('tmdb_id', $tmdbId)->first();
-        $localOwnedSeasonNumbers = $localSeries ? $localSeries->seasons->pluck('season_number')->map(fn ($n) => (int) $n)->toArray() : [];
-
-        $seasons = [];
-        foreach ($details['seasons'] ?? [] as $s) {
-            $sNum = (int) ($s['season_number'] ?? 0);
-            if ($sNum <= 0) {
-                continue;
-            }
-
-            $isSeasonOwned = in_array($sNum, $localOwnedSeasonNumbers, true);
-            $seasons[] = [
-                'season_number' => $sNum,
-                'name' => $s['name'] ?? "Season {$sNum}",
-                'episode_count' => $s['episode_count'] ?? 0,
-                'air_date' => $s['air_date'] ?? null,
-                'poster_path' => ! empty($s['poster_path']) ? "https://image.tmdb.org/t/p/w500{$s['poster_path']}" : null,
-                'in_library' => $isSeasonOwned,
-            ];
-        }
-
-        return response()->json([
-            'series' => [
-                'tmdb_id' => $tmdbId,
-                'title' => $details['name'] ?? ($details['title'] ?? ''),
-                'overview' => $details['overview'] ?? '',
-                'poster_path' => ! empty($details['poster_path']) ? "https://image.tmdb.org/t/p/w500{$details['poster_path']}" : null,
-                'backdrop_path' => ! empty($details['backdrop_path']) ? "https://image.tmdb.org/t/p/w1280{$details['backdrop_path']}" : null,
-                'first_air_date' => $details['first_air_date'] ?? null,
-                'in_library' => (bool) $localSeries,
-                'local_id' => $localSeries?->id,
-            ],
-            'seasons' => $seasons,
-        ]);
+        return response()->json($details);
     }
 
     /**
@@ -618,171 +563,10 @@ class MediaScoutController extends Controller
     }
 
     /**
-     * Intelligently find matching movie in the local library using TMDB ID, IMDb ID,
-     * exact/localized title matching, and normalized alphanumeric comparison.
-     */
-    protected function findMatchingMovie(array $item): ?MediaItem
-    {
-        $tmdbId = ! empty($item['tmdb_id']) ? (string) $item['tmdb_id'] : (! empty($item['id']) ? (string) $item['id'] : null);
-        if ($tmdbId) {
-            $match = MediaItem::where('tmdb_id', $tmdbId)->first();
-            if ($match) {
-                return $match;
-            }
-        }
-
-        if (! empty($item['imdb_id'])) {
-            $match = MediaItem::where('imdb_id', (string) $item['imdb_id'])->first();
-            if ($match) {
-                return $match;
-            }
-        }
-
-        $title = trim($item['title'] ?? '');
-        $originalTitle = trim($item['original_title'] ?? '');
-        $year = ! empty($item['release_year']) ? (int) $item['release_year'] : (! empty($item['year']) ? (int) $item['year'] : null);
-
-        if (! empty($title) || ! empty($originalTitle)) {
-            $candidates = MediaItem::query()
-                ->where(function ($q) use ($title, $originalTitle) {
-                    if (! empty($title)) {
-                        $q->where('title', 'like', $title)
-                            ->orWhere('original_title', 'like', $title)
-                            ->orWhere('title_ar', 'like', $title);
-                    }
-                    if (! empty($originalTitle) && $originalTitle !== $title) {
-                        $q->orWhere('title', 'like', $originalTitle)
-                            ->orWhere('original_title', 'like', $originalTitle);
-                    }
-                })
-                ->get();
-
-            if ($candidates->isNotEmpty()) {
-                if ($year) {
-                    $yearMatch = $candidates->first(function ($c) use ($year) {
-                        return $c->release_year && abs((int) $c->release_year - $year) <= 1;
-                    });
-                    if ($yearMatch) {
-                        return $yearMatch;
-                    }
-                    // Year mismatch: DO NOT match across animated originals vs live-action remakes
-                } elseif ($candidates->count() === 1) {
-                    return $candidates->first();
-                }
-            }
-
-            // Normalized alphanumeric title comparison with strict year matching
-            $cleanTitle = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($title));
-            if (strlen($cleanTitle) >= 3) {
-                $yearQuery = MediaItem::query();
-                if ($year) {
-                    $yearQuery->whereBetween('release_year', [$year - 1, $year + 1]);
-                }
-                $potentialMovies = $yearQuery->get(['id', 'title', 'original_title', 'release_year']);
-                foreach ($potentialMovies as $m) {
-                    if ($year && abs((int) $m->release_year - $year) > 1) {
-                        continue;
-                    }
-                    $mClean = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($m->title));
-                    $mCleanOrig = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($m->original_title ?? ''));
-                    if ($mClean === $cleanTitle || ($mCleanOrig && $mCleanOrig === $cleanTitle)) {
-                        return $m;
-                    }
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Intelligently find matching series in the local library using TMDB ID, IMDb ID,
-     * exact/localized title matching, and normalized alphanumeric comparison.
-     */
-    protected function findMatchingSeries(array $item): ?Series
-    {
-        $tmdbId = ! empty($item['tmdb_id']) ? (string) $item['tmdb_id'] : (! empty($item['id']) ? (string) $item['id'] : null);
-        if ($tmdbId) {
-            $match = Series::where('tmdb_id', $tmdbId)->first();
-            if ($match) {
-                return $match;
-            }
-        }
-
-        if (! empty($item['imdb_id'])) {
-            $match = Series::where('imdb_id', (string) $item['imdb_id'])->first();
-            if ($match) {
-                return $match;
-            }
-        }
-
-        $title = trim($item['title'] ?? '');
-        $originalTitle = trim($item['original_title'] ?? '');
-        $year = ! empty($item['release_year']) ? (int) $item['release_year'] : (! empty($item['year']) ? (int) $item['year'] : null);
-
-        if (! empty($title) || ! empty($originalTitle)) {
-            $candidates = Series::query()
-                ->where(function ($q) use ($title, $originalTitle) {
-                    if (! empty($title)) {
-                        $q->where('title', 'like', $title)
-                            ->orWhere('original_title', 'like', $title)
-                            ->orWhere('title_ar', 'like', $title);
-                    }
-                    if (! empty($originalTitle) && $originalTitle !== $title) {
-                        $q->orWhere('title', 'like', $originalTitle)
-                            ->orWhere('original_title', 'like', $originalTitle);
-                    }
-                })
-                ->get();
-
-            if ($candidates->isNotEmpty()) {
-                if ($year) {
-                    $yearMatch = $candidates->first(function ($c) use ($year) {
-                        return $c->release_year && abs((int) $c->release_year - $year) <= 1;
-                    });
-                    if ($yearMatch) {
-                        return $yearMatch;
-                    }
-                    // Year mismatch: DO NOT match across animated originals vs live-action remakes
-                } elseif ($candidates->count() === 1) {
-                    return $candidates->first();
-                }
-            }
-
-            $cleanTitle = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($title));
-            if (strlen($cleanTitle) >= 3) {
-                $yearQuery = Series::query();
-                if ($year) {
-                    $yearQuery->whereBetween('release_year', [$year - 1, $year + 1]);
-                }
-                $potentialSeries = $yearQuery->get(['id', 'title', 'original_title', 'release_year']);
-                foreach ($potentialSeries as $s) {
-                    if ($year && abs((int) $s->release_year - $year) > 1) {
-                        continue;
-                    }
-                    $sClean = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($s->title));
-                    $sCleanOrig = preg_replace('/[^a-zA-Z0-9]/', '', strtolower($s->original_title ?? ''));
-                    if ($sClean === $cleanTitle || ($sCleanOrig && $sCleanOrig === $cleanTitle)) {
-                        return $s;
-                    }
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
      * API: 1-Click Download via Aria2 with auto-organize flag.
      */
-    public function download(Request $request): JsonResponse
+    public function download(ScoutDownloadRequest $request): JsonResponse
     {
-        $request->validate([
-            'title' => 'required|string',
-            'magnet_url' => 'required|string',
-            'media_type' => 'required|in:movie,series',
-        ]);
-
         $title = $request->input('title');
         $magnetUrl = $request->input('magnet_url');
         $mediaType = $request->input('media_type');

@@ -3,6 +3,8 @@
 namespace App\Services\Organizer;
 
 use App\Models\AppSetting;
+use App\Services\Scanner\OrganizedFilesScanService;
+use App\Support\LibraryPaths;
 use Illuminate\Support\Facades\File;
 
 class OrganizerWatcherService
@@ -14,6 +16,8 @@ class OrganizerWatcherService
 
     /**
      * Get list of monitored folder paths.
+     *
+     * @return array<mixed>
      */
     public function getWatchedFolders(): array
     {
@@ -25,12 +29,10 @@ class OrganizerWatcherService
                 if (is_array($decoded)) {
                     return $decoded;
                 }
-            } elseif (is_array($val)) {
-                return $val;
             }
         }
 
-        $defaultDownloads = 'D:/Downloads';
+        $defaultDownloads = LibraryPaths::downloads();
         $mediaDownloads = str_replace('\\', '/', base_path('storage/app/media/Downloads'));
 
         $defaults = [];
@@ -60,6 +62,8 @@ class OrganizerWatcherService
 
     /**
      * Add a folder to the watch list.
+     *
+     * @return array<mixed>
      */
     public function addFolder(string $path): array
     {
@@ -77,6 +81,8 @@ class OrganizerWatcherService
 
     /**
      * Remove a folder from the watch list.
+     *
+     * @return array<mixed>
      */
     public function removeFolder(string $path): array
     {
@@ -96,13 +102,15 @@ class OrganizerWatcherService
 
     /**
      * Get complete watcher status.
+     *
+     * @return array<mixed>
      */
     public function getStatus(): array
     {
         return [
             'enabled' => $this->isEnabled(),
             'watched_folders' => $this->getWatchedFolders(),
-            'target_root' => AppSetting::get('organizer_default_target_root', 'H:/Entertainment'),
+            'target_root' => LibraryPaths::root(),
             'last_check' => AppSetting::get('organizer_watcher_last_check', null),
             'auto_execute' => (bool) AppSetting::get('organizer_watcher_auto_execute', false),
             'items_organized_count' => (int) AppSetting::get('organizer_watcher_total_organized', 0),
@@ -111,11 +119,13 @@ class OrganizerWatcherService
 
     /**
      * Check watched folders and organize any stable completed media.
+     *
+     * @return array<mixed>
      */
     public function checkAndOrganize(bool $dryRunOnly = false): array
     {
         $folders = $this->getWatchedFolders();
-        $targetRoot = AppSetting::get('organizer_default_target_root', 'H:/Entertainment');
+        $targetRoot = LibraryPaths::root();
         $movieTemplate = AppSetting::get('movie_naming_template');
         $seriesTemplate = AppSetting::get('series_naming_template');
 
@@ -143,11 +153,15 @@ class OrganizerWatcherService
 
         $executed = false;
         $executionResult = null;
+        $libraryScan = null;
         if (! $dryRunOnly && ! empty($readyItems) && (bool) AppSetting::get('organizer_watcher_auto_execute', false)) {
             $executionResult = $this->organizer->execute($readyItems, 'move');
             $prevTotal = (int) AppSetting::get('organizer_watcher_total_organized', 0);
             AppSetting::set('organizer_watcher_total_organized', (string) ($prevTotal + count($readyItems)));
             $executed = true;
+
+            // Unattended runs have no browser to drive a scan, so add the moved files to the library here.
+            $libraryScan = app(OrganizedFilesScanService::class)->scanSynchronously();
         }
 
         return [
@@ -157,6 +171,7 @@ class OrganizerWatcherService
             'executed' => $executed,
             'plan' => $plan,
             'execution_result' => $executionResult,
+            'library_scan' => $libraryScan,
         ];
     }
 }

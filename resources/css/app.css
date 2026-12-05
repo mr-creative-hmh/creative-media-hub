@@ -182,12 +182,39 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The one keyboard focus ring for custom controls (shared buttons already include it). */
+@utility focus-ring {
+    &:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px
+            color-mix(in oklab, var(--ring) 50%, transparent);
+    }
+}
+
+/* Heading of a section inside a page (rows, groups, panels). */
+@utility section-title {
+    font-size: var(--text-lg);
+    line-height: var(--text-lg--line-height);
+    font-weight: 900;
+    letter-spacing: -0.025em;
+    color: var(--foreground);
+
+    @media (width >= 40rem) {
+        font-size: var(--text-xl);
+        line-height: var(--text-xl--line-height);
+    }
+}
+
 @theme {
     --font-sans:
         'Outfit', 'Plus Jakarta Sans', 'Cairo', ui-sans-serif, system-ui,
         -apple-system, sans-serif;
     --font-cairo: 'Cairo', system-ui, sans-serif;
     --font-outfit: 'Outfit', sans-serif;
+
+    /* Big screens / TVs (ordered after 2xl, unlike arbitrary min-[…] variants) */
+    --breakpoint-3xl: 120rem;
+    --breakpoint-4xl: 150rem;
 
     --color-accent-50: var(--accent-50);
     --color-accent-100: var(--accent-100);
@@ -206,6 +233,70 @@
     --color-cyan-400: var(--accent-400);
     --color-cyan-500: var(--accent-500);
     --color-cyan-600: var(--accent-600);
+
+    /*
+     * Surfaces and text (ink). Replaces the ~10 slate greys with a small set, darkest first.
+     * Values are Tailwind's slate, so the look stays familiar.
+     */
+    --color-surface: oklch(12.9% 0.042 264.695);
+    --color-surface-raised: oklch(20.8% 0.042 265.755);
+    --color-surface-overlay: oklch(27.9% 0.041 260.031);
+    --color-ink: oklch(92.9% 0.013 255.508);
+    --color-ink-soft: oklch(86.9% 0.022 252.894);
+    --color-ink-muted: oklch(55.4% 0.046 257.417);
+    --color-ink-faint: oklch(44.6% 0.043 257.281);
+
+    /*
+     * Status colours. Same values as Tailwind's emerald / amber / rose / sky, under names that say
+     * what they mean, so a status colour can be retuned in one place.
+     */
+    --color-success-50: oklch(97.9% 0.021 166.113);
+    --color-success-100: oklch(95% 0.052 163.051);
+    --color-success-200: oklch(90.5% 0.093 164.15);
+    --color-success-300: oklch(84.5% 0.143 164.978);
+    --color-success-400: oklch(76.5% 0.177 163.223);
+    --color-success-500: oklch(69.6% 0.17 162.48);
+    --color-success-600: oklch(59.6% 0.145 163.225);
+    --color-success-700: oklch(50.8% 0.118 165.612);
+    --color-success-800: oklch(43.2% 0.095 166.913);
+    --color-success-900: oklch(37.8% 0.077 168.94);
+    --color-success-950: oklch(26.2% 0.051 172.552);
+
+    --color-warning-50: oklch(98.7% 0.022 95.277);
+    --color-warning-100: oklch(96.2% 0.059 95.617);
+    --color-warning-200: oklch(92.4% 0.12 95.746);
+    --color-warning-300: oklch(87.9% 0.169 91.605);
+    --color-warning-400: oklch(82.8% 0.189 84.429);
+    --color-warning-500: oklch(76.9% 0.188 70.08);
+    --color-warning-600: oklch(66.6% 0.179 58.318);
+    --color-warning-700: oklch(55.5% 0.163 48.998);
+    --color-warning-800: oklch(47.3% 0.137 46.201);
+    --color-warning-900: oklch(41.4% 0.112 45.904);
+    --color-warning-950: oklch(27.9% 0.077 45.635);
+
+    --color-danger-50: oklch(96.9% 0.015 12.422);
+    --color-danger-100: oklch(94.1% 0.03 12.58);
+    --color-danger-200: oklch(89.2% 0.058 10.001);
+    --color-danger-300: oklch(81% 0.117 11.638);
+    --color-danger-400: oklch(71.2% 0.194 13.428);
+    --color-danger-500: oklch(64.5% 0.246 16.439);
+    --color-danger-600: oklch(58.6% 0.253 17.585);
+    --color-danger-700: oklch(51.4% 0.222 16.935);
+    --color-danger-800: oklch(45.5% 0.188 13.697);
+    --color-danger-900: oklch(41% 0.159 10.272);
+    --color-danger-950: oklch(27.1% 0.105 12.094);
+
+    --color-info-50: oklch(97.7% 0.013 236.62);
+    --color-info-100: oklch(95.1% 0.026 236.824);
+    --color-info-200: oklch(90.1% 0.058 230.902);
+    --color-info-300: oklch(82.8% 0.111 230.318);
+    --color-info-400: oklch(74.6% 0.16 232.661);
+    --color-info-500: oklch(68.5% 0.169 237.323);
+    --color-info-600: oklch(58.8% 0.158 241.966);
+    --color-info-700: oklch(50% 0.134 242.749);
+    --color-info-800: oklch(44.3% 0.11 240.79);
+    --color-info-900: oklch(39.1% 0.09 240.876);
+    --color-info-950: oklch(29.3% 0.066 243.157);
 }
 
 @theme inline {
@@ -237,6 +328,18 @@
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
+
+    /*
+     * Radius by role, one per kind of element (rounded-control / rounded-card / rounded-modal):
+     * buttons, inputs and selects; cards and panels; dialogs and sheets. Chips use rounded-full.
+     */
+    --radius-control: 0.75rem;
+    --radius-card: 1rem;
+    --radius-modal: 1.5rem;
+
+    /* Smallest text size: badges, uppercase meta labels. Nothing in the app goes below this. */
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: 1rem;
 
     /* CreativeFlow Semantic Color Tokens */
     --color-background: var(--background);
@@ -569,15 +672,17 @@ html[data-accent='blue'] {
     [dir='rtl'] body,
     [dir='rtl'] .font-sans,
     [dir='rtl'] * {
-        font-family:
-            'Cairo',
-            system-ui,
-            -apple-system,
-            sans-serif !important;
+        font-family: 'Cairo', system-ui, -apple-system, sans-serif !important;
     }
 
     html {
         color-scheme: dark;
+    }
+
+    /* Global keyboard focus indicator (keyboard / TV-remote navigation). */
+    :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
     }
 
     body {
@@ -620,6 +725,48 @@ html[data-accent='blue'] {
    CREATIVEFLOW GLASSMORPHISM & SURFACE PRIMITIVES
    ========================================================================== */
 @layer components {
+    /*
+     * Bigger touch area without changing layout: an invisible layer around the control
+     * (8px on every side / top and bottom only), so small controls reach the 44px minimum.
+     */
+    .tap-area,
+    .tap-area-y {
+        position: relative;
+    }
+
+    /*
+     * On touch screens every control gets an invisible 8px hit margin (44px minimum for the
+     * common 28–36px buttons) without changing the layout. Positioning utilities still win.
+     */
+    @media (pointer: coarse) {
+        :where(button, [role='button'], a[href], select, [role='tab'], [role='switch']) {
+            position: relative;
+        }
+
+        :where(button, [role='button'], a[href], select, [role='tab'], [role='switch'])::after {
+            content: '';
+            position: absolute;
+            inset: -8px;
+        }
+
+        /* The hit margin must not make sideways-scrolling rows (chips, tabs) scroll vertically. */
+        .overflow-x-auto,
+        .overflow-x-scroll {
+            overflow-y: hidden;
+        }
+    }
+
+    .tap-area::after,
+    .tap-area-y::after {
+        content: '';
+        position: absolute;
+        inset: -8px;
+    }
+
+    .tap-area-y::after {
+        inset: -8px 0;
+    }
+
     .cf-glass {
         background-color: color-mix(in oklab, var(--card) 68%, transparent);
         backdrop-filter: blur(18px) saturate(145%);
@@ -632,8 +779,7 @@ html[data-accent='blue'] {
             inset 0 1px 0 rgba(255, 255, 255, 0.72);
     }
 
-    .dark .cf-glass,
-    .cf-glass {
+    .dark .cf-glass {
         background-color: color-mix(in oklab, var(--card) 56%, transparent);
         border-color: rgba(255, 255, 255, 0.11);
         box-shadow:
@@ -699,9 +845,12 @@ html[data-accent='blue'] {
         font-size: 0.875rem;
         line-height: 1.25rem;
         border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
-        background-color: color-mix(in oklab, var(--card) 45%, transparent);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        /* Solid surface: backdrop blur on every form field is costly on laptops / iGPUs. */
+        background-color: color-mix(
+            in oklab,
+            var(--card) 45%,
+            var(--background)
+        );
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
         transition:
             border-color 150ms ease,
@@ -904,6 +1053,11 @@ html[data-accent='blue'] {
 .cf-drawer-rtl-leave-to {
     transform: translate3d(100%, 0, 0);
     opacity: 0.96;
+}
+
+/* An open modal sets pointer-events: none on body; toasts (and their Undo) stay clickable. */
+[data-sonner-toaster] [data-sonner-toast] {
+    pointer-events: auto;
 }
 
 /* Linear / Raycast HUD Card Toaster Style */

@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import { ref, defineAsyncComponent } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import AppLayout from '@/components/layout/AppLayout.vue';
+import { usePlayer } from '@/composables/usePlayer';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
 import MotionList from '@/components/motion/MotionList.vue';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
+import { api } from '@/lib/http';
+import { favorite } from '@/routes/movies';
+import { index as collectionsIndex } from '@/routes/collections';
+import { index as scoutIndex } from '@/routes/scout';
+import { detachMovie } from '@/routes/api/collections/management';
+import type { Genre, Person, Subtitle, WatchHistory } from '@/types';
 import {
     Layers,
     Film,
@@ -22,6 +29,8 @@ import {
     SlidersHorizontal,
     Plus,
 } from '@lucide/vue';
+
+const { play } = usePlayer();
 
 const MediaDetailModal = defineAsyncComponent(
     () => import('@/components/media/MediaDetailModal.vue'),
@@ -52,15 +61,23 @@ interface MovieDetail {
     collection_name?: string;
     is_favorite?: boolean;
     trailer_url?: string;
-    genres?: any[];
-    people?: any[];
-    directors?: any[];
-    actors?: any[];
-    subtitles?: any[];
+    genres?: Genre[];
+    people?: Person[];
+    directors?: Person[];
+    actors?: Person[];
+    subtitles?: Subtitle[];
     subtitles_count?: number;
-    watch_history?: any;
+    watch_history?: WatchHistory | null;
     stream_url: string;
     remux_url: string;
+}
+
+interface MissingPart {
+    tmdb_id?: number | string | null;
+    title: string;
+    title_ar?: string | null;
+    poster_path?: string | null;
+    release_year?: number | string | null;
 }
 
 interface CollectionDetail {
@@ -70,7 +87,7 @@ interface CollectionDetail {
     total_parts?: number;
     is_complete?: boolean;
     completion_percentage?: number;
-    missing_parts?: any[];
+    missing_parts?: MissingPart[];
     year_span?: string;
     poster_path?: string;
     backdrop_path?: string;
@@ -82,10 +99,10 @@ const props = defineProps<{
     collection: CollectionDetail;
 }>();
 
-const { isRTL } = useI18n();
+const { isRTL, t } = useI18n();
 
 // Detail Modal state
-const selectedDetailMovie = ref<any | null>(null);
+const selectedDetailMovie = ref<MovieDetail | null>(null);
 const showManagementModal = ref(false);
 
 // Detach Confirmation Modal state
@@ -93,7 +110,7 @@ const movieToDetach = ref<MovieDetail | null>(null);
 const isDetaching = ref(false);
 
 const handleCollectionChanged = () => {
-    router.reload();
+    router.reload({ only: ['collection'] });
 };
 
 const openMovieDetails = (movie: MovieDetail) => {
@@ -105,28 +122,19 @@ const quickDetachMovie = (movie: MovieDetail) => {
 };
 
 const confirmDetachMovie = async () => {
-    if (!movieToDetach.value || isDetaching.value) return;
+    if (!movieToDetach.value || isDetaching.value) {
+        return;
+    }
     const movie = movieToDetach.value;
     isDetaching.value = true;
 
     try {
-        const res = await fetch('/api/collections/management/detach-movie', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({ media_item_id: movie.id }),
-        });
+        await api.post(detachMovie(), { media_item_id: movie.id });
 
-        if (res.ok) {
-            props.collection.movies = props.collection.movies.filter(
-                (m: any) => m.id !== movie.id,
-            );
-            props.collection.movies_count = props.collection.movies.length;
-        }
+        props.collection.movies = props.collection.movies.filter(
+            (m) => m.id !== movie.id,
+        );
+        props.collection.movies_count = props.collection.movies.length;
     } catch (e) {
         console.error('Failed to detach movie', e);
     } finally {
@@ -136,11 +144,13 @@ const confirmDetachMovie = async () => {
 };
 
 const playCollectionMovie = (
-    movie: any,
-    playFn: (item: any, playlist?: any[]) => void,
+    movie: MovieDetail | undefined,
+    playFn: ReturnType<typeof usePlayer>['play'],
 ) => {
-    if (!movie) return;
-    const playlist = (props.collection.movies || []).map((m: any) => ({
+    if (!movie) {
+        return;
+    }
+    const playlist = (props.collection.movies || []).map((m) => ({
         ...m,
         type: 'movie',
         watchable_id: m.id,
@@ -149,21 +159,12 @@ const playCollectionMovie = (
     playFn(movie, playlist);
 };
 
-const handleToggleFavorite = async (item: any) => {
+const handleToggleFavorite = async (item: MovieDetail) => {
     try {
-        const res = await fetch(`/movies/${item.id}/favorite`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-        });
-        if (res.ok) {
-            const data = await res.json();
-            item.is_favorite = data.is_favorite;
-        }
+        const data = await api.post<{ is_favorite: boolean }>(
+            favorite(item.id),
+        );
+        item.is_favorite = data.is_favorite;
     } catch (e) {
         console.error(e);
     }
@@ -171,32 +172,27 @@ const handleToggleFavorite = async (item: any) => {
 </script>
 
 <template>
-    <AppLayout v-slot="{ play }">
+    <div>
         <Head
-            :title="`${collection.name} | ${isRTL ? 'سلسلة أفلام' : 'Movie Collection'}`"
+            :title="`${collection.name} | ${t('collections.movie_collection')}`"
         />
 
         <div class="space-y-8 pb-16">
             <!-- Top Back Navigation -->
             <div>
-                <Link
-                    href="/collections"
-                    class="cf-glass group border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-all active:scale-95"
-                >
-                    <ArrowLeft
-                        v-if="!isRTL"
-                        class="h-4 w-4 transition-transform group-hover:-translate-x-0.5"
-                    />
-                    <ArrowRight
-                        v-else
-                        class="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                    />
-                    <span>{{
-                        isRTL
-                            ? 'العودة لجميع سلاسل الأفلام'
-                            : 'Back to Movie Collections'
-                    }}</span>
-                </Link>
+                <Button variant="outline" as-child class="group">
+                    <Link :href="collectionsIndex.url()">
+                        <ArrowLeft
+                            v-if="!isRTL"
+                            class="transition-transform group-hover:-translate-x-0.5"
+                        />
+                        <ArrowRight
+                            v-else
+                            class="transition-transform group-hover:translate-x-0.5"
+                        />
+                        <span>{{ t('collections.back_to_collections') }}</span>
+                    </Link>
+                </Button>
             </div>
 
             <!-- Hero Banner for the Collection -->
@@ -221,7 +217,7 @@ const handleToggleFavorite = async (item: any) => {
                         class="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-end sm:text-start"
                     >
                         <div
-                            class="aspect-[2/3] w-32 shrink-0 -rotate-1 transform overflow-hidden rounded-2xl border border-white/15 bg-slate-900 shadow-2xl transition-transform hover:rotate-0 lg:w-40"
+                            class="bg-surface-raised aspect-[2/3] w-32 shrink-0 -rotate-1 transform overflow-hidden rounded-2xl border border-white/15 shadow-2xl transition-transform hover:rotate-0 lg:w-40"
                         >
                             <img
                                 v-if="collection.poster_path"
@@ -231,7 +227,7 @@ const handleToggleFavorite = async (item: any) => {
                             />
                             <div
                                 v-else
-                                class="flex h-full w-full items-center justify-center bg-slate-900 text-slate-700"
+                                class="bg-surface-raised text-ink-faint flex h-full w-full items-center justify-center"
                             >
                                 <Film class="h-10 w-10" />
                             </div>
@@ -246,31 +242,29 @@ const handleToggleFavorite = async (item: any) => {
                                 >
                                     <Layers class="h-3.5 w-3.5" />
                                     <span>{{
-                                        isRTL
-                                            ? 'سلسلة أفلام مجمعة'
-                                            : 'Franchise Boxset'
+                                        t('collections.franchise_boxset')
                                     }}</span>
                                 </div>
                                 <div
                                     v-if="collection.is_complete"
-                                    class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300"
+                                    class="border-success-500/40 bg-success-500/20 text-success-300 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold"
                                 >
                                     <CheckCircle2 class="h-3.5 w-3.5" />
                                     <span>{{
-                                        isRTL
-                                            ? 'السلسلة مكتملة 100%'
-                                            : '100% Complete Franchise'
+                                        t('collections.complete_franchise')
                                     }}</span>
                                 </div>
                                 <div
                                     v-else
-                                    class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-300 tabular-nums"
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold tabular-nums"
                                 >
                                     <Clock class="h-3.5 w-3.5" />
                                     <span>{{
-                                        isRTL
-                                            ? `مكتمل ${collection.completion_percentage}%`
-                                            : `${collection.completion_percentage}% Owned`
+                                        t('collections.owned_percent', {
+                                            percent:
+                                                collection.completion_percentage ??
+                                                0,
+                                        })
                                     }}</span>
                                 </div>
                             </div>
@@ -289,11 +283,11 @@ const handleToggleFavorite = async (item: any) => {
                                     <span
                                         >{{ collection.movies_count }}
                                         {{
-                                            isRTL
-                                                ? collection.movies_count > 10
-                                                    ? 'فيلماً مملوكاً'
-                                                    : 'أفلام مملوكة'
-                                                : 'Movies Owned'
+                                            collection.movies_count > 10
+                                                ? t(
+                                                      'collections.movies_owned_many',
+                                                  )
+                                                : t('collections.movies_owned')
                                         }}</span
                                     >
                                     <span
@@ -305,9 +299,9 @@ const handleToggleFavorite = async (item: any) => {
                                         class="text-muted-foreground/75"
                                     >
                                         ({{
-                                            isRTL
-                                                ? `من أصل ${collection.total_parts}`
-                                                : `of ${collection.total_parts}`
+                                            t('collections.of_total_parts', {
+                                                total: collection.total_parts,
+                                            })
                                         }})
                                     </span>
                                 </div>
@@ -324,9 +318,11 @@ const handleToggleFavorite = async (item: any) => {
 
                                 <div
                                     v-if="collection.avg_rating"
-                                    class="flex items-center gap-1.5 font-bold text-amber-400"
+                                    class="text-warning-400 flex items-center gap-1.5 font-bold"
                                 >
-                                    <Star class="h-3.5 w-3.5 fill-amber-400" />
+                                    <Star
+                                        class="fill-warning-400 h-3.5 w-3.5"
+                                    />
                                     <span
                                         >{{ collection.avg_rating }} / 10</span
                                     >
@@ -337,36 +333,25 @@ const handleToggleFavorite = async (item: any) => {
 
                     <!-- Quick Play First Movie CTA & Manage Button -->
                     <div class="flex shrink-0 flex-wrap items-center gap-3">
-                        <button
+                        <Button
                             v-if="collection.movies.length > 0"
-                            type="button"
+                            size="lg"
                             @click="
                                 playCollectionMovie(collection.movies[0], play)
                             "
-                            class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition-all hover:brightness-105 active:scale-95 sm:text-sm"
                         >
-                            <Play class="h-4 w-4 fill-current" />
-                            <span>{{
-                                isRTL
-                                    ? 'بدء تشغيل السلسلة من الجزء الأول'
-                                    : 'Play Franchise From Part 1'
-                            }}</span>
-                        </button>
-                        <button
-                            type="button"
+                            <Play class="fill-current" />
+                            <span>{{ t('collections.play_from_part_1') }}</span>
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="lg"
                             @click="showManagementModal = true"
-                            class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border px-4 py-3 text-xs font-bold transition-all active:scale-95 sm:text-sm"
-                            :title="
-                                isRTL
-                                    ? 'إدارة السلسلة وإضافة/إزالة أفلام'
-                                    : 'Manage Franchise & Movies'
-                            "
+                            :title="t('collections.manage_franchise')"
                         >
-                            <SlidersHorizontal class="text-primary h-4 w-4" />
-                            <span>{{
-                                isRTL ? 'إدارة السلسلة' : 'Manage Saga'
-                            }}</span>
-                        </button>
+                            <SlidersHorizontal class="text-primary" />
+                            <span>{{ t('collections.manage_saga') }}</span>
+                        </Button>
                     </div>
                 </div>
             </div>
@@ -375,33 +360,20 @@ const handleToggleFavorite = async (item: any) => {
             <section class="space-y-4">
                 <div class="flex items-center justify-between gap-3">
                     <div class="space-y-1">
-                        <h2
-                            class="text-foreground text-xl font-black tracking-tight lg:text-2xl"
-                        >
-                            {{
-                                isRTL
-                                    ? 'أفلام السلسلة المتوفرة بمكتبتك'
-                                    : 'Owned Movies in this Saga'
-                            }}
+                        <h2 class="section-title">
+                            {{ t('collections.owned_movies_title') }}
                         </h2>
                         <p class="text-muted-foreground text-xs">
-                            {{
-                                isRTL
-                                    ? 'مرتبة بالتسلسل الزمني للإنتاج'
-                                    : 'Organized chronologically by release year'
-                            }}
+                            {{ t('collections.chronological_order') }}
                         </p>
                     </div>
-                    <button
-                        type="button"
+                    <Button
+                        variant="outline"
                         @click="showManagementModal = true"
-                        class="border-primary/35 bg-primary/15 text-primary hover:bg-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all active:scale-95"
                     >
-                        <Plus class="h-3.5 w-3.5" />
-                        <span>{{
-                            isRTL ? 'إضافة فيلم للسلسلة' : 'Add Movie'
-                        }}</span>
-                    </button>
+                        <Plus class="text-primary size-3.5" />
+                        <span>{{ t('collections.add_movie') }}</span>
+                    </Button>
                 </div>
 
                 <MotionList
@@ -410,12 +382,12 @@ const handleToggleFavorite = async (item: any) => {
                     <div
                         v-for="(movie, idx) in collection.movies"
                         :key="movie.id"
-                        class="cf-glass group border-border/80 hover:border-primary/50 relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-200 hover:-translate-y-1 hover:shadow-2xl"
+                        class="cf-glass group border-border/80 hover:border-primary/50 relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition duration-200 hover:-translate-y-1 hover:shadow-2xl"
                         @click="openMovieDetails(movie)"
                     >
                         <!-- Poster Thumbnail -->
                         <div
-                            class="relative aspect-[2/3] w-full overflow-hidden bg-slate-950"
+                            class="bg-surface relative aspect-[2/3] w-full overflow-hidden"
                         >
                             <img
                                 v-if="movie.poster_path"
@@ -426,7 +398,7 @@ const handleToggleFavorite = async (item: any) => {
                             />
                             <div
                                 v-else
-                                class="flex h-full w-full items-center justify-center bg-slate-950 text-slate-700"
+                                class="bg-surface text-ink-faint flex h-full w-full items-center justify-center"
                             >
                                 <Film class="h-10 w-10" />
                             </div>
@@ -441,7 +413,7 @@ const handleToggleFavorite = async (item: any) => {
                             <!-- Resolution Badge -->
                             <div
                                 v-if="movie.resolution"
-                                class="border-primary/35 text-primary absolute end-2.5 top-2.5 rounded-md border bg-black/75 px-2 py-0.5 text-[10px] font-black tabular-nums backdrop-blur-md"
+                                class="border-primary/35 text-primary text-2xs absolute end-2.5 top-2.5 rounded-md border bg-black/75 px-2 py-0.5 font-black tabular-nums backdrop-blur-md"
                             >
                                 {{ movie.resolution }}
                             </div>
@@ -455,27 +427,30 @@ const handleToggleFavorite = async (item: any) => {
                                     @click.stop="
                                         playCollectionMovie(movie, play)
                                     "
-                                    class="bg-primary text-primary-foreground shadow-primary/35 flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl shadow-xl transition-all hover:scale-110"
-                                    :title="isRTL ? 'تشغيل' : 'Play Now'"
+                                    class="bg-primary text-primary-foreground shadow-primary/35 flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl shadow-xl transition hover:scale-110"
+                                    :title="t('collections.play_now')"
+                                    :aria-label="t('collections.play_now')"
                                 >
                                     <Play class="ms-0.5 h-5 w-5 fill-current" />
                                 </button>
                                 <button
                                     type="button"
                                     @click.stop="openMovieDetails(movie)"
-                                    class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white transition-all hover:scale-110 hover:bg-white/20"
-                                    :title="isRTL ? 'تفاصيل' : 'Details'"
+                                    class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white transition hover:scale-110 hover:bg-white/20"
+                                    :title="t('common.details')"
+                                    :aria-label="t('common.details')"
                                 >
                                     <Info class="h-4 w-4" />
                                 </button>
                                 <button
                                     type="button"
                                     @click.stop="quickDetachMovie(movie)"
-                                    class="border-destructive/40 bg-destructive/20 text-destructive hover:bg-destructive/35 flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl border transition-all hover:scale-110"
+                                    class="border-destructive/40 bg-destructive/20 text-destructive hover:bg-destructive/35 flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl border transition hover:scale-110"
                                     :title="
-                                        isRTL
-                                            ? 'إزالة الفيلم من هذه السلسلة'
-                                            : 'Remove from collection'
+                                        t('collections.remove_from_collection')
+                                    "
+                                    :aria-label="
+                                        t('collections.remove_from_collection')
                                     "
                                 >
                                     <Unlink class="h-4 w-4" />
@@ -500,7 +475,7 @@ const handleToggleFavorite = async (item: any) => {
                                 </h3>
                                 <p
                                     v-if="isRTL && movie.title_ar"
-                                    class="text-muted-foreground line-clamp-1 text-[11px]"
+                                    class="text-muted-foreground line-clamp-1 text-xs"
                                 >
                                     {{ movie.title }}
                                 </p>
@@ -514,9 +489,9 @@ const handleToggleFavorite = async (item: any) => {
                                 }}</span>
                                 <div
                                     v-if="movie.rating"
-                                    class="flex items-center gap-1 font-bold text-amber-400"
+                                    class="text-warning-400 flex items-center gap-1 font-bold"
                                 >
-                                    <Star class="h-3 w-3 fill-amber-400" />
+                                    <Star class="fill-warning-400 h-3 w-3" />
                                     <span>{{ movie.rating }}</span>
                                 </div>
                             </div>
@@ -538,36 +513,32 @@ const handleToggleFavorite = async (item: any) => {
                 >
                     <div class="space-y-1">
                         <div
-                            class="inline-flex items-center gap-2 text-xs font-bold tracking-wider text-amber-400 uppercase"
+                            class="text-warning-400 inline-flex items-center gap-2 text-xs font-bold tracking-wider uppercase"
                         >
                             <Sparkles class="h-3.5 w-3.5" />
-                            <span>{{
-                                isRTL
-                                    ? 'استكشاف الأجزاء المتبقية عبر ميديا سكاوت'
-                                    : 'Franchise Expansion via Media Scout'
-                            }}</span>
+                            <span>{{ t('collections.expansion_title') }}</span>
                         </div>
-                        <h2
-                            class="text-foreground text-xl font-black tracking-tight lg:text-2xl"
-                        >
-                            {{
-                                isRTL
-                                    ? 'أجزاء غير متوفرة في مكتبتك'
-                                    : 'Missing From Your Library'
-                            }}
+                        <h2 class="section-title">
+                            {{ t('collections.missing_from_library') }}
                         </h2>
                     </div>
-                    <Link
-                        :href="`/scout?query=${encodeURIComponent(collection.name.replace(' Collection', ''))}`"
-                        class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-300 transition-all hover:bg-amber-500/25 active:scale-95"
-                    >
-                        <Search class="h-3.5 w-3.5" />
-                        <span>{{
-                            isRTL
-                                ? 'بحث عن السلسلة في سكاوت'
-                                : 'Scout Entire Franchise'
-                        }}</span>
-                    </Link>
+                    <Button variant="outline" as-child>
+                        <Link
+                            :href="
+                                scoutIndex.url({
+                                    query: {
+                                        query: collection.name.replace(
+                                            ' Collection',
+                                            '',
+                                        ),
+                                    },
+                                })
+                            "
+                        >
+                            <Search class="text-warning-400 size-3.5" />
+                            <span>{{ t('collections.scout_franchise') }}</span>
+                        </Link>
+                    </Button>
                 </div>
 
                 <div
@@ -576,10 +547,10 @@ const handleToggleFavorite = async (item: any) => {
                     <div
                         v-for="part in collection.missing_parts"
                         :key="part.tmdb_id || part.title"
-                        class="cf-glass group relative flex flex-col space-y-3 overflow-hidden rounded-2xl border border-amber-500/25 p-2.5"
+                        class="cf-glass group border-warning-500/25 relative flex flex-col space-y-3 overflow-hidden rounded-2xl border p-2.5"
                     >
                         <div
-                            class="border-border/60 relative aspect-[2/3] w-full overflow-hidden rounded-xl border bg-slate-950"
+                            class="border-border/60 bg-surface relative aspect-[2/3] w-full overflow-hidden rounded-xl border"
                         >
                             <img
                                 v-if="part.poster_path"
@@ -590,14 +561,14 @@ const handleToggleFavorite = async (item: any) => {
                             />
                             <div
                                 v-else
-                                class="flex h-full w-full items-center justify-center bg-slate-950 text-slate-700"
+                                class="bg-surface text-ink-faint flex h-full w-full items-center justify-center"
                             >
                                 <Film class="h-8 w-8" />
                             </div>
                             <div
-                                class="absolute end-2 top-2 rounded-md border border-amber-500/30 bg-black/80 px-2 py-0.5 text-[10px] font-black text-amber-300 tabular-nums"
+                                class="border-warning-500/30 text-warning-300 text-2xs absolute end-2 top-2 rounded-md border bg-black/80 px-2 py-0.5 font-black tabular-nums"
                             >
-                                {{ part.release_year || 'TBA' }}
+                                {{ part.release_year || t('collections.tba') }}
                             </div>
                         </div>
 
@@ -606,7 +577,7 @@ const handleToggleFavorite = async (item: any) => {
                         >
                             <div>
                                 <h4
-                                    class="text-foreground line-clamp-1 text-xs font-bold transition-colors group-hover:text-amber-400"
+                                    class="text-foreground group-hover:text-warning-400 line-clamp-1 text-xs font-bold transition-colors"
                                     :title="part.title"
                                 >
                                     {{
@@ -617,19 +588,23 @@ const handleToggleFavorite = async (item: any) => {
                                 </h4>
                                 <p
                                     v-if="isRTL && part.title_ar"
-                                    class="text-muted-foreground line-clamp-1 text-[10px]"
+                                    class="text-muted-foreground text-2xs line-clamp-1"
                                 >
                                     {{ part.title }}
                                 </p>
                             </div>
 
                             <Link
-                                :href="`/scout?query=${encodeURIComponent(part.title)}`"
-                                class="mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg bg-amber-500 px-2 py-1.5 text-[11px] font-black text-slate-950 transition-all hover:bg-amber-400 active:scale-95"
+                                :href="
+                                    scoutIndex.url({
+                                        query: { query: part.title },
+                                    })
+                                "
+                                class="bg-warning-500 hover:bg-warning-400 text-surface mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-black transition active:scale-95"
                             >
                                 <Search class="h-3 w-3" />
                                 <span>{{
-                                    isRTL ? 'بحث وتحميل' : 'Scout Torrent'
+                                    t('collections.scout_torrent')
                                 }}</span>
                             </Link>
                         </div>
@@ -642,7 +617,7 @@ const handleToggleFavorite = async (item: any) => {
                 v-if="selectedDetailMovie"
                 :item="selectedDetailMovie"
                 @close="selectedDetailMovie = null"
-                @play="(m: any) => playCollectionMovie(m, play)"
+                @play="(m: MovieDetail) => playCollectionMovie(m, play)"
                 @toggle-favorite="handleToggleFavorite"
             />
 
@@ -660,22 +635,18 @@ const handleToggleFavorite = async (item: any) => {
                 :show="!!movieToDetach"
                 type="danger"
                 :loading="isDetaching"
-                :title="
-                    isRTL
-                        ? 'إزالة الفيلم من السلسلة'
-                        : 'Remove Movie from Collection'
-                "
+                :title="t('collections.remove_movie_title')"
                 :message="
                     movieToDetach
-                        ? isRTL
-                            ? `هل أنت متأكد من إزالة فيلم &quot;${movieToDetach.title}&quot; من هذه السلسلة؟`
-                            : `Are you sure you want to remove &quot;${movieToDetach.title}&quot; from this collection?`
+                        ? t('collections.remove_movie_confirm', {
+                              title: movieToDetach.title,
+                          })
                         : ''
                 "
-                :confirm-text="isRTL ? 'إزالة من السلسلة' : 'Remove'"
+                :confirm-text="t('collections.remove_confirm')"
                 @confirm="confirmDetachMovie"
                 @close="movieToDetach = null"
             />
         </div>
-    </AppLayout>
+    </div>
 </template>

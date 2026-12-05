@@ -6,6 +6,8 @@ class SubtitleLanguageDetectorService
 {
     /**
      * Stop-word dictionaries for high-frequency subtitle dialogue.
+     *
+     * @var array<string, list<string>>
      */
     protected static array $stopWords = [
         'ar' => [
@@ -86,6 +88,8 @@ class SubtitleLanguageDetectorService
 
     /**
      * Language metadata descriptor map (codes to full names and flags).
+     *
+     * @var array<string, array{code: string, name_en: string, name_ar: string, flag: string, ext: string}>
      */
     public static array $languageInfo = [
         'ar' => ['code' => 'ar', 'name_en' => 'Arabic', 'name_ar' => 'العربية', 'flag' => '🇸🇦', 'ext' => 'ar.srt'],
@@ -109,7 +113,7 @@ class SubtitleLanguageDetectorService
     /**
      * Detect language from a subtitle file path or direct subtitle content.
      *
-     * @return array{language: string, name_en: string, name_ar: string, flag: string, confidence: float, method: string}
+     * @return array{language: string, name_en: string, name_ar: string, flag: string, ext: string, confidence: float, method: string}
      */
     public function detectLanguage(string $filePathOrContent, ?string $filenameHint = null): array
     {
@@ -140,10 +144,10 @@ class SubtitleLanguageDetectorService
         // 3. Script / Unicode block analysis
         // A. Arabic script check (Highest accuracy for Arabic media)
         preg_match_all('/[\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{08A0}-\x{08FF}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', $dialogue, $arChars);
-        $arCharCount = count($arChars[0] ?? []);
+        $arCharCount = count($arChars[0]);
 
         preg_match_all('/\p{L}/u', $dialogue, $allLetters);
-        $totalLetterCount = max(1, count($allLetters[0] ?? []));
+        $totalLetterCount = max(1, count($allLetters[0]));
 
         $arRatio = $arCharCount / $totalLetterCount;
 
@@ -157,7 +161,7 @@ class SubtitleLanguageDetectorService
 
         // B. Cyrillic script check (Russian / Ukrainian)
         preg_match_all('/[\x{0400}-\x{04FF}]/u', $dialogue, $cyrillicChars);
-        $cyrillicCount = count($cyrillicChars[0] ?? []);
+        $cyrillicCount = count($cyrillicChars[0]);
         if (($cyrillicCount / $totalLetterCount) > 0.20) {
             return $this->buildResult('ru', 0.95, 'cyrillic_script');
         }
@@ -165,37 +169,37 @@ class SubtitleLanguageDetectorService
         // C. East Asian scripts check (Japanese / Korean / Chinese)
         // Japanese Hiragana & Katakana
         preg_match_all('/[\x{3040}-\x{309F}\x{30A0}-\x{30FF}]/u', $dialogue, $jaChars);
-        if (count($jaChars[0] ?? []) > 20) {
+        if (count($jaChars[0]) > 20) {
             return $this->buildResult('ja', 0.95, 'japanese_kana');
         }
 
         // Korean Hangul
         preg_match_all('/[\x{AC00}-\x{D7AF}\x{1100}-\x{11FF}]/u', $dialogue, $koChars);
-        if (count($koChars[0] ?? []) > 20) {
+        if (count($koChars[0]) > 20) {
             return $this->buildResult('ko', 0.95, 'korean_hangul');
         }
 
         // Chinese CJK Han
         preg_match_all('/[\x{4E00}-\x{9FFF}]/u', $dialogue, $cjkChars);
-        if (count($cjkChars[0] ?? []) > 30) {
+        if (count($cjkChars[0]) > 30) {
             return $this->buildResult('zh', 0.92, 'chinese_cjk');
         }
 
         // D. Hebrew
         preg_match_all('/[\x{0590}-\x{05FF}]/u', $dialogue, $hebrewChars);
-        if (count($hebrewChars[0] ?? []) > 20) {
+        if (count($hebrewChars[0]) > 20) {
             return $this->buildResult('he', 0.95, 'hebrew_script');
         }
 
         // E. Greek
         preg_match_all('/[\x{0370}-\x{03FF}]/u', $dialogue, $greekChars);
-        if (count($greekChars[0] ?? []) > 20) {
+        if (count($greekChars[0]) > 20) {
             return $this->buildResult('el', 0.95, 'greek_script');
         }
 
         // 4. Latin Script Disambiguation via Stop-Words & Diacritics
         $latinScores = [];
-        $words = preg_split('/[^\p{L}\']+/u', mb_strtolower($dialogue, 'UTF-8'));
+        $words = preg_split('/[^\p{L}\']+/u', mb_strtolower($dialogue, 'UTF-8')) ?: [];
         $words = array_filter($words, fn ($w) => mb_strlen($w, 'UTF-8') > 1);
         $wordFrequencies = array_count_values($words);
 
@@ -234,7 +238,7 @@ class SubtitleLanguageDetectorService
         $topLang = array_key_first($latinScores);
         $topScore = $latinScores[$topLang] ?? 0;
 
-        if ($topScore > 8) {
+        if ($topLang !== null && $topScore > 8) {
             $totalLatinScore = max(1, array_sum($latinScores));
             $confidence = min(0.98, max(0.60, round($topScore / $totalLatinScore, 2)));
 
@@ -325,13 +329,10 @@ class SubtitleLanguageDetectorService
             }
         }
 
-        // 2. Check if already valid UTF-8
+        // 2. Valid UTF-8 is kept as is: legacy CP1256 Arabic is almost never valid UTF-8, while
+        // re-decoding real UTF-8 (e.g. "♪" in English tracks) as CP1256 turns it into Arabic mojibake.
         if (mb_check_encoding($raw, 'UTF-8')) {
-            // Check if it might be CP1256 misread as UTF-8 (Arabic Windows encoding commonly used in subtitles)
-            preg_match_all('/[\x{0600}-\x{06FF}]/u', $raw, $arMatches);
-            if (count($arMatches[0] ?? []) > 5) {
-                return $raw;
-            }
+            return $raw;
         }
 
         // 3. Try Arabic CP1256 conversion first if contains typical CP1256 high-order bytes
@@ -339,7 +340,7 @@ class SubtitleLanguageDetectorService
             $arabicAttempt = @iconv('WINDOWS-1256', 'UTF-8//IGNORE', $raw);
             if ($arabicAttempt) {
                 preg_match_all('/[\x{0600}-\x{06FF}]/u', $arabicAttempt, $matches);
-                if (count($matches[0] ?? []) > 15) {
+                if (count($matches[0]) > 15) {
                     return $arabicAttempt;
                 }
             }
@@ -366,7 +367,7 @@ class SubtitleLanguageDetectorService
     public function extractLanguageFromFilename(string $filename): string
     {
         $base = strtolower(pathinfo($filename, PATHINFO_FILENAME));
-        $tokens = preg_split('/[\._\-\s\[\]\(\)]+/', $base);
+        $tokens = preg_split('/[\._\-\s\[\]\(\)]+/', $base) ?: [];
 
         $lookup = [
             'ar' => 'ar', 'ara' => 'ar', 'arabic' => 'ar', 'عربي' => 'ar',
@@ -394,6 +395,9 @@ class SubtitleLanguageDetectorService
         return 'und';
     }
 
+    /**
+     * @return array{language: string, name_en: string, name_ar: string, flag: string, ext: string, confidence: float, method: string}
+     */
     protected function buildResult(string $code, float $confidence, string $method): array
     {
         $info = self::$languageInfo[$code] ?? self::$languageInfo['und'];

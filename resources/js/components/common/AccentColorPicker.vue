@@ -39,7 +39,7 @@ const selectPalette = (key: AccentColor) => {
         <button
             @click="isOpen = !isOpen"
             type="button"
-            class="group hover:border-primary/40 focus-visible:ring-primary/30 relative flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-slate-300 shadow-sm transition-all hover:bg-white/[0.06] hover:text-white focus-visible:ring-2 focus-visible:outline-none active:scale-95"
+            class="group tap-area-y hover:border-primary/40 focus-visible:ring-primary/30 text-ink-soft relative flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-semibold shadow-sm transition hover:bg-white/[0.06] hover:text-white focus-visible:ring-2 focus-visible:outline-none active:scale-95"
             :title="t('accent_theme.change_accent')"
             :aria-expanded="isOpen"
         >
@@ -51,11 +51,11 @@ const selectPalette = (key: AccentColor) => {
                 }"
             ></span>
             <Palette
-                class="h-3.5 w-3.5 text-slate-400 transition-colors group-hover:text-white"
+                class="text-muted-foreground h-3.5 w-3.5 transition-colors group-hover:text-white"
             />
             <span
                 v-if="!compact"
-                class="hidden max-w-[90px] truncate text-slate-200 sm:inline-block"
+                class="text-ink hidden max-w-[90px] truncate sm:inline-block"
             >
                 {{ t(activePalette.nameKey) }}
             </span>
@@ -75,13 +75,14 @@ const selectPalette = (key: AccentColor) => {
                 class="border-border/80 cf-glass-popover absolute z-50 w-64 rounded-2xl border p-2 text-start text-xs shadow-2xl shadow-black/80 backdrop-blur-2xl"
                 :class="[
                     placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2',
+                    'end-0',
                     placement === 'top'
                         ? isRTL
-                            ? 'left-0 origin-bottom-left'
-                            : 'right-0 origin-bottom-right'
+                            ? 'origin-bottom-left'
+                            : 'origin-bottom-right'
                         : isRTL
-                          ? 'left-0 origin-top-left'
-                          : 'right-0 origin-top-right',
+                          ? 'origin-top-left'
+                          : 'origin-top-right',
                 ]"
             >
                 <!-- Menu Header -->
@@ -95,7 +96,7 @@ const selectPalette = (key: AccentColor) => {
                         {{ t('accent_theme.title') }}
                     </span>
                     <span
-                        class="text-muted-foreground font-mono text-[10px] tracking-widest uppercase"
+                        class="text-muted-foreground text-2xs font-mono tracking-widest uppercase"
                     >
                         {{ ACCENT_PALETTES.length }}
                     </span>
@@ -109,11 +110,11 @@ const selectPalette = (key: AccentColor) => {
                         v-for="palette in ACCENT_PALETTES"
                         :key="palette.key"
                         @click="selectPalette(palette.key)"
-                        class="flex w-full cursor-pointer items-center justify-between rounded-xl p-2 text-start transition-all"
+                        class="flex w-full cursor-pointer items-center justify-between rounded-xl p-2 text-start transition"
                         :class="[
                             currentAccent === palette.key
                                 ? 'bg-primary/15 ring-primary/30 font-bold text-white ring-1'
-                                : 'text-slate-300 hover:bg-white/5 hover:text-white',
+                                : 'text-ink-soft hover:bg-white/5 hover:text-white',
                         ]"
                     >
                         <div class="flex min-w-0 items-center gap-2.5">
@@ -142,7 +143,7 @@ const selectPalette = (key: AccentColor) => {
                                     {{ t(palette.nameKey) }}
                                 </span>
                                 <span
-                                    class="mt-0.5 truncate text-[10px] leading-tight text-slate-400"
+                                    class="text-muted-foreground text-2xs mt-0.5 truncate leading-tight"
                                 >
                                     {{ t(palette.descKey) }}
                                 </span>

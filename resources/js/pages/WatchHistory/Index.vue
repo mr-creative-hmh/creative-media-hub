@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
-import AppLayout from '@/components/layout/AppLayout.vue';
+import { usePlayer } from '@/composables/usePlayer';
 import PageBanner from '@/components/common/PageBanner.vue';
+import EmptyState from '@/components/common/EmptyState.vue';
+import { Button } from '@/components/ui/button';
 import ClientPagination from '@/components/common/ClientPagination.vue';
 import FilterPills, {
     type FilterPillOption,
@@ -12,7 +14,19 @@ import FilterPills, {
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
 import MotionList from '@/components/motion/MotionList.vue';
 import CinemaSkeleton from '@/components/common/skeletons/CinemaSkeleton.vue';
-import WatchHistoryCard from '@/components/media/WatchHistoryCard.vue';
+import WatchHistoryCard, {
+    type WatchHistoryItem,
+} from '@/components/media/WatchHistoryCard.vue';
+import { api } from '@/lib/http';
+import {
+    createDeferredAction,
+    type DeferredAction,
+} from '@/lib/deferredAction';
+import {
+    clear as clearWatchHistory,
+    deleteMethod as destroyWatchHistory,
+    index as watchHistoryIndex,
+} from '@/routes/api/watch-history';
 import {
     History,
     Clock,
@@ -24,15 +38,31 @@ import {
     Search,
 } from '@lucide/vue';
 
-const { t, isRTL } = useI18n();
+type WatchHistoryTab = 'all' | 'movie' | 'series' | 'collection';
+
+interface WatchHistoryCounts {
+    all: number;
+    movies: number;
+    series: number;
+    collections: number;
+}
+
+interface WatchHistoryResponse {
+    items?: WatchHistoryItem[];
+    counts?: WatchHistoryCounts;
+}
+
+const { play } = usePlayer();
+
+const { t } = useI18n();
 const toast = useToast();
 
-const activeTab = ref<'all' | 'movie' | 'series' | 'collection'>('all');
+const activeTab = ref<WatchHistoryTab>('all');
 const searchQuery = ref('');
 const isLoading = ref(true);
 
-const allItems = ref<any[]>([]);
-const counts = ref({
+const allItems = ref<WatchHistoryItem[]>([]);
+const counts = ref<WatchHistoryCounts>({
     all: 0,
     movies: 0,
     series: 0,
@@ -45,7 +75,30 @@ const clearTargetCategory = ref<'all' | 'movie' | 'series' | 'collection'>(
     'all',
 );
 const isClearing = ref(false);
-const removingIds = ref<Set<number>>(new Set());
+
+/** How long a removed item can still be restored before the delete is sent. */
+const REMOVE_UNDO_WINDOW_MS = 5000;
+
+interface PendingRemoval {
+    matches: (item: WatchHistoryItem) => boolean;
+    action: DeferredAction<Promise<void>>;
+    toastId?: string;
+}
+
+/** Items removed from view whose delete waits for the undo window to pass. */
+const pendingRemovals = ref<Map<number, PendingRemoval>>(new Map());
+
+/** The history list minus items waiting to be deleted. */
+const visibleItems = computed(() => {
+    const pending = [...pendingRemovals.value.values()];
+    if (pending.length === 0) {
+        return allItems.value;
+    }
+
+    return allItems.value.filter(
+        (item) => !pending.some((removal) => removal.matches(item)),
+    );
+});
 
 const filterPillOptions = computed<FilterPillOption[]>(() => [
     {
@@ -73,13 +126,12 @@ const filterPillOptions = computed<FilterPillOption[]>(() => [
 const fetchWatchHistory = async () => {
     isLoading.value = true;
     try {
-        const res = await fetch('/api/watch-history?type=all');
-        if (res.ok) {
-            const data = await res.json();
-            allItems.value = data.items || [];
-            if (data.counts) {
-                counts.value = data.counts;
-            }
+        const data = await api.get<WatchHistoryResponse>(
+            watchHistoryIndex({ query: { type: 'all' } }),
+        );
+        allItems.value = data.items || [];
+        if (data.counts) {
+            counts.value = data.counts;
         }
     } catch (e) {
         console.error('Failed to fetch watch history', e);
@@ -90,7 +142,7 @@ const fetchWatchHistory = async () => {
 
 // Filtered list based on search and active tab
 const filteredItems = computed(() => {
-    let list = allItems.value;
+    let list = visibleItems.value;
 
     if (activeTab.value === 'movie') {
         list = list.filter(
@@ -186,13 +238,12 @@ const paginatedSeriesList = computed(() => {
     return seriesList.value.slice(start, start + sectionPerPage);
 });
 
-// Remove individual item
-const removeItem = async (item: any, e?: MouseEvent) => {
+// Remove individual item: hide it now, delete it once the undo window passes
+const removeItem = (item: WatchHistoryItem, e?: MouseEvent) => {
     if (e) e.stopPropagation();
     const itemId = item.history_id || item.watchable_id || item.id;
-    if (removingIds.value.has(itemId)) return;
+    if (pendingRemovals.value.has(itemId)) return;
 
-    const previousItems = [...allItems.value];
     const seriesId = item.series_id || item.series?.id || null;
     const watchableId = item.watchable_id || item.id;
     const isSeries =
@@ -202,62 +253,74 @@ const removeItem = async (item: any, e?: MouseEvent) => {
     const watchableType =
         item.watchable_type || (isSeries ? 'episode' : 'movie');
 
-    removingIds.value.add(itemId);
-
-    // Optimistic removal from local list
-    allItems.value = allItems.value.filter((i) => {
+    const matches = (i: WatchHistoryItem) => {
         const idMatches = (i.history_id || i.watchable_id || i.id) === itemId;
         const seriesMatches =
-            seriesId && (i.series_id || i.series?.id) === seriesId;
-        return !idMatches && !seriesMatches;
+            !!seriesId && (i.series_id || i.series?.id) === seriesId;
+        return idMatches || seriesMatches;
+    };
+
+    const forgetPending = () => {
+        pendingRemovals.value.delete(itemId);
+        updateCountsLocally();
+    };
+
+    const action = createDeferredAction({
+        delayMs: REMOVE_UNDO_WINDOW_MS,
+        run: async () => {
+            try {
+                await api.delete(destroyWatchHistory(itemId), undefined, {
+                    keepalive: true,
+                    query: {
+                        type:
+                            item.category ||
+                            item.type ||
+                            (isSeries ? 'series' : 'movie'),
+                        watchable_id: watchableId
+                            ? String(watchableId)
+                            : undefined,
+                        watchable_type: watchableType
+                            ? String(watchableType)
+                            : undefined,
+                        series_id: seriesId ? String(seriesId) : undefined,
+                        is_series: seriesId ? '1' : undefined,
+                    },
+                });
+                allItems.value = allItems.value.filter((i) => !matches(i));
+            } catch (err) {
+                console.error('Failed to remove item', err);
+                toast.error(t('watch_history.remove_failed'));
+            } finally {
+                forgetPending();
+            }
+        },
     });
 
+    const pending: PendingRemoval = { matches, action };
+    pendingRemovals.value.set(itemId, pending);
     updateCountsLocally();
+    action.schedule();
 
-    try {
-        const params = new URLSearchParams({
-            type: item.category || item.type || (isSeries ? 'series' : 'movie'),
-            ...(watchableId ? { watchable_id: String(watchableId) } : {}),
-            ...(watchableType ? { watchable_type: String(watchableType) } : {}),
-            ...(seriesId
-                ? { series_id: String(seriesId), is_series: '1' }
-                : {}),
-        });
-
-        const res = await fetch(
-            `/api/watch-history/${itemId}?${params.toString()}`,
-            {
-                method: 'DELETE',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        (
-                            document.querySelector(
-                                'meta[name="csrf-token"]',
-                            ) as any
-                        )?.content || '',
-                },
+    const toastId = toast.show(t('watch_history.item_removed'), 'info', {
+        duration: REMOVE_UNDO_WINDOW_MS,
+        action: {
+            label: t('common.undo'),
+            onClick: () => {
+                if (action.undo()) {
+                    forgetPending();
+                }
+                toast.dismiss(toastId);
             },
-        );
-
-        if (!res.ok) {
-            throw new Error(`Failed to remove item: HTTP ${res.status}`);
-        }
-
-        toast.success(t('watch_history.item_removed'));
-    } catch (err) {
-        console.error('Failed to remove item', err);
-        allItems.value = previousItems;
-        updateCountsLocally();
-
-        toast.error(
-            t('watch_history.remove_failed') ||
-                'Failed to remove item from watch history',
-        );
-    } finally {
-        removingIds.value.delete(itemId);
-    }
+        },
+    });
+    pending.toastId = toastId;
 };
+
+/** Send every delete still waiting on its undo window. */
+const flushPendingRemovals = (): Promise<void>[] =>
+    [...pendingRemovals.value.values()]
+        .map((removal) => removal.action.flush())
+        .filter((result): result is Promise<void> => result !== undefined);
 
 // Open clear confirmation modal
 const openClearModal = (
@@ -270,6 +333,7 @@ const openClearModal = (
 // Execute clear all
 const executeClear = async () => {
     isClearing.value = true;
+    await Promise.allSettled(flushPendingRemovals());
     const cat = clearTargetCategory.value;
     const previousItems = [...allItems.value];
     const previousCounts = { ...counts.value };
@@ -292,21 +356,7 @@ const executeClear = async () => {
     updateCountsLocally();
 
     try {
-        const res = await fetch(`/api/watch-history?type=${cat}`, {
-            method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-        });
-
-        if (!res.ok) {
-            throw new Error(
-                `Failed to clear watch history: HTTP ${res.status}`,
-            );
-        }
+        await api.delete(clearWatchHistory({ query: { type: cat } }));
 
         toast.success(t('watch_history.cleared_success'));
     } catch (err) {
@@ -315,9 +365,7 @@ const executeClear = async () => {
         counts.value = previousCounts;
         updateCountsLocally();
 
-        toast.error(
-            t('watch_history.clear_failed') || 'Failed to clear watch history',
-        );
+        toast.error(t('watch_history.clear_failed'));
     } finally {
         isClearing.value = false;
         isClearModalOpen.value = false;
@@ -325,33 +373,49 @@ const executeClear = async () => {
 };
 
 const updateCountsLocally = () => {
-    const total = allItems.value.length;
-    const m = allItems.value.filter(
+    const items = visibleItems.value;
+    const total = items.length;
+    const m = items.filter(
         (i) => i.watchable_type === 'movie' || i.type === 'movie',
     ).length;
-    const s = allItems.value.filter(
+    const s = items.filter(
         (i) => i.watchable_type === 'episode' || i.type === 'episode',
     ).length;
-    const c = allItems.value.filter(
+    const c = items.filter(
         (i) => i.category === 'collection' || !!i.collection_name,
     ).length;
     counts.value = { all: total, movies: m, series: s, collections: c };
 };
 
-const playBandersnatch = (item: any, e: MouseEvent) => {
+const playBandersnatch = (item: WatchHistoryItem, e: MouseEvent) => {
     e.stopPropagation();
     window.dispatchEvent(
         new CustomEvent('play-bandersnatch', { detail: item }),
     );
 };
 
+const flushOnPageUnload = () => {
+    flushPendingRemovals();
+};
+
 onMounted(() => {
     fetchWatchHistory();
+    window.addEventListener('beforeunload', flushOnPageUnload);
+});
+
+onBeforeUnmount(() => {
+    window.removeEventListener('beforeunload', flushOnPageUnload);
+    pendingRemovals.value.forEach((removal) => {
+        if (removal.toastId) {
+            toast.dismiss(removal.toastId);
+        }
+    });
+    flushPendingRemovals();
 });
 </script>
 
 <template>
-    <AppLayout v-slot="{ play }">
+    <div>
         <Head :title="t('watch_history.title')" />
         <div class="space-y-8 pb-16">
             <!-- 1. Header PageBanner -->
@@ -362,14 +426,13 @@ onMounted(() => {
                 :badge="String(counts.all)"
             >
                 <template v-if="counts.all > 0" #actions>
-                    <button
-                        type="button"
+                    <Button
+                        variant="destructive"
                         @click="openClearModal('all')"
-                        class="border-destructive/35 bg-destructive/15 text-destructive hover:bg-destructive/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-bold shadow-sm transition-all active:scale-95"
                     >
-                        <Trash2 class="h-4 w-4" />
+                        <Trash2 />
                         <span>{{ t('watch_history.clear_all') }}</span>
-                    </button>
+                    </Button>
                 </template>
             </PageBanner>
 
@@ -381,38 +444,39 @@ onMounted(() => {
                 <FilterPills
                     :model-value="activeTab"
                     :options="filterPillOptions"
-                    @update:model-value="(v) => (activeTab = v as any)"
+                    @update:model-value="
+                        (v) => (activeTab = v as WatchHistoryTab)
+                    "
                 />
 
                 <!-- Search Filter Input -->
                 <div class="relative w-full sm:w-72">
                     <Search
-                        class="text-muted-foreground pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2"
-                        :class="isRTL ? 'right-3.5' : 'left-3.5'"
+                        class="text-muted-foreground pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
                     />
                     <input
                         type="text"
                         v-model="searchQuery"
                         :placeholder="t('watch_history.search_placeholder')"
-                        class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/20 h-10 w-full rounded-2xl border font-sans text-xs transition-all focus:ring-2 focus:outline-none"
-                        :class="isRTL ? 'pr-10 pl-9' : 'pr-9 pl-10'"
+                        class="cf-field placeholder:text-muted-foreground w-full ps-10 pe-9 font-sans text-xs"
                     />
-                    <button
+                    <Button
                         v-if="searchQuery"
-                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        class="text-muted-foreground hover:text-foreground absolute end-1 top-1/2 -translate-y-1/2"
+                        :aria-label="t('common.clear')"
                         @click="searchQuery = ''"
-                        class="text-muted-foreground hover:text-foreground absolute top-1/2 -translate-y-1/2 cursor-pointer p-1"
-                        :class="isRTL ? 'left-3' : 'right-3'"
                     >
-                        <X class="h-3.5 w-3.5" />
-                    </button>
+                        <X class="size-3.5" />
+                    </Button>
                 </div>
             </div>
 
             <!-- Loading Skeleton -->
             <div
                 v-if="isLoading"
-                class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+                class="3xl:grid-cols-6 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
             >
                 <div
                     v-for="n in 6"
@@ -429,37 +493,21 @@ onMounted(() => {
             </div>
 
             <!-- Empty State -->
-            <div
+            <EmptyState
                 v-else-if="filteredItems.length === 0"
-                class="cf-glass border-border/80 mx-auto mt-8 max-w-lg space-y-4 rounded-3xl border p-12 text-center"
+                class="mt-8"
+                :icon="Clock"
+                :title="t('watch_history.empty_title')"
+                :description="
+                    searchQuery
+                        ? t('watch_history.empty_filter_desc')
+                        : t('watch_history.empty_desc')
+                "
             >
-                <div
-                    class="border-primary/25 bg-primary/10 text-primary mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border"
-                >
-                    <Clock class="h-8 w-8" />
-                </div>
-                <h3 class="text-foreground text-lg font-extrabold">
-                    {{ t('watch_history.empty_title') }}
-                </h3>
-                <p
-                    class="text-muted-foreground mx-auto max-w-sm text-xs leading-relaxed"
-                >
-                    {{
-                        searchQuery
-                            ? t('watch_history.empty_filter_desc')
-                            : t('watch_history.empty_desc')
-                    }}
-                </p>
-                <div v-if="searchQuery" class="pt-2">
-                    <button
-                        type="button"
-                        @click="searchQuery = ''"
-                        class="bg-primary text-primary-foreground shadow-primary/25 min-h-10 cursor-pointer rounded-xl px-4 py-2 text-xs font-bold shadow-sm transition-all hover:brightness-105 active:scale-95"
-                    >
-                        {{ t('common.clear_filters') }}
-                    </button>
-                </div>
-            </div>
+                <Button v-if="searchQuery" @click="searchQuery = ''">
+                    {{ t('common.clear_filters') }}
+                </Button>
+            </EmptyState>
 
             <!-- 3. Categorized Sections (when activeTab is 'all' and no active search filter) -->
             <div
@@ -477,9 +525,7 @@ onMounted(() => {
                             >
                                 <Film class="h-4 w-4" />
                             </div>
-                            <h2
-                                class="text-foreground text-lg font-black tracking-wide"
-                            >
+                            <h2 class="section-title">
                                 {{ t('watch_history.movies_section') }}
                             </h2>
                             <span
@@ -489,10 +535,11 @@ onMounted(() => {
                             </span>
                         </div>
 
-                        <button
-                            type="button"
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            class="text-muted-foreground hover:text-destructive -my-2"
                             @click="openClearModal('movie')"
-                            class="text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
                         >
                             <Trash2 class="h-3.5 w-3.5" />
                             <span>{{
@@ -500,11 +547,11 @@ onMounted(() => {
                                     category: t('watch_history.movies'),
                                 })
                             }}</span>
-                        </button>
+                        </Button>
                     </div>
 
                     <MotionList
-                        class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+                        class="3xl:grid-cols-6 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
                     >
                         <WatchHistoryCard
                             v-for="item in paginatedMoviesList"
@@ -531,26 +578,25 @@ onMounted(() => {
                     >
                         <div class="flex items-center gap-2.5">
                             <div
-                                class="flex h-8 w-8 items-center justify-center rounded-xl border border-amber-500/25 bg-amber-500/10 text-amber-400"
+                                class="border-warning-500/25 bg-warning-500/10 text-warning-400 flex h-8 w-8 items-center justify-center rounded-xl border"
                             >
                                 <Layers class="h-4 w-4" />
                             </div>
-                            <h2
-                                class="text-foreground text-lg font-black tracking-wide"
-                            >
+                            <h2 class="section-title">
                                 {{ t('watch_history.collections_section') }}
                             </h2>
                             <span
-                                class="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 font-mono text-xs font-bold text-amber-400 tabular-nums"
+                                class="border-warning-500/25 bg-warning-500/10 text-warning-400 rounded-full border px-2 py-0.5 font-mono text-xs font-bold tabular-nums"
                             >
                                 {{ collectionsList.length }}
                             </span>
                         </div>
 
-                        <button
-                            type="button"
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            class="text-muted-foreground hover:text-destructive -my-2"
                             @click="openClearModal('collection')"
-                            class="text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
                         >
                             <Trash2 class="h-3.5 w-3.5" />
                             <span>{{
@@ -558,11 +604,11 @@ onMounted(() => {
                                     category: t('watch_history.collections'),
                                 })
                             }}</span>
-                        </button>
+                        </Button>
                     </div>
 
                     <MotionList
-                        class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+                        class="3xl:grid-cols-6 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
                     >
                         <WatchHistoryCard
                             v-for="item in paginatedCollectionsList"
@@ -593,9 +639,7 @@ onMounted(() => {
                             >
                                 <Tv class="h-4 w-4" />
                             </div>
-                            <h2
-                                class="text-foreground text-lg font-black tracking-wide"
-                            >
+                            <h2 class="section-title">
                                 {{ t('watch_history.series_section') }}
                             </h2>
                             <span
@@ -605,10 +649,11 @@ onMounted(() => {
                             </span>
                         </div>
 
-                        <button
-                            type="button"
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            class="text-muted-foreground hover:text-destructive -my-2"
                             @click="openClearModal('series')"
-                            class="text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
                         >
                             <Trash2 class="h-3.5 w-3.5" />
                             <span>{{
@@ -616,11 +661,11 @@ onMounted(() => {
                                     category: t('watch_history.series'),
                                 })
                             }}</span>
-                        </button>
+                        </Button>
                     </div>
 
                     <MotionList
-                        class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+                        class="3xl:grid-cols-6 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
                     >
                         <WatchHistoryCard
                             v-for="item in paginatedSeriesList"
@@ -664,11 +709,12 @@ onMounted(() => {
                         }}
                     </span>
 
-                    <button
+                    <Button
                         v-if="activeTab !== 'all'"
-                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        class="text-muted-foreground hover:text-destructive -my-2"
                         @click="openClearModal(activeTab)"
-                        class="text-muted-foreground hover:text-destructive flex cursor-pointer items-center gap-1 text-xs font-bold transition-colors"
                     >
                         <Trash2 class="h-3.5 w-3.5" />
                         <span>{{
@@ -678,11 +724,11 @@ onMounted(() => {
                                 ),
                             })
                         }}</span>
-                    </button>
+                    </Button>
                 </div>
 
                 <MotionList
-                    class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+                    class="3xl:grid-cols-6 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
                 >
                     <WatchHistoryCard
                         v-for="item in paginatedFilteredItems"
@@ -718,5 +764,5 @@ onMounted(() => {
             @confirm="executeClear"
             @close="isClearModalOpen = false"
         />
-    </AppLayout>
+    </div>
 </template>

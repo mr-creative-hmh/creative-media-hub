@@ -18,6 +18,9 @@ class TranslateMissingEpisodeDataCommand extends Command
 
     protected $description = 'Supercharged bilingual Arabic metadata translation for all library episodes';
 
+    /**
+     * @var array<mixed>
+     */
     protected array $titleCache = [
         'pilot' => 'الحلقة التجريبية',
         'series premiere' => 'العرض الأول للمسلسل',
@@ -73,7 +76,7 @@ class TranslateMissingEpisodeDataCommand extends Command
             $poolCalls = [];
 
             foreach ($chunk as $ep) {
-                $needsTitleAr = $force || empty(trim($ep->title_ar ?? ''));
+                $needsTitleAr = $force || empty(trim($ep->storedArabicTitle() ?? ''));
                 $needsOverviewAr = $force || empty(trim($ep->overview_ar ?? ''));
 
                 // Check title

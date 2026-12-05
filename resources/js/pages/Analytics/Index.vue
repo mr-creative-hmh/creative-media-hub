@@ -1,9 +1,11 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { Deferred, Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
-import AppLayout from '@/components/layout/AppLayout.vue';
 import PageBanner from '@/components/common/PageBanner.vue';
+import DataTableCard from '@/components/common/DataTableCard.vue';
+import SystemHealthPanel from '@/components/analytics/SystemHealthPanel.vue';
+import type { SystemHealth } from '@/components/analytics/SystemHealthPanel.vue';
 import {
     BarChart3,
     HardDrive,
@@ -86,44 +88,79 @@ const props = defineProps<{
             days_7_formatted: string;
             days_30_formatted: string;
         };
-        top_genres: any[];
+        top_genres: {
+            name_en: string;
+            name_ar?: string | null;
+            count: number;
+        }[];
     };
+    health?: SystemHealth;
 }>();
 
-const { isRTL } = useI18n();
+const { t, isRTL } = useI18n();
 
 const surroundPercent = computed(() => {
     const total = props.stats.audio?.total_audio_tracks || 1;
     return Math.round(((props.stats.audio?.surround_count || 0) / total) * 100);
 });
+
+/**
+ * Display values shared by the heavyweights table (sm and up) and its
+ * stacked-card view on phones, so both render the same row.
+ */
+const heavyweightRows = computed(() =>
+    (props.stats.heavyweights || []).map((item, index) => ({
+        item,
+        key: `${item.id}-${item.type}`,
+        rank: index + 1,
+        title: isRTL.value ? item.title_ar || item.title : item.title,
+        typeLabel:
+            item.type === 'movie'
+                ? t('analytics.movie')
+                : t('analytics.episode'),
+        typeClass:
+            item.type === 'movie'
+                ? 'bg-primary/15 text-primary'
+                : 'bg-accent-500/15 text-accent-400',
+    })),
+);
 </script>
 
 <template>
-    <AppLayout>
-        <Head
-            :title="
-                isRTL
-                    ? 'إحصائيات المكتبة والتخزين'
-                    : 'Library Analytics & Storage Intelligence'
-            "
-        />
+    <div>
+        <Head :title="t('analytics.library_analytics_storage_intelligence')" />
 
         <!-- Header -->
         <PageBanner
             :icon="BarChart3"
-            :title="
-                isRTL
-                    ? 'إحصائيات المكتبة والتخزين الذكي'
-                    : 'Storage Analytics & Intelligence'
-            "
+            :title="t('analytics.storage_analytics_intelligence')"
             :badge="stats.total_storage_formatted"
-            :description="
-                isRTL
-                    ? 'رؤى تفصيلية حول سعة الأقراص، توزيع الترميزات وجودة الفيديو، وأكبر الملفات استهلاكاً للمساحة.'
-                    : 'Deep operational insights on physical drive health, codec efficiency, resolution footprints, and storage heavyweights.'
-            "
+            :description="t('analytics.deep_operational_insights_on_physical')"
             class="mb-8"
         />
+
+        <!-- 0. System health (deferred: checks every file on disk) -->
+        <section class="mb-8" :aria-label="t('analytics.health_title')">
+            <h2
+                class="text-muted-foreground mb-3 text-sm font-bold tracking-wider uppercase"
+            >
+                {{ t('analytics.health_title') }}
+            </h2>
+            <Deferred data="health">
+                <template #fallback>
+                    <div
+                        class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
+                    >
+                        <div
+                            v-for="n in 6"
+                            :key="n"
+                            class="bg-muted/40 h-20 animate-pulse rounded-2xl"
+                        />
+                    </div>
+                </template>
+                <SystemHealthPanel v-if="health" :health="health" />
+            </Deferred>
+        </section>
 
         <!-- 1. Physical Host Storage Drives Monitor -->
         <div
@@ -136,15 +173,13 @@ const surroundPercent = computed(() => {
                 >
                     <HardDrive class="text-primary size-4" />
                     <span>{{
-                        isRTL
-                            ? 'حالة الأقراص ومساحات التخزين المضيفة'
-                            : 'Physical Host Drives & Capacity'
+                        t('analytics.physical_host_drives_capacity')
                     }}</span>
                 </h2>
                 <span
                     class="text-muted-foreground font-mono text-xs tabular-nums"
                     >{{ stats.host_drives.length }}
-                    {{ isRTL ? 'أقراص نشطة' : 'Drives Detected' }}</span
+                    {{ t('analytics.drives_detected') }}</span
                 >
             </div>
 
@@ -152,7 +187,7 @@ const surroundPercent = computed(() => {
                 <div
                     v-for="drive in stats.host_drives"
                     :key="drive.drive"
-                    class="cf-glass border-border/80 hover:border-primary/45 group relative overflow-hidden rounded-3xl border p-5 shadow-sm transition-all"
+                    class="cf-glass border-border/80 hover:border-primary/45 group relative overflow-hidden rounded-3xl border p-5 shadow-sm transition"
                 >
                     <div class="mb-3 flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
@@ -166,34 +201,34 @@ const surroundPercent = computed(() => {
                                     class="text-foreground flex items-center gap-1.5 text-sm font-bold"
                                 >
                                     <span>{{
-                                        isRTL
-                                            ? `قرص التخزين ${drive.drive}`
-                                            : `Storage Volume (${drive.drive})`
+                                        t('analytics.storage_volume', {
+                                            drive: drive.drive,
+                                        })
                                     }}</span>
                                 </div>
                                 <div
-                                    class="text-muted-foreground text-[11px] tabular-nums"
+                                    class="text-muted-foreground text-xs tabular-nums"
                                 >
                                     {{ drive.free_formatted }}
-                                    {{ isRTL ? 'متاح' : 'free' }} /
+                                    {{ t('analytics.free') }} /
                                     {{ drive.total_formatted }}
-                                    {{ isRTL ? 'إجمالي' : 'total' }}
+                                    {{ t('analytics.total') }}
                                 </div>
                             </div>
                         </div>
                         <span
-                            class="rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase tabular-nums"
+                            class="text-2xs rounded-full border px-2 py-0.5 font-mono font-bold tracking-wider uppercase tabular-nums"
                             :class="{
-                                'border-emerald-500/30 bg-emerald-500/15 text-emerald-400':
+                                'border-success-500/30 bg-success-500/15 text-success-400':
                                     drive.status === 'normal',
-                                'border-amber-500/30 bg-amber-500/15 text-amber-400':
+                                'border-warning-500/30 bg-warning-500/15 text-warning-400':
                                     drive.status === 'warning',
                                 'border-destructive/30 bg-destructive/15 text-destructive animate-pulse':
                                     drive.status === 'critical',
                             }"
                         >
                             {{ drive.used_percent }}%
-                            {{ isRTL ? 'مستخدم' : 'used' }}
+                            {{ t('analytics.used') }}
                         </span>
                     </div>
 
@@ -206,7 +241,7 @@ const surroundPercent = computed(() => {
                                 class="h-full rounded-full transition-all duration-500"
                                 :class="{
                                     'bg-primary': drive.status === 'normal',
-                                    'bg-gradient-to-r from-amber-500 to-orange-500':
+                                    'from-warning-500 bg-gradient-to-r to-orange-500':
                                         drive.status === 'warning',
                                     'bg-destructive':
                                         drive.status === 'critical',
@@ -217,15 +252,15 @@ const surroundPercent = computed(() => {
                             ></div>
                         </div>
                         <div
-                            class="text-muted-foreground flex justify-between font-mono text-[10px] tabular-nums"
+                            class="text-muted-foreground text-2xs flex justify-between font-mono tabular-nums"
                         >
                             <span
                                 >{{ drive.used_formatted }}
-                                {{ isRTL ? 'مستهلك' : 'used' }}</span
+                                {{ t('analytics.used_2') }}</span
                             >
                             <span
                                 >{{ drive.free_formatted }}
-                                {{ isRTL ? 'متبقي' : 'remaining' }}</span
+                                {{ t('analytics.remaining') }}</span
                             >
                         </div>
                     </div>
@@ -239,12 +274,12 @@ const surroundPercent = computed(() => {
         >
             <!-- Total Movies -->
             <div
-                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition-all"
+                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition"
             >
                 <div class="mb-4 flex items-center justify-between">
                     <span
                         class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
-                        >{{ isRTL ? 'مكتبة الأفلام' : 'Total Movies' }}</span
+                        >{{ t('analytics_view.total_movies') }}</span
                     >
                     <Film class="text-primary size-5" />
                 </div>
@@ -260,7 +295,7 @@ const surroundPercent = computed(() => {
                         <span>{{ stats.movie_storage_formatted }}</span>
                         <span class="text-primary font-mono font-bold"
                             >{{ stats.avg_movie_formatted }} /
-                            {{ isRTL ? 'فيلم' : 'film' }}</span
+                            {{ t('analytics.film') }}</span
                         >
                     </div>
                 </div>
@@ -268,14 +303,12 @@ const surroundPercent = computed(() => {
 
             <!-- TV Series & Episodes -->
             <div
-                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition-all"
+                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition"
             >
                 <div class="mb-4 flex items-center justify-between">
                     <span
                         class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
-                        >{{
-                            isRTL ? 'المسلسلات والحلقات' : 'TV Series & Episodes'
-                        }}</span
+                        >{{ t('analytics.tv_series_episodes') }}</span
                     >
                     <Tv class="text-primary size-5" />
                 </div>
@@ -286,7 +319,7 @@ const surroundPercent = computed(() => {
                         {{ stats.total_series }}
                         <span class="text-muted-foreground text-sm font-normal"
                             >({{ stats.total_episodes }}
-                            {{ isRTL ? 'حلقة' : 'eps' }})</span
+                            {{ t('analytics.eps') }})</span
                         >
                     </div>
                     <div
@@ -295,7 +328,7 @@ const surroundPercent = computed(() => {
                         <span>{{ stats.episode_storage_formatted }}</span>
                         <span class="text-primary font-mono font-bold"
                             >{{ stats.avg_episode_formatted }} /
-                            {{ isRTL ? 'حلقة' : 'ep' }}</span
+                            {{ t('analytics.ep') }}</span
                         >
                     </div>
                 </div>
@@ -303,18 +336,14 @@ const surroundPercent = computed(() => {
 
             <!-- Modern Codec Efficiency -->
             <div
-                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition-all"
+                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition"
             >
                 <div class="mb-4 flex items-center justify-between">
                     <span
                         class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
-                        >{{
-                            isRTL
-                                ? 'كفاءة الترميز الحديث'
-                                : 'Modern Codec Adoption'
-                        }}</span
+                        >{{ t('analytics.modern_codec_adoption') }}</span
                     >
-                    <Sparkles class="size-5 text-emerald-400" />
+                    <Sparkles class="text-success-400 size-5" />
                 </div>
                 <div>
                     <div
@@ -326,8 +355,8 @@ const surroundPercent = computed(() => {
                         class="text-muted-foreground mt-1 flex items-center justify-between text-xs"
                     >
                         <span>HEVC + AV1</span>
-                        <span class="font-mono font-bold text-emerald-400">{{
-                            isRTL ? 'كفاءة عالية' : 'High Efficiency'
+                        <span class="text-success-400 font-mono font-bold">{{
+                            t('analytics.high_efficiency')
                         }}</span>
                     </div>
                 </div>
@@ -335,16 +364,14 @@ const surroundPercent = computed(() => {
 
             <!-- Watch Time & Activity -->
             <div
-                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition-all"
+                class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition"
             >
                 <div class="mb-4 flex items-center justify-between">
                     <span
                         class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
-                        >{{
-                            isRTL ? 'إجمالي وقت المشاهدة' : 'Hours Watched'
-                        }}</span
+                        >{{ t('analytics.hours_watched') }}</span
                     >
-                    <Clock class="size-5 text-amber-400" />
+                    <Clock class="text-warning-400 size-5" />
                 </div>
                 <div>
                     <div
@@ -356,11 +383,7 @@ const surroundPercent = computed(() => {
                         >
                     </div>
                     <div class="text-muted-foreground mt-1 text-xs">
-                        {{
-                            isRTL
-                                ? 'تتبع فوري لسجل المشاهدة'
-                                : 'Continuous history tracking'
-                        }}
+                        {{ t('analytics.continuous_history_tracking') }}
                     </div>
                 </div>
             </div>
@@ -375,16 +398,14 @@ const surroundPercent = computed(() => {
                     <PieChart class="text-primary size-4" />
                     <h3 class="text-foreground text-sm font-bold">
                         {{
-                            isRTL
-                                ? 'توزيع التخزين: الأفلام مقابل المسلسلات'
-                                : 'Library Storage Allocation: Movies vs Series'
+                            t('analytics.library_storage_allocation_movies_vs')
                         }}
                     </h3>
                 </div>
                 <div
                     class="text-muted-foreground font-mono text-xs font-bold tabular-nums"
                 >
-                    {{ isRTL ? 'الإجمالي:' : 'Total:' }}
+                    {{ t('analytics.total_2') }}
                     {{ stats.total_storage_formatted }}
                 </div>
             </div>
@@ -399,7 +420,7 @@ const surroundPercent = computed(() => {
                     :title="`Movies: ${stats.movie_storage_formatted} (${stats.movie_storage_percent}%)`"
                 ></div>
                 <div
-                    class="relative h-full rounded-e-full bg-indigo-500 transition-all duration-500"
+                    class="bg-accent-500 relative h-full rounded-e-full transition-all duration-500"
                     :style="{ width: `${stats.episode_storage_percent}%` }"
                     :title="`Series: ${stats.episode_storage_formatted} (${stats.episode_storage_percent}%)`"
                 ></div>
@@ -409,7 +430,7 @@ const surroundPercent = computed(() => {
                 <div class="flex items-center gap-2">
                     <div class="bg-primary size-3 rounded-md"></div>
                     <span class="text-foreground/85 font-semibold"
-                        >{{ isRTL ? 'الأفلام' : 'Movies' }}:</span
+                        >{{ t('analytics.movies') }}:</span
                     >
                     <span class="text-primary font-mono font-bold"
                         >{{ stats.movie_storage_formatted }} ({{
@@ -418,11 +439,11 @@ const surroundPercent = computed(() => {
                     >
                 </div>
                 <div class="flex items-center justify-end gap-2">
-                    <div class="size-3 rounded-md bg-indigo-500"></div>
+                    <div class="bg-accent-500 size-3 rounded-md"></div>
                     <span class="text-foreground/85 font-semibold"
-                        >{{ isRTL ? 'المسلسلات' : 'TV Series' }}:</span
+                        >{{ t('analytics.tv_series') }}:</span
                     >
-                    <span class="font-mono font-bold text-indigo-400"
+                    <span class="text-accent-400 font-mono font-bold"
                         >{{ stats.episode_storage_formatted }} ({{
                             stats.episode_storage_percent
                         }}%)</span
@@ -443,15 +464,11 @@ const surroundPercent = computed(() => {
                     <div class="flex items-center gap-2.5">
                         <Video class="text-primary size-5" />
                         <h3 class="text-foreground text-base font-bold">
-                            {{
-                                isRTL
-                                    ? 'استهلاك التخزين حسب دقة العرض'
-                                    : 'Storage by Video Resolution'
-                            }}
+                            {{ t('analytics.storage_by_video_resolution') }}
                         </h3>
                     </div>
                     <span class="text-muted-foreground font-mono text-xs">{{
-                        isRTL ? 'جيجابايت وعناصر' : 'GB & Count'
+                        t('analytics.gb_count')
                     }}</span>
                 </div>
 
@@ -469,16 +486,16 @@ const surroundPercent = computed(() => {
                                     class="size-2 rounded-full"
                                     :class="{
                                         'bg-primary': key === '4k',
-                                        'bg-blue-500': key === '1080p',
-                                        'bg-indigo-500': key === '720p',
+                                        'bg-info-500': key === '1080p',
+                                        'bg-accent-500': key === '720p',
                                         'bg-muted-foreground': key === 'sd',
                                     }"
                                 ></span>
                                 <span>{{ item.label }}</span>
                                 <span
-                                    class="text-muted-foreground font-mono text-[10px] font-normal"
+                                    class="text-muted-foreground text-2xs font-mono font-normal"
                                     >({{ item.count }}
-                                    {{ isRTL ? 'ملف' : 'files' }})</span
+                                    {{ t('common.files') }})</span
                                 >
                             </span>
                             <span class="text-primary font-mono"
@@ -494,8 +511,8 @@ const surroundPercent = computed(() => {
                                 class="h-full rounded-full transition-all duration-500"
                                 :class="{
                                     'bg-primary': key === '4k',
-                                    'bg-blue-500': key === '1080p',
-                                    'bg-indigo-500': key === '720p',
+                                    'bg-info-500': key === '1080p',
+                                    'bg-accent-500': key === '720p',
                                     'bg-muted-foreground': key === 'sd',
                                 }"
                                 :style="{ width: `${item.percent}%` }"
@@ -515,18 +532,14 @@ const surroundPercent = computed(() => {
                     <div class="flex items-center gap-2.5">
                         <Cpu class="text-primary size-5" />
                         <h3 class="text-foreground text-base font-bold">
-                            {{
-                                isRTL
-                                    ? 'كفاءة الترميز وترميزات الفيديو'
-                                    : 'Video Codec Footprint'
-                            }}
+                            {{ t('analytics.video_codec_footprint') }}
                         </h3>
                     </div>
                     <span
-                        class="font-mono text-xs font-bold text-emerald-400 tabular-nums"
+                        class="text-success-400 font-mono text-xs font-bold tabular-nums"
                     >
                         {{ stats.modern_adoption_percent }}%
-                        {{ isRTL ? 'حديث' : 'Modern' }}
+                        {{ t('analytics.modern') }}
                     </span>
                 </div>
 
@@ -543,17 +556,17 @@ const surroundPercent = computed(() => {
                                 <span
                                     class="size-2 rounded-full"
                                     :class="{
-                                        'bg-emerald-400': key === 'hevc',
-                                        'bg-amber-500': key === 'h264',
-                                        'bg-violet-400': key === 'av1',
+                                        'bg-success-400': key === 'hevc',
+                                        'bg-warning-500': key === 'h264',
+                                        'bg-accent-400': key === 'av1',
                                         'bg-muted-foreground': key === 'other',
                                     }"
                                 ></span>
                                 <span>{{ item.label }}</span>
                                 <span
-                                    class="text-muted-foreground font-mono text-[10px] font-normal"
+                                    class="text-muted-foreground text-2xs font-mono font-normal"
                                     >({{ item.count }}
-                                    {{ isRTL ? 'ملف' : 'files' }})</span
+                                    {{ t('common.files') }})</span
                                 >
                             </span>
                             <span class="text-foreground font-mono"
@@ -568,9 +581,9 @@ const surroundPercent = computed(() => {
                             <div
                                 class="h-full rounded-full transition-all duration-500"
                                 :class="{
-                                    'bg-emerald-400': key === 'hevc',
-                                    'bg-amber-500': key === 'h264',
-                                    'bg-violet-400': key === 'av1',
+                                    'bg-success-400': key === 'hevc',
+                                    'bg-warning-500': key === 'h264',
+                                    'bg-accent-400': key === 'av1',
                                     'bg-muted-foreground': key === 'other',
                                 }"
                                 :style="{ width: `${item.percent}%` }"
@@ -590,14 +603,12 @@ const surroundPercent = computed(() => {
                     <span
                         class="text-muted-foreground flex items-center gap-1.5"
                     >
-                        <Zap class="size-3.5 text-amber-400" />
+                        <Zap class="text-warning-400 size-3.5" />
                         <span>{{
-                            isRTL
-                                ? 'توفير تقديري عند الترقية إلى HEVC:'
-                                : 'Potential reclaimable space via HEVC upgrade:'
+                            t('analytics.potential_reclaimable_space_via_hevc')
                         }}</span>
                     </span>
-                    <span class="font-mono font-bold text-emerald-400"
+                    <span class="text-success-400 font-mono font-bold"
                         >~{{ stats.potential_savings_formatted }}</span
                     >
                 </div>
@@ -614,11 +625,7 @@ const surroundPercent = computed(() => {
                     <div class="mb-3 flex items-center justify-between">
                         <span
                             class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
-                            >{{
-                                isRTL
-                                    ? 'أنظمة الصوت المحيطي'
-                                    : 'Audio Soundstage'
-                            }}</span
+                            >{{ t('analytics.audio_soundstage') }}</span
                         >
                         <Volume2 class="text-primary size-4" />
                     </div>
@@ -628,11 +635,7 @@ const surroundPercent = computed(() => {
                         {{ surroundPercent }}%
                         <span
                             class="text-muted-foreground text-xs font-normal"
-                            >{{
-                                isRTL
-                                    ? 'صوت محيطي 5.1/7.1'
-                                    : '5.1 / 7.1 Surround'
-                            }}</span
+                            >{{ t('analytics.5_1_7_1_surround') }}</span
                         >
                     </div>
                     <div
@@ -649,11 +652,11 @@ const surroundPercent = computed(() => {
                 >
                     <span
                         >{{ stats.audio?.surround_count || 0 }}
-                        {{ isRTL ? 'محيطي' : 'Surround' }}</span
+                        {{ t('analytics.surround') }}</span
                     >
                     <span
                         >{{ stats.audio?.stereo_count || 0 }}
-                        {{ isRTL ? 'ستيريو' : 'Stereo' }}</span
+                        {{ t('analytics.stereo') }}</span
                     >
                 </div>
             </div>
@@ -666,13 +669,9 @@ const surroundPercent = computed(() => {
                     <div class="mb-3 flex items-center justify-between">
                         <span
                             class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
-                            >{{
-                                isRTL
-                                    ? 'نمو التخزين الأخير'
-                                    : 'Recent Storage Inflow'
-                            }}</span
+                            >{{ t('analytics.recent_storage_inflow') }}</span
                         >
-                        <TrendingUp class="size-4 text-emerald-400" />
+                        <TrendingUp class="text-success-400 size-4" />
                     </div>
                     <div
                         class="text-foreground mb-1 text-2xl font-black tabular-nums"
@@ -680,18 +679,14 @@ const surroundPercent = computed(() => {
                         {{ stats.recent_inflow?.days_7_formatted || '0 GB' }}
                     </div>
                     <p class="text-muted-foreground text-xs">
-                        {{
-                            isRTL
-                                ? 'تمت إضافتها في آخر 7 أيام'
-                                : 'Added during the last 7 days'
-                        }}
+                        {{ t('analytics.added_during_the_last_7_days') }}
                     </p>
                 </div>
                 <div
                     class="border-border/70 text-muted-foreground flex items-center justify-between border-t pt-2 text-xs tabular-nums"
                 >
-                    <span>{{ isRTL ? 'خلال 30 يوماً:' : 'Last 30 days:' }}</span>
-                    <span class="font-mono font-bold text-emerald-400">{{
+                    <span>{{ t('analytics.last_30_days') }}</span>
+                    <span class="text-success-400 font-mono font-bold">{{
                         stats.recent_inflow?.days_30_formatted || '0 GB'
                     }}</span>
                 </div>
@@ -705,9 +700,7 @@ const surroundPercent = computed(() => {
                     <div class="mb-3 flex items-center justify-between">
                         <span
                             class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
-                            >{{
-                                isRTL ? 'أبرز التصنيفات' : 'Top Library Genres'
-                            }}</span
+                            >{{ t('analytics.top_library_genres') }}</span
                         >
                         <Layers class="text-primary size-4" />
                     </div>
@@ -728,20 +721,16 @@ const surroundPercent = computed(() => {
                                     : genre.name_en
                             }}
                             <span
-                                class="text-primary font-mono text-[10px] font-bold"
+                                class="text-primary text-2xs font-mono font-bold"
                                 >({{ genre.count }})</span
                             >
                         </span>
                     </div>
                 </div>
                 <div
-                    class="border-border/70 text-muted-foreground border-t pt-2 text-[11px]"
+                    class="border-border/70 text-muted-foreground border-t pt-2 text-xs"
                 >
-                    {{
-                        isRTL
-                            ? 'مرتبة حسب حجم المحتوى'
-                            : 'Ranked by title abundance'
-                    }}
+                    {{ t('analytics.ranked_by_title_abundance') }}
                 </div>
             </div>
         </div>
@@ -759,16 +748,16 @@ const surroundPercent = computed(() => {
                     <div>
                         <h3 class="text-foreground text-base font-bold">
                             {{
-                                isRTL
-                                    ? 'أكبر الملفات استهلاكاً للمساحة (Storage Heavyweights)'
-                                    : 'Storage Heavyweights (Largest Files on Disk)'
+                                t(
+                                    'analytics.storage_heavyweights_largest_files_on',
+                                )
                             }}
                         </h3>
                         <p class="text-muted-foreground text-xs">
                             {{
-                                isRTL
-                                    ? 'العناوين التي تستهلك أكبر قدر من السعة التخزينية في الأقراص.'
-                                    : 'The individual media titles taking up the largest storage footprint.'
+                                t(
+                                    'analytics.the_individual_media_titles_taking_up',
+                                )
                             }}
                         </p>
                     </div>
@@ -779,91 +768,143 @@ const surroundPercent = computed(() => {
                 >
             </div>
 
-            <!-- Table of Heavyweights -->
-            <div class="cf-table-wrapper">
+            <!-- Table of Heavyweights (sm and up) -->
+            <div class="cf-table-wrapper hidden sm:block">
                 <table class="cf-table w-full text-start text-xs">
                     <thead>
                         <tr
-                            class="border-border/70 text-muted-foreground border-b font-mono text-[10px] uppercase"
+                            class="border-border/70 text-muted-foreground text-2xs border-b font-mono uppercase"
                         >
                             <th class="pb-3 text-start">
-                                {{ isRTL ? 'العنوان' : 'Title' }}
+                                {{ t('analytics.title') }}
                             </th>
                             <th class="pb-3 text-center">
-                                {{ isRTL ? 'النوع' : 'Type' }}
+                                {{ t('analytics.type') }}
                             </th>
                             <th class="pb-3 text-center">
-                                {{ isRTL ? 'الدقة' : 'Resolution' }}
+                                {{ t('common.resolution') }}
                             </th>
                             <th class="pb-3 text-center">
-                                {{ isRTL ? 'الترميز' : 'Codec' }}
+                                {{ t('common.codec') }}
                             </th>
                             <th class="pb-3 text-end">
-                                {{ isRTL ? 'الحجم' : 'File Size' }}
+                                {{ t('analytics.file_size') }}
                             </th>
                         </tr>
                     </thead>
                     <tbody class="divide-border/40 divide-y tabular-nums">
                         <tr
-                            v-for="(item, idx) in stats.heavyweights"
-                            :key="item.id + '-' + item.type"
+                            v-for="row in heavyweightRows"
+                            :key="row.key"
                             class="hover:bg-muted/35 transition-colors"
                         >
                             <td
                                 class="text-foreground flex items-center gap-2 py-3 text-start font-semibold"
                             >
                                 <span
-                                    class="bg-primary/15 text-primary flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold"
+                                    class="bg-primary/15 text-primary text-2xs flex size-5 shrink-0 items-center justify-center rounded-full font-mono font-bold"
                                 >
-                                    {{ idx + 1 }}
+                                    {{ row.rank }}
                                 </span>
                                 <span class="max-w-xs truncate sm:max-w-md">
-                                    {{
-                                        isRTL
-                                            ? item.title_ar || item.title
-                                            : item.title
-                                    }}
+                                    {{ row.title }}
                                 </span>
                             </td>
                             <td class="py-3 text-center">
                                 <span
-                                    class="rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase"
-                                    :class="
-                                        item.type === 'movie'
-                                            ? 'bg-primary/15 text-primary'
-                                            : 'bg-indigo-500/15 text-indigo-400'
-                                    "
+                                    class="text-2xs rounded-full px-2 py-0.5 font-mono font-bold uppercase"
+                                    :class="row.typeClass"
                                 >
-                                    {{
-                                        item.type === 'movie'
-                                            ? isRTL
-                                                ? 'فيلم'
-                                                : 'Movie'
-                                            : isRTL
-                                              ? 'حلقة'
-                                              : 'Episode'
-                                    }}
+                                    {{ row.typeLabel }}
                                 </span>
                             </td>
                             <td
                                 class="text-foreground/85 py-3 text-center font-mono"
                             >
-                                {{ item.resolution }}
+                                {{ row.item.resolution }}
                             </td>
                             <td
                                 class="text-muted-foreground py-3 text-center font-mono"
                             >
-                                {{ item.video_codec }}
+                                {{ row.item.video_codec }}
                             </td>
                             <td
                                 class="text-primary py-3 text-end font-mono font-bold"
                             >
-                                {{ item.size_formatted }}
+                                {{ row.item.size_formatted }}
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
+
+            <!-- Stacked cards of Heavyweights (phones) -->
+            <ul class="space-y-3 sm:hidden">
+                <li v-for="row in heavyweightRows" :key="row.key">
+                    <DataTableCard class="gap-2.5 p-4">
+                        <template #header>
+                            <div class="flex min-w-0 items-center gap-2">
+                                <span
+                                    class="bg-primary/15 text-primary text-2xs flex size-5 shrink-0 items-center justify-center rounded-full font-mono font-bold tabular-nums"
+                                >
+                                    {{ row.rank }}
+                                </span>
+                                <h3
+                                    class="text-foreground truncate text-sm font-semibold"
+                                >
+                                    {{ row.title }}
+                                </h3>
+                            </div>
+                        </template>
+                        <template #badge>
+                            <span
+                                class="text-2xs rounded-full px-2 py-0.5 font-mono font-bold uppercase"
+                                :class="row.typeClass"
+                            >
+                                {{ row.typeLabel }}
+                            </span>
+                        </template>
+                        <dl class="grid grid-cols-3 gap-2 text-xs">
+                            <div class="min-w-0">
+                                <dt
+                                    class="text-muted-foreground text-2xs font-mono uppercase"
+                                >
+                                    {{ t('common.resolution') }}
+                                </dt>
+                                <dd
+                                    class="text-foreground/85 truncate font-mono"
+                                >
+                                    {{ row.item.resolution }}
+                                </dd>
+                            </div>
+                            <div class="min-w-0">
+                                <dt
+                                    class="text-muted-foreground text-2xs font-mono uppercase"
+                                >
+                                    {{ t('common.codec') }}
+                                </dt>
+                                <dd
+                                    class="text-muted-foreground truncate font-mono"
+                                >
+                                    {{ row.item.video_codec }}
+                                </dd>
+                            </div>
+                            <div class="min-w-0 text-end">
+                                <dt
+                                    class="text-muted-foreground text-2xs font-mono uppercase"
+                                >
+                                    {{ t('analytics.file_size') }}
+                                </dt>
+                                <dd
+                                    class="text-primary font-mono font-bold tabular-nums"
+                                >
+                                    {{ row.item.size_formatted }}
+                                </dd>
+                            </div>
+                        </dl>
+                    </DataTableCard>
+                </li>
+            </ul>
         </div>
-    </AppLayout>
+    </div>
 </template>

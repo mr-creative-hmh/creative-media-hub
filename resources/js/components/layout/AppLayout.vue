@@ -20,10 +20,9 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { useScanner } from '@/composables/useScanner';
 import { useDownloader } from '@/composables/useDownloader';
 import { useActivityCenter } from '@/composables/useActivityCenter';
+import { useOrganizerExecution } from '@/composables/useOrganizerExecution';
+import { usePlayer } from '@/composables/usePlayer';
 
-const CinemaPlayer = defineAsyncComponent(
-    () => import('@/components/player/CinemaPlayer.vue'),
-);
 const BandersnatchPlayer = defineAsyncComponent(
     () => import('@/components/player/BandersnatchPlayer.vue'),
 );
@@ -36,9 +35,14 @@ const { t, isRTL } = useI18n();
 const { fetchStatus } = useScanner();
 const { startBackgroundWorker } = useDownloader();
 const { isActivityCenterOpen } = useActivityCenter();
+const { resumeIfActive: resumeOrganizerRun } = useOrganizerExecution();
 
-const activePlayerItem = ref<any | null>(null);
-const activeBandersnatchEpisode = ref<any | null>(null);
+const {
+    activeBandersnatchEpisode,
+    play: handlePlay,
+    playBandersnatch: handlePlayBandersnatch,
+    closeBandersnatch,
+} = usePlayer();
 
 // Persisted Sidebar collapsed state
 const isSidebarCollapsed = ref(
@@ -59,28 +63,19 @@ const toggleSidebar = () => {
     }
 };
 
+// Poster grids use the extra width of big screens / TVs; tool pages keep a readable width.
+const CATALOG_PAGES = [
+    'Dashboard/Index',
+    'Movies/Index',
+    'Series/Index',
+    'Collections/Index',
+    'WatchHistory/Index',
+];
+const isCatalogPage = computed(() => CATALOG_PAGES.includes(page.component));
+
 const pageTransitionKey = computed(
     () => `${page.component}:${page.url.split('?')[0]}`,
 );
-
-const handlePlay = (item: any, playlist?: any[]) => {
-    if (playlist && Array.isArray(playlist)) {
-        item.playlist = playlist;
-    }
-    activePlayerItem.value = item;
-};
-
-const closePlayer = () => {
-    activePlayerItem.value = null;
-};
-
-const handlePlayBandersnatch = (ep: any) => {
-    activeBandersnatchEpisode.value = ep;
-};
-
-const closeBandersnatch = () => {
-    activeBandersnatchEpisode.value = null;
-};
 
 const onPlayBandersnatchEvent = (event: any) => {
     if (event.detail) {
@@ -98,6 +93,9 @@ onMounted(() => {
 
     // Initialize global background scanner worker
     fetchStatus();
+
+    // Pick up an organizer run (moving files) still active on the server
+    void resumeOrganizerRun();
 
     // Initialize global background downloader worker
     startBackgroundWorker();
@@ -140,6 +138,10 @@ onUnmounted(() => {
                 <!-- Main Content Area -->
                 <main
                     class="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 lg:p-6 lg:pb-8"
+                    :class="{
+                        '3xl:max-w-[1840px] 4xl:max-w-[2240px] 2xl:max-w-[1680px]':
+                            isCatalogPage,
+                    }"
                 >
                     <MotionPage :motion-key="pageTransitionKey">
                         <slot
@@ -169,7 +171,7 @@ onUnmounted(() => {
                             </span>
                         </div>
                         <div
-                            class="flex items-center gap-2 text-center sm:text-right"
+                            class="flex items-center gap-2 text-center sm:text-end"
                         >
                             <span class="text-muted-foreground font-medium">
                                 {{ t('created_by') }}
@@ -180,31 +182,22 @@ onUnmounted(() => {
                         </div>
                     </div>
                 </footer>
-            </div>
 
-            <!-- Mobile Bottom Dock (Floating pill) -->
-            <MobileBottomNav
-                :is-menu-open="isMobileMenuOpen"
-                @open-menu="isMobileMenuOpen = true"
-            />
+                <!--
+                    Mobile Bottom Dock (floating pill). Lives in the content column on purpose: the
+                    column is its own stacking context (z-10), so page modals (z-50) inside it must
+                    share that context with the dock (z-40) to cover it.
+                -->
+                <MobileBottomNav
+                    :is-menu-open="isMobileMenuOpen"
+                    @open-menu="isMobileMenuOpen = true"
+                />
+            </div>
 
             <!-- Mobile Menu Drawer (Slide-in) -->
             <MobileMenuDrawer
                 :open="isMobileMenuOpen"
                 @update:open="(val) => (isMobileMenuOpen = val)"
-            />
-
-            <!-- Global Cinema Video Player Modal -->
-            <CinemaPlayer
-                v-if="activePlayerItem"
-                :item="activePlayerItem"
-                :playlist="activePlayerItem.playlist || []"
-                :initial-progress="
-                    activePlayerItem.progress_seconds ||
-                    activePlayerItem.initial_progress ||
-                    0
-                "
-                @close="closePlayer"
             />
 
             <!-- Black Mirror: Bandersnatch Interactive Experience Player -->

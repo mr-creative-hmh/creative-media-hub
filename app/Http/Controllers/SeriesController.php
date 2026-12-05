@@ -9,12 +9,14 @@ use App\Models\UserFavorite;
 use App\Services\Metadata\ArtworkDownloadService;
 use App\Services\Metadata\MetadataAggregator;
 use App\Services\ParentalControlService;
+use App\Support\BackgroundArtisan;
+use App\Support\CatalogCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class SeriesController extends Controller
 {
@@ -24,15 +26,13 @@ class SeriesController extends Controller
         protected ParentalControlService $parentalControl,
     ) {}
 
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
-        $query = Series::query()->with(['genres', 'seasons:id,series_id,season_number'])->withCount('seasons');
-        $query = $this->parentalControl->applyScope($query, $request->user());
+        $query = Series::query()->with(['genres', 'seasons:id,series_id,season_number'])->withCount('seasons')->withTypicalResolution();
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('title_ar', 'like', "%{$search}%")
+                $q->where(fn ($titles) => $titles->matchingSearch((string) $search))
                     ->orWhere('overview', 'like', "%{$search}%")
                     ->orWhereHas('people', fn ($p) => $p->where('name', 'like', "%{$search}%"));
             });
@@ -108,8 +108,8 @@ class SeriesController extends Controller
         $seriesList = $query->paginate(24)->withQueryString();
         $genres = Genre::orderBy('name_en')->get();
 
-        $heroSeriesList = Cache::remember('series.hero_items.v3', 1800, function () {
-            $list = Series::with(['genres', 'actors'])
+        $heroSeriesList = Cache::remember(CatalogCache::key(CatalogCache::SERIES_HERO, $request->user()), 1800, function () {
+            $list = Series::with(['genres', 'actors'])->withTypicalResolution()
                 ->where(function ($q) {
                     $q->whereNotNull('backdrop_path')->orWhereNotNull('poster_path');
                 })
@@ -118,7 +118,7 @@ class SeriesController extends Controller
                 ->get();
 
             if ($list->isEmpty()) {
-                $list = Series::with(['genres', 'actors'])
+                $list = Series::with(['genres', 'actors'])->withTypicalResolution()
                     ->orderByDesc('rating')
                     ->limit(6)
                     ->get();
@@ -138,13 +138,13 @@ class SeriesController extends Controller
         ]);
     }
 
-    public function show(Series $series)
+    public function show(Series $series): Response
     {
         $series->load([
             'genres',
             'people',
             'seasons.episodes.subtitles',
-            'seasons.episodes.watchHistories',
+            'seasons.episodes.watchHistories' => fn ($query) => $query->where('user_id', auth()->id()),
         ]);
 
         return Inertia::render('Series/Show', [
@@ -273,21 +273,18 @@ class SeriesController extends Controller
             'rating' => $validated['rating'] ?? $series->rating,
         ]);
 
+        // Fetching metadata for every episode can take minutes; run it in the background so the
+        // fix-match request returns immediately (episode titles/artwork fill in as it progresses).
         if ($tmdbId) {
-            try {
-                Artisan::call('media:enrich-episodes', [
-                    '--series' => $series->id,
-                    '--force' => true,
-                ]);
-            } catch (\Throwable $e) {
-                Log::warning("Enrichment after fixMatch failed for series {$series->id}: ".$e->getMessage());
-            }
+            app(BackgroundArtisan::class)->run('media:enrich-episodes', [
+                '--series' => $series->id,
+                '--force' => true,
+            ]);
         }
 
         $series->load(['genres', 'seasons.episodes.subtitles']);
 
-        Cache::forget('series.hero_items.v3');
-        Cache::forget('series.hero_items.v2');
+        CatalogCache::flush(CatalogCache::SERIES_HERO);
 
         return response()->json([
             'success' => true,
@@ -319,8 +316,7 @@ class SeriesController extends Controller
         $series->update($validated);
         $series->load(['genres', 'seasons.episodes.subtitles']);
 
-        Cache::forget('series.hero_items.v3');
-        Cache::forget('series.hero_items.v2');
+        CatalogCache::flush(CatalogCache::SERIES_HERO);
 
         return response()->json([
             'success' => true,
@@ -329,13 +325,13 @@ class SeriesController extends Controller
         ]);
     }
 
-    public function showSeason(Series $series, int $seasonNumber)
+    public function showSeason(Series $series, int $seasonNumber): Response
     {
         $series->load([
             'genres',
             'people',
             'seasons.episodes.subtitles',
-            'seasons.episodes.watchHistories',
+            'seasons.episodes.watchHistories' => fn ($query) => $query->where('user_id', auth()->id()),
         ]);
 
         return Inertia::render('Series/Show', [
@@ -344,13 +340,13 @@ class SeriesController extends Controller
         ]);
     }
 
-    public function showEpisode(Series $series, int $seasonNumber, int $episodeNumber)
+    public function showEpisode(Series $series, int $seasonNumber, int $episodeNumber): Response
     {
         $series->load([
             'genres',
             'people',
             'seasons.episodes.subtitles',
-            'seasons.episodes.watchHistories',
+            'seasons.episodes.watchHistories' => fn ($query) => $query->where('user_id', auth()->id()),
         ]);
 
         $episode = Episode::where('series_id', $series->id)

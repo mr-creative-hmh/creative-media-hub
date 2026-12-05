@@ -7,6 +7,7 @@ use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Season;
 use App\Models\Series;
+use App\Support\LibraryPaths;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -20,12 +21,24 @@ class LibraryMasterIndexService
 
     protected MetadataAggregator $aggregator;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $moviesIndex = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $seriesIndex = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $collectionsIndex = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $popularCache = null;
 
     public function __construct(TmdbProvider $tmdb, MetadataAggregator $aggregator)
@@ -66,9 +79,9 @@ class LibraryMasterIndexService
      */
     public function resolveAbsolutePath(string $relativePath): string
     {
-        $root = config('media.library_root');
-        if ($root && is_dir($root)) {
-            return rtrim(str_replace('\\', '/', $root), '/').'/'.ltrim($relativePath, '/');
+        $root = LibraryPaths::root();
+        if ($root !== '' && is_dir($root)) {
+            return $root.'/'.ltrim($relativePath, '/');
         }
         foreach (['H:', 'D:', 'E:', 'C:'] as $drive) {
             $candidate = "{$drive}/Entertainment/".ltrim($relativePath, '/');
@@ -77,13 +90,16 @@ class LibraryMasterIndexService
             }
         }
 
-        return 'H:/Entertainment/'.ltrim($relativePath, '/');
+        return LibraryPaths::root().'/'.ltrim($relativePath, '/');
     }
 
     // =========================================================================
     // IN-MEMORY FAST LOOKUPS (< 1ms)
     // =========================================================================
 
+    /**
+     * @return array<mixed>
+     */
     public function lookupMovie(string $title, ?int $year = null, ?int $tmdbId = null): ?array
     {
         $this->loadMoviesIndex();
@@ -119,6 +135,9 @@ class LibraryMasterIndexService
         return null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function lookupSeries(string $title, ?int $year = null, ?int $tmdbId = null): ?array
     {
         $this->loadSeriesIndex();
@@ -146,6 +165,9 @@ class LibraryMasterIndexService
         return null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function lookupEpisode(int|string $seriesIdentifier, int $seasonNumber, int $episodeNumber): ?array
     {
         $series = is_numeric($seriesIdentifier)
@@ -161,6 +183,9 @@ class LibraryMasterIndexService
         return $series['episodes'][$epKey] ?? null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getExtendedCollection(int|string $collectionId): ?array
     {
         $this->loadCollectionsIndex();
@@ -177,6 +202,9 @@ class LibraryMasterIndexService
         return null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getAllExtendedCollections(): array
     {
         $this->loadCollectionsIndex();
@@ -188,6 +216,9 @@ class LibraryMasterIndexService
     // DYNAMIC ADD / UPDATE APIS
     // =========================================================================
 
+    /**
+     * @param  array<mixed>  $data
+     */
     public function addOrUpdateMovie(array $data): void
     {
         $this->loadMoviesIndex();
@@ -226,6 +257,9 @@ class LibraryMasterIndexService
         $this->saveJson('movies_master_index.json', $this->moviesIndex);
     }
 
+    /**
+     * @param  array<mixed>  $data
+     */
     public function addOrUpdateSeries(array $data): void
     {
         $this->loadSeriesIndex();
@@ -259,6 +293,9 @@ class LibraryMasterIndexService
         $this->saveJson('series_master_index.json', $this->seriesIndex);
     }
 
+    /**
+     * @param  array<mixed>  $collectionData
+     */
     public function addOrUpdateCollection(array $collectionData): void
     {
         $this->loadCollectionsIndex();
@@ -275,6 +312,8 @@ class LibraryMasterIndexService
     /**
      * Enrich movies in database that are missing collection metadata,
      * using the MediaCollectionResolverService and TMDb.
+     *
+     * @return array<mixed>
      */
     public function enrichMissingCollections(?callable $logger = null): array
     {
@@ -344,6 +383,8 @@ class LibraryMasterIndexService
 
     /**
      * Query TMDB & web translation to fill all database nulls, generic titles, and missing images.
+     *
+     * @return array<mixed>
      */
     public function enrichMissingDatabaseMetadata(?callable $logger = null): array
     {
@@ -365,6 +406,9 @@ class LibraryMasterIndexService
 
         $log('  Processing '.$moviesNoAr->count().' movies missing Arabic title...');
         foreach ($moviesNoAr as $m) {
+            if ($m->tmdb_id === null) {
+                continue;
+            }
             $arTitle = $this->fetchArabicTitleFromTmdb('movie', $m->tmdb_id, $m->title);
             if ($arTitle) {
                 $m->title_ar = $arTitle;
@@ -394,6 +438,9 @@ class LibraryMasterIndexService
             $q->whereNull('title_ar')->orWhere('title_ar', '');
         })->whereNotNull('tmdb_id')->get();
         foreach ($seriesNoAr as $s) {
+            if ($s->tmdb_id === null) {
+                continue;
+            }
             $ar = $this->fetchArabicTitleFromTmdb('tv', $s->tmdb_id, $s->title);
             if ($ar) {
                 $s->title_ar = $ar;
@@ -465,12 +512,12 @@ class LibraryMasterIndexService
 
                     // Update Arabic title & overview
                     if ($tmdbAr && ! empty($tmdbAr['name']) && ! preg_match('/^الحلقة \d+$/i', $tmdbAr['name'])) {
-                        if (empty($ep->title_ar)) {
+                        if (empty($ep->storedArabicTitle())) {
                             $ep->title_ar = $tmdbAr['name'];
                             $stats['episodes_ar_enriched']++;
                             $changed = true;
                         }
-                    } elseif (empty($ep->title_ar) && ! empty($ep->title)) {
+                    } elseif (empty($ep->storedArabicTitle()) && ! empty($ep->title)) {
                         // Fallback translate title
                         $translated = $this->translateText($ep->title);
                         if ($translated) {
@@ -518,6 +565,8 @@ class LibraryMasterIndexService
 
     /**
      * Build the entire master index from local DB + web enrichment + popular pre-seeding.
+     *
+     * @return array<mixed>
      */
     public function buildMasterIndex(bool $enrichFromWeb = true, bool $includePopular = true, ?callable $logger = null): array
     {
@@ -567,6 +616,9 @@ class LibraryMasterIndexService
         return $summary;
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function compileExtendedCollections(bool $enrichFromWeb, callable $log): array
     {
         $collections = [];
@@ -578,7 +630,17 @@ class LibraryMasterIndexService
 
         $log('  Processing '.$uniqueCollections->count().' collections...');
 
-        $existingCollections = $this->loadCollectionsIndex();
+        $this->loadCollectionsIndex();
+        $existingCollections = $this->collectionsIndex ?? [];
+
+        // One query for every owned collection movie instead of one query per collection
+        $ownedMoviesByCollectionName = MediaItem::query()
+            ->whereNotNull('collection_name')
+            ->where('collection_name', '!=', '')
+            ->orderBy('release_year')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('collection_name');
 
         foreach ($uniqueCollections as $col) {
             $colName = trim($col->collection_name);
@@ -586,11 +648,12 @@ class LibraryMasterIndexService
             $source = $col->collection_id_source ?: ($colId > 0 ? 'tmdb' : 'custom');
 
             // Fetch owned movies by collection_name
-            $ownedMovies = MediaItem::where('collection_name', $colName)->orderBy('release_year')->get();
-            if ($ownedMovies->count() < 2 || $colId == 1758656) {
+            $ownedMovies = $ownedMoviesByCollectionName->get($colName, collect())->values();
+            if ($ownedMovies->count() < 2 || LibraryPaths::isShortsAnthologyCollection($colId)) {
                 continue;
             } // Enforce strict >= 2 owned movies rule & skip cartoon short anthologies
-            $ownedTmdbIds = $ownedMovies->pluck('tmdb_id')->filter()->toArray();
+            // tmdb_id is stored as a string; parts carry integer ids.
+            $ownedTmdbIds = $ownedMovies->pluck('tmdb_id')->filter()->map(fn ($id): int => (int) $id)->values()->all();
 
             $colData = [
                 'collection_id' => $colId ?: crc32($colName),
@@ -754,13 +817,23 @@ class LibraryMasterIndexService
         return $collections;
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function compileMoviesIndex(callable $log): array
     {
         $byTmdb = [];
         $bySlug = [];
 
-        $movies = MediaItem::all();
-        $log('  Indexing '.$movies->count().' movies from database...');
+        $log('  Indexing '.MediaItem::count().' movies from database...');
+
+        $movies = MediaItem::query()
+            ->select([
+                'id', 'tmdb_id', 'imdb_id', 'title', 'title_ar', 'original_title', 'release_year', 'runtime_minutes',
+                'rating', 'overview', 'overview_ar', 'poster_path', 'backdrop_path', 'trailer_url', 'collection_id',
+                'collection_name', 'file_path', 'folder_path', 'resolution', 'file_size_bytes',
+            ])
+            ->lazyById(500);
 
         foreach ($movies as $m) {
             $slug = Str::slug($m->title);
@@ -809,13 +882,29 @@ class LibraryMasterIndexService
         ];
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function compileSeriesIndex(callable $log): array
     {
         $byTmdb = [];
         $bySlug = [];
 
-        $allSeries = Series::with(['seasons', 'episodes'])->get();
-        $log('  Indexing '.$allSeries->count().' series from database...');
+        $log('  Indexing '.Series::count().' series from database...');
+
+        $allSeries = Series::query()
+            ->select([
+                'id', 'tmdb_id', 'imdb_id', 'title', 'title_ar', 'release_year', 'end_year', 'rating', 'status',
+                'overview', 'overview_ar', 'poster_path', 'backdrop_path', 'folder_path',
+            ])
+            ->with([
+                'seasons' => fn ($query) => $query->select(['id', 'series_id', 'season_number']),
+                'episodes' => fn ($query) => $query->select([
+                    'id', 'series_id', 'season_id', 'episode_number', 'title', 'title_ar', 'prefers_english_title', 'overview', 'overview_ar',
+                    'still_path', 'runtime_minutes', 'air_date', 'resolution', 'file_path',
+                ]),
+            ])
+            ->lazyById(100);
 
         foreach ($allSeries as $s) {
             $slug = Str::slug($s->title);
@@ -880,6 +969,9 @@ class LibraryMasterIndexService
         ];
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function compilePopularCache(callable $log): array
     {
         $key = config('services.tmdb.key') ?: AppSetting::get('tmdb_api_key');
@@ -1010,7 +1102,7 @@ class LibraryMasterIndexService
     // HELPER METHODS (TMDB API & TRANSLATION)
     // =========================================================================
 
-    protected function fetchArabicTitleFromTmdb(string $type, int $tmdbId, string $fallbackTitle): ?string
+    protected function fetchArabicTitleFromTmdb(string $type, string|int $tmdbId, string $fallbackTitle): ?string
     {
         $key = config('services.tmdb.key') ?: AppSetting::get('tmdb_api_key');
         if (! $key) {
@@ -1032,7 +1124,10 @@ class LibraryMasterIndexService
         return $this->translateText($fallbackTitle);
     }
 
-    protected function fetchTmdbSeasonData(int $seriesTmdbId, int $seasonNumber, string $lang): ?array
+    /**
+     * @return array{episodes?: list<array<string, mixed>>}|null
+     */
+    protected function fetchTmdbSeasonData(string|int $seriesTmdbId, int $seasonNumber, string $lang): ?array
     {
         $key = config('services.tmdb.key') ?: AppSetting::get('tmdb_api_key');
         if (! $key) {
@@ -1119,8 +1214,11 @@ class LibraryMasterIndexService
         $this->popularCache = File::exists($file) ? json_decode(File::get($file), true) : ['movies_by_tmdb' => [], 'movies_by_slug' => [], 'series_by_tmdb' => [], 'series_by_slug' => []];
     }
 
+    /**
+     * @param  array<mixed>  $data
+     */
     protected function saveJson(string $filename, array $data): void
     {
-        File::put($this->indexPath.'/'.$filename, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        File::put($this->indexPath.'/'.$filename, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
 }

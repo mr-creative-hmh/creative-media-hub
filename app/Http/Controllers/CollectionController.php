@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Genre;
 use App\Models\MediaItem;
 use App\Services\Metadata\LibraryMasterIndexService;
+use App\Services\ParentalControlService;
 use App\Services\Scout\LibraryGapService;
+use App\Support\LibraryPaths;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -23,6 +26,8 @@ class CollectionController extends Controller
 
     public static function clearCache(): void
     {
+        // Seed the default version first: incrementing a missing key yields 1, which would leave the key unchanged.
+        Cache::add('collections.cache.version', 1);
         Cache::increment('collections.cache.version');
         Cache::forget('collections.index.data');
         Cache::forget('collections.index.data.v10');
@@ -66,8 +71,8 @@ class CollectionController extends Controller
             });
         }
 
-        if (empty($search) && ! app()->environment('testing')) {
-            $raw = Cache::remember(self::getCacheKey(), 3600, function () use ($masterService, $gapService) {
+        if (empty($search)) {
+            $raw = Cache::remember(self::getCacheKey().'.'.app(ParentalControlService::class)->cacheScopeKey($request->user()), 3600, function () use ($masterService, $gapService) {
                 $allMovies = MediaItem::query()
                     ->whereNotNull('collection_name')
                     ->where('collection_name', '!=', '')
@@ -86,7 +91,10 @@ class CollectionController extends Controller
         }
 
         // Extract all distinct genres across all compiled collections
-        $allGenres = $collections->flatMap(fn ($col) => $col['genres'] ?? [])
+        $allGenres = $collections->flatMap(
+            /** @return array<int, mixed> */
+            fn (array $col): array => $col['genres'] ?? []
+        )
             ->unique('id')
             ->values()
             ->sortBy('name_en')
@@ -107,7 +115,7 @@ class CollectionController extends Controller
         if (! empty($genre)) {
             $genreLower = strtolower($genre);
             $collections = $collections->filter(function ($col) use ($genre, $genreLower) {
-                $colGenres = collect($col['genres'] ?? []);
+                $colGenres = collect(is_array($col['genres'] ?? null) ? $col['genres'] : []);
 
                 return $colGenres->contains(function ($g) use ($genre, $genreLower) {
                     return (string) ($g['id'] ?? '') === (string) $genre ||
@@ -232,7 +240,7 @@ class CollectionController extends Controller
             ? ($years->first() === $years->last() ? (string) $years->first() : "{$years->first()} - {$years->last()}")
             : null;
 
-        $poster = $movies->first()['collection_poster'] ?? $movies->pluck('poster_path')->filter()->first();
+        $poster = $movies->pluck('poster_path')->filter()->first();
         $backdrop = $movies->pluck('backdrop_path')->filter()->first();
 
         $scoutGaps = $gapService->getGroupedCollectionGaps(false);
@@ -261,8 +269,13 @@ class CollectionController extends Controller
 
     /**
      * Resolve unified completion status, total parts, and missing parts for a collection.
+     *
+     * @param  Collection<int, mixed>  $movies
+     * @param  Collection<array-key, mixed>  $gapsByColId
+     * @param  Collection<array-key, mixed>  $gapsBySlug
+     * @return array<mixed>
      */
-    protected function resolveCollectionStatus(string $name, $movies, LibraryMasterIndexService $masterService, $gapsByColId, $gapsBySlug): array
+    protected function resolveCollectionStatus(string $name, Collection $movies, LibraryMasterIndexService $masterService, Collection $gapsByColId, Collection $gapsBySlug): array
     {
         $today = date('Y-m-d');
         $currentYear = (int) date('Y');
@@ -305,7 +318,7 @@ class CollectionController extends Controller
         }
 
         // Ignore cartoon short anthologies (e.g. Tom and Jerry 1940s shorts)
-        $isShortsAnthology = ($colId == 1758656) || str_contains(strtolower($name), 'tom and jerry');
+        $isShortsAnthology = LibraryPaths::isShortsAnthologyCollection($colId) || str_contains(strtolower($name), 'tom and jerry');
 
         $totalParts = $movies->count();
         $ownedCount = $movies->count();
@@ -360,7 +373,11 @@ class CollectionController extends Controller
         ];
     }
 
-    protected function compileCollections($allMoviesInCollections, $masterService, ?LibraryGapService $gapService = null)
+    /**
+     * @param  Collection<int, mixed>  $allMoviesInCollections
+     * @return Collection<int, array<string, mixed>>
+     */
+    protected function compileCollections(Collection $allMoviesInCollections, LibraryMasterIndexService $masterService, ?LibraryGapService $gapService = null): Collection
     {
         $gapService = $gapService ?? app(LibraryGapService::class);
         $scoutGaps = $gapService->getGroupedCollectionGaps(false);
@@ -373,73 +390,87 @@ class CollectionController extends Controller
             ->filter(function ($movies) {
                 return $movies->count() >= 2;
             })
-            ->map(function ($movies, $name) use ($masterService, $gapsByColId, $gapsBySlug) {
-                $years = $movies->pluck('release_year')->filter()->sort()->values();
-                $yearSpan = $years->isNotEmpty()
-                    ? ($years->first() === $years->last() ? (string) $years->first() : "{$years->first()} - {$years->last()}")
-                    : null;
+            ->map(fn (Collection $movies, string $name): array => $this->summarizeCollection($movies, $name, $masterService, $gapsByColId, $gapsBySlug))
+            ->values()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
+    }
 
-                $poster = $movies->pluck('collection_poster')->filter()->first()
-                    ?? $movies->pluck('poster_path')->filter()->first();
-                $backdrop = $movies->pluck('backdrop_path')->filter()->first();
-                $avgRating = round($movies->avg('rating'), 1);
-                $slug = Str::slug($name);
+    /**
+     * Build the summary payload for one group of movies sharing a collection name.
+     *
+     * @param  Collection<int, mixed>  $movies
+     * @param  Collection<array-key, mixed>  $gapsByColId
+     * @param  Collection<array-key, mixed>  $gapsBySlug
+     * @return array<string, mixed>
+     */
+    protected function summarizeCollection(Collection $movies, string $name, LibraryMasterIndexService $masterService, Collection $gapsByColId, Collection $gapsBySlug): array
+    {
+        $years = $movies->pluck('release_year')->filter()->sort()->values();
+        $yearSpan = $years->isNotEmpty()
+            ? ($years->first() === $years->last() ? (string) $years->first() : "{$years->first()} - {$years->last()}")
+            : null;
 
-                $status = $this->resolveCollectionStatus($name, $movies, $masterService, $gapsByColId, $gapsBySlug);
+        $poster = $movies->pluck('collection_poster')->filter()->first()
+            ?? $movies->pluck('poster_path')->filter()->first();
+        $backdrop = $movies->pluck('backdrop_path')->filter()->first();
+        $avgRating = round($movies->avg('rating'), 1);
+        $slug = Str::slug($name);
 
-                $genres = $movies->flatMap(function ($m) {
-                    return is_array($m) ? ($m['genres'] ?? []) : $m->genres;
-                })->filter()->unique('id')->values()->map(function ($g) {
-                    $nameEn = is_array($g)
-                        ? ($g['name_en'] ?? $g['name'] ?? '')
-                        : ($g->name_en ?? $g->name ?? '');
-                    $nameAr = is_array($g)
-                        ? ($g['name_ar'] ?? null)
-                        : $g->name_ar;
-                    $slug = is_array($g)
-                        ? ($g['slug'] ?? '')
-                        : ($g->slug ?? '');
-                    $id = is_array($g)
-                        ? ($g['id'] ?? 0)
-                        : $g->id;
+        $status = $this->resolveCollectionStatus($name, $movies, $masterService, $gapsByColId, $gapsBySlug);
 
-                    return [
-                        'id' => (int) $id,
-                        'name' => $nameEn,
-                        'name_en' => $nameEn,
-                        'name_ar' => $nameAr,
-                        'slug' => $slug,
-                    ];
-                })->all();
+        $genres = $movies->flatMap(
+            /** @return array<int, mixed>|Collection<int, mixed> */
+            function ($m): array|Collection {
+                return is_array($m) ? ($m['genres'] ?? []) : $m->genres;
+            })->filter()->unique('id')->values()->map(function ($g) {
+                $nameEn = is_array($g)
+                    ? ($g['name_en'] ?? $g['name'] ?? '')
+                    : ($g->name_en ?? $g->name ?? '');
+                $nameAr = is_array($g)
+                    ? ($g['name_ar'] ?? null)
+                    : $g->name_ar;
+                $slug = is_array($g)
+                    ? ($g['slug'] ?? '')
+                    : ($g->slug ?? '');
+                $id = is_array($g)
+                    ? ($g['id'] ?? 0)
+                    : $g->id;
 
                 return [
-                    'name' => $name,
+                    'id' => (int) $id,
+                    'name' => $nameEn,
+                    'name_en' => $nameEn,
+                    'name_ar' => $nameAr,
                     'slug' => $slug,
-                    'movies_count' => $status['owned_count'],
-                    'total_parts' => $status['total_parts'],
-                    'is_complete' => $status['is_complete'],
-                    'completion_percentage' => $status['completion_percentage'],
-                    'missing_parts' => $status['missing_parts'],
-                    'year_span' => $yearSpan,
-                    'earliest_year' => $years->first() ?: 0,
-                    'latest_year' => $years->last() ?: 0,
-                    'avg_rating' => $avgRating,
-                    'poster_path' => $poster,
-                    'backdrop_path' => $backdrop,
-                    'genres' => $genres,
-                    'movies' => array_values($movies->unique(fn ($m) => ((is_array($m) ? ($m['tmdb_id'] ?? null) : $m->tmdb_id) ? ((is_array($m) ? $m['tmdb_id'] : $m->tmdb_id).'_'.strtolower(trim(is_array($m) ? ($m['title'] ?? '') : $m->title))) : strtolower(trim(is_array($m) ? ($m['title'] ?? '') : $m->title))))->map(fn ($m) => [
-                        'id' => is_array($m) ? $m['id'] : $m->id,
-                        'title' => is_array($m) ? $m['title'] : $m->title,
-                        'title_ar' => is_array($m) ? ($m['title_ar'] ?? null) : $m->title_ar,
-                        'slug' => is_array($m) ? ($m['slug'] ?? "movie-{$m['id']}") : ($m->slug ?: "movie-{$m->id}"),
-                        'release_year' => is_array($m) ? ($m['release_year'] ?? null) : $m->release_year,
-                        'rating' => is_array($m) ? ($m['rating'] ?? null) : $m->rating,
-                        'poster_path' => is_array($m) ? ($m['poster_path'] ?? null) : $m->poster_path,
-                        'backdrop_path' => is_array($m) ? ($m['backdrop_path'] ?? null) : $m->backdrop_path,
-                        'resolution' => is_array($m) ? ($m['resolution'] ?? null) : $m->resolution,
-                        'runtime_minutes' => is_array($m) ? ($m['runtime_minutes'] ?? null) : $m->runtime_minutes,
-                    ])->values()->all()),
                 ];
-            })->values()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
+            })->all();
+
+        return [
+            'name' => $name,
+            'slug' => $slug,
+            'movies_count' => $status['owned_count'],
+            'total_parts' => $status['total_parts'],
+            'is_complete' => $status['is_complete'],
+            'completion_percentage' => $status['completion_percentage'],
+            'missing_parts' => $status['missing_parts'],
+            'year_span' => $yearSpan,
+            'earliest_year' => $years->first() ?: 0,
+            'latest_year' => $years->last() ?: 0,
+            'avg_rating' => $avgRating,
+            'poster_path' => $poster,
+            'backdrop_path' => $backdrop,
+            'genres' => $genres,
+            'movies' => array_values($movies->unique(fn ($m) => ((is_array($m) ? ($m['tmdb_id'] ?? null) : $m->tmdb_id) ? ((is_array($m) ? $m['tmdb_id'] : $m->tmdb_id).'_'.strtolower(trim(is_array($m) ? ($m['title'] ?? '') : $m->title))) : strtolower(trim(is_array($m) ? ($m['title'] ?? '') : $m->title))))->map(fn ($m) => [
+                'id' => is_array($m) ? $m['id'] : $m->id,
+                'title' => is_array($m) ? $m['title'] : $m->title,
+                'title_ar' => is_array($m) ? ($m['title_ar'] ?? null) : $m->title_ar,
+                'slug' => is_array($m) ? ($m['slug'] ?? "movie-{$m['id']}") : ($m->slug ?: "movie-{$m->id}"),
+                'release_year' => is_array($m) ? ($m['release_year'] ?? null) : $m->release_year,
+                'rating' => is_array($m) ? ($m['rating'] ?? null) : $m->rating,
+                'poster_path' => is_array($m) ? ($m['poster_path'] ?? null) : $m->poster_path,
+                'backdrop_path' => is_array($m) ? ($m['backdrop_path'] ?? null) : $m->backdrop_path,
+                'resolution' => is_array($m) ? ($m['resolution'] ?? null) : $m->resolution,
+                'runtime_minutes' => is_array($m) ? ($m['runtime_minutes'] ?? null) : $m->runtime_minutes,
+            ])->values()->all()),
+        ];
     }
 }

@@ -5,6 +5,7 @@ namespace App\Services\Streaming;
 use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Series;
+use App\Models\User;
 use App\Models\WatchHistory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -49,9 +50,16 @@ class WatchHistoryService
             ]
         );
 
+        $limit = app(WatchTimeLimitService::class);
+        $user = $request->user();
+        if ($user instanceof User) {
+            $limit->recordPlayback($user);
+        }
+
         return response()->json([
             'success' => true,
             'progress' => $watchHistory,
+            'time_limit' => $user instanceof User ? $limit->status($user) : null,
         ]);
     }
 
@@ -67,9 +75,7 @@ class WatchHistoryService
         $rawHistory = WatchHistory::query()
             ->where('is_completed', false)
             ->where('progress_seconds', '>', 3)
-            ->when($userId, fn ($q) => $q->where(function ($sub) use ($userId) {
-                $sub->where('user_id', $userId)->orWhereNull('user_id');
-            }))
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
             ->orderByDesc('last_watched_at')
             ->with(['watchable'])
             ->get();
@@ -99,7 +105,7 @@ class WatchHistoryService
             }
 
             if ($item instanceof Episode) {
-                $seriesId = $item->series_id ?? ($item->season?->series_id ?? 0);
+                $seriesId = $item->series_id ?? ($item->season->series_id ?? 0);
                 if ($seriesId > 0) {
                     if (isset($seriesSeen[$seriesId])) {
                         return false; // Skip older episodes for this series
@@ -156,7 +162,7 @@ class WatchHistoryService
         }
 
         $watchedSeriesIds = $episodeWatchables
-            ->map(fn (Episode $ep) => $ep->series?->id ?? $ep->season?->series?->id ?? $ep->series_id)
+            ->map(fn (Episode $ep) => $ep->series->id ?? $ep->season?->series->id ?? $ep->series_id)
             ->filter()
             ->unique()
             ->values()
@@ -240,7 +246,7 @@ class WatchHistoryService
                     'resolution' => $item->resolution,
                     'video_codec' => $item->video_codec,
                     'audio_codec' => $item->audio_codec,
-                    'last_watched_at' => $h->last_watched_at ? $h->last_watched_at->toIso8601String() : null,
+                    'last_watched_at' => $h->last_watched_at->toIso8601String(),
                     'stream_url' => route('stream.movie', $item->id),
                     'playlist' => $playlist,
                 ];
@@ -282,7 +288,7 @@ class WatchHistoryService
                 $fullTitleEn = "{$sNameEn} - Season {$sNum} - Episode {$eNum}".($epTitleEn ? " - {$epTitleEn}" : '');
                 $fullTitleAr = "{$sNameAr} - الموسم {$sNum} - الحلقة {$eNum}".($epTitleAr ? " - {$epTitleAr}" : '');
 
-                $seriesId = $series?->id ?? $item->series_id;
+                $seriesId = $series->id ?? $item->series_id;
                 $allSeriesEpisodes = $seriesId ? $allEpisodesBySeries->get($seriesId, collect()) : collect();
 
                 if ($allSeriesEpisodes->isEmpty()) {
@@ -351,7 +357,7 @@ class WatchHistoryService
                     'resolution' => $item->resolution,
                     'video_codec' => $item->video_codec,
                     'audio_codec' => $item->audio_codec,
-                    'last_watched_at' => $h->last_watched_at ? $h->last_watched_at->toIso8601String() : null,
+                    'last_watched_at' => $h->last_watched_at->toIso8601String(),
                     'stream_url' => route('stream.episode', $item->id),
                     'playlist' => $epPlaylist,
                 ];
@@ -368,8 +374,10 @@ class WatchHistoryService
 
     /**
      * Build in-player playlist for episode or movie collection.
+     *
+     * @return array<mixed>
      */
-    public function buildPlaylistForWatchable($item): array
+    public function buildPlaylistForWatchable(MediaItem|Episode|null $item): array
     {
         if (! $item) {
             return [];
@@ -381,9 +389,9 @@ class WatchHistoryService
                 return [];
             }
 
-            $series = Series::find($seriesId);
-            $sNameEn = $series?->title ?? '';
-            $sNameAr = $series?->title_ar ?? $sNameEn;
+            $series = Series::find((int) $seriesId);
+            $sNameEn = $series->title ?? '';
+            $sNameAr = $series->title_ar ?? $sNameEn;
 
             $episodes = Episode::query()
                 ->where('episodes.series_id', $seriesId)
@@ -391,14 +399,14 @@ class WatchHistoryService
                 ->orderBy('seasons.season_number', 'asc')
                 ->orderBy('episodes.episode_number', 'asc')
                 ->select('episodes.*', 'seasons.season_number as computed_season_number')
-                ->with('subtitles')
+                ->with(['subtitles', 'segments'])
                 ->get();
 
             if ($episodes->isEmpty()) {
                 $episodes = Episode::query()
                     ->where('season_id', $item->season_id)
                     ->orderBy('episode_number', 'asc')
-                    ->with('subtitles')
+                    ->with(['subtitles', 'segments'])
                     ->get();
             }
 
@@ -422,7 +430,7 @@ class WatchHistoryService
             };
 
             return $episodes->map(function ($e) use ($series, $sNameEn, $sNameAr, $cleanEpTitle) {
-                $seasonNum = $e->computed_season_number ?? ($e->season?->season_number ?? 1);
+                $seasonNum = $e->computed_season_number ?? ($e->season->season_number ?? 1);
                 $epNum = $e->episode_number ?? 1;
                 $epTitleClean = $cleanEpTitle($e->title, $sNameEn);
                 $epTitleArClean = $cleanEpTitle($e->title_ar, $sNameAr);
@@ -445,13 +453,16 @@ class WatchHistoryService
                     'duration_seconds' => $e->duration_seconds,
                     'season_number' => $seasonNum,
                     'episode_number' => $epNum,
+                    'series_id' => $e->series_id,
                     'subtitles' => $e->subtitles ?? [],
                     'type' => 'episode',
+                    'segments' => $e->segmentsForPlayer(),
+                    ...$this->playbackFields($e),
                 ];
             })->values()->all();
         }
 
-        if ($item instanceof MediaItem && ! empty($item->collection_name)) {
+        if (! empty($item->collection_name)) {
             $movies = MediaItem::where('collection_name', $item->collection_name)
                 ->orderBy('release_year', 'asc')
                 ->orderBy('title', 'asc')
@@ -469,11 +480,30 @@ class WatchHistoryService
                     'duration_seconds' => $m->duration_seconds,
                     'subtitles' => $m->subtitles ?? [],
                     'type' => 'movie',
+                    ...$this->playbackFields($m),
                 ];
             })->values()->all();
         }
 
         return [];
+    }
+
+    /**
+     * Fields the player needs to pick a playback mode (direct / MSE / remux) for a playlist entry.
+     *
+     * @return array<string, mixed>
+     */
+    public function playbackFields(MediaItem|Episode $item): array
+    {
+        return [
+            'watchable_id' => $item->id,
+            'file_path' => $item->file_path,
+            'video_codec' => $item->video_codec,
+            'audio_codec' => $item->audio_codec,
+            'video_profile' => $item->video_profile,
+            'resolution' => $item->resolution,
+            'runtime_minutes' => $item->runtime_minutes,
+        ];
     }
 
     /**
@@ -489,7 +519,7 @@ class WatchHistoryService
         }
 
         if ($type === 'episode') {
-            $ep = Episode::with(['season.series', 'series'])->find($id);
+            $ep = Episode::with(['season.series', 'series'])->find((int) $id);
             if (! $ep) {
                 return response()->json(['playlist' => []]);
             }
@@ -507,7 +537,7 @@ class WatchHistoryService
         }
 
         if ($type === 'movie') {
-            $movie = MediaItem::find($id);
+            $movie = MediaItem::find((int) $id);
             if ($movie && ! empty($movie->collection_name)) {
                 return response()->json([
                     'playlist' => $this->buildPlaylistForWatchable($movie),
@@ -522,7 +552,7 @@ class WatchHistoryService
     /**
      * Delete a single watch history entry or series history.
      */
-    public function deleteWatchHistory(Request $request, $id): JsonResponse
+    public function deleteWatchHistory(Request $request, string|int $id): JsonResponse
     {
         $rawType = strtolower((string) $request->input('type', ''));
         $isSeriesRequest = ($rawType === 'series' || $request->boolean('is_series'));
@@ -550,9 +580,7 @@ class WatchHistoryService
         if (! empty($seriesId)) {
             $epIds = Episode::where('series_id', $seriesId)->pluck('id');
             WatchHistory::where('watchable_type', Episode::class)
-                ->when($userId, fn ($q) => $q->where(function ($sub) use ($userId) {
-                    $sub->where('user_id', $userId)->orWhereNull('user_id');
-                }))
+                ->when($userId, fn ($q) => $q->where('user_id', $userId))
                 ->whereIn('watchable_id', $epIds)
                 ->delete();
         }
@@ -560,33 +588,27 @@ class WatchHistoryService
         // 2. If caller explicitly passed watchable_id or watchable_type, prioritize deleting by watchable entity
         $targetWatchableId = $explicitWatchableId ?: ($explicitWatchableType ? $id : null);
         if ($targetWatchableId) {
-            $targetClass = $modelClass ?? (($isSeriesRequest || $isEpisodeRequest) ? Episode::class : MediaItem::class);
+            $targetClass = $modelClass ?? MediaItem::class;
 
             if ($targetClass === Episode::class) {
-                $ep = Episode::find($targetWatchableId);
-                $resolvedSeriesId = $ep?->series_id ?? ($ep?->season?->series_id ?? 0);
+                $ep = Episode::find((int) $targetWatchableId);
+                $resolvedSeriesId = $ep->series_id ?? ($ep?->season->series_id ?? 0);
                 if ($resolvedSeriesId > 0 && $isSeriesRequest) {
                     $epIds = Episode::where('series_id', $resolvedSeriesId)->pluck('id');
                     WatchHistory::where('watchable_type', Episode::class)
-                        ->when($userId, fn ($q) => $q->where(function ($sub) use ($userId) {
-                            $sub->where('user_id', $userId)->orWhereNull('user_id');
-                        }))
+                        ->when($userId, fn ($q) => $q->where('user_id', $userId))
                         ->whereIn('watchable_id', $epIds)
                         ->delete();
                 }
 
                 WatchHistory::where('watchable_type', Episode::class)
                     ->where('watchable_id', $targetWatchableId)
-                    ->when($userId, fn ($q) => $q->where(function ($sub) use ($userId) {
-                        $sub->where('user_id', $userId)->orWhereNull('user_id');
-                    }))
+                    ->when($userId, fn ($q) => $q->where('user_id', $userId))
                     ->delete();
             } else {
                 WatchHistory::where('watchable_type', MediaItem::class)
                     ->where('watchable_id', $targetWatchableId)
-                    ->when($userId, fn ($q) => $q->where(function ($sub) use ($userId) {
-                        $sub->where('user_id', $userId)->orWhereNull('user_id');
-                    }))
+                    ->when($userId, fn ($q) => $q->where('user_id', $userId))
                     ->delete();
             }
 
@@ -597,20 +619,16 @@ class WatchHistoryService
         }
 
         // 3. Check if $id matches a WatchHistory primary ID (with type collision guard)
-        $record = WatchHistory::when($userId, fn ($q) => $q->where(function ($sub) use ($userId) {
-            $sub->where('user_id', $userId)->orWhereNull('user_id');
-        }))->find($id);
+        $record = WatchHistory::when($userId, fn ($q) => $q->where('user_id', $userId))->find((int) $id);
 
         if ($record && ($modelClass === null || $record->watchable_type === $modelClass)) {
             if ($record->watchable_type === Episode::class) {
-                $ep = $record->watchable ?? Episode::find($record->watchable_id);
-                $resolvedSeriesId = $ep?->series_id ?? ($ep?->season?->series_id ?? 0);
+                $ep = $record->watchable instanceof Episode ? $record->watchable : Episode::find((int) $record->watchable_id);
+                $resolvedSeriesId = $ep->series_id ?? ($ep?->season->series_id ?? 0);
                 if ($resolvedSeriesId > 0 && ($isSeriesRequest || ! empty($seriesId))) {
                     $epIds = Episode::where('series_id', $resolvedSeriesId)->pluck('id');
                     WatchHistory::where('watchable_type', Episode::class)
-                        ->when($userId, fn ($q) => $q->where(function ($sub) use ($userId) {
-                            $sub->where('user_id', $userId)->orWhereNull('user_id');
-                        }))
+                        ->when($userId, fn ($q) => $q->where('user_id', $userId))
                         ->whereIn('watchable_id', $epIds)
                         ->delete();
                 }
@@ -625,32 +643,26 @@ class WatchHistoryService
         }
 
         // 4. Fallback: treat $id as entity primary key
-        $fallbackClass = $modelClass ?? (($isSeriesRequest || $isEpisodeRequest) ? Episode::class : MediaItem::class);
+        $fallbackClass = $modelClass ?? MediaItem::class;
         if ($fallbackClass === Episode::class) {
-            $ep = Episode::find($id);
-            $resolvedSeriesId = $ep?->series_id ?? ($ep?->season?->series_id ?? 0);
+            $ep = Episode::find((int) $id);
+            $resolvedSeriesId = $ep->series_id ?? ($ep?->season->series_id ?? 0);
             if ($resolvedSeriesId > 0 && $isSeriesRequest) {
                 $epIds = Episode::where('series_id', $resolvedSeriesId)->pluck('id');
                 WatchHistory::where('watchable_type', Episode::class)
-                    ->when($userId, fn ($q) => $q->where(function ($sub) use ($userId) {
-                        $sub->where('user_id', $userId)->orWhereNull('user_id');
-                    }))
+                    ->when($userId, fn ($q) => $q->where('user_id', $userId))
                     ->whereIn('watchable_id', $epIds)
                     ->delete();
             }
 
             WatchHistory::where('watchable_type', Episode::class)
                 ->where('watchable_id', $id)
-                ->when($userId, fn ($q) => $q->where(function ($sub) use ($userId) {
-                    $sub->where('user_id', $userId)->orWhereNull('user_id');
-                }))
+                ->when($userId, fn ($q) => $q->where('user_id', $userId))
                 ->delete();
         } else {
             WatchHistory::where('watchable_type', MediaItem::class)
                 ->where('watchable_id', $id)
-                ->when($userId, fn ($q) => $q->where(function ($sub) use ($userId) {
-                    $sub->where('user_id', $userId)->orWhereNull('user_id');
-                }))
+                ->when($userId, fn ($q) => $q->where('user_id', $userId))
                 ->delete();
         }
 
@@ -659,9 +671,7 @@ class WatchHistoryService
             $epIds = Episode::where('series_id', $id)->pluck('id');
             if ($epIds->isNotEmpty()) {
                 WatchHistory::where('watchable_type', Episode::class)
-                    ->when($userId, fn ($q) => $q->where(function ($sub) use ($userId) {
-                        $sub->where('user_id', $userId)->orWhereNull('user_id');
-                    }))
+                    ->when($userId, fn ($q) => $q->where('user_id', $userId))
                     ->whereIn('watchable_id', $epIds)
                     ->delete();
             }
@@ -680,9 +690,7 @@ class WatchHistoryService
     {
         $userId = $request->user()?->id;
         WatchHistory::query()
-            ->when($userId, fn ($q) => $q->where(function ($sub) use ($userId) {
-                $sub->where('user_id', $userId)->orWhereNull('user_id');
-            }))
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
             ->delete();
 
         return response()->json(['success' => true]);

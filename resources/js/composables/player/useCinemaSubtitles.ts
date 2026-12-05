@@ -1,4 +1,8 @@
 import { ref, computed } from 'vue';
+import { useI18n } from '@/i18n/useI18n';
+import { api, isHttpError } from '@/lib/http';
+import { forMedia, translateArabic } from '@/routes/api/subtitles';
+import { sanitizeCueLine } from '@/lib/player/subtitleText';
 
 export interface SubtitleItem {
     id: number | string;
@@ -20,9 +24,51 @@ export interface CueItem {
 
 export interface UseCinemaSubtitlesOptions {
     onToast?: (message: string) => void;
+    /**
+     * Styled (ASS/SSA) script for the selected track, or null to stop styled rendering.
+     * Resolves true when the script is being rendered; false falls back to plain text.
+     */
+    onAssScript?: (script: string | null) => Promise<boolean> | boolean;
 }
 
+const STYLED_FORMATS = ['ass', 'ssa'];
+
+/** Override tags the plain overlay cannot show: positioning, karaoke, motion and drawing. */
+const RICH_ASS_TAGS =
+    /\{[^}]*\\(pos|move|an\d|a\d|k|kf|ko|fad|fade|clip|iclip|org|t\(|frz?|fr[xy]|p\d)/i;
+
+/**
+ * True when an ASS script carries real styling (several styles, or positioned/karaoke/animated
+ * lines in at least 5% of the dialogue). Everything else, including tracks with only a stray
+ * coloured line, uses the regular overlay so it looks like SRT and follows the user's settings.
+ */
+export function hasRichAssStyling(script: string): boolean {
+    const lines = script.split('\n');
+    if (lines.filter((line) => line.startsWith('Style:')).length > 1) {
+        return true;
+    }
+
+    const dialogue = lines.filter((line) => line.startsWith('Dialogue:'));
+    const rich = dialogue.filter((line) => RICH_ASS_TAGS.test(line)).length;
+
+    return dialogue.length > 0 && rich / dialogue.length >= 0.05;
+}
+
+interface SubtitlesForMediaResponse {
+    subtitles?: SubtitleItem[];
+}
+
+interface TranslateArabicResponse {
+    status?: string;
+    message?: string;
+    subtitle?: SubtitleItem;
+}
+
+type SubtitleFontSize = 'sm' | 'md' | 'lg' | 'xl';
+type SubtitleFont = 'cairo' | 'jakarta' | 'system';
+
 export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
+    const { t } = useI18n();
     const availableSubtitles = ref<SubtitleItem[]>([]);
     const selectedSubtitleId = ref<number | string>('off');
     const subtitleDelay = ref<number>(0);
@@ -32,11 +78,13 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
     const isTranslatingSubtitle = ref<boolean>(false);
     let lastKnownTime = 0;
 
-    const subtitleFontSize = ref<'sm' | 'md' | 'lg' | 'xl'>(
-        (localStorage.getItem('cinema_subtitle_size') as any) || 'md',
+    const subtitleFontSize = ref<SubtitleFontSize>(
+        (localStorage.getItem('cinema_subtitle_size') as SubtitleFontSize) ||
+            'md',
     );
-    const subtitleFont = ref<'cairo' | 'jakarta' | 'system'>(
-        (localStorage.getItem('cinema_subtitle_font') as any) || 'cairo',
+    const subtitleFont = ref<SubtitleFont>(
+        (localStorage.getItem('cinema_subtitle_font') as SubtitleFont) ||
+            'cairo',
     );
 
     const subtitleFontFamily = computed(() => {
@@ -121,7 +169,7 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
                 currentStart = parseTimestampToSeconds(timeMatch[1]);
                 currentEnd = parseTimestampToSeconds(timeMatch[2]);
             } else if (currentStart >= 0 && !line.match(/^\d+$/)) {
-                currentTextLines.push(line);
+                currentTextLines.push(sanitizeCueLine(line));
             }
         }
 
@@ -159,6 +207,7 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
             selectedSubtitleId.value = 'off';
             parsedCues.value = [];
             activeCueText.value = '';
+            void options?.onAssScript?.(null);
             if (isManualSelection) {
                 try {
                     localStorage.setItem('cinema_subtitle_pref', 'off');
@@ -170,6 +219,37 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
         selectedSubtitleId.value = subId;
         isFetchingSubtitle.value = true;
         try {
+            // Styled tracks keep their colours, fonts and positions when the renderer can run.
+            const track = availableSubtitles.value.find(
+                (s) => String(s.id) === String(subId),
+            );
+            if (
+                options?.onAssScript &&
+                STYLED_FORMATS.includes(String(track?.format).toLowerCase())
+            ) {
+                const assRes = await fetch(`/stream/subtitles/${subId}/ass`, {
+                    cache: 'no-cache',
+                });
+                const script = assRes.ok ? await assRes.text() : '';
+                if (
+                    hasRichAssStyling(script) &&
+                    (await options.onAssScript(script))
+                ) {
+                    parsedCues.value = [];
+                    activeCueText.value = '';
+                    if (isManualSelection) {
+                        try {
+                            localStorage.setItem(
+                                'cinema_subtitle_pref',
+                                'auto',
+                            );
+                        } catch {}
+                    }
+                    return;
+                }
+            }
+            void options?.onAssScript?.(null);
+
             const res = await fetch(`/stream/subtitles/${subId}`);
             const content = await res.text();
             parsedCues.value = parseWebVTTContent(content);
@@ -277,10 +357,9 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
         forceSelectId?: number | string,
     ) => {
         try {
-            const res = await fetch(
-                `/api/subtitles/for-media?type=${type}&id=${id}`,
+            const data = await api.get<SubtitlesForMediaResponse>(
+                forMedia({ query: { type, id } }),
             );
-            const data = await res.json();
             if (data.subtitles && Array.isArray(data.subtitles)) {
                 availableSubtitles.value = data.subtitles;
 
@@ -327,7 +406,7 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
     };
 
     const translateSubtitleToArabic = async (
-        mediaItem: any,
+        mediaItem: { id?: number; watchable_id?: number } | null,
         isEpisode: boolean,
         sourceSubId?: number | string,
     ): Promise<boolean> => {
@@ -338,11 +417,11 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
         const mediaType = isEpisode ? 'episode' : 'movie';
 
         if (options?.onToast) {
-            options.onToast('Translating English subtitle to Arabic via AI...');
+            options.onToast(t('player.subtitle_translating_arabic'));
         }
 
         try {
-            const payload: Record<string, any> = {
+            const payload: Record<string, string | number | undefined> = {
                 media_id: mediaId,
                 media_type: mediaType,
             };
@@ -350,26 +429,13 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
                 payload.subtitle_id = sourceSubId;
             }
 
-            const csrfToken =
-                (
-                    document.querySelector(
-                        'meta[name="csrf-token"]',
-                    ) as HTMLMetaElement
-                )?.content || '';
-            const res = await fetch('/api/subtitles/translate-arabic', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                },
-                body: JSON.stringify(payload),
-            });
-
-            const data = await res.json();
-            if (!res.ok || data.status === 'error') {
+            const data = await api.post<TranslateArabicResponse>(
+                translateArabic(),
+                payload,
+            );
+            if (data.status === 'error') {
                 throw new Error(
-                    data.message || 'Failed to generate Arabic translation',
+                    data.message || t('player.arabic_translation_failed'),
                 );
             }
 
@@ -388,15 +454,16 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
                 await loadSubtitleTrack(newSub.id);
 
                 if (options?.onToast) {
-                    options.onToast(
-                        'Arabic subtitle generated & activated successfully!',
-                    );
+                    options.onToast(t('player.arabic_subtitle_generated'));
                 }
                 return true;
             }
             return false;
-        } catch (e: any) {
-            const errMsg = e.message || 'Arabic translation failed';
+        } catch (e) {
+            const errMsg =
+                (isHttpError(e) && e.data?.message) ||
+                (e instanceof Error && e.message) ||
+                t('player.arabic_translation_failed');
             if (options?.onToast) {
                 options.onToast(errMsg);
             }

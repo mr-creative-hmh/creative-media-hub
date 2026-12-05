@@ -5,6 +5,11 @@ import { useLocale } from '@/composables/useLocale';
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 export type LocalizedText = string | { en: string; ar: string };
 
+export interface ToastAction {
+    label: string;
+    onClick: () => void;
+}
+
 export interface ToastItem {
     id: string;
     message: LocalizedText;
@@ -49,7 +54,11 @@ export function useToast() {
     const show = (
         message: LocalizedText,
         type: ToastType = 'info',
-        options?: { title?: LocalizedText; duration?: number },
+        options?: {
+            title?: LocalizedText;
+            duration?: number;
+            action?: ToastAction;
+        },
     ): string => {
         const id =
             'toast_' +
@@ -87,6 +96,7 @@ export function useToast() {
             id,
             description: resolvedTitle ? resolvedMsg : undefined,
             duration,
+            action: options?.action,
         };
         const titleText = resolvedTitle || resolvedMsg;
 

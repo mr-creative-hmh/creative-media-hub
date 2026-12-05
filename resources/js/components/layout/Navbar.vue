@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { router, Link, usePage } from '@inertiajs/vue3';
@@ -7,6 +7,7 @@ import { useActivityCenter } from '@/composables/useActivityCenter';
 import AppLogo from '@/components/common/AppLogo.vue';
 import AccentColorPicker from '@/components/common/AccentColorPicker.vue';
 import LiveSearchDropdown from '@/components/common/LiveSearchDropdown.vue';
+import { Button } from '@/components/ui/button';
 import {
     Tooltip,
     TooltipContent,
@@ -48,7 +49,7 @@ const { activeDownloads, totalSpeedDownFormatted } = useDownloader();
 const { isAnyRunning, isAnyPaused, activeJobsCount, openActivityCenter } =
     useActivityCenter();
 
-const user = computed(() => (page.props.auth as any)?.user);
+const user = computed(() => page.props.auth?.user);
 const isAdmin = computed(() =>
     Boolean(user.value?.is_admin || user.value?.role === 'admin'),
 );
@@ -73,43 +74,51 @@ const handleLogout = () => {
 
 <template>
     <header
-        class="cf-glass-elevated border-border/80 sticky top-3 z-30 mx-3 mt-3 flex h-14 shrink-0 items-center justify-between gap-3 rounded-2xl border px-3.5 backdrop-blur-2xl transition-all lg:mx-6 lg:px-4"
+        class="cf-glass-elevated border-border/80 sticky top-3 z-30 mx-3 mt-3 flex h-14 shrink-0 items-center justify-between gap-3 rounded-2xl border px-3.5 backdrop-blur-2xl transition lg:mx-6 lg:px-4"
     >
         <!-- Left: Logo & Sidebar / Mobile Drawer Toggles -->
         <div class="flex shrink-0 items-center gap-2.5 sm:gap-3">
             <!-- Mobile Menu Drawer Trigger -->
-            <button
-                type="button"
+            <Button
+                variant="outline"
+                size="icon-sm"
+                class="tap-area text-muted-foreground lg:hidden"
+                :title="t('nav.menu')"
+                :aria-label="t('nav.menu')"
                 @click="emit('open-menu')"
-                class="bg-card border-border/80 text-muted-foreground hover:bg-muted hover:text-foreground flex size-9 cursor-pointer items-center justify-center rounded-xl border lg:hidden"
-                :title="isRTL ? 'القائمة' : 'Menu'"
-                :aria-label="isRTL ? 'القائمة' : 'Menu'"
             >
                 <Menu class="size-4.5" />
-            </button>
+            </Button>
 
             <!-- Desktop Sidebar Toggle Button -->
-            <button
-                type="button"
-                @click="emit('toggle-sidebar')"
-                class="bg-card border-border/80 text-muted-foreground hover:bg-muted hover:text-foreground hidden size-9 cursor-pointer items-center justify-center rounded-xl border transition-colors lg:flex"
+            <Button
+                variant="outline"
+                size="icon-sm"
+                class="text-muted-foreground hidden lg:inline-flex"
                 :title="
                     isSidebarCollapsed
-                        ? t('nav.expand_sidebar') || 'Expand Sidebar'
-                        : t('nav.collapse_sidebar') || 'Collapse Sidebar'
+                        ? t('nav.expand_sidebar')
+                        : t('nav.collapse_sidebar')
                 "
+                :aria-label="
+                    isSidebarCollapsed
+                        ? t('nav.expand_sidebar')
+                        : t('nav.collapse_sidebar')
+                "
+                @click="emit('toggle-sidebar')"
             >
                 <component
                     :is="isSidebarCollapsed ? PanelLeftOpen : PanelLeftClose"
-                    class="text-muted-foreground hover:text-foreground size-4 rtl:rotate-180"
+                    class="size-4 rtl:rotate-180"
                 />
-            </button>
+            </Button>
 
             <!-- Mobile Logo Icon Only (Hidden on Desktop because Sidebar owns the desktop brand header) -->
             <Link
                 :href="home.url()"
                 prefetch
                 class="flex shrink-0 items-center lg:hidden"
+                :aria-label="t('app_name')"
             >
                 <AppLogo size="sm" :show-text="false" />
             </Link>
@@ -133,19 +142,19 @@ const handleLogout = () => {
                 v-if="isAdmin && activeDownloads.length > 0"
                 :href="downloadsRoute.url()"
                 prefetch
-                class="border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition-all active:scale-95"
-                :title="isRTL ? 'التنزيلات النشطة' : 'Active Downloads'"
+                class="border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition active:scale-95"
+                :title="t('nav.active_downloads')"
             >
                 <DownloadCloud
                     class="text-primary size-4 shrink-0 animate-bounce"
                 />
                 <span
-                    class="bg-primary/25 py-0.2 text-primary-foreground rounded-md px-1.5 font-mono text-[10px] font-black"
+                    class="bg-primary/25 text-primary-foreground text-2xs rounded-md px-1.5 font-mono font-black"
                 >
                     {{ activeDownloads.length }}
                 </span>
                 <span
-                    class="text-foreground hidden font-mono text-[11px] sm:inline"
+                    class="text-foreground hidden font-mono text-xs sm:inline"
                 >
                     {{ totalSpeedDownFormatted }}
                 </span>
@@ -156,62 +165,58 @@ const handleLogout = () => {
 
             <!-- Universal Activity & Job Center Navbar Pill (Admin Only) -->
             <template v-if="isAdmin">
-                <button
+                <Button
                     v-if="isAnyRunning || isAnyPaused"
-                    type="button"
-                    @click="openActivityCenter()"
-                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all active:scale-95 sm:gap-2"
-                    :class="
+                    variant="outline"
+                    size="sm"
+                    :class="[
+                        'sm:gap-2',
                         isAnyRunning
-                            ? 'border-primary/40 bg-primary/15 text-primary shadow-xs'
-                            : 'border-amber-500/40 bg-amber-500/15 text-amber-400'
-                    "
-                    :title="
-                        isRTL
-                            ? 'مركز مراقبة وإدارة العمليات الموحد'
-                            : 'Universal Job Center'
-                    "
+                            ? 'border-primary/40 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary dark:border-primary/40 dark:bg-primary/15 dark:hover:bg-primary/20'
+                            : 'border-warning-500/40 bg-warning-500/15 text-warning-400 hover:bg-warning-500/20 hover:text-warning-400 dark:border-warning-500/40 dark:bg-warning-500/15 dark:hover:bg-warning-500/20',
+                    ]"
+                    :title="t('jobs.universal_job_center')"
+                    @click="openActivityCenter()"
                 >
                     <RefreshCw
                         v-if="isAnyRunning"
                         class="text-primary size-3.5 animate-spin"
                     />
-                    <Pause v-else class="size-3.5 text-amber-400" />
+                    <Pause v-else class="text-warning-400 size-3.5" />
                     <span class="hidden font-bold sm:inline">
-                        {{ isRTL ? 'العمليات' : 'Jobs' }}
+                        {{ t('nav.jobs') }}
                     </span>
                     <span
-                        class="bg-card/60 py-0.2 rounded-md px-1.5 font-mono text-[10px]"
+                        class="bg-card/60 text-2xs rounded-md px-1.5 font-mono"
                     >
                         {{ activeJobsCount }}
                     </span>
-                </button>
+                </Button>
 
-                <button
+                <Button
                     v-else
-                    type="button"
+                    variant="outline"
+                    size="sm"
+                    class="text-muted-foreground hidden sm:inline-flex"
+                    :title="t('jobs.universal_job_center')"
                     @click="openActivityCenter()"
-                    class="border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground hidden cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition-all active:scale-95 sm:flex"
-                    :title="
-                        isRTL
-                            ? 'مركز مراقبة وإدارة العمليات الموحد'
-                            : 'Universal Job Center'
-                    "
                 >
                     <Activity class="text-primary size-3.5" />
-                    <span>{{ isRTL ? 'العمليات' : 'Jobs' }}</span>
-                </button>
+                    <span>{{ t('nav.jobs') }}</span>
+                </Button>
             </template>
 
             <!-- Cinema Accent Color Picker -->
             <AccentColorPicker />
 
             <!-- Language Switcher -->
-            <button
-                type="button"
-                @click="toggleLanguage"
-                class="border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs transition-all active:scale-95"
+            <Button
+                variant="outline"
+                size="sm"
+                class="tap-area-y text-muted-foreground"
                 :title="locale === 'ar' ? 'English' : 'عربي'"
+                :aria-label="locale === 'ar' ? 'English' : 'عربي'"
+                @click="toggleLanguage"
             >
                 <Globe class="text-primary size-3.5" />
                 <span class="hidden sm:inline">{{
@@ -220,12 +225,12 @@ const handleLogout = () => {
                 <span class="inline font-mono uppercase sm:hidden">{{
                     locale === 'ar' ? 'EN' : 'AR'
                 }}</span>
-            </button>
+            </Button>
 
             <!-- Active User Profile Pill & Quick Logout -->
             <div
                 v-if="user"
-                class="border-border/80 bg-card/70 hidden items-center gap-1.5 rounded-xl border p-1 ps-2 text-xs sm:flex"
+                class="border-border/80 bg-card/70 hidden items-center gap-1.5 rounded-xl border ps-2 text-xs sm:flex"
             >
                 <div class="flex items-center gap-1.5">
                     <span class="text-base leading-none">
@@ -252,18 +257,18 @@ const handleLogout = () => {
 
                 <Tooltip>
                     <TooltipTrigger as-child>
-                        <button
-                            type="button"
+                        <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            class="tap-area text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/10"
+                            :aria-label="t('auth.switch_profile')"
                             @click="handleLogout"
-                            class="text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer rounded-lg p-1 transition-colors"
                         >
                             <LogOut class="size-3.5" />
-                        </button>
+                        </Button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">
-                        <span>{{
-                            t('auth.switch_profile') || 'Switch Profile'
-                        }}</span>
+                        <span>{{ t('auth.switch_profile') }}</span>
                     </TooltipContent>
                 </Tooltip>
             </div>

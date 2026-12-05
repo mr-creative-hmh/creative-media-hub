@@ -8,7 +8,10 @@ use App\Models\MediaItem;
 use App\Services\Organizer\FilesystemScannerService;
 use App\Services\Organizer\OrganizerWatcherService;
 use App\Services\Organizer\PhysicalOrganizerService;
+use App\Services\Scanner\OrganizedFilesScanService;
+use App\Services\Scanner\VirtualLibraryScannerService;
 use App\Support\ByteFormatter;
+use App\Support\LibraryPaths;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -32,6 +35,39 @@ class DiskOrganizerController extends Controller
         $this->watcher = $watcher;
     }
 
+    /**
+     * Index the files written by the last organizer run (incremental scan of their folders).
+     * The response matches the scanner's scan-folder response so the scanner UI can drive it.
+     */
+    public function scanOrganized(OrganizedFilesScanService $organizedScan, VirtualLibraryScannerService $libraryScanner): JsonResponse
+    {
+        if ($organizedScan->scannerIsBusy()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'A library scan is already running. Try again when it finishes.',
+            ], 409);
+        }
+
+        $targets = $organizedScan->resolveTargets();
+
+        if ($targets['folders'] === []) {
+            return response()->json([
+                'success' => false,
+                'message' => 'There are no organized files inside your library folders to scan.',
+                'skipped_outside_library' => $targets['skipped_outside_library'],
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'init' => $organizedScan->start($targets['folders']),
+            'status' => $libraryScanner->getScanStatus(),
+            'folders' => array_column($targets['folders'], 'path'),
+            'skipped_outside_library' => $targets['skipped_outside_library'],
+            'copy_duplicates' => $targets['copy_duplicates'],
+        ]);
+    }
+
     public function index(): Response
     {
         $defaultDir = str_replace('\\', '/', base_path('storage/app/media'));
@@ -42,15 +78,32 @@ class DiskOrganizerController extends Controller
         return Inertia::render('Organizer/Index', [
             'defaultMovieTemplate' => AppSetting::get('movie_naming_template', '{Type}/{Genre}/{Collection}/{Title} ({Year})/{Title} ({Year}) [{CleanResolution}].{ext}'),
             'defaultSeriesTemplate' => AppSetting::get('series_naming_template', '{Type}/{Title} ({Year})/Season {Season:02}/{Title} - S{Season:02}E{Episode:02} - {EpisodeTitle} [{CleanResolution}].{ext}'),
-            'defaultWorkingDir' => 'H:/Entertainment',
+            'defaultWorkingDir' => LibraryPaths::root(),
             'watcherStatus' => $this->watcher->getStatus(),
         ]);
     }
 
+    /**
+     * List the library's movie and episode files that still exist on disk, in organizer-file shape.
+     * Rows are streamed in chunks with only the needed columns so large libraries stay memory-bounded.
+     */
     public function loadFromVirtualLibrary(): JsonResponse
     {
-        $movies = MediaItem::with('subtitles')->get()->map(function ($m) {
-            return [
+        $files = [];
+
+        $movies = MediaItem::query()
+            ->select(['id', 'title', 'release_year', 'resolution', 'video_codec', 'file_path', 'file_size_bytes', 'collection_name'])
+            ->whereNotNull('file_path')
+            ->where('file_path', '!=', '')
+            ->with('subtitles:id,subtitlable_type,subtitlable_id,language,file_path')
+            ->lazy(500);
+
+        foreach ($movies as $m) {
+            if (! file_exists($m->file_path)) {
+                continue;
+            }
+
+            $files[] = [
                 'path' => $m->file_path,
                 'filename' => basename($m->file_path),
                 'size_bytes' => $m->file_size_bytes,
@@ -67,31 +120,44 @@ class DiskOrganizerController extends Controller
                 ],
                 'subtitles' => $m->subtitles->map(fn ($s) => ['path' => $s->file_path, 'language' => $s->language])->toArray(),
             ];
-        });
+        }
 
-        $episodes = Episode::with(['season.series', 'subtitles'])->get()->map(function ($ep) {
-            return [
+        $episodes = Episode::query()
+            ->select(['id', 'season_id', 'episode_number', 'resolution', 'video_codec', 'file_path', 'file_size_bytes'])
+            ->whereNotNull('file_path')
+            ->where('file_path', '!=', '')
+            ->with([
+                'season:id,series_id,season_number',
+                'season.series:id,title',
+                'subtitles:id,subtitlable_type,subtitlable_id,language,file_path',
+            ])
+            ->lazy(500);
+
+        foreach ($episodes as $ep) {
+            if (! file_exists($ep->file_path)) {
+                continue;
+            }
+
+            $files[] = [
                 'path' => $ep->file_path,
                 'filename' => basename($ep->file_path),
                 'size_bytes' => $ep->file_size_bytes,
                 'size_formatted' => $ep->file_size_bytes ? ByteFormatter::format($ep->file_size_bytes, 1) : '450 MB',
                 'parsed' => [
                     'type' => 'series',
-                    'series_title' => $ep->season?->series?->title ?? 'TV Show',
-                    'season' => $ep->season?->season_number ?? 1,
+                    'series_title' => $ep->season?->series->title ?? 'TV Show',
+                    'season' => $ep->season->season_number ?? 1,
                     'episode' => $ep->episode_number,
                     'resolution' => $ep->resolution ?? '1080p',
                     'codec' => $ep->video_codec ?? 'HEVC',
                 ],
                 'subtitles' => $ep->subtitles->map(fn ($s) => ['path' => $s->file_path, 'language' => $s->language])->toArray(),
             ];
-        });
-
-        $all = $movies->concat($episodes)->values()->filter(fn ($f) => ! empty($f['path']) && file_exists($f['path']))->values();
+        }
 
         return response()->json([
-            'count' => $all->count(),
-            'files' => $all,
+            'count' => count($files),
+            'files' => $files,
         ]);
     }
 

@@ -16,9 +16,11 @@ import {
 } from '@lucide/vue';
 import SvgFlag from '@/components/common/SvgFlag.vue';
 import LiveSearchDropdown from '@/components/common/LiveSearchDropdown.vue';
+import { Button } from '@/components/ui/button';
+import type { Genre } from '@/types';
 
 const props = defineProps<{
-    genres: any[];
+    genres: Genre[];
     filters: Record<string, any>;
     showVibes?: boolean;
 }>();
@@ -222,11 +224,7 @@ const curatedVibes = [
             <LiveSearchDropdown
                 v-model="searchQuery"
                 variant="large"
-                :placeholder="
-                    isRTL
-                        ? 'ابحث بالاسم، الممثل، المخرج أو سنة الإنتاج...'
-                        : 'Search by title, cast, director, or release year...'
-                "
+                :placeholder="t('filters.search_placeholder_detailed')"
                 :auto-navigate="false"
                 @submit="handleFilterBarSearch"
             />
@@ -239,22 +237,19 @@ const curatedVibes = [
                     class="text-muted-foreground flex items-center gap-2 text-xs font-bold"
                 >
                     <Globe class="text-primary size-3.5" />
-                    <span>{{
-                        isRTL
-                            ? 'التصنيف حسب الدولة والإنتاج (سينما عالمية)'
-                            : 'Regional Origin & World Cinema'
-                    }}</span>
+                    <span>{{ t('filters.regional_origin') }}</span>
                 </div>
 
-                <button
+                <Button
                     v-if="hasActiveFilters"
-                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    class="text-destructive hover:text-destructive -my-2"
                     @click="resetAllFilters"
-                    class="text-destructive hover:text-destructive/80 flex cursor-pointer items-center gap-1.5 text-xs font-bold transition-colors"
                 >
                     <RotateCcw class="size-3.5" />
                     <span>{{ t('common.clear_filters') }}</span>
-                </button>
+                </Button>
             </div>
 
             <div
@@ -265,7 +260,7 @@ const curatedVibes = [
                     :key="orig.id"
                     type="button"
                     @click="selectOrigin(orig.id)"
-                    class="flex min-h-9 cursor-pointer items-center gap-2 rounded-2xl border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-all active:scale-95"
+                    class="flex min-h-9 cursor-pointer items-center gap-2 rounded-2xl border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition active:scale-95"
                     :class="
                         selectedOrigin === orig.id
                             ? 'border-primary bg-primary text-primary-foreground font-black shadow-xs'
@@ -297,7 +292,7 @@ const curatedVibes = [
                 <button
                     type="button"
                     @click="selectGenre('')"
-                    class="min-h-9 cursor-pointer rounded-2xl border px-4 py-1.5 text-xs font-bold whitespace-nowrap transition-all active:scale-95"
+                    class="min-h-9 cursor-pointer rounded-2xl border px-4 py-1.5 text-xs font-bold whitespace-nowrap transition active:scale-95"
                     :class="
                         !selectedGenre
                             ? 'border-primary bg-primary text-primary-foreground font-black shadow-xs'
@@ -312,7 +307,7 @@ const curatedVibes = [
                     :key="g.id"
                     type="button"
                     @click="selectGenre(g.slug)"
-                    class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-2xl border px-4 py-1.5 text-xs font-bold whitespace-nowrap transition-all active:scale-95"
+                    class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-2xl border px-4 py-1.5 text-xs font-bold whitespace-nowrap transition active:scale-95"
                     :class="
                         selectedGenre === g.slug
                             ? 'border-primary bg-primary text-primary-foreground font-black shadow-xs'
@@ -350,7 +345,7 @@ const curatedVibes = [
                     :key="v.id"
                     type="button"
                     @click="selectVibe(v.id)"
-                    class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-all active:scale-95"
+                    class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition active:scale-95"
                     :class="
                         selectedVibe === v.id
                             ? 'border-primary bg-primary text-primary-foreground font-black shadow-xs'
@@ -397,7 +392,7 @@ const curatedVibes = [
                         :key="res.key"
                         type="button"
                         @click="selectResolution(res.key)"
-                        class="cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
+                        class="tap-area-y cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition"
                         :class="
                             selectedResolution === res.key
                                 ? 'bg-primary text-primary-foreground font-black shadow-xs'
@@ -443,7 +438,7 @@ const curatedVibes = [
                         :key="s.key"
                         type="button"
                         @click="selectSort(s.key)"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
+                        class="tap-area-y flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition"
                         :class="
                             selectedSort === s.key
                                 ? 'bg-primary text-primary-foreground font-black shadow-xs'
@@ -460,16 +455,16 @@ const curatedVibes = [
             <button
                 type="button"
                 @click="toggleFavorite"
-                class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-2xl border px-3.5 py-1.5 text-xs font-bold transition-all active:scale-95"
+                class="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-2xl border px-3.5 py-1.5 text-xs font-bold transition active:scale-95"
                 :class="
                     favoriteOnly
-                        ? 'border-rose-500/40 bg-rose-500/20 text-rose-400 shadow-xs'
+                        ? 'border-danger-500/40 bg-danger-500/20 text-danger-400 shadow-xs'
                         : 'border-border/80 bg-card/70 text-muted-foreground hover:border-primary/40 hover:text-foreground'
                 "
             >
                 <Heart
                     class="size-3.5"
-                    :class="{ 'fill-rose-500 text-rose-500': favoriteOnly }"
+                    :class="{ 'fill-danger-500 text-danger-500': favoriteOnly }"
                 />
                 <span>{{ t('common.favorite') }}</span>
             </button>

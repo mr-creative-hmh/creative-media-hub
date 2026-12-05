@@ -16,8 +16,14 @@ class SubtitleHealthCheckService
 
     protected SubtitleValidatorService $validator;
 
+    /**
+     * @var array<mixed>
+     */
     protected array $subtitleExtensions = ['srt', 'vtt', 'sub', 'ass', 'ssa'];
 
+    /**
+     * @var array<mixed>
+     */
     protected array $videoExtensions = ['mkv', 'mp4', 'avi', 'mov', 'm4v', 'webm', 'ts'];
 
     public function __construct(
@@ -32,7 +38,7 @@ class SubtitleHealthCheckService
      * Run subtitle health check across directories, prune invalid files, and standardize naming.
      *
      * @param  array{dry_run?: bool, delete_invalid?: bool, auto_rename?: bool, target_path?: ?string}  $options
-     * @return array{total_scanned: int, valid_count: int, invalid_count: int, deleted_count: int, renamed_count: int, already_standard_count: int, encoding_fixed_count: int, dry_run: bool, language_breakdown: array, items: array}
+     * @return array{total_scanned: int, valid_count: int, invalid_count: int, deleted_count: int, renamed_count: int, already_standard_count: int, encoding_fixed_count: int, dry_run: bool, language_breakdown: array<mixed>, items: array<mixed>}
      */
     public function checkAndNormalize(array $options = []): array
     {
@@ -510,6 +516,9 @@ class SubtitleHealthCheckService
 
     /**
      * Start background health check and normalization job.
+     *
+     * @param  array<mixed>  $options
+     * @return array<mixed>
      */
     public function startHealthJob(array $options = []): array
     {
@@ -560,8 +569,33 @@ class SubtitleHealthCheckService
 
     /**
      * Process next batch of subtitle files.
+     *
+     * @return array<mixed>
      */
     public function processHealthBatch(int $batchSize = 25): array
+    {
+        // One batch at a time: the background worker and an open tab may both ask.
+        $lock = Cache::lock(self::CACHE_KEY.':batch_lock', 900);
+        if (! $lock->get()) {
+            return [
+                'success' => true,
+                'busy' => true,
+                'has_more' => true,
+                'status' => $this->getHealthJobStatus(),
+            ];
+        }
+
+        try {
+            return $this->runHealthBatch($batchSize);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function runHealthBatch(int $batchSize): array
     {
         $state = Cache::get(self::CACHE_KEY);
 
@@ -702,6 +736,8 @@ class SubtitleHealthCheckService
 
     /**
      * Get current status of background health job.
+     *
+     * @return array<mixed>
      */
     public function getHealthJobStatus(): array
     {
@@ -730,6 +766,8 @@ class SubtitleHealthCheckService
 
     /**
      * Pause background health job.
+     *
+     * @return array<mixed>
      */
     public function pauseHealthJob(): array
     {
@@ -750,6 +788,8 @@ class SubtitleHealthCheckService
 
     /**
      * Resume background health job.
+     *
+     * @return array<mixed>
      */
     public function resumeHealthJob(): array
     {
@@ -770,6 +810,8 @@ class SubtitleHealthCheckService
 
     /**
      * Cancel background health job.
+     *
+     * @return array<mixed>
      */
     public function cancelHealthJob(): array
     {
@@ -791,6 +833,9 @@ class SubtitleHealthCheckService
 
     /**
      * Process a single subtitle file according to health rules.
+     *
+     * @param  array<mixed>  $options
+     * @return array<mixed>
      */
     public function processSingleSubtitleFile(string $filePath, array $options = []): array
     {
@@ -1007,7 +1052,7 @@ class SubtitleHealthCheckService
     /**
      * Safely link or update subtitle record ensuring zero duplicates.
      */
-    public function syncSubtitleRecord(?object $mediaModel, string $filePath, string $langCode, string $langName, ?string $oldPath = null): void
+    public function syncSubtitleRecord(MediaItem|Episode|null $mediaModel, string $filePath, string $langCode, string $langName, ?string $oldPath = null): void
     {
         $normNew = str_replace('\\', '/', $filePath);
         $altNew = str_replace('/', '\\', $normNew);

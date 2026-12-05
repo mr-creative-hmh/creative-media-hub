@@ -22,6 +22,12 @@ const props = withDefaults(
         size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
         maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
         showCloseButton?: boolean;
+        /** Full screen on phones. Defaults to on for lg and wider dialogs, which do not fit a phone as a card. */
+        sheetOnMobile?: boolean;
+        /** When false, Esc and clicks outside do not close it (e.g. while a job is running). */
+        dismissible?: boolean;
+        /** Replaces the body's default padding and scrolling (two-pane or self-scrolling layouts). */
+        bodyClass?: HTMLAttributes['class'];
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -32,6 +38,9 @@ const props = withDefaults(
         size: undefined,
         maxWidth: 'lg',
         showCloseButton: true,
+        sheetOnMobile: undefined,
+        dismissible: true,
+        bodyClass: undefined,
         class: undefined,
     },
 );
@@ -42,6 +51,10 @@ const emit = defineEmits<{
 }>();
 
 const resolvedSize = computed(() => props.size ?? props.maxWidth ?? 'lg');
+
+const resolvedSheetOnMobile = computed(
+    () => props.sheetOnMobile ?? !['sm', 'md'].includes(resolvedSize.value),
+);
 
 const { locale } = useLocale();
 
@@ -65,6 +78,12 @@ function handleOpenChange(value: boolean) {
             :aria-label="modalAriaLabel"
             :size="resolvedSize"
             :show-close-button="showCloseButton"
+            :sheet-on-mobile="resolvedSheetOnMobile"
+            @escape-key-down="(event) => !dismissible && event.preventDefault()"
+            @pointer-down-outside="
+                (event) => !dismissible && event.preventDefault()
+            "
+            @interact-outside="(event) => !dismissible && event.preventDefault()"
             :class="
                 cn(
                     'flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0',
@@ -104,7 +123,10 @@ function handleOpenChange(value: boolean) {
             </DialogHeader>
 
             <div
-                class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6"
+                :class="
+                    bodyClass ??
+                    'min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6'
+                "
             >
                 <slot />
             </div>

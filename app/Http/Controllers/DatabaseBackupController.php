@@ -145,6 +145,8 @@ class DatabaseBackupController extends Controller
 
     /**
      * Safely parse sections list from request.
+     *
+     * @return array<mixed>
      */
     protected function parseSections(mixed $sections): array
     {

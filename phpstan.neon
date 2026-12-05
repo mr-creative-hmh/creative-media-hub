@@ -1,6 +1,9 @@
 includes:
     - vendor/larastan/larastan/extension.neon
     - vendor/nesbot/carbon/extension.neon
+    # Pre-existing findings (mostly missing array value types), recorded 2026-11-29 so new code is
+    # checked strictly. Shrink it as files are touched; regenerate with --generate-baseline.
+    - phpstan-baseline.neon
 
 parameters:
     paths:

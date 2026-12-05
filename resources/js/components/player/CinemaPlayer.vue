@@ -19,11 +19,28 @@ import CinemaSubtitleSearchModal from '@/components/player/CinemaSubtitleSearchM
 import CinemaEqualizerModal from '@/components/player/CinemaEqualizerModal.vue';
 import CinemaPlaylistDrawer from '@/components/player/CinemaPlaylistDrawer.vue';
 import CinemaDiagnosticsHud from '@/components/player/CinemaDiagnosticsHud.vue';
+import CinemaShortcutsOverlay from '@/components/player/CinemaShortcutsOverlay.vue';
+import CinemaSkipIntroButton from '@/components/player/CinemaSkipIntroButton.vue';
+import CinemaUpNextCard from '@/components/player/CinemaUpNextCard.vue';
+import {
+    episode as previewEpisodeFrame,
+    movie as previewMovieFrame,
+} from '@/routes/stream/preview';
 
 import { useCinemaPlayback } from '@/composables/player/useCinemaPlayback';
+import { useSkipIntro } from '@/composables/player/useSkipIntro';
+import { useUpNextCountdown } from '@/composables/player/useUpNextCountdown';
 import { useCinemaAudioPipeline } from '@/composables/player/useCinemaAudioPipeline';
 import { useCinemaSubtitles } from '@/composables/player/useCinemaSubtitles';
 import { useCinemaKeyboardShortcuts } from '@/composables/player/useCinemaKeyboardShortcuts';
+import { useAssRenderer } from '@/composables/player/useAssRenderer';
+import { createPausableCountdown } from '@/lib/player/pausableCountdown';
+import {
+    SHADER_LABEL_KEYS,
+    isShaderPreset,
+    nextShaderPreset,
+} from '@/lib/player/shaderPresets';
+import type { ShaderPreset } from '@/lib/player/shaderPresets';
 
 const props = defineProps<{
     item: any;
@@ -34,6 +51,8 @@ const props = defineProps<{
 const emit = defineEmits<{
     (e: 'close'): void;
     (e: 'update:progress', val: number): void;
+    (e: 'change-item', item: any): void;
+    (e: 'time-limit-reached'): void;
 }>();
 
 const { isRTL, t } = useI18n();
@@ -45,6 +64,7 @@ const showSubtitleSearchModal = ref(false);
 const showEqualizerModal = ref(false);
 const showPlaylistDrawer = ref(false);
 const showDiagnosticsHud = ref(false);
+const showShortcutsOverlay = ref(false);
 
 // Template refs
 const videoRef = ref<HTMLVideoElement | null>(null);
@@ -52,7 +72,7 @@ const playerContainerRef = ref<HTMLDivElement | null>(null);
 
 // Interactive visual feedback states
 const touchFeedback = ref<'forward' | 'backward' | null>(null);
-let touchFeedbackTimer: any = null;
+let touchFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
 const triggerTouchFeedback = (dir: 'forward' | 'backward') => {
     touchFeedback.value = dir;
     clearTimeout(touchFeedbackTimer);
@@ -62,7 +82,7 @@ const triggerTouchFeedback = (dir: 'forward' | 'backward') => {
 };
 
 const showCenterPlayIndicator = ref(false);
-let centerPlayTimer: any = null;
+let centerPlayTimer: ReturnType<typeof setTimeout> | undefined;
 const triggerCenterPlayIndicator = () => {
     showCenterPlayIndicator.value = true;
     clearTimeout(centerPlayTimer);
@@ -73,6 +93,7 @@ const triggerCenterPlayIndicator = () => {
 
 const isAnyModalOpen = () => {
     return (
+        showShortcutsOverlay.value ||
         showSubtitlesModal.value ||
         showSubtitleSearchModal.value ||
         showEqualizerModal.value ||
@@ -82,6 +103,10 @@ const isAnyModalOpen = () => {
 };
 
 const closeTopModal = () => {
+    if (showShortcutsOverlay.value) {
+        showShortcutsOverlay.value = false;
+        return true;
+    }
     if (showSubtitleSearchModal.value) {
         showSubtitleSearchModal.value = false;
         return true;
@@ -105,8 +130,9 @@ const closeTopModal = () => {
     return false;
 };
 
-// Controls visibility timer
-let controlsTimeout: any = null;
+// Controls visibility timer: any pointer, key or focus activity shows the controls again.
+const CONTROLS_AUTO_HIDE_MS = 5000;
+let controlsTimeout: ReturnType<typeof setTimeout> | undefined;
 const showControlsTemporarily = () => {
     playback.isControlsVisible.value = true;
     clearTimeout(controlsTimeout);
@@ -115,7 +141,7 @@ const showControlsTemporarily = () => {
             if (!isAnyModalOpen()) {
                 playback.isControlsVisible.value = false;
             }
-        }, 3500);
+        }, CONTROLS_AUTO_HIDE_MS);
     }
 };
 
@@ -134,44 +160,57 @@ const playback = useCinemaPlayback({
 });
 
 // Audio Pipeline Composable (Web Audio API single-source delay & boosts)
+// Negative audio delay reloads the server stream, so wait until nudging settles.
+let negativeDelayTimer: ReturnType<typeof setTimeout> | undefined;
 const audioPipeline = useCinemaAudioPipeline({
     itemKey: playback.itemKey,
     onToast: (msg) => toast.info(msg),
+    onNegativeDelayChange: (negativeMs) => {
+        clearTimeout(negativeDelayTimer);
+        negativeDelayTimer = setTimeout(() => {
+            void playback.setServerAudioDelay(negativeMs);
+        }, 700);
+    },
 });
 
 // Subtitles Composable
 const subtitles = useCinemaSubtitles({
     onToast: (msg) => toast.info(msg),
+    onAssScript: (script) =>
+        script === null
+            ? assRenderer.hide().then(() => false)
+            : assRenderer.show(script),
 });
 
+// Styled (ASS/SSA) subtitles: same clock as the text overlay (stream start offset + delay).
+const assTimeOffset = computed(() => {
+    const streamOffset =
+        (playback.isRemuxStream.value || playback.engineMode.value === 'web') &&
+        playback.remuxStartOffset.value > 0
+            ? playback.remuxStartOffset.value
+            : 0;
+
+    return streamOffset + subtitles.subtitleDelay.value;
+});
+const assRenderer = useAssRenderer(videoRef, assTimeOffset);
+
 // K-Lite MPC-HC Shader Presets
-type ShaderPreset = 'standard' | 'clarity' | 'vivid' | 'night';
-const SHADER_ORDER: ShaderPreset[] = ['standard', 'clarity', 'vivid', 'night'];
-const SHADER_LABELS: Record<ShaderPreset, string> = {
-    standard: 'Standard (Native)',
-    clarity: 'K-Lite Clarity (Sharpen)',
-    vivid: 'HDR Vivid',
-    night: 'Night Vision',
-};
-const initialShader = (() => {
+const initialShader = ((): ShaderPreset => {
     try {
-        const saved = localStorage.getItem(
-            'cinema_shader_preset',
-        ) as ShaderPreset | null;
-        if (saved && SHADER_ORDER.includes(saved)) return saved;
+        const saved = localStorage.getItem('cinema_shader_preset');
+        if (isShaderPreset(saved)) return saved;
     } catch {}
-    return 'standard' as ShaderPreset;
+    return 'standard';
 })();
 const shaderPreset = ref<ShaderPreset>(initialShader);
 
 const cycleShaderPreset = () => {
-    const idx = SHADER_ORDER.indexOf(shaderPreset.value);
-    const next = SHADER_ORDER[(idx + 1) % SHADER_ORDER.length];
+    const next = nextShaderPreset(shaderPreset.value);
     shaderPreset.value = next;
     try {
         localStorage.setItem('cinema_shader_preset', next);
     } catch {}
-    toast.info(`Shader: ${SHADER_LABELS[next]}`);
+    toast.info(t('player.shader_toast', { name: t(SHADER_LABEL_KEYS[next]) }));
 };
 
 const videoShaderStyle = computed(() => {
@@ -238,11 +277,16 @@ const playPrevious = () => {
 };
 
 const changeActiveMedia = (newItem: any) => {
+    dismissResumeBanner();
+    emit('change-item', newItem);
     playback.savePlaybackProgress();
     playback.destroyWebEngine();
     playback.activeItem.value = newItem;
+    playback.resetPlaybackRecovery();
     playback.currentTime.value = 0;
     playback.remuxStartOffset.value = 0;
+    // The next item starts from the beginning, never at the resume point of the previous one.
+    playback.pendingInitialSeek.value = 0;
     const exactDur = Number(newItem?.duration_seconds) || 0;
     const fallbackDur = Number(newItem?.runtime_minutes)
         ? Number(newItem.runtime_minutes) * 60
@@ -254,6 +298,7 @@ const changeActiveMedia = (newItem: any) => {
     playback.isRemuxStream.value = nextMode !== 'direct';
 
     subtitles.selectedSubtitleId.value = 'off';
+    void assRenderer.hide();
     subtitles.parsedCues.value = [];
     subtitles.activeCueText.value = '';
 
@@ -272,8 +317,106 @@ const changeActiveMedia = (newItem: any) => {
     }, 50);
 };
 
+// Seek bar preview frames (one per 10 s, so nearby positions reuse the cached image).
+const PREVIEW_BUCKET_SECONDS = 10;
+const previewUrl = (seconds: number): string | null => {
+    const item = playback.activeItem.value;
+    const id = Number(item?.watchable_id || item?.id);
+    if (!id) {
+        return null;
+    }
+
+    const t =
+        Math.floor(Math.max(0, seconds) / PREVIEW_BUCKET_SECONDS) *
+        PREVIEW_BUCKET_SECONDS;
+    const options = { query: { t } };
+
+    return playback.isEpisode.value
+        ? previewEpisodeFrame.url(id, options)
+        : previewMovieFrame.url(id, options);
+};
+
+// Subtitle shortcuts: G/H shift timing, -/+ step through the sizes.
+const SUBTITLE_SIZES = ['sm', 'md', 'lg', 'xl'] as const;
+const handleSubtitleDelay = (deltaSeconds: number) => {
+    subtitles.adjustSubtitleDelay(deltaSeconds);
+    toast.info(
+        t('player.subtitle_sync_sec', { sec: subtitles.subtitleDelay.value }),
+    );
+};
+const handleSubtitleSize = (direction: 1 | -1) => {
+    const current = SUBTITLE_SIZES.indexOf(
+        subtitles.subtitleFontSize.value as (typeof SUBTITLE_SIZES)[number],
+    );
+    const next =
+        SUBTITLE_SIZES[
+            Math.max(
+                0,
+                Math.min(
+                    SUBTITLE_SIZES.length - 1,
+                    (current < 0 ? 1 : current) + direction,
+                ),
+            )
+        ];
+    subtitles.setSubtitleFontSize(next);
+    toast.info(t('player.subtitle_size_toast', { size: next.toUpperCase() }));
+};
+
+// "Resumed at …" banner with a Start over action, shown briefly when playback resumes.
+const RESUME_BANNER_MIN_SECONDS = 30;
+const resumedAt = ref(
+    playback.currentTime.value >= RESUME_BANNER_MIN_SECONDS
+        ? playback.currentTime.value
+        : 0,
+);
+const showResumeBanner = ref(resumedAt.value > 0);
+const RESUME_BANNER_MS = 10000;
+const resumeBannerCountdown = createPausableCountdown(RESUME_BANNER_MS, () =>
+    dismissResumeBanner(),
+);
+const dismissResumeBanner = () => {
+    showResumeBanner.value = false;
+    resumeBannerCountdown.cancel();
+};
+
+// The banner waits while it is hovered or holds focus, then finishes its countdown.
+let isResumeBannerHovered = false;
+let isResumeBannerFocused = false;
+const syncResumeBannerCountdown = () => {
+    if (isResumeBannerHovered || isResumeBannerFocused) {
+        resumeBannerCountdown.pause();
+    } else {
+        resumeBannerCountdown.resume();
+    }
+};
+const setResumeBannerHovered = (hovered: boolean) => {
+    isResumeBannerHovered = hovered;
+    syncResumeBannerCountdown();
+};
+const handleResumeBannerFocusIn = () => {
+    isResumeBannerFocused = true;
+    syncResumeBannerCountdown();
+};
+const handleResumeBannerFocusOut = (e: FocusEvent) => {
+    const banner = e.currentTarget as HTMLElement | null;
+    isResumeBannerFocused = !!banner?.contains(e.relatedTarget as Node | null);
+    syncResumeBannerCountdown();
+};
+const startOver = () => {
+    dismissResumeBanner();
+    handleSeek(0);
+};
+
 // Keyboard Shortcuts Composable
 useCinemaKeyboardShortcuts({
+    onNext: () => playNext(),
+    onPrevious: () => playPrevious(),
+    onSubtitleDelay: handleSubtitleDelay,
+    onSubtitleSize: handleSubtitleSize,
+    onSkipIntro: () => skipIntro.skipIntro(),
+    onToggleHelp: () => {
+        showShortcutsOverlay.value = !showShortcutsOverlay.value;
+    },
     onTogglePlay: () => handleTogglePlay(),
     onSeekRelative: (sec) => handleSeekRelative(sec),
     onVolumeUp: () => playback.setVolume(playback.volume.value + 0.05),
@@ -331,22 +474,50 @@ const handleSeek = (seconds: number) => {
     playback.executeSeek(seconds);
 };
 
+const skipIntro = useSkipIntro({
+    currentTime: playback.currentTime,
+    segments: computed(() => playback.activeItem.value?.segments),
+    onSeek: handleSeek,
+});
+
+const upNext = useUpNextCountdown({
+    currentTime: playback.currentTime,
+    duration: playback.duration,
+    hasNext,
+    itemKey: computed(() => playback.activeItem.value?.id),
+    creditsStart: skipIntro.creditsStart,
+    onPlayNext: () => playNext(),
+});
+
+watch(playback.timeLimitReached, (reached) => {
+    if (reached) {
+        playback.videoRef.value?.pause();
+        emit('time-limit-reached');
+    }
+});
+
+const nextItemTitle = computed(
+    () => currentPlaylist.value[currentIndex.value + 1]?.title ?? '',
+);
+
+const disableUpNext = () => {
+    upNext.setEnabled(false);
+    toast.info(t('player.up_next_turned_off'));
+};
+
 const handleVideoEnded = () => {
     playback.savePlaybackProgress(true);
-    if (hasNext.value) {
-        toast.info(t('player.autoplay_next') || 'Playing next episode...');
-        setTimeout(() => {
-            if (hasNext.value) {
-                playNext();
-            }
-        }, 1500);
-    } else {
-        toast.info(t('player.playback_completed') || 'Playback completed');
+    if (!hasNext.value) {
+        toast.info(t('player.playback_completed'));
+        return;
+    }
+    if (upNext.isEnabled.value) {
+        upNext.markEnded();
     }
 };
 
 // Lifecycle
-let progressInterval: any = null;
+let progressInterval: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
     subtitles.updateActiveCue(playback.currentTime.value);
     const type = playback.isEpisode.value ? 'episode' : 'movie';
@@ -375,14 +546,23 @@ onMounted(() => {
     if (playback.engineMode.value === 'web') {
         playback.initWebEngine();
     }
+
+    if (showResumeBanner.value) {
+        resumeBannerCountdown.start();
+    }
+
+    window.addEventListener('keydown', showControlsTemporarily);
 });
 
 onBeforeUnmount(() => {
     playback.destroyWebEngine();
     clearInterval(progressInterval);
     clearTimeout(controlsTimeout);
+    clearTimeout(negativeDelayTimer);
     clearTimeout(touchFeedbackTimer);
     clearTimeout(centerPlayTimer);
+    resumeBannerCountdown.cancel();
+    window.removeEventListener('keydown', showControlsTemporarily);
     playback.savePlaybackProgress();
 });
 </script>
@@ -393,12 +573,18 @@ onBeforeUnmount(() => {
         dir="ltr"
         @mousemove="showControlsTemporarily"
         @click="showControlsTemporarily"
+        @focusin="showControlsTemporarily"
         class="group/player fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black font-sans select-none"
         :class="{
             'cursor-none':
                 !playback.isControlsVisible.value && playback.isPlaying.value,
         }"
     >
+        <!--
+            dir="ltr" is deliberate: the player stays LTR in every language so the timeline,
+            seek arrows and controls follow the video. Arabic text inside sets its own dir="auto".
+        -->
+
         <!-- Inline SVG K-Lite MPC-HC Luma Sharpen Shader -->
         <svg
             aria-hidden="true"
@@ -431,7 +617,7 @@ onBeforeUnmount(() => {
             @pause="handlePause"
             @timeupdate="playback.onTimeUpdate"
             @ended="handleVideoEnded"
-            @error="playback.handleDirectVideoError"
+            @error="playback.handleVideoError"
             @waiting="playback.isBuffering.value = true"
             @playing="
                 playback.isBuffering.value = false;
@@ -483,10 +669,10 @@ onBeforeUnmount(() => {
         >
             <div
                 v-if="touchFeedback === 'backward'"
-                class="pointer-events-none absolute left-16 z-30 flex animate-pulse items-center gap-2 rounded-full border border-white/20 bg-black/70 px-5 py-2.5 text-sm font-bold tracking-wide text-white shadow-2xl backdrop-blur-md"
+                class="pointer-events-none absolute left-16 z-30 flex items-center gap-2 rounded-full border border-white/20 bg-black/70 px-5 py-2.5 text-sm font-bold tracking-wide text-white shadow-2xl backdrop-blur-md"
             >
                 <svg
-                    class="h-5 w-5 text-amber-400"
+                    class="text-warning-400 h-5 w-5"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -512,11 +698,11 @@ onBeforeUnmount(() => {
         >
             <div
                 v-if="touchFeedback === 'forward'"
-                class="pointer-events-none absolute right-16 z-30 flex animate-pulse items-center gap-2 rounded-full border border-white/20 bg-black/70 px-5 py-2.5 text-sm font-bold tracking-wide text-white shadow-2xl backdrop-blur-md"
+                class="pointer-events-none absolute right-16 z-30 flex items-center gap-2 rounded-full border border-white/20 bg-black/70 px-5 py-2.5 text-sm font-bold tracking-wide text-white shadow-2xl backdrop-blur-md"
             >
                 <span>+10s</span>
                 <svg
-                    class="h-5 w-5 text-amber-400"
+                    class="text-warning-400 h-5 w-5"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -535,7 +721,7 @@ onBeforeUnmount(() => {
         <Transition name="fade">
             <div
                 v-if="playback.isBuffering.value"
-                class="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/45 backdrop-blur-xs transition-all"
+                class="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/45 backdrop-blur-xs transition"
             >
                 <CinemaLoader
                     size="md"
@@ -544,6 +730,28 @@ onBeforeUnmount(() => {
                 />
             </div>
         </Transition>
+
+        <!-- Playback error (every mode failed) -->
+        <div
+            v-if="playback.playbackError.value"
+            role="alert"
+            class="absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-6"
+        >
+            <div
+                class="cf-glass-elevated border-border/80 max-w-sm space-y-4 rounded-2xl border p-6 text-center"
+            >
+                <p class="text-foreground text-sm font-semibold">
+                    {{ playback.playbackError.value }}
+                </p>
+                <button
+                    type="button"
+                    class="bg-primary text-primary-foreground min-h-11 rounded-xl px-5 py-2.5 text-xs font-black"
+                    @click="playback.retryPlayback()"
+                >
+                    {{ t('player.retry') }}
+                </button>
+            </div>
+        </div>
 
         <!-- Subtitle Overlay -->
         <CinemaSubtitleOverlay
@@ -563,13 +771,15 @@ onBeforeUnmount(() => {
             :live-resolution="playback.liveResolution.value"
             :is-controls-visible="playback.isControlsVisible.value"
             @close="emit('close')"
+            :data-saver="playback.dataSaver.value"
             @toggle-stream="playback.toggleStreamEngine"
+            @toggle-data-saver="playback.toggleDataSaver"
             @toggle-shader="cycleShaderPreset"
         />
 
         <!-- Bottom Controls Dock -->
         <div
-            class="pointer-events-auto absolute inset-x-0 bottom-0 z-30 space-y-2 bg-gradient-to-t from-black/95 via-black/60 to-transparent p-4 transition-all duration-300 sm:p-6"
+            class="pointer-events-auto absolute inset-x-0 bottom-0 z-30 space-y-2 bg-gradient-to-t from-black/95 via-black/60 to-transparent p-4 transition duration-300 sm:p-6"
             :class="{
                 'pointer-events-none translate-y-4 opacity-0':
                     !playback.isControlsVisible.value,
@@ -582,7 +792,9 @@ onBeforeUnmount(() => {
                 :buffered-percent="playback.bufferedPercent.value"
                 :progress-percent="playback.progressPercent.value"
                 :format-time="playback.formatTime"
+                :preview-url="previewUrl"
                 @seek="handleSeek"
+                @seek-relative="handleSeekRelative"
             />
 
             <!-- Control Bar Buttons -->
@@ -611,9 +823,44 @@ onBeforeUnmount(() => {
                 @toggle-equalizer="showEqualizerModal = !showEqualizerModal"
                 @toggle-playlist="showPlaylistDrawer = !showPlaylistDrawer"
                 @toggle-diagnostics="showDiagnosticsHud = !showDiagnosticsHud"
+                @toggle-help="showShortcutsOverlay = !showShortcutsOverlay"
                 @toggle-fullscreen="playback.toggleFullscreen"
             />
         </div>
+
+        <!-- Resumed-at banner -->
+        <Transition
+            enter-active-class="transition duration-200 ease-out"
+            enter-from-class="opacity-0 -translate-y-2"
+            leave-active-class="transition duration-200 ease-in"
+            leave-to-class="opacity-0 -translate-y-2"
+        >
+            <div
+                v-if="showResumeBanner"
+                role="status"
+                :dir="isRTL ? 'rtl' : 'ltr'"
+                class="absolute top-20 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-full border border-white/15 bg-black/75 py-1.5 ps-4 pe-1.5 text-sm text-white shadow-2xl backdrop-blur-md"
+                @mouseenter="setResumeBannerHovered(true)"
+                @mouseleave="setResumeBannerHovered(false)"
+                @focusin="handleResumeBannerFocusIn"
+                @focusout="handleResumeBannerFocusOut"
+            >
+                <span class="whitespace-nowrap tabular-nums">
+                    {{
+                        t('player.resumed_at', {
+                            time: playback.formatTime(resumedAt),
+                        })
+                    }}
+                </span>
+                <button
+                    type="button"
+                    class="hover:bg-accent-300 focus-visible:ring-accent-400 min-h-11 rounded-full bg-white px-3.5 text-xs font-bold whitespace-nowrap text-black transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                    @click.stop="startOver"
+                >
+                    {{ t('player.start_over') }}
+                </button>
+            </div>
+        </Transition>
 
         <!-- Modals & Drawers -->
         <CinemaSubtitlesModal
@@ -701,6 +948,30 @@ onBeforeUnmount(() => {
             :remux-start-offset="playback.remuxStartOffset.value"
             :audio-delay-ms="audioPipeline.audioDelayMs.value"
             @close="showDiagnosticsHud = false"
+        />
+
+        <CinemaShortcutsOverlay
+            :is-open="showShortcutsOverlay"
+            :autoplay-next="upNext.isEnabled.value"
+            @close="showShortcutsOverlay = false"
+            @update:autoplay-next="upNext.setEnabled"
+        />
+
+        <CinemaSkipIntroButton
+            v-if="skipIntro.isInIntro.value && !upNext.isVisible.value"
+            :is-controls-visible="playback.isControlsVisible.value"
+            @skip="skipIntro.skipIntro"
+        />
+
+        <CinemaUpNextCard
+            v-if="upNext.isVisible.value"
+            :next-title="nextItemTitle"
+            :seconds-left="upNext.secondsLeft.value"
+            :countdown-seconds="upNext.countdownSeconds"
+            :is-controls-visible="playback.isControlsVisible.value"
+            @play-now="upNext.playNow"
+            @cancel="upNext.cancel"
+            @disable="disableUpNext"
         />
     </div>
 </template>

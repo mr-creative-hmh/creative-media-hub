@@ -191,4 +191,51 @@ class IncrementalScanTest extends TestCase
         $this->drainScanner($scanner);
         $this->assertEquals(2, MediaItem::count());
     }
+
+    public function test_duplicate_copies_of_an_episode_do_not_swap_or_requeue_on_incremental_scans(): void
+    {
+        File::makeDirectory("{$this->testDir}/Dark Matter/Season 01", 0755, true);
+        // Byte-identical copies, like the real "Title.mkv" / "Title [1080p].mkv" pairs.
+        File::put("{$this->testDir}/Dark Matter/Season 01/Dark Matter - S01E01 - Pilot.mkv", 'same episode bytes');
+        File::put("{$this->testDir}/Dark Matter/Season 01/Dark Matter - S01E01 - Pilot [1080p].mkv", 'same episode bytes');
+        $directories = [['path' => $this->testDir, 'type' => 'series']];
+
+        $scanner = app(VirtualLibraryScannerService::class);
+        $scanner->initScan($directories, 'fresh');
+        $this->drainScanner($scanner);
+
+        $this->assertSame(1, Episode::count());
+        $indexedPath = Episode::first()->file_path;
+
+        foreach ([1, 2] as $run) {
+            $init = $scanner->initScan($directories, 'incremental');
+            $this->drainScanner($scanner);
+
+            $this->assertSame(0, $init['total_files'], "Incremental scan #{$run} re-queued a duplicate copy.");
+            $this->assertSame($indexedPath, Episode::first()->file_path);
+        }
+
+        $this->assertSame(1, Episode::count());
+    }
+
+    public function test_incremental_scan_follows_a_renamed_episode_file(): void
+    {
+        File::makeDirectory("{$this->testDir}/Dark Matter/Season 01", 0755, true);
+        $oldPath = $this->createVideo('Dark Matter/Season 01/Dark Matter - S01E02 - Old Name.mkv');
+        $directories = [['path' => $this->testDir, 'type' => 'series']];
+
+        $scanner = app(VirtualLibraryScannerService::class);
+        $scanner->initScan($directories, 'fresh');
+        $this->drainScanner($scanner);
+
+        $newPath = "{$this->testDir}/Dark Matter/Season 01/Dark Matter - S01E02 - New Name.mkv";
+        File::move($oldPath, $newPath);
+
+        $init = $scanner->initScan($directories, 'incremental');
+        $this->drainScanner($scanner);
+
+        $this->assertSame(1, $init['total_files']);
+        $this->assertSame(1, Episode::count());
+        $this->assertSame(str_replace('\\', '/', $newPath), Episode::first()->file_path);
+    }
 }

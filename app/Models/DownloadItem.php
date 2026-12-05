@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $error_details
  * @property string $download_type
  * @property ?string $destination_folder
- * @property ?array<int, mixed> $torrent_files
+ * @property ?array<string, mixed> $torrent_files
  * @property ?array<int, mixed> $selected_files
  * @property ?string $info_hash
  * @property ?string $aria2_gid

@@ -1,0 +1,204 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Episode;
+use App\Models\MediaSegment;
+use App\Models\Season;
+use App\Models\Series;
+use App\Services\Media\AudioFingerprintService;
+use App\Services\Media\IntroCreditsDetectionService;
+use App\Services\Media\SharedAudioSegmentMatcher;
+use App\Services\Streaming\WatchHistoryService;
+use App\Support\BackgroundArtisan;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Mockery;
+use Tests\TestCase;
+
+class IntroCreditsDetectionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Season $season;
+
+    /** @var list<Episode> */
+    private array $episodes = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $series = Series::create(['title' => 'Dark']);
+        $this->season = Season::create(['series_id' => $series->id, 'season_number' => 1, 'title' => 'Season 1']);
+
+        foreach ([1, 2, 3] as $number) {
+            $this->episodes[] = Episode::create([
+                'series_id' => $series->id,
+                'season_id' => $this->season->id,
+                'episode_number' => $number,
+                'title' => "Episode {$number}",
+                'file_path' => tempnam(sys_get_temp_dir(), 'ep'),
+                'duration_seconds' => 3000,
+            ]);
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->episodes as $episode) {
+            @unlink((string) $episode->file_path);
+        }
+
+        parent::tearDown();
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function points(int $count, int $seed): array
+    {
+        mt_srand($seed);
+
+        return array_map(fn (): int => mt_rand(0, 0xFFFFFFFF), range(1, $count));
+    }
+
+    /**
+     * Each episode: a unique cold open of 100 + 10 * index points, then the same 300-point theme.
+     * Its credits window: 1000 unique points, then the same 500-point credits music.
+     */
+    private function fakeFingerprints(): void
+    {
+        $theme = $this->points(300, 100);
+        $creditsMusic = $this->points(500, 200);
+        $byPath = [];
+        foreach ($this->episodes as $index => $episode) {
+            $byPath[$episode->file_path] = [
+                'intro' => [...$this->points(100 + $index * 10, $index + 1), ...$theme, ...$this->points(1000, $index + 10)],
+                'credits' => [...$this->points(1000, $index + 20), ...$creditsMusic, ...$this->points(100, $index + 30)],
+            ];
+        }
+
+        $fake = Mockery::mock(AudioFingerprintService::class);
+        $fake->shouldReceive('fingerprint')->andReturnUsing(
+            fn (string $path, float $start): array => $byPath[$path][$start > 0 ? 'credits' : 'intro'],
+        );
+        $this->app->instance(AudioFingerprintService::class, $fake);
+    }
+
+    public function test_it_stores_the_shared_intro_and_credits_of_each_episode(): void
+    {
+        $this->fakeFingerprints();
+
+        $summary = app(IntroCreditsDetectionService::class)->detectSeason($this->season);
+
+        $this->assertSame(['episodes' => 3, 'intros' => 3, 'credits' => 3], $summary);
+
+        $point = SharedAudioSegmentMatcher::SECONDS_PER_POINT;
+        $intro = MediaSegment::where('episode_id', $this->episodes[1]->id)->where('type', 'intro')->sole();
+        $this->assertEqualsWithDelta(110 * $point, $intro->start_seconds, 0.2);
+        $this->assertEqualsWithDelta(410 * $point, $intro->end_seconds, 0.2);
+        $this->assertSame('auto', $intro->source);
+
+        $credits = MediaSegment::where('episode_id', $this->episodes[0]->id)->where('type', 'credits')->sole();
+        $this->assertEqualsWithDelta(2700 + 1000 * $point, $credits->start_seconds, 0.2);
+    }
+
+    public function test_it_never_overwrites_a_manual_segment(): void
+    {
+        $this->fakeFingerprints();
+        MediaSegment::factory()->manual()->create([
+            'episode_id' => $this->episodes[0]->id,
+            'start_seconds' => 5,
+            'end_seconds' => 50,
+        ]);
+
+        app(IntroCreditsDetectionService::class)->detectSeason($this->season, force: true);
+
+        $intro = MediaSegment::where('episode_id', $this->episodes[0]->id)->where('type', 'intro')->sole();
+        $this->assertSame(5.0, $intro->start_seconds);
+        $this->assertSame('manual', $intro->source);
+    }
+
+    public function test_admin_can_set_and_clear_a_segment_by_hand(): void
+    {
+        $episode = $this->episodes[0];
+
+        $this->putJson(route('api.episodes.segments.update', [$episode, 'intro']), ['start_seconds' => 12, 'end_seconds' => 70])
+            ->assertOk()
+            ->assertJsonPath('segment.source', 'manual');
+
+        $this->putJson(route('api.episodes.segments.update', [$episode, 'intro']), ['start_seconds' => 80, 'end_seconds' => 70])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('end_seconds');
+
+        $this->deleteJson(route('api.episodes.segments.destroy', [$episode, 'intro']))->assertOk();
+        $this->assertDatabaseCount('media_segments', 0);
+    }
+
+    public function test_detection_for_a_series_starts_in_the_background(): void
+    {
+        $background = Mockery::mock(BackgroundArtisan::class);
+        $background->shouldReceive('run')->once()->with('media:detect-segments', ['--series' => $this->season->series_id])->andReturnTrue();
+        $this->app->instance(BackgroundArtisan::class, $background);
+
+        $this->postJson(route('api.series.detect-segments', $this->season->series_id))->assertAccepted();
+    }
+
+    public function test_the_library_wide_run_checks_each_season_once_until_it_gets_a_new_episode(): void
+    {
+        $this->fakeFingerprints();
+
+        $this->artisan('media:detect-segments', ['--all' => true])->assertSuccessful();
+        $this->assertNotNull($this->season->fresh()->segments_checked_at);
+        $this->assertSame(6, MediaSegment::count());
+
+        // Already checked: a second run does not touch the season.
+        MediaSegment::query()->delete();
+        $this->artisan('media:detect-segments', ['--all' => true])->assertSuccessful();
+        $this->assertSame(0, MediaSegment::count());
+
+        // A new episode in the season puts it back in line.
+        Episode::create(['series_id' => $this->season->series_id, 'season_id' => $this->season->id, 'episode_number' => 9, 'title' => 'New']);
+        $this->assertNull($this->season->fresh()->segments_checked_at);
+    }
+
+    public function test_library_wide_detection_starts_in_the_background_and_shows_on_the_health_panel(): void
+    {
+        $background = Mockery::mock(BackgroundArtisan::class);
+        $background->shouldReceive('run')->once()->with('media:detect-segments', ['--all' => true])->andReturnTrue();
+        $this->app->instance(BackgroundArtisan::class, $background);
+
+        $this->postJson(route('api.segments.detect-all'))->assertAccepted();
+
+        $this->get(route('analytics.index'))->assertInertia(fn ($page) => $page
+            ->loadDeferredProps(fn ($reload) => $reload
+                ->where('health.intro_detection.checked_seasons', 0)
+                ->where('health.intro_detection.total_seasons', 1)
+                ->where('health.intro_detection.running', false)
+                ->where('health.intro_detection.status', 'warning')));
+    }
+
+    public function test_the_player_playlist_carries_each_episodes_segments(): void
+    {
+        MediaSegment::factory()->create(['episode_id' => $this->episodes[0]->id, 'start_seconds' => 10, 'end_seconds' => 60]);
+        MediaSegment::factory()->credits()->create(['episode_id' => $this->episodes[0]->id, 'start_seconds' => 2900, 'end_seconds' => 3000]);
+
+        $playlist = app(WatchHistoryService::class)->buildPlaylistForWatchable($this->episodes[0]);
+
+        $this->assertEqualsCanonicalizing([
+            ['type' => 'intro', 'start' => 10.0, 'end' => 60.0],
+            ['type' => 'credits', 'start' => 2900.0, 'end' => 3000.0],
+        ], $playlist[0]['segments']);
+        $this->assertSame([], $playlist[1]['segments']);
+    }
+
+    public function test_the_watch_page_item_carries_its_segments(): void
+    {
+        MediaSegment::factory()->create(['episode_id' => $this->episodes[0]->id, 'start_seconds' => 10, 'end_seconds' => 60]);
+
+        $this->get(route('watch.episode', $this->episodes[0]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('item.segments', [['type' => 'intro', 'start' => 10, 'end' => 60]]));
+    }
+}

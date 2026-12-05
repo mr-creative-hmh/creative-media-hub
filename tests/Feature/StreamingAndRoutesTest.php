@@ -19,15 +19,15 @@ class StreamingAndRoutesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_movie_streaming_endpoint_responds(): void
+    public function test_movie_stream_without_a_file_on_disk_is_not_found(): void
     {
         $movie = MediaItem::create([
             'title' => 'Interstellar',
             'release_year' => 2014,
         ]);
 
-        $response = $this->get(route('stream.movie', $movie));
-        $this->assertTrue(in_array($response->getStatusCode(), [200, 206, 302]));
+        // No fallback to an external sample video: the player shows "file not available".
+        $this->get(route('stream.movie', $movie))->assertNotFound();
     }
 
     public function test_subtitle_endpoint_returns_webvtt(): void
@@ -144,6 +144,7 @@ class StreamingAndRoutesTest extends TestCase
         ]);
 
         WatchHistory::create([
+            'user_id' => auth()->id(),
             'watchable_id' => $movie->id,
             'watchable_type' => MediaItem::class,
             'progress_seconds' => 500,
@@ -153,6 +154,7 @@ class StreamingAndRoutesTest extends TestCase
         ]);
 
         WatchHistory::create([
+            'user_id' => auth()->id(),
             'watchable_id' => $episode->id,
             'watchable_type' => Episode::class,
             'progress_seconds' => 300,
@@ -192,6 +194,7 @@ class StreamingAndRoutesTest extends TestCase
         ]);
 
         WatchHistory::create([
+            'user_id' => auth()->id(),
             'watchable_id' => $movie->id,
             'watchable_type' => MediaItem::class,
             'progress_seconds' => 120,
@@ -263,6 +266,7 @@ class StreamingAndRoutesTest extends TestCase
         ]);
 
         $history = WatchHistory::create([
+            'user_id' => auth()->id(),
             'watchable_id' => $movie->id,
             'watchable_type' => MediaItem::class,
             'progress_seconds' => 120,
@@ -288,6 +292,7 @@ class StreamingAndRoutesTest extends TestCase
         $ep2 = Episode::create(['series_id' => $series->id, 'season_id' => $season->id, 'episode_number' => 2, 'title' => 'Cat\'s in the Bag']);
 
         $h1 = WatchHistory::create([
+            'user_id' => auth()->id(),
             'watchable_id' => $ep1->id,
             'watchable_type' => Episode::class,
             'progress_seconds' => 100,
@@ -297,6 +302,7 @@ class StreamingAndRoutesTest extends TestCase
         ]);
 
         $h2 = WatchHistory::create([
+            'user_id' => auth()->id(),
             'watchable_id' => $ep2->id,
             'watchable_type' => Episode::class,
             'progress_seconds' => 200,
@@ -322,6 +328,7 @@ class StreamingAndRoutesTest extends TestCase
         $ep = Episode::create(['series_id' => $series->id, 'season_id' => $season->id, 'episode_number' => 1, 'title' => 'Secrets']);
 
         $h1 = WatchHistory::create([
+            'user_id' => auth()->id(),
             'watchable_id' => $ep->id,
             'watchable_type' => Episode::class,
             'progress_seconds' => 300,
@@ -331,6 +338,7 @@ class StreamingAndRoutesTest extends TestCase
         ]);
 
         $h2 = WatchHistory::create([
+            'user_id' => auth()->id(),
             'watchable_id' => $movie->id,
             'watchable_type' => MediaItem::class,
             'progress_seconds' => 500,
@@ -346,6 +354,7 @@ class StreamingAndRoutesTest extends TestCase
         $collidingMovie = MediaItem::create(['title' => 'Colliding Movie', 'release_year' => 2023]);
         // Set colliding watch history for movie with watchable_id = $targetId
         $hMovie = WatchHistory::create([
+            'user_id' => auth()->id(),
             'watchable_id' => $collidingMovie->id,
             'watchable_type' => MediaItem::class,
             'progress_seconds' => 450,
@@ -372,6 +381,7 @@ class StreamingAndRoutesTest extends TestCase
         ]);
 
         WatchHistory::create([
+            'user_id' => auth()->id(),
             'watchable_id' => $movie->id,
             'watchable_type' => MediaItem::class,
             'progress_seconds' => 500,
@@ -430,6 +440,7 @@ class StreamingAndRoutesTest extends TestCase
         ]);
 
         WatchHistory::create([
+            'user_id' => auth()->id(),
             'watchable_id' => $ep2->id,
             'watchable_type' => Episode::class,
             'progress_seconds' => 600,
@@ -465,6 +476,7 @@ class StreamingAndRoutesTest extends TestCase
         ]);
 
         WatchHistory::create([
+            'user_id' => auth()->id(),
             'watchable_id' => $m1->id,
             'watchable_type' => MediaItem::class,
             'progress_seconds' => 900,
@@ -579,7 +591,8 @@ class StreamingAndRoutesTest extends TestCase
         $this->assertContains('-analyzeduration', $cmd);
         $this->assertContains('-noaccurate_seek', $cmd);
         $this->assertContains('-ss', $cmd);
-        $this->assertContains('320', $cmd);
+        // No probe-able file: the keyframe falls back to the requested time, then the +0.2 s nudge.
+        $this->assertContains('320.2', $cmd);
         $this->assertContains('-frag_duration', $cmd);
         $this->assertContains('500000', $cmd);
         $this->assertContains('-min_frag_duration', $cmd);
@@ -721,5 +734,13 @@ class StreamingAndRoutesTest extends TestCase
         $noCapRequest = Request::create('/stream/remux/movie/1', 'GET');
         $fallbackArgs = $service->resolveVideoEncodeArgs('hevc', 'mkv', $noCapRequest);
         $this->assertNotContains('copy', $fallbackArgs);
+    }
+
+    public function test_remux_and_mse_streams_return_not_found_when_movie_has_no_file(): void
+    {
+        $movie = MediaItem::create(['title' => 'No File', 'file_path' => null]);
+
+        $this->get(route('stream.remux.movie', $movie))->assertNotFound();
+        $this->get(route('stream.mse.movie', $movie))->assertNotFound();
     }
 }

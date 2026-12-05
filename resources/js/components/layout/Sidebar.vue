@@ -1,10 +1,18 @@
-﻿<script setup lang="ts">
-import { computed, reactive } from 'vue';
+<script setup lang="ts">
+import {
+    computed,
+    onBeforeUnmount,
+    reactive,
+    ref,
+    watch,
+    type Component,
+} from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { useDownloader } from '@/composables/useDownloader';
 import { useActivityCenter } from '@/composables/useActivityCenter';
 import AppLogo from '@/components/common/AppLogo.vue';
+import { Button } from '@/components/ui/button';
 import {
     Tooltip,
     TooltipContent,
@@ -68,11 +76,36 @@ const { activeDownloads } = useDownloader();
 const { isAnyRunning, isAnyPaused, activeJobsCount, openActivityCenter } =
     useActivityCenter();
 
-const user = computed(() => (page.props.auth as any)?.user);
+const user = computed(() => page.props.auth?.user);
 const isAdmin = computed(() =>
     Boolean(user.value?.is_admin || user.value?.role === 'admin'),
 );
 const activeDownloadsCount = computed(() => activeDownloads.value.length);
+
+/** True for a moment after the downloads count changes, to pulse the badge once. */
+const isDownloadsBadgeBumping = ref(false);
+let downloadsBadgeBumpTimer: ReturnType<typeof setTimeout> | null = null;
+
+watch(activeDownloadsCount, (count, previousCount) => {
+    if (count === previousCount || count === 0) {
+        return;
+    }
+
+    isDownloadsBadgeBumping.value = true;
+    if (downloadsBadgeBumpTimer) {
+        clearTimeout(downloadsBadgeBumpTimer);
+    }
+    downloadsBadgeBumpTimer = setTimeout(() => {
+        isDownloadsBadgeBumping.value = false;
+        downloadsBadgeBumpTimer = null;
+    }, 1000);
+});
+
+onBeforeUnmount(() => {
+    if (downloadsBadgeBumpTimer) {
+        clearTimeout(downloadsBadgeBumpTimer);
+    }
+});
 
 interface NavSection {
     id: string;
@@ -82,7 +115,7 @@ interface NavSection {
     items: {
         nameKey: string;
         href: string;
-        icon: any;
+        icon: Component;
         pattern: string;
         adminOnly?: boolean;
     }[];
@@ -251,6 +284,7 @@ const handleLogout = () => {
                 :class="isCollapsed ? 'justify-center' : 'justify-start'"
             >
                 <Link
+                    :aria-label="t('common.home')"
                     :href="home.url()"
                     prefetch
                     class="flex max-w-full min-w-0 items-center overflow-hidden"
@@ -277,7 +311,7 @@ const handleLogout = () => {
                     <button
                         v-if="!isCollapsed"
                         type="button"
-                        class="text-muted-foreground/80 hover:text-foreground mb-1 flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-start text-[10px] font-black tracking-wider uppercase transition-colors"
+                        class="text-muted-foreground/80 hover:text-foreground text-2xs mb-1 flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-start font-black tracking-wider uppercase transition-colors"
                         :aria-expanded="isSectionOpen(section)"
                         @click="toggleSection(section)"
                     >
@@ -309,7 +343,7 @@ const handleLogout = () => {
                                         <Link
                                             :href="item.href"
                                             prefetch
-                                            class="group relative flex size-11 w-full cursor-pointer items-center justify-center rounded-2xl transition-all"
+                                            class="group relative flex size-11 w-full cursor-pointer items-center justify-center rounded-2xl transition"
                                             :class="
                                                 isCurrentUrl(item.pattern)
                                                     ? 'bg-primary/15 text-primary border-primary/30 border font-bold shadow-xs'
@@ -331,7 +365,12 @@ const handleLogout = () => {
                                                         downloadsRoute.url() &&
                                                     activeDownloadsCount > 0
                                                 "
-                                                class="bg-primary text-primary-foreground absolute -end-1 -top-1 flex size-4 items-center justify-center rounded-full font-mono text-[9px] font-bold"
+                                                :key="activeDownloadsCount"
+                                                class="bg-primary text-primary-foreground text-2xs absolute -end-1 -top-1 flex size-4 items-center justify-center rounded-full font-mono font-bold"
+                                                :class="{
+                                                    'sidebar-badge-bump':
+                                                        isDownloadsBadgeBumping,
+                                                }"
                                             >
                                                 {{ activeDownloadsCount }}
                                             </span>
@@ -349,7 +388,7 @@ const handleLogout = () => {
                                     v-else
                                     :href="item.href"
                                     prefetch
-                                    class="group flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-all"
+                                    class="group flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition"
                                     :class="
                                         isCurrentUrl(item.pattern)
                                             ? 'border-primary/35 bg-primary/15 text-primary border font-bold shadow-xs'
@@ -377,7 +416,12 @@ const handleLogout = () => {
                                                 downloadsRoute.url() &&
                                             activeDownloadsCount > 0
                                         "
-                                        class="bg-primary text-primary-foreground animate-pulse rounded-full px-2 py-0.5 font-mono text-[10px] font-black"
+                                        :key="activeDownloadsCount"
+                                        class="bg-primary text-primary-foreground text-2xs rounded-full px-2 py-0.5 font-mono font-black"
+                                        :class="{
+                                            'sidebar-badge-bump':
+                                                isDownloadsBadgeBumping,
+                                        }"
                                     >
                                         {{ activeDownloadsCount }}
                                     </span>
@@ -403,12 +447,10 @@ const handleLogout = () => {
                             class="text-primary flex items-center gap-2 font-bold"
                         >
                             <Activity class="size-3.5" />
-                            <span>{{
-                                t('jobs.universal_job_center') || 'Job Center'
-                            }}</span>
+                            <span>{{ t('jobs.universal_job_center') }}</span>
                         </div>
                         <span
-                            class="bg-primary/20 py-0.2 text-primary rounded-md px-1.5 font-mono text-[10px] font-bold"
+                            class="bg-primary/20 text-primary text-2xs rounded-md px-1.5 font-mono font-bold"
                         >
                             {{ activeJobsCount }}
                         </span>
@@ -420,10 +462,12 @@ const handleLogout = () => {
                     <!-- Collapsed Profile Button -->
                     <Tooltip v-if="isCollapsed">
                         <TooltipTrigger as-child>
-                            <button
-                                type="button"
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                class="mx-auto flex rounded-2xl text-xl"
+                                :aria-label="`${user.name}: ${t('auth.switch_profile')}`"
                                 @click="handleLogout"
-                                class="border-border/80 bg-card/60 hover:bg-muted mx-auto flex size-10.5 cursor-pointer items-center justify-center rounded-2xl border text-xl shadow-xs transition-all"
                             >
                                 <span>
                                     {{
@@ -440,16 +484,13 @@ const handleLogout = () => {
                                                     : '🍿'
                                     }}
                                 </span>
-                            </button>
+                            </Button>
                         </TooltipTrigger>
                         <TooltipContent :side="isRTL ? 'left' : 'right'">
                             <div>
                                 <p class="font-bold">{{ user.name }}</p>
-                                <p class="text-muted-foreground text-[10px]">
-                                    {{
-                                        t('auth.switch_profile') ||
-                                        'Switch Profile'
-                                    }}
+                                <p class="text-muted-foreground text-2xs">
+                                    {{ t('auth.switch_profile') }}
                                 </p>
                             </div>
                         </TooltipContent>
@@ -487,61 +528,87 @@ const handleLogout = () => {
                             </div>
                             <div class="mt-0.5 flex items-center gap-1.5">
                                 <span
-                                    class="border-primary/25 bg-primary/15 py-0.2 text-primary rounded-full border px-1.5 font-mono text-[9px] font-extrabold uppercase"
+                                    class="border-primary/25 bg-primary/15 text-primary text-2xs rounded-full border px-1.5 font-mono font-extrabold uppercase"
                                 >
                                     {{
                                         isAdmin
-                                            ? t('auth.admin_badge') || 'Admin'
-                                            : t('users.viewer') || 'Viewer'
+                                            ? t('auth.admin_badge')
+                                            : t('users.viewer')
                                     }}
                                 </span>
                                 <span
                                     v-if="user.is_kids"
-                                    class="py-0.2 rounded-full border border-amber-500/25 bg-amber-500/15 px-1.5 font-mono text-[9px] font-extrabold text-amber-400 uppercase"
+                                    class="border-warning-500/25 bg-warning-500/15 text-warning-400 text-2xs rounded-full border px-1.5 font-mono font-extrabold uppercase"
                                 >
-                                    {{ t('auth.kids_badge') || 'Kids' }}
+                                    {{ t('auth.kids_badge') }}
                                 </span>
                             </div>
                         </div>
                         <Tooltip>
                             <TooltipTrigger as-child>
-                                <button
-                                    type="button"
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/10"
+                                    :aria-label="t('auth.switch_profile')"
                                     @click="handleLogout"
-                                    class="text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer rounded-lg p-1.5 transition-colors"
                                 >
                                     <LogOut class="size-4" />
-                                </button>
+                                </Button>
                             </TooltipTrigger>
                             <TooltipContent :side="isRTL ? 'left' : 'right'">
-                                <span>{{
-                                    t('auth.switch_profile') || 'Switch Profile'
-                                }}</span>
+                                <span>{{ t('auth.switch_profile') }}</span>
                             </TooltipContent>
                         </Tooltip>
                     </div>
                 </div>
 
                 <!-- Collapse Toggle Button at bottom of sidebar -->
-                <button
-                    type="button"
-                    @click="emit('toggle-collapse')"
-                    class="text-muted-foreground hover:bg-muted/60 hover:text-foreground hidden w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-1.5 text-xs font-semibold transition-colors lg:flex"
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    class="text-muted-foreground hidden w-full lg:flex"
                     :title="
                         isCollapsed
-                            ? t('nav.expand_sidebar') || 'Expand Sidebar'
-                            : t('nav.collapse_sidebar') || 'Collapse Sidebar'
+                            ? t('nav.expand_sidebar')
+                            : t('nav.collapse_sidebar')
                     "
+                    :aria-label="
+                        isCollapsed ? t('nav.expand_sidebar') : undefined
+                    "
+                    @click="emit('toggle-collapse')"
                 >
                     <component
                         :is="isCollapsed ? PanelLeftOpen : PanelLeftClose"
                         class="size-4 rtl:rotate-180"
                     />
-                    <span v-if="!isCollapsed" class="text-[11px]">
-                        {{ t('nav.collapse_sidebar') || 'Collapse' }}
+                    <span v-if="!isCollapsed" class="text-xs">
+                        {{ t('nav.collapse_sidebar') }}
                     </span>
-                </button>
+                </Button>
             </div>
         </div>
     </aside>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+    .sidebar-badge-bump {
+        animation: sidebar-badge-bump 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+@keyframes sidebar-badge-bump {
+    0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 55%, transparent);
+    }
+    35% {
+        transform: scale(1.25);
+    }
+    100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 6px transparent;
+    }
+}
+</style>

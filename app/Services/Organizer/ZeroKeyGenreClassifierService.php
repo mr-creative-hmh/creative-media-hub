@@ -32,6 +32,8 @@ class ZeroKeyGenreClassifierService
 
     /**
      * Offline known titles mapping directly to canonical genres.
+     *
+     * @var array<mixed>
      */
     protected array $offlineTitleDb = [
         // Action
@@ -196,7 +198,6 @@ class ZeroKeyGenreClassifierService
         'the prestige' => 'Drama',
         'whiplash' => 'Drama',
         'parasite' => 'Drama',
-        'the wolf of wall street' => 'Drama',
         'catch me if you can' => 'Drama',
         'a beautiful mind' => 'Drama',
         'the pianist' => 'Drama',
@@ -344,6 +345,8 @@ class ZeroKeyGenreClassifierService
 
     /**
      * Known franchise to canonical genre mapping.
+     *
+     * @var array<mixed>
      */
     protected array $franchiseGenreMap = [
         'Fast & Furious' => 'Action',
@@ -492,6 +495,9 @@ class ZeroKeyGenreClassifierService
     /**
      * Resolve the dominant physical genre for disk directory placement.
      * Priority: Arabic > Indian > Animation > Canonical TMDB Genre
+     *
+     * @param  array<mixed>  $existingGenres
+     * @param  array<mixed>  $parsed
      */
     public function resolveDominantGenre(
         string $title,
@@ -574,6 +580,9 @@ class ZeroKeyGenreClassifierService
 
     /**
      * Resolve genres with detailed breakdown for plans and UI.
+     *
+     * @param  array<mixed>  $existing
+     * @return array<mixed>
      */
     public function resolveGenres(string $title, ?string $collection = null, array $existing = []): array
     {
@@ -670,6 +679,9 @@ class ZeroKeyGenreClassifierService
 
     /**
      * Check if item is of Arabic origin / language.
+     *
+     * @param  array<mixed>  $genres
+     * @param  array<mixed>  $parsed
      */
     public function isArabic(string $title, array $genres = [], array $parsed = []): bool
     {
@@ -717,6 +729,9 @@ class ZeroKeyGenreClassifierService
 
     /**
      * Check if item is of Indian / Bollywood origin / language.
+     *
+     * @param  array<mixed>  $genres
+     * @param  array<mixed>  $parsed
      */
     public function isIndian(string $title, array $genres = [], array $parsed = []): bool
     {
@@ -759,6 +774,9 @@ class ZeroKeyGenreClassifierService
 
     /**
      * Check if item is Animation / Anime / Cartoon.
+     *
+     * @param  array<mixed>  $genres
+     * @param  array<mixed>  $parsed
      */
     public function isAnimation(string $title, ?string $collection = null, array $genres = [], array $parsed = []): bool
     {
@@ -848,6 +866,9 @@ class ZeroKeyGenreClassifierService
         return trim(preg_replace('/\b(collection|trilogy|saga|anthology|boxset)\b/i', '', $name));
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getFranchiseGenreMap(): array
     {
         return $this->franchiseGenreMap;

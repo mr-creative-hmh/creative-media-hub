@@ -7,7 +7,9 @@ use App\Models\DownloadItem;
 use App\Models\MediaItem;
 use App\Models\Subtitle;
 use App\Services\Organizer\ZeroKeyGenreClassifierService;
+use App\Support\LibraryPaths;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
 
 class AuditAndOrganizePhysicalMoviesCommand extends Command
@@ -38,7 +40,7 @@ class AuditAndOrganizePhysicalMoviesCommand extends Command
             $this->comment('Mode: FIX (Moving physical folders and syncing database)');
         }
 
-        $movieRoots = ['H:/Entertainment/Movies'];
+        $movieRoots = [LibraryPaths::movies()];
         $existingRoots = array_filter($movieRoots, 'is_dir');
 
         if (empty($existingRoots)) {
@@ -75,6 +77,8 @@ class AuditAndOrganizePhysicalMoviesCommand extends Command
 
     /**
      * Get active download directories to protect them from being moved.
+     *
+     * @return array<mixed>
      */
     protected function getActiveDownloadDirs(): array
     {
@@ -95,6 +99,10 @@ class AuditAndOrganizePhysicalMoviesCommand extends Command
 
     /**
      * Build reorganization plan comparing current physical location with canonical destination.
+     *
+     * @param  array<mixed>  $protectedDirs
+     * @param  array<mixed>  $roots
+     * @return array<mixed>
      */
     protected function buildReorganizationPlan(array $roots, array $protectedDirs): array
     {
@@ -225,8 +233,11 @@ class AuditAndOrganizePhysicalMoviesCommand extends Command
 
     /**
      * Pre-resolve unified dominant genres for collections to ensure 100% cohesion.
+     *
+     * @param  Collection<int, MediaItem>  $movies
+     * @return array<mixed>
      */
-    protected function preResolveCollectionGenres($movies): array
+    protected function preResolveCollectionGenres(Collection $movies): array
     {
         $map = [];
         $franchiseMap = $this->classifier->getFranchiseGenreMap();
@@ -312,6 +323,8 @@ class AuditAndOrganizePhysicalMoviesCommand extends Command
 
     /**
      * Display summary and breakdown of reorganization plan.
+     *
+     * @param  array<mixed>  $plan
      */
     protected function displayPlanSummary(array $plan): void
     {
@@ -347,6 +360,9 @@ class AuditAndOrganizePhysicalMoviesCommand extends Command
 
     /**
      * Execute physical moves and update database records.
+     *
+     * @param  array<mixed>  $plan
+     * @param  array<mixed>  $roots
      */
     protected function executeReorganization(array $plan, array $roots = []): void
     {
@@ -454,6 +470,9 @@ class AuditAndOrganizePhysicalMoviesCommand extends Command
 
     /**
      * Remove empty old directories left behind, cleaning up leftover metadata files in evacuated collection folders.
+     *
+     * @param  array<mixed>  $dirs
+     * @param  array<mixed>  $roots
      */
     protected function pruneEmptyFolders(array $dirs, array $roots = []): void
     {

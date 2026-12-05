@@ -19,22 +19,43 @@ use Illuminate\Support\Facades\Log;
 
 class PhysicalOrganizerService
 {
+    /**
+     * @var array<mixed>
+     */
     protected array $claimedDestinations = [];
 
     protected SceneNameParserService $parser;
 
     protected MediaCollectionResolverService $collectionResolver;
 
+    /**
+     * @var array<mixed>
+     */
     protected static ?array $seriesCache = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $seriesYearCache = [];
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $episodesBySeries = [];
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $movieCache = [];
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $onlineSeriesCache = [];
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $onlineSeasonCache = [];
 
     protected const CACHE_KEY = 'organizer_execution_state';
@@ -59,10 +80,14 @@ class PhysicalOrganizerService
         self::$onlineSeasonCache = [];
     }
 
+    /**
+     * @param  array<mixed>  $scannedFiles
+     * @return array<mixed>
+     */
     public function generateDryRun(array $scannedFiles, string $targetRoot, ?string $moviePattern = null, ?string $seriesPattern = null, string $titleLanguage = 'english'): array
     {
-        $moviePattern = $moviePattern ?: AppSetting::get('movie_naming_template', '{Type}/{Genre}/{Collection}/{Title} ({Year})/{Title} ({Year}) [{CleanResolution}].{ext}');
-        $seriesPattern = $seriesPattern ?: AppSetting::get('series_naming_template', '{Type}/{Title} ({Year})/Season {Season:02}/{Title} - S{Season:02}E{Episode:02} - {EpisodeTitle} [{CleanResolution}].{ext}');
+        $moviePattern = $moviePattern ?: $this->namingTemplateSetting('movie_naming_template', '{Type}/{Genre}/{Collection}/{Title} ({Year})/{Title} ({Year}) [{CleanResolution}].{ext}');
+        $seriesPattern = $seriesPattern ?: $this->namingTemplateSetting('series_naming_template', '{Type}/{Title} ({Year})/Season {Season:02}/{Title} - S{Season:02}E{Episode:02} - {EpisodeTitle} [{CleanResolution}].{ext}');
 
         $targetRoot = rtrim(str_replace('\\', '/', $targetRoot), '/');
         $plan = [];
@@ -274,6 +299,8 @@ class PhysicalOrganizerService
 
     /**
      * Resolve online series summary with caching (ID, title, release_year, original_language)
+     *
+     * @return array<mixed>
      */
     public function resolveOnlineSeriesSummary(string $cleanTitle, ?string $year = null, ?string $arabicTitle = null): ?array
     {
@@ -305,6 +332,9 @@ class PhysicalOrganizerService
      * Tier 2: Sibling Batch Co-Occurrence Detection (for flat folders e.g. Downloads/)
      * Tier 3: Multi-Source Online Waterfall (TMDb, Wikipedia, OMDb)
      * Tier 4: Directory / Path Analysis & Known Franchise Dictionary
+     *
+     * @param  array<mixed>  $parsed
+     * @param  array<mixed>  $siblingBatch
      */
     public function resolveCollectionName(
         string $filePath,
@@ -318,6 +348,11 @@ class PhysicalOrganizerService
         return $data['collection_name'] ?? null;
     }
 
+    /**
+     * @param  array<mixed>  $parsed
+     * @param  array<mixed>  $siblingBatch
+     * @return array<mixed>
+     */
     public function resolveCollectionData(
         string $filePath,
         array $parsed,
@@ -339,6 +374,21 @@ class PhysicalOrganizerService
         return $this->collectionResolver->formatCollectionName($name);
     }
 
+    /**
+     * Read a naming template from settings, falling back to the default when it is missing or not a string.
+     */
+    protected function namingTemplateSetting(string $key, string $default): string
+    {
+        $template = AppSetting::get($key, $default);
+
+        return is_string($template) ? $template : $default;
+    }
+
+    /**
+     * @param  array<mixed>  $file
+     * @param  array<mixed>  $siblingBatchFiles
+     * @return array<mixed>
+     */
     public function generatePlanItem(
         array $file,
         string $targetRoot,
@@ -347,8 +397,8 @@ class PhysicalOrganizerService
         array $siblingBatchFiles = [],
         string $titleLanguage = 'original'
     ): array {
-        $moviePattern = $moviePattern ?: AppSetting::get('movie_naming_template', '{Type}/{Genre}/{Collection}/{Title} ({Year})/{Title} ({Year}) [{CleanResolution}].{ext}');
-        $seriesPattern = $seriesPattern ?: AppSetting::get('series_naming_template', '{Type}/{Title} ({Year})/Season {Season:02}/{Title} - S{Season:02}E{Episode:02} - {EpisodeTitle} [{CleanResolution}].{ext}');
+        $moviePattern = $moviePattern ?: $this->namingTemplateSetting('movie_naming_template', '{Type}/{Genre}/{Collection}/{Title} ({Year})/{Title} ({Year}) [{CleanResolution}].{ext}');
+        $seriesPattern = $seriesPattern ?: $this->namingTemplateSetting('series_naming_template', '{Type}/{Title} ({Year})/Season {Season:02}/{Title} - S{Season:02}E{Episode:02} - {EpisodeTitle} [{CleanResolution}].{ext}');
         $targetRoot = rtrim(str_replace('\\', '/', $targetRoot), '/');
 
         $filePath = $file['path'] ?? ($file['filename'] ?? '');
@@ -709,7 +759,7 @@ class PhysicalOrganizerService
                         $lang = 'en';
                     } elseif (! empty($subPath) && File::exists($subPath)) {
                         $det = app(SubtitleLanguageDetectorService::class)->detectLanguage($subPath, basename($subPath));
-                        if (($det['language'] ?? 'und') !== 'und') {
+                        if ($det['language'] !== 'und') {
                             $lang = $det['language'];
                         }
                     }
@@ -737,6 +787,8 @@ class PhysicalOrganizerService
      */
     /**
      * Get real-time status of the background plan generation job.
+     *
+     * @return array<mixed>
      */
     public function getPlanJobStatus(): array
     {
@@ -756,6 +808,9 @@ class PhysicalOrganizerService
 
     /**
      * Start background plan generation job (Mirroring Virtual Library Scanner).
+     *
+     * @param  array<mixed>  $options
+     * @return array<mixed>
      */
     public function startPlanJob(
         string $sourcePath,
@@ -797,8 +852,8 @@ class PhysicalOrganizerService
                         'size_formatted' => $ep->file_size_bytes ? ByteFormatter::format($ep->file_size_bytes, 1) : '450 MB',
                         'parsed' => [
                             'type' => 'series',
-                            'series_title' => $ep->season?->series?->title ?? 'TV Show',
-                            'season' => $ep->season?->season_number ?? 1,
+                            'series_title' => $ep->season?->series->title ?? 'TV Show',
+                            'season' => $ep->season->season_number ?? 1,
                             'episode' => $ep->episode_number,
                             'resolution' => $ep->resolution ?? '1080p',
                             'codec' => $ep->video_codec ?? 'HEVC',
@@ -884,6 +939,9 @@ class PhysicalOrganizerService
 
     /**
      * Backward-compatibility alias for initPlanGeneration.
+     *
+     * @param  array<mixed>  $options
+     * @return array<mixed>
      */
     public function initPlanGeneration(string $sourcePath, string $targetRoot, ?string $moviePattern = null, ?string $seriesPattern = null, bool $recursive = true, array $options = []): array
     {
@@ -896,8 +954,40 @@ class PhysicalOrganizerService
 
     /**
      * Process next batch of the background plan job (Matches Virtual Scanner Worker).
+     *
+     * @return array<mixed>
      */
     public function processPlanJobBatch(int $batchSize = 15): array
+    {
+        // One batch at a time: the background worker and an open tab may both ask.
+        $lock = Cache::lock(self::PLAN_CACHE_KEY.':batch_lock', 900);
+        if (! $lock->get()) {
+            $status = $this->getPlanJobStatus();
+
+            return [
+                'success' => true,
+                'busy' => true,
+                'has_more' => true,
+                'status' => $status,
+                'plan' => [],
+                'total_files' => $status['total_files'] ?? 0,
+                'processed_count' => $status['processed_count'] ?? 0,
+                'progress_percent' => $status['progress_percent'] ?? 0,
+                'is_completed' => false,
+            ];
+        }
+
+        try {
+            return $this->runPlanJobBatch($batchSize);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function runPlanJobBatch(int $batchSize): array
     {
         $state = Cache::get(self::PLAN_CACHE_KEY);
 
@@ -941,7 +1031,7 @@ class PhysicalOrganizerService
         }
 
         if (($state['status'] ?? '') !== 'generating' || empty($state['pending_queue'])) {
-            if ($state && ($state['status'] ?? '') === 'generating') {
+            if (($state['status'] ?? '') === 'generating') {
                 $state['status'] = 'completed';
                 $state['progress_percent'] = 100;
                 $state['current_action'] = 'Organization plan completed successfully.';
@@ -1038,22 +1128,33 @@ class PhysicalOrganizerService
 
     /**
      * Backward-compatibility alias for processPlanBatch.
+     *
+     * @return array<mixed>
      */
     public function processPlanBatch(int $batchSize = 25): array
     {
         return $this->processPlanJobBatch($batchSize);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getPlanGenerationStatus(): array
     {
         return $this->getPlanJobStatus();
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function cancelPlanGeneration(): array
     {
         return $this->cancelPlanJob();
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function pausePlanJob(): array
     {
         $state = Cache::get(self::PLAN_CACHE_KEY);
@@ -1071,6 +1172,9 @@ class PhysicalOrganizerService
         return ['success' => true, 'status' => $state ?: $this->getPlanJobStatus()];
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function resumePlanJob(): array
     {
         $state = Cache::get(self::PLAN_CACHE_KEY);
@@ -1088,6 +1192,9 @@ class PhysicalOrganizerService
         return ['success' => true, 'status' => $state ?: $this->getPlanJobStatus()];
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function cancelPlanJob(): array
     {
         $state = Cache::get(self::PLAN_CACHE_KEY);
@@ -1161,6 +1268,9 @@ class PhysicalOrganizerService
 
     /**
      * Initialize Batch Execution (Stateful Queue like MediaScanner)
+     *
+     * @param  array<mixed>  $plan
+     * @return array<mixed>
      */
     public function initExecution(array $plan, string $mode = 'move', bool $cleanupEmptyFolders = true): array
     {
@@ -1229,9 +1339,35 @@ class PhysicalOrganizerService
     }
 
     /**
-     * Process next batch of items (Non-blocking SSE / Ajax loop)
+     * Process next batch of items (Non-blocking SSE / Ajax loop).
+     *
+     * Only one batch runs at a time: a second tab or the scheduled watcher asking concurrently gets the
+     * current status back instead of moving the same files twice.
+     *
+     * @return array<mixed>
      */
     public function processNextBatch(int $batchSize = 1): array
+    {
+        $lock = Cache::lock(self::CACHE_KEY.':batch_lock', 900);
+        if (! $lock->get()) {
+            return [
+                'has_more' => true,
+                'busy' => true,
+                'status' => Cache::get(self::CACHE_KEY) ?: $this->getExecutionStatus(),
+            ];
+        }
+
+        try {
+            return $this->runNextExecutionBatch($batchSize);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function runNextExecutionBatch(int $batchSize): array
     {
         @set_time_limit(0);
         @ini_set('max_execution_time', '0');
@@ -1324,7 +1460,7 @@ class PhysicalOrganizerService
                 }
 
                 // Execute safe cross-drive move or copy with timeout immunity
-                $this->moveOrCopyFile($source, $dest, $mode);
+                $dest = $this->moveOrCopyFile($source, $dest, $mode);
                 if ($mode === 'move' || $mode === 'hardlink') {
                     $this->updateDatabasePath($source, $dest, $item['collection_name'] ?? null);
                 }
@@ -1347,7 +1483,7 @@ class PhysicalOrganizerService
                                 $state['source_dirs_to_clean'][] = $subSourceDir;
                             }
 
-                            $this->moveOrCopyFile($subSource, $subDest, $mode);
+                            $subDest = $this->moveOrCopyFile($subSource, $subDest, $mode);
                             if ($mode === 'move' || $mode === 'hardlink') {
                                 try {
                                     Subtitle::where('file_path', $subSource)->update(['file_path' => $subDest]);
@@ -1425,8 +1561,10 @@ class PhysicalOrganizerService
 
     /**
      * Safe cross-drive move or copy with timeout prevention and buffer streaming
+     *
+     * Returns the final destination path, which differs from $dest when a collision forced a " (n)" rename.
      */
-    protected function moveOrCopyFile(string $source, string $dest, string $mode = 'move'): bool
+    protected function moveOrCopyFile(string $source, string $dest, string $mode = 'move'): string
     {
         @set_time_limit(0);
         @ini_set('max_execution_time', '0');
@@ -1438,7 +1576,7 @@ class PhysicalOrganizerService
 
         // If source and destination paths are identical, skip
         if (realpath($source) === realpath($dest) && realpath($source) !== false) {
-            return true;
+            return $dest;
         }
 
         // CRITICAL DATA PROTECTION: Never silently overwrite an existing destination file!
@@ -1457,7 +1595,7 @@ class PhysicalOrganizerService
             if ($this->isSameVolume($source, $dest)) {
                 try {
                     if (@link($source, $dest)) {
-                        return true;
+                        return $dest;
                     }
                 } catch (\Throwable $e) {
                 }
@@ -1468,7 +1606,7 @@ class PhysicalOrganizerService
                     $cmd = "cmd /c mklink /H {$winDest} {$winSource} 2>NUL";
                     @exec($cmd, $out, $code);
                     if ($code === 0 && file_exists($dest)) {
-                        return true;
+                        return $dest;
                     }
                 }
             }
@@ -1479,14 +1617,14 @@ class PhysicalOrganizerService
                 throw new \RuntimeException("Failed to create hardlink or copy file from [{$source}] to [{$dest}].");
             }
 
-            return true;
+            return $dest;
         }
 
         if ($mode === 'move') {
             // Attempt fast filesystem rename (instantaneous on same partition)
             try {
                 if (@rename($source, $dest)) {
-                    return true;
+                    return $dest;
                 }
             } catch (\Throwable $e) {
                 // Cross-device link or locked file
@@ -1497,7 +1635,7 @@ class PhysicalOrganizerService
             if ($copied) {
                 @unlink($source);
 
-                return true;
+                return $dest;
             }
 
             throw new \RuntimeException("Failed to move file from [{$source}] to [{$dest}].");
@@ -1507,7 +1645,7 @@ class PhysicalOrganizerService
                 throw new \RuntimeException("Failed to copy file from [{$source}] to [{$dest}].");
             }
 
-            return true;
+            return $dest;
         }
     }
 
@@ -1535,7 +1673,7 @@ class PhysicalOrganizerService
             $checkB = file_exists($pathB) ? $pathB : dirname($pathB);
             $statA = @stat($checkA);
             $statB = @stat($checkB);
-            if ($statA && $statB && isset($statA['dev'], $statB['dev'])) {
+            if ($statA && $statB) {
                 return $statA['dev'] === $statB['dev'];
             }
         } catch (\Throwable $e) {
@@ -1627,6 +1765,10 @@ class PhysicalOrganizerService
         return File::exists($dest) && File::size($dest) === File::size($source);
     }
 
+    /**
+     * @param  array<mixed>  $logs
+     * @param  array<mixed>  $sourceDirs
+     */
     protected function cleanEmptyDirectories(array $sourceDirs, array &$logs): int
     {
         @set_time_limit(0);
@@ -1721,7 +1863,7 @@ class PhysicalOrganizerService
                     }
                 }
 
-                if (@rmdir($dir) || ! File::isDirectory($dir)) {
+                if (@rmdir($dir) || ! is_dir($dir)) {
                     $cleanedCount++;
                     $logs[] = [
                         'time' => date('H:i:s'),
@@ -1735,6 +1877,9 @@ class PhysicalOrganizerService
         return $cleanedCount;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getExecutionStatus(): array
     {
         $state = Cache::get(self::CACHE_KEY);
@@ -1766,6 +1911,8 @@ class PhysicalOrganizerService
      */
     /**
      * Pause ongoing execution
+     *
+     * @return array<mixed>
      */
     public function pauseExecution(): array
     {
@@ -1786,6 +1933,8 @@ class PhysicalOrganizerService
 
     /**
      * Resume ongoing execution
+     *
+     * @return array<mixed>
      */
     public function resumeExecution(): array
     {
@@ -1804,6 +1953,9 @@ class PhysicalOrganizerService
         return $this->getExecutionStatus();
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function cancelExecution(): array
     {
         $state = Cache::get(self::CACHE_KEY);
@@ -1825,6 +1977,9 @@ class PhysicalOrganizerService
 
     /**
      * Legacy synchronous execution (for CLI / tests)
+     *
+     * @param  array<mixed>  $plan
+     * @return array<mixed>
      */
     public function execute(array $plan, string $mode = 'move', bool $cleanup = true): array
     {
@@ -1900,10 +2055,5 @@ class PhysicalOrganizerService
         } catch (\Throwable $e) {
             Log::warning("Could not update DB paths for {$oldPath}: ".$e->getMessage());
         }
-    }
-
-    protected function formatBytes(int $bytes): string
-    {
-        return ByteFormatter::format($bytes);
     }
 }

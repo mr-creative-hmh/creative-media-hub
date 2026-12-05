@@ -1,9 +1,16 @@
 <script setup lang="ts">
+import ActionButton from '@/components/common/ActionButton.vue';
 import { ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
-import AppLayout from '@/components/layout/AppLayout.vue';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
+import { api, isHttpError } from '@/lib/http';
+import {
+    store as storeUser,
+    update as updateUser,
+    resetPin,
+    destroy as destroyUser,
+} from '@/routes/api/users';
 import {
     Dialog,
     DialogContent,
@@ -13,6 +20,7 @@ import {
     DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import PageBanner from '@/components/common/PageBanner.vue';
 import {
     Users,
     Plus,
@@ -34,6 +42,7 @@ interface UserProfile {
     is_kids: boolean;
     max_content_rating: string;
     blocked_genres: string[];
+    daily_watch_limit_minutes?: number | null;
     is_active: boolean;
     has_pin: boolean;
     pin_length?: number;
@@ -100,6 +109,7 @@ const form = ref({
     is_kids: false,
     max_content_rating: 'ALL',
     blocked_genres: [] as string[],
+    daily_watch_limit_minutes: null as number | null,
     pin: '',
     pin_length: 4,
     is_active: true,
@@ -107,12 +117,34 @@ const form = ref({
 
 const newPin = ref('');
 
-const getCsrfToken = (): string =>
-    (
-        document.querySelector(
-            'meta[name="csrf-token"]',
-        ) as HTMLMetaElement | null
-    )?.content || '';
+interface UserMutationResponse {
+    success: boolean;
+    message?: string;
+    user: UserProfile;
+}
+
+interface ResetPinResponse {
+    success: boolean;
+    message?: string;
+    has_pin: boolean;
+}
+
+interface DeleteUserResponse {
+    success: boolean;
+    message?: string;
+}
+
+/**
+ * Resolve a toast message for a failed request: server validation/message for HTTP
+ * errors, the given fallback otherwise, and a network message for transport failures.
+ */
+const resolveErrorMessage = (error: unknown, fallback: string): string => {
+    if (isHttpError(error)) {
+        return error.firstError ?? error.data?.message ?? fallback;
+    }
+
+    return t('users.network_error');
+};
 
 const openCreateModal = () => {
     form.value = {
@@ -123,6 +155,7 @@ const openCreateModal = () => {
         is_kids: false,
         max_content_rating: 'ALL',
         blocked_genres: [],
+        daily_watch_limit_minutes: null,
         pin: '',
         pin_length: 4,
         is_active: true,
@@ -140,6 +173,7 @@ const openEditModal = (user: UserProfile) => {
         is_kids: user.is_kids,
         max_content_rating: user.max_content_rating || 'ALL',
         blocked_genres: [...(user.blocked_genres || [])],
+        daily_watch_limit_minutes: user.daily_watch_limit_minutes ?? null,
         pin: '',
         pin_length: user.pin_length || 4,
         is_active: user.is_active ?? true,
@@ -176,58 +210,48 @@ const handleKidsToggle = () => {
     }
 };
 
-const handleCreateUser = async () => {
+const handleCreateUser = async (): Promise<boolean> => {
     if (!form.value.name || !form.value.username) {
-        toastError('Name and Username are required.');
-        return;
+        toastError(t('users.name_username_required'));
+        return false;
     }
 
     saving.value = true;
     try {
-        const res = await fetch('/api/users', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': getCsrfToken(),
-            },
-            body: JSON.stringify(form.value),
-        });
-
-        const data = await res.json();
-        if (res.ok && data.success) {
+        const data = await api.post<UserMutationResponse>(
+            storeUser(),
+            form.value,
+        );
+        if (data.success) {
             users.value.push(data.user);
             showCreateModal.value = false;
-            toastSuccess(
-                data.message || t('users.saved_success') || 'Profile created.',
-            );
+            toastSuccess(data.message || t('users.saved_success'));
+
+            return true;
         } else {
-            toastError(data.message || 'Failed to create user.');
+            toastError(data.message || t('users.create_failed'));
         }
-    } catch {
-        toastError('Network error creating user.');
+    } catch (e) {
+        toastError(resolveErrorMessage(e, t('users.create_failed')));
     } finally {
         saving.value = false;
     }
+
+    return false;
 };
 
-const handleUpdateUser = async () => {
-    if (!selectedUser.value) return;
+const handleUpdateUser = async (): Promise<boolean> => {
+    if (!selectedUser.value) {
+        return false;
+    }
 
     saving.value = true;
     try {
-        const res = await fetch(`/api/users/${selectedUser.value.id}`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': getCsrfToken(),
-            },
-            body: JSON.stringify(form.value),
-        });
-
-        const data = await res.json();
-        if (res.ok && data.success) {
+        const data = await api.put<UserMutationResponse>(
+            updateUser(selectedUser.value.id),
+            form.value,
+        );
+        if (data.success) {
             const idx = users.value.findIndex(
                 (u) => u.id === selectedUser.value!.id,
             );
@@ -235,41 +259,33 @@ const handleUpdateUser = async () => {
                 users.value[idx] = data.user;
             }
             showEditModal.value = false;
-            toastSuccess(
-                data.message || t('users.saved_success') || 'Profile updated.',
-            );
+            toastSuccess(data.message || t('users.saved_success'));
+
+            return true;
         } else {
-            toastError(data.message || 'Failed to update user.');
+            toastError(data.message || t('users.update_failed'));
         }
-    } catch {
-        toastError('Network error updating user.');
+    } catch (e) {
+        toastError(resolveErrorMessage(e, t('users.update_failed')));
     } finally {
         saving.value = false;
     }
+
+    return false;
 };
 
-const handleResetPin = async () => {
-    if (!selectedUser.value) return;
+const handleResetPin = async (): Promise<boolean> => {
+    if (!selectedUser.value) {
+        return false;
+    }
 
     saving.value = true;
     try {
-        const res = await fetch(
-            `/api/users/${selectedUser.value.id}/reset-pin`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': getCsrfToken(),
-                },
-                body: JSON.stringify({
-                    pin: newPin.value || null,
-                }),
-            },
+        const data = await api.post<ResetPinResponse>(
+            resetPin(selectedUser.value.id),
+            { pin: newPin.value || null },
         );
-
-        const data = await res.json();
-        if (res.ok && data.success) {
+        if (data.success) {
             selectedUser.value.has_pin = data.has_pin;
             const idx = users.value.findIndex(
                 (u) => u.id === selectedUser.value!.id,
@@ -278,96 +294,80 @@ const handleResetPin = async () => {
                 users.value[idx].has_pin = data.has_pin;
             }
             showResetPinModal.value = false;
-            toastSuccess(data.message || 'PIN updated successfully.');
+            toastSuccess(data.message || t('users.pin_updated'));
+
+            return true;
         } else {
-            toastError(data.message || 'Failed to update PIN.');
+            toastError(data.message || t('users.pin_update_failed'));
         }
-    } catch {
-        toastError('Network error resetting PIN.');
+    } catch (e) {
+        toastError(resolveErrorMessage(e, t('users.pin_update_failed')));
     } finally {
         saving.value = false;
     }
+
+    return false;
 };
 
-const handleDeleteUser = async () => {
-    if (!userToDelete.value) return;
+const handleDeleteUser = async (): Promise<boolean> => {
+    if (!userToDelete.value) {
+        return false;
+    }
 
     saving.value = true;
     try {
-        const res = await fetch(`/api/users/${userToDelete.value.id}`, {
-            method: 'DELETE',
-            headers: {
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': getCsrfToken(),
-            },
-        });
-
-        const data = await res.json();
-        if (res.ok && data.success) {
+        const data = await api.delete<DeleteUserResponse>(
+            destroyUser(userToDelete.value.id),
+        );
+        if (data.success) {
             users.value = users.value.filter(
                 (u) => u.id !== userToDelete.value!.id,
             );
             showDeleteModal.value = false;
             userToDelete.value = null;
-            toastSuccess(data.message || 'Profile deleted.');
+            toastSuccess(data.message || t('users.deleted'));
+
+            return true;
         } else {
-            toastError(data.message || 'Failed to delete profile.');
+            toastError(data.message || t('users.delete_failed'));
         }
-    } catch {
-        toastError('Network error deleting profile.');
+    } catch (e) {
+        toastError(resolveErrorMessage(e, t('users.delete_failed')));
     } finally {
         saving.value = false;
     }
+
+    return false;
 };
 </script>
 
 <template>
-    <AppLayout>
+    <div>
         <Head :title="t('users.title') || 'User Management Studio'" />
 
         <div
             class="animate-in fade-in mx-auto max-w-7xl space-y-8 px-4 py-6 duration-300 lg:px-8"
         >
             <!-- Header Banner -->
-            <div
-                class="border-border/80 flex flex-col items-start justify-between gap-4 border-b pb-6 sm:flex-row sm:items-center"
+            <PageBanner
+                :icon="Users"
+                :title="t('users.title')"
+                :description="t('users.subtitle')"
             >
-                <div class="flex items-center gap-3.5">
-                    <div
-                        class="from-primary/20 to-primary/5 border-primary/30 text-primary shadow-primary/10 rounded-2xl border bg-gradient-to-br p-3 shadow-lg"
-                    >
-                        <Users class="size-6" />
-                    </div>
-                    <div>
-                        <h1
-                            class="text-foreground text-2xl font-black tracking-tight sm:text-3xl"
-                        >
-                            {{ t('users.title') }}
-                        </h1>
-                        <p
-                            class="text-muted-foreground mt-1 text-xs sm:text-sm"
-                        >
-                            {{ t('users.subtitle') }}
-                        </p>
-                    </div>
-                </div>
-
-                <Button
-                    variant="gradient"
-                    size="default"
-                    @click="openCreateModal"
-                >
-                    <Plus class="size-4" />
-                    <span>{{ t('users.create_user') }}</span>
-                </Button>
-            </div>
+                <template #actions>
+                    <Button variant="gradient" @click="openCreateModal">
+                        <Plus class="size-4" />
+                        <span>{{ t('users.create_user') }}</span>
+                    </Button>
+                </template>
+            </PageBanner>
 
             <!-- Profiles Grid -->
             <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 <div
                     v-for="user in users"
                     :key="user.id"
-                    class="group cf-glass-elevated border-border/80 hover:border-primary/40 relative flex flex-col justify-between rounded-3xl border p-5 shadow-xl transition-all duration-300"
+                    class="group cf-glass-elevated border-border/80 hover:border-primary/40 relative flex flex-col justify-between rounded-3xl border p-5 shadow-xl transition duration-300"
                 >
                     <!-- Top User Info -->
                     <div>
@@ -393,7 +393,7 @@ const handleDeleteUser = async () => {
                                 </span>
                                 <span
                                     v-if="user.role === 'admin'"
-                                    class="py-0.2 bg-primary text-primary-foreground absolute -right-1 -bottom-1 rounded-md px-1.5 font-mono text-[9px] font-black uppercase shadow-sm"
+                                    class="bg-primary text-primary-foreground text-2xs absolute -end-1 -bottom-1 rounded-md px-1.5 font-mono font-black uppercase shadow-sm"
                                 >
                                     {{ t('auth.admin_badge') || 'Admin' }}
                                 </span>
@@ -402,7 +402,7 @@ const handleDeleteUser = async () => {
                             <!-- Badges -->
                             <div class="flex flex-col items-end gap-1.5">
                                 <span
-                                    class="rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase shadow-xs"
+                                    class="text-2xs rounded-full px-2.5 py-0.5 font-mono font-bold tracking-wider uppercase shadow-xs"
                                     :class="
                                         user.role === 'admin'
                                             ? 'bg-primary/15 text-primary border-primary/30 border'
@@ -418,7 +418,7 @@ const handleDeleteUser = async () => {
 
                                 <span
                                     v-if="user.is_kids"
-                                    class="rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-400 uppercase"
+                                    class="border-warning-500/30 bg-warning-500/15 text-warning-400 text-2xs rounded-full border px-2 py-0.5 font-mono font-bold uppercase"
                                 >
                                     {{
                                         t('users.kids_profile_badge') ||
@@ -451,7 +451,7 @@ const handleDeleteUser = async () => {
                                     <span>{{ t('users.pin_auth') }}</span>
                                 </span>
                                 <span
-                                    class="text-[11px] font-semibold"
+                                    class="text-xs font-semibold"
                                     :class="
                                         user.has_pin
                                             ? 'text-primary'
@@ -471,13 +471,13 @@ const handleDeleteUser = async () => {
                                 <span
                                     class="text-muted-foreground flex items-center gap-1.5"
                                 >
-                                    <Shield class="size-3.5 text-amber-400" />
+                                    <Shield class="text-warning-400 size-3.5" />
                                     <span>{{
                                         t('users.max_rating_badge')
                                     }}</span>
                                 </span>
                                 <span
-                                    class="bg-muted rounded px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300"
+                                    class="bg-muted text-warning-300 text-2xs rounded px-1.5 py-0.5 font-mono font-bold"
                                 >
                                     {{ user.max_content_rating || 'ALL' }}
                                 </span>
@@ -492,7 +492,7 @@ const handleDeleteUser = async () => {
                                 class="pt-1"
                             >
                                 <span
-                                    class="text-muted-foreground mb-1 block text-[11px]"
+                                    class="text-muted-foreground mb-1 block text-xs"
                                 >
                                     {{ t('users.blocked_genres_title') }}:
                                 </span>
@@ -500,7 +500,7 @@ const handleDeleteUser = async () => {
                                     <span
                                         v-for="bg in user.blocked_genres"
                                         :key="bg"
-                                        class="py-0.2 bg-destructive/15 text-destructive border-destructive/25 rounded border px-1.5 text-[10px]"
+                                        class="bg-destructive/15 text-destructive border-destructive/25 text-2xs rounded border px-1.5"
                                     >
                                         {{ bg }}
                                     </span>
@@ -531,7 +531,7 @@ const handleDeleteUser = async () => {
                             @click="openEditModal(user)"
                             :title="t('users.edit_profile')"
                         >
-                            <Pencil class="size-3.5 text-amber-400" />
+                            <Pencil class="text-warning-400 size-3.5" />
                             <span>{{ t('users.edit_profile') }}</span>
                         </Button>
 
@@ -590,7 +590,7 @@ const handleDeleteUser = async () => {
                                     :key="av.id"
                                     type="button"
                                     @click="form.avatar = av.id"
-                                    class="flex size-12 cursor-pointer items-center justify-center rounded-2xl border text-2xl transition-all"
+                                    class="flex size-12 cursor-pointer items-center justify-center rounded-2xl border text-2xl transition"
                                     :class="
                                         form.avatar === av.id
                                             ? 'bg-primary/20 border-primary scale-105 shadow-md'
@@ -613,8 +613,8 @@ const handleDeleteUser = async () => {
                                 <input
                                     v-model="form.name"
                                     type="text"
-                                    placeholder="e.g. Cinema Admin"
-                                    class="cf-field w-full rounded-xl px-3.5 py-2.5 text-sm"
+                                    :placeholder="t('users.name_placeholder')"
+                                    class="cf-field w-full px-3.5 text-sm"
                                 />
                             </div>
 
@@ -627,8 +627,10 @@ const handleDeleteUser = async () => {
                                 <input
                                     v-model="form.username"
                                     type="text"
-                                    placeholder="e.g. admin"
-                                    class="cf-field w-full rounded-xl px-3.5 py-2.5 font-mono text-sm"
+                                    :placeholder="
+                                        t('users.username_placeholder')
+                                    "
+                                    class="cf-field w-full px-3.5 font-mono text-sm"
                                 />
                             </div>
                         </div>
@@ -642,7 +644,7 @@ const handleDeleteUser = async () => {
                             </label>
                             <select
                                 v-model="form.role"
-                                class="cf-field w-full rounded-xl px-3.5 py-2.5 text-sm"
+                                class="cf-field w-full px-3.5 text-sm"
                             >
                                 <option value="user">
                                     {{ t('users.role_user') }}
@@ -664,8 +666,10 @@ const handleDeleteUser = async () => {
                                 v-model="form.pin"
                                 type="password"
                                 maxlength="8"
-                                placeholder="e.g. 1234 (Leave blank for 1-click access)"
-                                class="cf-field w-full rounded-xl px-3.5 py-2.5 font-mono text-sm"
+                                :placeholder="
+                                    t('users.pin_example_placeholder')
+                                "
+                                class="cf-field w-full px-3.5 font-mono text-sm"
                             />
                         </div>
 
@@ -674,16 +678,14 @@ const handleDeleteUser = async () => {
                             <div class="mb-3 flex items-center justify-between">
                                 <div>
                                     <span
-                                        class="flex items-center gap-1.5 text-xs font-bold tracking-wider text-amber-400 uppercase"
+                                        class="text-warning-400 flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase"
                                     >
                                         <Shield class="size-3.5" />
                                         <span>{{
                                             t('users.parental_controls')
                                         }}</span>
                                     </span>
-                                    <p
-                                        class="text-muted-foreground text-[11px]"
-                                    >
+                                    <p class="text-muted-foreground text-xs">
                                         {{ t('users.parental_controls_desc') }}
                                     </p>
                                 </div>
@@ -714,7 +716,7 @@ const handleDeleteUser = async () => {
                                 </label>
                                 <select
                                     v-model="form.max_content_rating"
-                                    class="cf-field w-full rounded-xl px-3.5 py-2.5 text-sm"
+                                    class="cf-field w-full px-3.5 text-sm"
                                 >
                                     <option value="ALL">
                                         {{ t('users.rating_all') }}
@@ -734,6 +736,38 @@ const handleDeleteUser = async () => {
                                 </select>
                             </div>
 
+                            <!-- Daily watch-time limit -->
+                            <div class="mb-3">
+                                <label
+                                    for="daily-watch-limit"
+                                    class="text-muted-foreground mb-1 block text-xs font-medium"
+                                >
+                                    {{ t('users.daily_limit_label') }}
+                                </label>
+                                <select
+                                    id="daily-watch-limit"
+                                    v-model="form.daily_watch_limit_minutes"
+                                    class="cf-field w-full px-3.5 text-sm"
+                                >
+                                    <option :value="null">
+                                        {{ t('users.daily_limit_none') }}
+                                    </option>
+                                    <option
+                                        v-for="minutes in [
+                                            30, 60, 90, 120, 180, 240,
+                                        ]"
+                                        :key="minutes"
+                                        :value="minutes"
+                                    >
+                                        {{
+                                            t('users.daily_limit_minutes', {
+                                                minutes,
+                                            })
+                                        }}
+                                    </option>
+                                </select>
+                            </div>
+
                             <!-- Blocked Genres Chips -->
                             <div>
                                 <label
@@ -749,7 +783,7 @@ const handleDeleteUser = async () => {
                                         :key="genre"
                                         type="button"
                                         @click="toggleGenre(genre)"
-                                        class="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition-all"
+                                        class="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition"
                                         :class="
                                             form.blocked_genres.includes(genre)
                                                 ? 'bg-destructive/15 text-destructive border-destructive/30 border'
@@ -772,23 +806,20 @@ const handleDeleteUser = async () => {
                                 showEditModal = false;
                             "
                         >
-                            Cancel
+                            {{ t('common.cancel') }}
                         </Button>
-                        <Button
+                        <ActionButton
                             variant="gradient"
-                            :disabled="saving"
+                            action="save"
+                            :loading="saving"
+                            :loading-text="t('users.saving')"
+                            :label="t('users.save_profile')"
                             @click="
                                 showCreateModal
                                     ? handleCreateUser()
                                     : handleUpdateUser()
                             "
-                        >
-                            {{
-                                saving
-                                    ? t('users.saving')
-                                    : t('users.save_profile')
-                            }}
-                        </Button>
+                        />
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -826,7 +857,7 @@ const handleDeleteUser = async () => {
                             type="password"
                             maxlength="8"
                             :placeholder="t('users.new_pin_placeholder')"
-                            class="cf-field w-full rounded-xl px-3.5 py-2.5 font-mono text-sm"
+                            class="cf-field w-full px-3.5 font-mono text-sm"
                         />
                     </div>
 
@@ -835,19 +866,14 @@ const handleDeleteUser = async () => {
                             variant="outline"
                             @click="showResetPinModal = false"
                         >
-                            Cancel
+                            {{ t('common.cancel') }}
                         </Button>
-                        <Button
-                            variant="default"
-                            :disabled="saving"
+                        <ActionButton
+                            :loading="saving"
+                            :loading-text="t('users.updating')"
+                            :label="t('users.update_pin')"
                             @click="handleResetPin"
-                        >
-                            {{
-                                saving
-                                    ? t('users.updating')
-                                    : t('users.update_pin')
-                            }}
-                        </Button>
+                        />
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -882,18 +908,18 @@ const handleDeleteUser = async () => {
                             variant="outline"
                             @click="showDeleteModal = false"
                         >
-                            Cancel
+                            {{ t('common.cancel') }}
                         </Button>
-                        <Button
+                        <ActionButton
                             variant="destructive"
-                            :disabled="saving"
+                            action="delete"
+                            :loading="saving"
+                            :label="t('common.delete')"
                             @click="handleDeleteUser"
-                        >
-                            {{ t('common.delete') || 'Delete' }}
-                        </Button>
+                        />
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
         </div>
-    </AppLayout>
+    </div>
 </template>

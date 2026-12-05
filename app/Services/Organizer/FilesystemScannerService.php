@@ -6,16 +6,26 @@ use App\Services\Media\FfmpegLocatorService;
 use App\Services\Metadata\MediaCollectionResolverService;
 use App\Services\Subtitles\EmbeddedSubtitleDetectorService;
 use App\Services\Subtitles\SubtitleLanguageDetectorService;
-use Illuminate\Foundation\Application;
-use Illuminate\Support\Number;
+use App\Support\ByteFormatter;
+use App\Support\LibraryPaths;
+use Illuminate\Support\Facades\Process;
 use Symfony\Component\Finder\Finder;
 
 class FilesystemScannerService
 {
+    /**
+     * @var array<mixed>
+     */
     protected array $videoExtensions = ['mkv', 'mp4', 'avi', 'mov', 'm4v', 'webm', 'ts', 'wmv', 'flv', 'iso'];
 
+    /**
+     * @var array<mixed>
+     */
     protected array $subtitleExtensions = ['srt', 'vtt', 'sub', 'ass', 'ssa', 'idx', 'smi'];
 
+    /**
+     * @var array<mixed>
+     */
     protected array $posterExtensions = ['jpg', 'jpeg', 'png', 'webp'];
 
     protected SceneNameParserService $parser;
@@ -29,11 +39,14 @@ class FilesystemScannerService
         $this->parser = $parser;
         if ($collectionResolver) {
             $this->collectionResolver = $collectionResolver;
-        } elseif (function_exists('app') && app() instanceof Application && app()->bound(MediaCollectionResolverService::class)) {
+        } elseif (function_exists('app') && app()->bound(MediaCollectionResolverService::class)) {
             $this->collectionResolver = app(MediaCollectionResolverService::class);
         }
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function scanDirectory(string $path, bool $recursive = true): array
     {
         $normalizedPath = $this->normalizePath($path);
@@ -121,7 +134,7 @@ class FilesystemScannerService
                     'path' => $filePath,
                     'filename' => $filename,
                     'size_bytes' => $size,
-                    'size_formatted' => $this->formatBytes($size),
+                    'size_formatted' => ByteFormatter::format($size),
                     'modified_at' => $file->getMTime(),
                     'extension' => $ext,
                     'parsed' => $parsed,
@@ -158,6 +171,13 @@ class FilesystemScannerService
             }
         }
 
+        // Index subtitles by folder (lowercased) so each video only looks at its own folder and its
+        // Subs/ folders instead of every subtitle in the library. Keys keep the original order.
+        $subtitlesByDir = [];
+        foreach ($subtitleFiles as $index => $sub) {
+            $subtitlesByDir[strtolower(pathinfo($sub['path'], PATHINFO_DIRNAME))][$index] = $sub;
+        }
+
         // Pair subtitles & local artwork with adjacent video files
         foreach ($videoFiles as &$v) {
             $videoBase = pathinfo($v['filename'], PATHINFO_FILENAME);
@@ -171,7 +191,14 @@ class FilesystemScannerService
             $sNum = $parsedV['season'];
             $epNum = $parsedV['episode'];
 
-            foreach ($subtitleFiles as $sub) {
+            $videoDirKey = strtolower($videoDir);
+            $nearbySubtitles = $subtitlesByDir[$videoDirKey] ?? [];
+            foreach (['subs', 'subtitles', 'sub'] as $subFolder) {
+                $nearbySubtitles += $subtitlesByDir["{$videoDirKey}/{$subFolder}"] ?? [];
+            }
+            ksort($nearbySubtitles);
+
+            foreach ($nearbySubtitles as $sub) {
                 $subDir = pathinfo($sub['path'], PATHINFO_DIRNAME);
                 $subParent = pathinfo($subDir, PATHINFO_DIRNAME);
                 $subBase = pathinfo($sub['filename'], PATHINFO_FILENAME);
@@ -265,8 +292,8 @@ class FilesystemScannerService
         }
 
         try {
-            $cmd = escapeshellarg($ffprobe).' -nostdin -loglevel error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 '.escapeshellarg($filePath).' 2>nul';
-            $output = @shell_exec($cmd);
+            $probe = Process::timeout(30)->run([$ffprobe, '-nostdin', '-loglevel', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=s=x:p=0', $filePath]);
+            $output = $probe->successful() ? $probe->output() : null;
             if (! empty($output) && preg_match('/^(\d{3,4})x(\d{3,4})/', trim($output), $m)) {
                 $w = (int) $m[1];
                 $h = (int) $m[2];
@@ -279,6 +306,9 @@ class FilesystemScannerService
         return null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function parseSubtitleMetadata(string $filename, ?string $filePath = null): array
     {
         $clean = preg_replace('/[._\-\[\]\(\)]+/', ' ', strtolower($filename));
@@ -293,7 +323,7 @@ class FilesystemScannerService
 
         if ($lang === 'und' && $filePath && file_exists($filePath)) {
             $det = app(SubtitleLanguageDetectorService::class)->detectLanguage($filePath, $filename);
-            if (($det['language'] ?? 'und') !== 'und') {
+            if ($det['language'] !== 'und') {
                 $lang = $det['language'];
             }
         }
@@ -325,13 +355,26 @@ class FilesystemScannerService
         return rtrim($p, '/');
     }
 
-    protected function formatBytes(int $bytes): string
+    /**
+     * A quick-access entry labelled with the folder name and its drive, e.g. "Movies (H:)".
+     *
+     * @return array{name: string, path: string}
+     */
+    protected function quickAccessShortcut(string $folder): array
     {
-        return Number::fileSize($bytes, precision: 2);
+        $name = basename($folder) ?: $folder;
+
+        if (preg_match('/^([a-zA-Z]:)/', $folder, $drive) === 1) {
+            $name .= ' ('.strtoupper($drive[1]).')';
+        }
+
+        return ['name' => $name, 'path' => $folder];
     }
 
     /**
      * Browse directories on the filesystem for intuitive folder selection.
+     *
+     * @return array<mixed>
      */
     public function browseDirectory(?string $path = null): array
     {
@@ -349,14 +392,14 @@ class FilesystemScannerService
         }
 
         // 2. Discover relevant media & download shortcuts
-        $shortcuts = [
-            ['name' => 'Entertainment (H:)', 'path' => 'H:/Entertainment'],
-            ['name' => 'Movies (H:)', 'path' => 'H:/Entertainment/Movies'],
-            ['name' => 'TV Shows (H:)', 'path' => 'H:/Entertainment/TV Shows'],
-            ['name' => 'Downloads (D:)', 'path' => 'D:/Downloads'],
-            ['name' => 'Videos (D:)', 'path' => 'D:/Downloads/Videos'],
-            ['name' => 'App Media Storage', 'path' => str_replace('\\', '/', storage_path('app/media'))],
-        ];
+        $shortcuts = array_map(fn (string $folder): array => $this->quickAccessShortcut($folder), [
+            LibraryPaths::root(),
+            LibraryPaths::movies(),
+            LibraryPaths::series(),
+            LibraryPaths::downloads(),
+            LibraryPaths::downloads().'/Videos',
+        ]);
+        $shortcuts[] = ['name' => 'App Media Storage', 'path' => str_replace('\\', '/', storage_path('app/media'))];
         $validShortcuts = array_values(array_filter($shortcuts, fn ($s) => @is_dir($s['path'])));
 
         // 3. If no path is specified or invalid, return root view with drives & shortcuts

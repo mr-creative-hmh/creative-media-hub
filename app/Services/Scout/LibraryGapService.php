@@ -7,6 +7,7 @@ use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Series;
 use App\Services\Metadata\TmdbProvider;
+use App\Support\LibraryPaths;
 use Carbon\Carbon;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -16,16 +17,44 @@ class LibraryGapService
 {
     protected const CACHE_TTL = 86400; // 24 hours
 
+    /**
+     * Columns the collection gap analysis reads or writes (slug/release_year feed MediaItem's saving hook).
+     *
+     * @var list<string>
+     */
+    protected const COLLECTION_GAP_MOVIE_COLUMNS = [
+        'id', 'title', 'slug', 'release_year', 'tmdb_id', 'collection_id', 'collection_id_source',
+        'collection_name', 'collection_poster', 'poster_path', 'backdrop_path',
+    ];
+
+    /**
+     * @var array<mixed>
+     */
     protected ?array $memoizedEpisodes = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $memoizedSeasons = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $memoizedCollections = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $memoizedGroupedCollections = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $memoizedSeriesGaps = null;
 
+    /**
+     * @var array<mixed>
+     */
     protected ?array $memoizedMetrics = null;
 
     public function __construct(
@@ -34,6 +63,8 @@ class LibraryGapService
 
     /**
      * Get all missing released episodes from existing seasons in the library.
+     *
+     * @return array<mixed>
      */
     public function getMissingEpisodesSummary(bool $forceRefresh = false): array
     {
@@ -49,8 +80,18 @@ class LibraryGapService
             $today = Carbon::today()->format('Y-m-d');
             $candidateGaps = [];
 
-            // 1. Fast local gap detection across series with tmdb_id
-            $allSeries = Series::with(['seasons.episodes'])->whereNotNull('tmdb_id')->get();
+            // 1. Fast local gap detection across series with tmdb_id (streamed in chunks, slim columns)
+            $allSeries = Series::query()
+                ->select(['id', 'title', 'title_ar', 'poster_path', 'tmdb_id', 'imdb_id'])
+                ->whereNotNull('tmdb_id')
+                ->with([
+                    'seasons' => fn ($query) => $query->select(['id', 'series_id', 'season_number']),
+                    'seasons.episodes' => fn ($query) => $query
+                        ->select(['id', 'season_id', 'episode_number'])
+                        ->whereNotNull('file_path'),
+                ])
+                ->lazyById(200);
+
             foreach ($allSeries as $s) {
                 foreach ($s->seasons as $season) {
                     $sNum = (int) $season->season_number;
@@ -59,7 +100,6 @@ class LibraryGapService
                     }
 
                     $localEps = $season->episodes
-                        ->whereNotNull('file_path')
                         ->pluck('episode_number')
                         ->map(fn ($n) => (int) $n)
                         ->toArray();
@@ -138,6 +178,8 @@ class LibraryGapService
 
     /**
      * Get missing entire seasons that have released on TMDB but do not exist in the library.
+     *
+     * @return array<mixed>
      */
     public function getMissingSeasonsSummary(bool $forceRefresh = false): array
     {
@@ -220,6 +262,8 @@ class LibraryGapService
 
     /**
      * Get missing movies from genuine movie collections (franchises with >= 2 movies in library).
+     *
+     * @return array<mixed>
      */
     public function getMissingCollectionMoviesSummary(bool $forceRefresh = false): array
     {
@@ -250,6 +294,8 @@ class LibraryGapService
 
     /**
      * Get grouped collections with complete parts breakdown (owned vs missing).
+     *
+     * @return array<mixed>
      */
     public function getGroupedCollectionGaps(bool $forceRefresh = false): array
     {
@@ -266,7 +312,9 @@ class LibraryGapService
             $today = Carbon::today()->format('Y-m-d');
 
             // Genuine collections having 1 or more movies in local library (Media Scout tracks franchise gaps even from a single owned movie)
-            $allLibraryMovies = MediaItem::all();
+            $allLibraryMovies = MediaItem::query()
+                ->select(self::COLLECTION_GAP_MOVIE_COLUMNS)
+                ->get();
 
             $collectionCounts = $allLibraryMovies
                 ->filter(fn ($m) => ! empty($m->collection_id) && (int) $m->collection_id > 0)
@@ -281,7 +329,7 @@ class LibraryGapService
                 ->keyBy('collection_name');
 
             $namedWithoutId = $allLibraryMovies
-                ->filter(fn ($m) => ! empty($m->collection_name) && (empty($m->collection_id) || (int) $m->collection_id === 0));
+                ->filter(fn ($m) => ! empty($m->collection_name) && empty($m->collection_id));
 
             foreach ($namedWithoutId as $item) {
                 $sibling = $namedWithIdByCollectionName->get($item->collection_name);
@@ -339,12 +387,12 @@ class LibraryGapService
 
             foreach ($collectionIds as $colId) {
                 // Skip short cartoon anthologies (e.g. Tom and Jerry 1940s theatrical shorts)
-                if ($colId == 1758656) {
+                if (LibraryPaths::isShortsAnthologyCollection($colId)) {
                     continue;
                 }
 
                 $colDetails = Cache::get("scout_tmdb_col_{$colId}");
-                if (empty($colDetails) || empty($colDetails['parts'])) {
+                if (empty($colDetails) || empty($colDetails['parts']) || ! is_array($colDetails['parts'])) {
                     continue;
                 }
 
@@ -405,14 +453,14 @@ class LibraryGapService
                         'movie_title' => $part['title'] ?? '',
                         'original_title' => $part['original_title'] ?? ($part['title'] ?? ''),
                         'part_number' => $partNumber,
-                        'release_year' => ! empty($relDate) ? (int) substr($relDate, 0, 4) : null,
+                        'release_year' => (int) substr($relDate, 0, 4),
                         'release_date' => $relDate,
                         'poster_path' => ! empty($part['poster_path'])
                             ? "https://image.tmdb.org/t/p/w500{$part['poster_path']}"
-                            : ($matchedLocalMovie?->poster_path ?? null),
+                            : ($matchedLocalMovie->poster_path ?? null),
                         'backdrop_path' => ! empty($part['backdrop_path'])
                             ? "https://image.tmdb.org/t/p/w1280{$part['backdrop_path']}"
-                            : ($matchedLocalMovie?->backdrop_path ?? null),
+                            : ($matchedLocalMovie->backdrop_path ?? null),
                         'overview' => $part['overview'] ?? '',
                         'rating' => round($part['vote_average'] ?? 0, 1),
                         'tmdb_id' => $pId,
@@ -481,6 +529,8 @@ class LibraryGapService
 
     /**
      * Get grouped series gaps (series that have missing episodes or unacquired seasons).
+     *
+     * @return array<mixed>
      */
     public function getGroupedSeriesGaps(bool $forceRefresh = false): array
     {
@@ -553,6 +603,8 @@ class LibraryGapService
 
     /**
      * Get overall metrics and completion percentages.
+     *
+     * @return array<mixed>
      */
     public function getMetrics(bool $forceRefresh = false): array
     {

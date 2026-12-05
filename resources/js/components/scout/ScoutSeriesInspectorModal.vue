@@ -1,0 +1,137 @@
+<script setup lang="ts">
+import { CheckCircle2, Compass } from '@lucide/vue';
+import BaseModal from '@/components/common/BaseModal.vue';
+import { buildDiscoverTorrentPayload } from '@/components/scout/scoutHelpers';
+import type { ScoutItem } from '@/components/scout/types';
+import { Button } from '@/components/ui/button';
+import { DialogTitle } from '@/components/ui/dialog';
+import { useI18n } from '@/i18n/useI18n';
+
+defineProps<{
+    inspectingSeries: ScoutItem | null;
+    inspectingSeasons: ScoutItem[];
+    inspectingLoading: boolean;
+}>();
+
+const emit = defineEmits<{
+    (e: 'close'): void;
+    (e: 'open-torrent', item: ScoutItem): void;
+}>();
+
+const { t } = useI18n();
+
+const openDiscoverTorrentModal = (item: ScoutItem, seasonNum?: number) =>
+    emit('open-torrent', buildDiscoverTorrentPayload(item, seasonNum));
+</script>
+
+<template>
+    <BaseModal
+        :open="true"
+        :title="inspectingSeries?.title"
+        size="lg"
+        body-class="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4 sm:px-6"
+        @close="emit('close')"
+    >
+        <template #header>
+            <div class="flex items-center gap-3">
+                <img
+                    v-if="inspectingSeries?.poster_path"
+                    :src="inspectingSeries.poster_path"
+                    :alt="inspectingSeries.title"
+                    class="h-20 w-14 rounded-xl border border-white/10 object-cover shadow"
+                />
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span
+                            class="border-accent-500/30 bg-accent-500/20 text-accent-300 text-2xs rounded-md border px-2 py-0.5 font-black"
+                        >
+                            {{ t('scout.series_seasons') }}
+                        </span>
+                        <span class="text-muted-foreground text-xs">{{
+                            inspectingSeries?.year
+                        }}</span>
+                    </div>
+                    <DialogTitle
+                        as="h3"
+                        class="mt-1 text-lg font-black text-white"
+                    >
+                        {{ inspectingSeries?.title }}
+                    </DialogTitle>
+                </div>
+            </div>
+        </template>
+
+        <!-- Season Row Skeletons (4 items) -->
+        <div v-if="inspectingLoading" class="space-y-3">
+            <div
+                v-for="s in 4"
+                :key="s"
+                class="bg-surface/40 flex animate-pulse items-center justify-between gap-4 rounded-2xl border border-white/5 p-4"
+            >
+                <div class="flex items-center gap-3">
+                    <div class="h-10 w-10 rounded-xl bg-white/10"></div>
+                    <div class="space-y-2">
+                        <div class="h-3.5 w-32 rounded bg-white/10"></div>
+                        <div class="h-2.5 w-20 rounded bg-white/5"></div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="h-7 w-20 rounded-xl bg-white/10"></div>
+                </div>
+            </div>
+        </div>
+
+        <div
+            v-else
+            v-for="s in inspectingSeasons"
+            :key="s.season_number"
+            class="glass-panel hover:border-accent-500/30 bg-surface/40 flex items-center justify-between gap-4 rounded-2xl border border-white/5 p-4"
+        >
+            <div class="flex items-center gap-3">
+                <span
+                    class="border-accent-500/30 bg-accent-500/20 text-accent-300 flex h-10 w-10 items-center justify-center rounded-xl border text-sm font-black"
+                >
+                    S{{ s.season_number }}
+                </span>
+                <div>
+                    <h4 class="text-xs font-black text-white">
+                        {{ s.name }}
+                    </h4>
+                    <div
+                        class="text-muted-foreground mt-0.5 flex items-center gap-2 text-xs"
+                    >
+                        <span
+                            >{{ s.episode_count }}
+                            {{ t('scout.episodes_2') }}</span
+                        >
+                        <span>•</span>
+                        <span>{{ s.air_date }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span
+                    v-if="s.in_library"
+                    class="border-success-500/20 bg-success-500/10 text-success-400 text-2xs flex items-center gap-1 rounded-xl border px-2.5 py-1 font-black"
+                >
+                    <CheckCircle2 class="h-3 w-3" />
+                    <span>{{ t('scout.owned') }}</span>
+                </span>
+                <Button
+                    size="sm"
+                    @click="
+                        inspectingSeries &&
+                        openDiscoverTorrentModal(
+                            inspectingSeries,
+                            s.season_number,
+                        )
+                    "
+                >
+                    <Compass class="size-3.5" />
+                    <span>{{ t('scout.find_torrents') }}</span>
+                </Button>
+            </div>
+        </div>
+    </BaseModal>
+</template>

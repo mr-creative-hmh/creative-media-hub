@@ -2,15 +2,16 @@
 import { ref, computed, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import ClientPagination from '@/components/common/ClientPagination.vue';
+import { Button } from '@/components/ui/button';
+import DataTableCard from '@/components/common/DataTableCard.vue';
+import OrganizerPlanItemMeta from '@/components/organizer/OrganizerPlanItemMeta.vue';
+import OrganizerPlanStatusBadge from '@/components/organizer/OrganizerPlanStatusBadge.vue';
+import OrganizerPlanRowActions from '@/components/organizer/OrganizerPlanRowActions.vue';
 import {
     Search,
     CheckSquare,
     Square,
     Edit3,
-    RotateCcw,
-    CheckCircle2,
-    AlertTriangle,
-    XCircle,
     ArrowRight,
     ArrowLeft,
     Play,
@@ -29,7 +30,7 @@ const emit = defineEmits<{
     (e: 'batch-edit', items: PlanItem[]): void;
 }>();
 
-const { isRTL } = useI18n();
+const { t, isRTL } = useI18n();
 
 const searchQuery = ref('');
 const statusFilter = ref<'all' | 'ready' | 'conflict' | 'warning' | 'skipped'>(
@@ -147,7 +148,7 @@ const handleBatchEdit = () => {
                     <div
                         class="text-muted-foreground text-xs font-semibold tracking-wider uppercase"
                     >
-                        {{ isRTL ? 'إجمالي الملفات' : 'Total Items' }}
+                        {{ t('organizer.total_items') }}
                     </div>
                     <div
                         class="text-foreground mt-1 text-xl font-black tabular-nums"
@@ -156,29 +157,29 @@ const handleBatchEdit = () => {
                     </div>
                 </div>
                 <div
-                    class="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4"
+                    class="border-success-500/25 bg-success-500/10 rounded-2xl border p-4"
                 >
                     <div
-                        class="text-xs font-semibold tracking-wider text-emerald-400 uppercase"
+                        class="text-success-400 text-xs font-semibold tracking-wider uppercase"
                     >
-                        {{ isRTL ? 'جاهزة للنقل' : 'Ready' }}
+                        {{ t('common.ready') }}
                     </div>
                     <div
-                        class="mt-1 text-xl font-black text-emerald-300 tabular-nums"
+                        class="text-success-300 mt-1 text-xl font-black tabular-nums"
                     >
                         {{ readyCount }}
                     </div>
                 </div>
                 <div
-                    class="rounded-2xl border border-amber-500/25 bg-amber-500/10 p-4"
+                    class="border-warning-500/25 bg-warning-500/10 rounded-2xl border p-4"
                 >
                     <div
-                        class="text-xs font-semibold tracking-wider text-amber-400 uppercase"
+                        class="text-warning-400 text-xs font-semibold tracking-wider uppercase"
                     >
-                        {{ isRTL ? 'تحذيرات / تكرار' : 'Conflicts' }}
+                        {{ t('organizer.conflicts') }}
                     </div>
                     <div
-                        class="mt-1 text-xl font-black text-amber-300 tabular-nums"
+                        class="text-warning-300 mt-1 text-xl font-black tabular-nums"
                     >
                         {{ conflictCount }}
                     </div>
@@ -187,7 +188,7 @@ const handleBatchEdit = () => {
                     <div
                         class="text-muted-foreground text-xs font-semibold tracking-wider uppercase"
                     >
-                        {{ isRTL ? 'مستبعدة' : 'Skipped' }}
+                        {{ t('organizer.skipped') }}
                     </div>
                     <div
                         class="text-muted-foreground mt-1 text-xl font-black tabular-nums"
@@ -199,28 +200,20 @@ const handleBatchEdit = () => {
 
             <!-- Action buttons -->
             <div class="flex shrink-0 items-center gap-3">
-                <button
-                    type="button"
-                    @click="emit('back')"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border px-5 py-3 text-xs font-bold transition-all active:scale-95"
-                >
-                    <ArrowLeft v-if="!isRTL" class="h-4 w-4" />
-                    <ArrowRight v-else class="h-4 w-4" />
-                    {{ isRTL ? 'العودة للإعدادات' : 'Back to Settings' }}
-                </button>
-                <button
-                    type="button"
-                    @click="emit('execute')"
+                <Button variant="outline" size="lg" @click="emit('back')">
+                    <ArrowLeft v-if="!isRTL" />
+                    <ArrowRight v-else />
+                    {{ t('organizer.back_to_settings') }}
+                </Button>
+                <Button
+                    variant="gradient"
+                    size="lg"
                     :disabled="readyCount === 0"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl px-6 py-3 text-xs font-black shadow-xl transition-all hover:brightness-105 active:scale-95 disabled:opacity-40"
+                    @click="emit('execute')"
                 >
-                    <Play class="h-4 w-4 fill-current" />
-                    {{
-                        isRTL
-                            ? 'اعتماد وتنفيذ النقل الفعلي'
-                            : 'Execute Plan on Disk'
-                    }}
-                </button>
+                    <Play class="fill-current" />
+                    {{ t('organizer.execute_plan_on_disk') }}
+                </Button>
             </div>
         </div>
 
@@ -233,80 +226,79 @@ const handleBatchEdit = () => {
                 <button
                     type="button"
                     @click="statusFilter = 'all'"
-                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition-all active:scale-95"
+                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'all'
                             ? 'border-primary bg-primary text-primary-foreground shadow-xs'
                             : 'cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground'
                     "
                 >
-                    {{ isRTL ? 'الكل' : 'All' }} ({{ totalCount }})
+                    {{ t('organizer.all') }} ({{ totalCount }})
                 </button>
                 <button
                     type="button"
                     @click="statusFilter = 'ready'"
-                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition-all active:scale-95"
+                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'ready'
-                            ? 'border-emerald-500 bg-emerald-500 text-slate-950 shadow-xs'
-                            : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-emerald-500/40'
+                            ? 'border-success-500 bg-success-500 text-surface shadow-xs'
+                            : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-success-500/40'
                     "
                 >
-                    {{ isRTL ? 'جاهزة' : 'Ready' }} ({{ readyCount }})
+                    {{ t('common.ready') }} ({{ readyCount }})
                 </button>
                 <button
                     type="button"
                     @click="statusFilter = 'conflict'"
-                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition-all active:scale-95"
+                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'conflict'
-                            ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-xs'
-                            : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-amber-500/40'
+                            ? 'border-warning-500 bg-warning-500 text-surface shadow-xs'
+                            : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-warning-500/40'
                     "
                 >
-                    {{ isRTL ? 'تعارضات' : 'Conflicts' }} ({{ conflictCount }})
+                    {{ t('organizer.conflicts') }} ({{ conflictCount }})
                 </button>
                 <button
                     type="button"
                     @click="statusFilter = 'warning'"
-                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition-all active:scale-95"
+                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'warning'
-                            ? 'border-orange-500 bg-orange-500 text-slate-950 shadow-xs'
+                            ? 'text-surface border-orange-500 bg-orange-500 shadow-xs'
                             : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-orange-500/40'
                     "
                 >
-                    {{ isRTL ? 'تحذيرات' : 'Warnings' }} ({{ warningCount }})
+                    {{ t('organizer.warnings') }} ({{ warningCount }})
                 </button>
                 <button
                     type="button"
                     @click="statusFilter = 'skipped'"
-                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition-all active:scale-95"
+                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'skipped'
                             ? 'border-primary bg-primary text-primary-foreground shadow-xs'
                             : 'cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground'
                     "
                 >
-                    {{ isRTL ? 'مستبعدة' : 'Skipped' }} ({{ skippedCount }})
+                    {{ t('organizer.skipped') }} ({{ skippedCount }})
                 </button>
             </div>
 
             <!-- Search Bar & Batch Edit Trigger -->
             <div class="flex items-center gap-2">
-                <button
+                <Button
                     v-if="selectedPaths.size > 0"
-                    type="button"
+                    class="tabular-nums"
                     @click="handleBatchEdit"
-                    class="border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold tabular-nums transition-all active:scale-95"
                 >
-                    <Edit3 class="h-3.5 w-3.5" />
+                    <Edit3 class="size-3.5" />
                     {{
-                        isRTL
-                            ? `تعديل (${selectedPaths.size}) محدد`
-                            : `Batch Edit (${selectedPaths.size})`
+                        t('organizer.batch_edit_count', {
+                            count: selectedPaths.size,
+                        })
                     }}
-                </button>
+                </Button>
 
                 <div class="relative w-full sm:w-64">
                     <Search
@@ -315,12 +307,8 @@ const handleBatchEdit = () => {
                     <input
                         v-model="searchQuery"
                         type="text"
-                        :placeholder="
-                            isRTL
-                                ? 'بحث بالاسم أو المسار...'
-                                : 'Search title or path...'
-                        "
-                        class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border ps-9 pe-4 text-xs focus:outline-none"
+                        :placeholder="t('organizer.search_title_or_path')"
+                        class="cf-field placeholder:text-muted-foreground w-full ps-9 pe-4 text-xs"
                     />
                 </div>
             </div>
@@ -330,7 +318,7 @@ const handleBatchEdit = () => {
         <div
             class="cf-table-wrapper cf-glass border-border/80 overflow-hidden rounded-3xl border shadow-2xl backdrop-blur-xl"
         >
-            <div class="overflow-x-auto">
+            <div class="hidden overflow-x-auto sm:block">
                 <table
                     class="cf-table w-full border-collapse text-start text-xs"
                 >
@@ -340,6 +328,8 @@ const handleBatchEdit = () => {
                         <tr>
                             <th class="w-10 p-3 text-center">
                                 <button
+                                    :aria-label="t('common.select_all')"
+                                    :aria-pressed="isAllSelected"
                                     type="button"
                                     @click="toggleSelectAll"
                                     class="text-muted-foreground hover:text-foreground cursor-pointer"
@@ -352,27 +342,19 @@ const handleBatchEdit = () => {
                                 </button>
                             </th>
                             <th class="p-3 text-start">
-                                {{ isRTL ? 'الملف الحالي' : 'Original File' }}
+                                {{ t('organizer.original_file') }}
                             </th>
                             <th class="p-3 text-start">
-                                {{
-                                    isRTL
-                                        ? 'البيانات المكتشفة'
-                                        : 'Detected Info'
-                                }}
+                                {{ t('organizer.detected_info') }}
                             </th>
                             <th class="p-3 text-start">
-                                {{
-                                    isRTL
-                                        ? 'المسار والاسم المقترح'
-                                        : 'Proposed Destination'
-                                }}
+                                {{ t('organizer.proposed_destination') }}
                             </th>
                             <th class="w-28 p-3 text-center">
-                                {{ isRTL ? 'الحالة' : 'Status' }}
+                                {{ t('common.status') }}
                             </th>
                             <th class="w-24 p-3 text-center">
-                                {{ isRTL ? 'إجراءات' : 'Actions' }}
+                                {{ t('organizer.actions') }}
                             </th>
                         </tr>
                     </thead>
@@ -390,6 +372,10 @@ const handleBatchEdit = () => {
                             <!-- Select checkbox -->
                             <td class="p-3 text-center">
                                 <button
+                                    :aria-label="t('common.select_item')"
+                                    :aria-pressed="
+                                        selectedPaths.has(item.source_path)
+                                    "
                                     type="button"
                                     @click="toggleSelectRow(item.source_path)"
                                     class="text-muted-foreground hover:text-foreground cursor-pointer"
@@ -406,7 +392,7 @@ const handleBatchEdit = () => {
 
                             <!-- Source Path -->
                             <td
-                                class="text-muted-foreground max-w-xs truncate p-3 font-mono text-[11px]"
+                                class="text-muted-foreground max-w-xs truncate p-3 font-mono text-xs"
                                 :title="item.source_path"
                             >
                                 {{ item.source_path }}
@@ -414,125 +400,160 @@ const handleBatchEdit = () => {
 
                             <!-- Detected Meta -->
                             <td class="p-3 whitespace-nowrap">
-                                <div
-                                    class="flex flex-wrap items-center gap-1.5"
-                                >
-                                    <span
-                                        v-if="item.type === 'movie'"
-                                        class="border-primary/30 bg-primary/15 text-primary rounded border px-1.5 py-0.5 text-[10px] font-bold"
-                                    >
-                                        Movie
-                                    </span>
-                                    <span
-                                        v-else
-                                        class="rounded border border-purple-500/30 bg-purple-500/15 px-1.5 py-0.5 text-[10px] font-bold text-purple-300"
-                                    >
-                                        TV
-                                    </span>
-                                    <span
-                                        class="text-foreground text-xs font-bold"
-                                        >{{ item.clean_title }}</span
-                                    >
-                                    <span
-                                        v-if="item.year"
-                                        class="text-muted-foreground tabular-nums"
-                                        >({{ item.year }})</span
-                                    >
-                                    <span
-                                        v-if="
-                                            item.season !== undefined &&
-                                            item.episode !== undefined
-                                        "
-                                        class="text-primary font-mono font-bold tabular-nums"
-                                    >
-                                        S{{
-                                            String(item.season).padStart(
-                                                2,
-                                                '0',
-                                            )
-                                        }}E{{
-                                            String(item.episode).padStart(
-                                                2,
-                                                '0',
-                                            )
-                                        }}
-                                    </span>
-                                </div>
+                                <OrganizerPlanItemMeta :item="item" />
                             </td>
 
                             <!-- Destination Path Preview -->
                             <td
-                                class="text-foreground max-w-sm truncate p-3 font-mono text-[11px]"
+                                class="text-foreground max-w-sm truncate p-3 font-mono text-xs"
                                 :title="item.destination_path"
                             >
                                 <span
                                     v-if="item.is_manually_edited"
-                                    class="me-1 rounded border border-amber-500/30 bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300"
+                                    class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs me-1 rounded border px-1.5 py-0.5 font-bold"
                                 >
-                                    Edited
+                                    {{ t('organizer.edited') }}
                                 </span>
                                 {{ item.destination_path }}
                             </td>
 
                             <!-- Status Badge -->
                             <td class="p-3 text-center">
-                                <span
-                                    v-if="item.status === 'ready'"
-                                    class="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/20 px-2 py-1 text-[10px] font-bold text-emerald-300"
-                                >
-                                    <CheckCircle2 class="h-3 w-3" />
-                                    Ready
-                                </span>
-                                <span
-                                    v-else-if="item.status === 'conflict'"
-                                    class="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/20 px-2 py-1 text-[10px] font-bold text-amber-300"
-                                >
-                                    <AlertTriangle class="h-3 w-3" />
-                                    Conflict
-                                </span>
-                                <span
-                                    v-else-if="item.status === 'warning'"
-                                    class="inline-flex items-center gap-1 rounded-lg border border-orange-500/30 bg-orange-500/20 px-2 py-1 text-[10px] font-bold text-orange-300"
-                                >
-                                    <AlertTriangle class="h-3 w-3" />
-                                    Warning
-                                </span>
-                                <span
-                                    v-else
-                                    class="border-border bg-muted/50 text-muted-foreground inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold"
-                                >
-                                    <XCircle class="h-3 w-3" />
-                                    Skipped
-                                </span>
+                                <OrganizerPlanStatusBadge
+                                    :status="item.status"
+                                />
                             </td>
 
                             <!-- Actions -->
                             <td class="p-3 text-center">
-                                <div
-                                    class="flex items-center justify-center gap-1"
-                                >
-                                    <button
-                                        type="button"
-                                        @click="emit('edit-item', item)"
-                                        class="bg-muted/50 text-muted-foreground hover:bg-primary/20 hover:text-primary cursor-pointer rounded-lg p-1.5 transition-colors"
-                                        title="Edit this item"
-                                    >
-                                        <Edit3 class="h-3.5 w-3.5" />
-                                    </button>
-                                    <button
-                                        v-if="item.is_manually_edited"
-                                        type="button"
-                                        @click="emit('reset-item', item)"
-                                        class="bg-muted/50 text-muted-foreground cursor-pointer rounded-lg p-1.5 transition-colors hover:bg-amber-500/20 hover:text-amber-300"
-                                        title="Reset to original"
-                                    >
-                                        <RotateCcw class="h-3.5 w-3.5" />
-                                    </button>
-                                </div>
+                                <OrganizerPlanRowActions
+                                    :is-manually-edited="
+                                        !!item.is_manually_edited
+                                    "
+                                    @edit="emit('edit-item', item)"
+                                    @reset="emit('reset-item', item)"
+                                />
                             </td>
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Stacked cards (phones) -->
+            <div class="sm:hidden">
+                <div
+                    class="border-border/70 bg-muted/30 flex items-center gap-2 border-b px-2 py-1"
+                >
+                    <button
+                        :aria-label="t('common.select_all')"
+                        :aria-pressed="isAllSelected"
+                        type="button"
+                        @click="toggleSelectAll"
+                        class="text-muted-foreground hover:text-foreground flex size-11 cursor-pointer items-center justify-center"
+                    >
+                        <CheckSquare
+                            v-if="isAllSelected"
+                            class="text-primary h-4 w-4"
+                        />
+                        <Square v-else class="h-4 w-4" />
+                    </button>
+                    <span
+                        class="text-muted-foreground text-xs font-bold tracking-wider uppercase"
+                    >
+                        {{ t('common.select_all') }}
+                    </span>
+                </div>
+                <ul class="space-y-3 p-3">
+                    <li v-for="item in paginatedItems" :key="item.source_path">
+                        <DataTableCard
+                            :class="
+                                selectedPaths.has(item.source_path)
+                                    ? 'border-primary/50 bg-primary/[0.06] gap-3 p-4'
+                                    : 'gap-3 p-4'
+                            "
+                        >
+                            <template #header>
+                                <div class="flex items-start gap-1">
+                                    <button
+                                        :aria-label="t('common.select_item')"
+                                        :aria-pressed="
+                                            selectedPaths.has(item.source_path)
+                                        "
+                                        type="button"
+                                        @click="
+                                            toggleSelectRow(item.source_path)
+                                        "
+                                        class="text-muted-foreground hover:text-foreground -ms-3 -mt-3 flex size-11 shrink-0 cursor-pointer items-center justify-center"
+                                    >
+                                        <CheckSquare
+                                            v-if="
+                                                selectedPaths.has(
+                                                    item.source_path,
+                                                )
+                                            "
+                                            class="text-primary h-4 w-4"
+                                        />
+                                        <Square v-else class="h-4 w-4" />
+                                    </button>
+                                    <OrganizerPlanItemMeta
+                                        :item="item"
+                                        class="min-w-0"
+                                    />
+                                </div>
+                            </template>
+                            <template #badge>
+                                <OrganizerPlanStatusBadge
+                                    :status="item.status"
+                                />
+                            </template>
+                            <dl class="space-y-2 text-xs">
+                                <div class="min-w-0">
+                                    <dt
+                                        class="text-muted-foreground text-2xs font-bold tracking-wider uppercase"
+                                    >
+                                        {{ t('organizer.original_file') }}
+                                    </dt>
+                                    <dd
+                                        class="text-muted-foreground font-mono break-all"
+                                    >
+                                        {{ item.source_path }}
+                                    </dd>
+                                </div>
+                                <div class="min-w-0">
+                                    <dt
+                                        class="text-muted-foreground text-2xs font-bold tracking-wider uppercase"
+                                    >
+                                        {{
+                                            t('organizer.proposed_destination')
+                                        }}
+                                    </dt>
+                                    <dd
+                                        class="text-foreground font-mono break-all"
+                                    >
+                                        <span
+                                            v-if="item.is_manually_edited"
+                                            class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs me-1 rounded border px-1.5 py-0.5 font-bold"
+                                        >
+                                            {{ t('organizer.edited') }}
+                                        </span>
+                                        {{ item.destination_path }}
+                                    </dd>
+                                </div>
+                            </dl>
+                            <template #footer>
+                                <OrganizerPlanRowActions
+                                    size="icon"
+                                    class="ms-auto"
+                                    :is-manually-edited="
+                                        !!item.is_manually_edited
+                                    "
+                                    @edit="emit('edit-item', item)"
+                                    @reset="emit('reset-item', item)"
+                                />
+                            </template>
+                        </DataTableCard>
+                    </li>
+                </ul>
             </div>
 
             <!-- Pagination Bar -->

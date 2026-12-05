@@ -104,7 +104,7 @@ class EnrichSeriesEpisodesCommand extends Command
                         if ($force || $isGeneric) {
                             $updateData['title'] = $tmdbEp['title'];
                         }
-                        if ($force || empty($episode->title_ar)) {
+                        if ($force || empty($episode->storedArabicTitle())) {
                             if (! empty($tmdbEp['title_ar'])) {
                                 $updateData['title_ar'] = $tmdbEp['title_ar'];
                             }

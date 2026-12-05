@@ -41,7 +41,10 @@ class DownloadManagerController extends Controller
         // Support direct .torrent file upload
         if ($request->hasFile('torrent_file')) {
             $file = $request->file('torrent_file');
-            $rawContent = file_get_contents($file->getRealPath());
+            $rawContent = @file_get_contents((string) $file->getRealPath());
+            if ($rawContent === false) {
+                return response()->json(['message' => 'The torrent file could not be read.'], 422);
+            }
             $inspection = $this->downloadService->inspectTorrentFileContent($rawContent, $file->getClientOriginalName());
 
             return response()->json($inspection);

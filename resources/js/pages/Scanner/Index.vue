@@ -4,9 +4,18 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
 import { useScanner } from '@/composables/useScanner';
-import AppLayout from '@/components/layout/AppLayout.vue';
 import PageBanner from '@/components/common/PageBanner.vue';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
+import ActionButton from '@/components/common/ActionButton.vue';
+import { Button } from '@/components/ui/button';
+import type { ScanJobStatus } from '@/composables/useScanner';
+import { api } from '@/lib/http';
+import { enrichMissing } from '@/routes/api/library';
+import {
+    add as addDirectoryRoute,
+    remove as removeDirectoryRoute,
+} from '@/routes/api/scanner/directories';
+import { index as subtitlesIndex } from '@/routes/subtitles';
 import {
     ScanLine,
     FolderPlus,
@@ -30,14 +39,24 @@ import {
     ChevronDown,
 } from '@lucide/vue';
 
+interface MonitoredDirectory {
+    id?: string;
+    path: string;
+    type: string;
+    count?: number;
+}
+
+interface DirectoriesResponse {
+    directories?: MonitoredDirectory[];
+}
+
+interface EnrichMissingResponse {
+    result?: { enriched_count?: number; total?: number };
+}
+
 const props = defineProps<{
-    directories: Array<{
-        id?: string;
-        path: string;
-        type: string;
-        count?: number;
-    }>;
-    scanStatus: any;
+    directories: MonitoredDirectory[];
+    scanStatus: ScanJobStatus;
     stats: {
         total_movies: number;
         total_series: number;
@@ -48,7 +67,7 @@ const props = defineProps<{
     };
 }>();
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
 const {
     scanStatus,
     liveStats,
@@ -106,70 +125,41 @@ const confirmModal = ref<{
 const filteredLogs = computed(() => {
     const logs = scanStatus.value.logs || [];
     if (terminalFilter.value === 'all') return logs;
-    return logs.filter((l: any) => l.level === terminalFilter.value);
+    return logs.filter((l) => l.level === terminalFilter.value);
 });
 
 const addDirectory = async () => {
     if (!newDirPath.value.trim()) return;
     isAddingDir.value = true;
     try {
-        const res = await fetch('/api/scanner/directories', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
-            body: JSON.stringify({
-                path: newDirPath.value.trim(),
-                type: newDirType.value,
-            }),
+        const data = await api.post<DirectoriesResponse>(addDirectoryRoute(), {
+            path: newDirPath.value.trim(),
+            type: newDirType.value,
         });
-
-        if (res.ok) {
-            const data = await res.json();
-            monitoredDirs.value = data.directories;
-            newDirPath.value = '';
-            toastMessage.value = isRTL.value
-                ? 'تمت إضافة المجلد بنجاح!'
-                : 'Directory added successfully!';
-        }
+        monitoredDirs.value = data.directories ?? [];
+        newDirPath.value = '';
+        toastMessage.value = t('scanner_view.toast_directory_added');
+    } catch {
     } finally {
         isAddingDir.value = false;
     }
 };
 
-const promptRemoveDirectory = (idx: number, dir: any) => {
+const promptRemoveDirectory = (idx: number, dir: MonitoredDirectory) => {
     confirmModal.value = {
         show: true,
-        title: isRTL.value ? 'إزالة مجلد مراقب' : 'Remove Monitored Folder',
-        message: isRTL.value
-            ? `هل أنت متأكد من إزالة "${dir.path}" من قائمة المجلدات المراقبة؟ (لن يتم حذف الملفات من القرص).`
-            : `Are you sure you want to remove "${dir.path}" from monitored library folders? (Files on disk will NOT be deleted).`,
-        confirmText: isRTL.value ? 'إزالة' : 'Remove Folder',
+        title: t('scanner_view.remove_monitored_folder'),
+        message: t('scanner_view.remove_directory_message', { path: dir.path }),
+        confirmText: t('scanner_view.remove_folder'),
         type: 'danger',
         action: async () => {
             confirmModal.value.show = false;
             try {
-                const res = await fetch(`/api/scanner/directories/${idx}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'X-CSRF-TOKEN':
-                            (
-                                document.querySelector(
-                                    'meta[name="csrf-token"]',
-                                ) as any
-                            )?.content || '',
-                    },
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    monitoredDirs.value = data.directories || [];
-                    toastMessage.value = isRTL.value
-                        ? 'تمت إزالة المجلد بنجاح.'
-                        : 'Directory removed.';
-                }
+                const data = await api.delete<DirectoriesResponse>(
+                    removeDirectoryRoute(idx),
+                );
+                monitoredDirs.value = data.directories || [];
+                toastMessage.value = t('scanner_view.toast_directory_removed');
             } catch {}
         },
     };
@@ -177,34 +167,28 @@ const promptRemoveDirectory = (idx: number, dir: any) => {
 
 const startScan = async () => {
     if (monitoredDirs.value.length === 0) {
-        toastMessage.value = isRTL.value
-            ? 'يرجى إضافة مجلد واحد على الأقل للمسح.'
-            : 'Please add at least one folder to scan.';
+        toastMessage.value = t(
+            'scanner_view.please_add_at_least_one_folder_to',
+        );
         return;
     }
     await startFullScan(monitoredDirs.value, 'incremental');
-    toastMessage.value = isRTL.value
-        ? 'بدأ المسح التدريجي للمكتبة في الخلفية...'
-        : 'Incremental library scan started in background...';
+    toastMessage.value = t('scanner_view.incremental_library_scan_started_in');
 };
 
 const promptRescanIncremental = () => {
     confirmModal.value = {
         show: true,
-        title: isRTL.value
-            ? 'إعادة مسح تدريجي للمكتبة'
-            : 'Incremental Library Rescan',
-        message: isRTL.value
-            ? 'سيتم فحص المجلدات المراقبة وإضافة الملفات الجديدة فقط (المفهرسة مسبقاً سيتم تخطيها). متابعة؟'
-            : 'This will scan monitored folders and add only new files (previously indexed items will be skipped). Continue?',
-        confirmText: isRTL.value ? 'بدء مسح تدريجي' : 'Start Incremental Scan',
+        title: t('scanner_view.incremental_library_rescan'),
+        message: t('scanner_view.this_will_scan_monitored_folders_and'),
+        confirmText: t('scanner_view.start_incremental_scan'),
         type: 'info',
         action: async () => {
             confirmModal.value.show = false;
             await startFullScan(monitoredDirs.value, 'incremental');
-            toastMessage.value = isRTL.value
-                ? 'بدأ المسح التدريجي للمكتبة!'
-                : 'Incremental library scan started!';
+            toastMessage.value = t(
+                'scanner_view.incremental_library_scan_started',
+            );
         },
     };
 };
@@ -212,20 +196,16 @@ const promptRescanIncremental = () => {
 const promptRescanFresh = () => {
     confirmModal.value = {
         show: true,
-        title: isRTL.value
-            ? 'إعادة مسح شاملة ونظيفة'
-            : 'Fresh Full Library Rescan',
-        message: isRTL.value
-            ? 'هل أنت متأكد من مسح الفهرس السابق وبدء مسح جديد ونظيف لجميع المجلدات المراقبة؟'
-            : 'Are you sure you want to wipe the previous scan and start a fresh library indexing across all monitored folders?',
-        confirmText: isRTL.value ? 'بدء مسح نظيف' : 'Start Fresh Scan',
+        title: t('scanner.fresh_rescan_title'),
+        message: t('scanner_view.are_you_sure_you_want_to_wipe_the'),
+        confirmText: t('scanner.start_fresh_scan'),
         type: 'warning',
         action: async () => {
             confirmModal.value.show = false;
             await rescanFresh();
-            toastMessage.value = isRTL.value
-                ? 'تم مسح الفهرس القديم وبدأ المسح النظيف!'
-                : 'Previous index wiped. Fresh scan started!';
+            toastMessage.value = t(
+                'scanner_view.previous_index_wiped_fresh_scan',
+            );
         },
     };
 };
@@ -233,25 +213,20 @@ const promptRescanFresh = () => {
 const promptClearCatalog = () => {
     confirmModal.value = {
         show: true,
-        title: isRTL.value
-            ? 'مسح قاعدة بيانات المكتبة'
-            : 'Clear Library Catalog & Analytics',
-        message: isRTL.value
-            ? 'تحذير: سيتم مسح جميع الأفلام والمسلسلات وسجلات المشاهدة من قاعدة البيانات (لن تُحذف ملفاتك من القرص). هل ترغب بالمتابعة؟'
-            : 'Warning: This will remove all indexed movies, series, watch histories, and analytics metrics from your library database (files on disk will NOT be deleted). Continue?',
-        confirmText: isRTL.value ? 'مسح الفهرس' : 'Wipe Catalog',
+        title: t('scanner.clear_catalog_title'),
+        message: t('scanner.clear_catalog_desc'),
+        confirmText: t('scanner.wipe_catalog'),
         type: 'danger',
         action: async () => {
             confirmModal.value.show = false;
             isClearing.value = true;
             try {
                 await clearCatalog();
-                toastMessage.value = isRTL.value
-                    ? 'تم مسح قاعدة بيانات الفهرس بنجاح.'
-                    : 'Library catalog & analytics cleared.';
-                setTimeout(() => {
-                    router.reload();
-                }, 800);
+                toastMessage.value = t(
+                    'scanner_view.library_catalog_analytics_cleared',
+                );
+                // Partial reload keeps this page's state (and the toast) intact.
+                router.reload({ only: ['scanStatus', 'stats'] });
             } finally {
                 isClearing.value = false;
             }
@@ -261,26 +236,24 @@ const promptClearCatalog = () => {
 
 const scanSingleFolder = async (dir: { path: string; type: string }) => {
     await scanFolder(dir.path, dir.type, false, 'incremental');
-    toastMessage.value = isRTL.value
-        ? `جاري المسح التدريجي: ${dir.path}`
-        : `Incremental scan started for: ${dir.path}`;
+    toastMessage.value = t('scanner_view.toast_folder_incremental_started', {
+        path: dir.path,
+    });
 };
 
 const promptFreshRescanFolder = (dir: { path: string; type: string }) => {
     confirmModal.value = {
         show: true,
-        title: isRTL.value ? 'إعادة مسح نظيفة للمجلد' : 'Fresh Rescan Folder',
-        message: isRTL.value
-            ? `سيتم مسح الفهرس السابق لهذا المجلد وإعادة فهرسة كل شيء من الصفر: "${dir.path}". متابعة؟`
-            : `This will wipe previous index for this folder and re-scan everything from scratch: "${dir.path}". Continue?`,
-        confirmText: isRTL.value ? 'إعادة مسح نظيف' : 'Fresh Rescan',
+        title: t('scanner_view.fresh_rescan_folder'),
+        message: t('scanner_view.fresh_folder_message', { path: dir.path }),
+        confirmText: t('scanner.fresh_rescan_btn'),
         type: 'warning',
         action: async () => {
             confirmModal.value.show = false;
             await scanFolder(dir.path, dir.type, true, 'fresh');
-            toastMessage.value = isRTL.value
-                ? `بدأ المسح النظيف للمجلد: ${dir.path}`
-                : `Fresh scan started for: ${dir.path}`;
+            toastMessage.value = t('scanner_view.toast_folder_fresh_started', {
+                path: dir.path,
+            });
         },
     };
 };
@@ -288,24 +261,12 @@ const promptFreshRescanFolder = (dir: { path: string; type: string }) => {
 const enrichMissingPosters = async () => {
     isBatchEnriching.value = true;
     try {
-        const res = await fetch('/api/library/enrich-missing', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    (document.querySelector('meta[name="csrf-token"]') as any)
-                        ?.content || '',
-            },
+        const data = await api.post<EnrichMissingResponse>(enrichMissing());
+        toastMessage.value = t('scanner_view.toast_enriched', {
+            count: data.result?.enriched_count || data.result?.total || 0,
         });
-        if (res.ok) {
-            const data = await res.json();
-            toastMessage.value = isRTL.value
-                ? `تم بنجاح جلب بوسترات وبيانات ${data.result?.enriched_count || data.result?.total || 0} عنصر!`
-                : `Successfully downloaded posters & metadata for ${data.result?.enriched_count || data.result?.total || 0} items!`;
-            setTimeout(() => {
-                router.reload();
-            }, 1200);
-        }
+        router.reload({ only: ['scanStatus', 'stats'] });
+    } catch {
     } finally {
         isBatchEnriching.value = false;
     }
@@ -355,7 +316,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <AppLayout>
+    <div>
         <Head :title="t('scanner_view.title')" />
 
         <!-- Header PageBanner -->
@@ -364,54 +325,43 @@ onUnmounted(() => {
             :icon="ScanLine"
             :title="t('scanner_view.title')"
             :description="t('scanner_view.subtitle')"
-            :badge="`${monitoredDirs.length} ${isRTL ? 'مجلدات مراقبة' : 'Folders'}`"
+            :badge="`${monitoredDirs.length} ${t('scanner_view.folders_badge')}`"
         >
             <template #actions>
-                <button
-                    type="button"
-                    @click="startScan"
+                <Button
+                    variant="gradient"
                     :disabled="isScanning"
-                    class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-black shadow-lg transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
+                    @click="startScan"
                 >
-                    <Play class="h-4 w-4 fill-current" />
-                    <span>{{
-                        isRTL
-                            ? 'بدء فحص تدريجي للمجلدات'
-                            : 'Start Incremental Scan'
-                    }}</span>
-                </button>
+                    <Play class="fill-current" />
+                    <span>{{ t('scanner_view.start_incremental_scan') }}</span>
+                </Button>
 
-                <button
-                    type="button"
+                <ActionButton
+                    variant="outline"
+                    :loading="isBatchEnriching"
+                    :label="t('scanner_view.auto_download_artwork')"
                     @click="enrichMissingPosters"
-                    :disabled="isBatchEnriching"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all active:scale-95 disabled:opacity-50"
                 >
-                    <RefreshCw
-                        v-if="isBatchEnriching"
-                        class="text-primary h-4 w-4 animate-spin"
-                    />
-                    <Sparkles v-else class="text-primary h-4 w-4" />
-                    <span>{{
-                        isRTL ? 'تحميل الأغلفة الناقصة' : 'Auto-Download Artwork'
-                    }}</span>
-                </button>
+                    <template #icon>
+                        <Sparkles class="text-primary size-4" />
+                    </template>
+                </ActionButton>
 
                 <div ref="toolsMenuRef" class="relative">
-                    <button
-                        type="button"
-                        @click.stop="isToolsMenuOpen = !isToolsMenuOpen"
+                    <Button
+                        variant="outline"
                         :aria-expanded="isToolsMenuOpen"
                         aria-haspopup="menu"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all active:scale-95"
+                        @click.stop="isToolsMenuOpen = !isToolsMenuOpen"
                     >
-                        <SlidersHorizontal class="text-primary h-4 w-4" />
-                        <span>{{ isRTL ? 'أدوات' : 'Tools' }}</span>
+                        <SlidersHorizontal class="text-primary" />
+                        <span>{{ t('scanner_view.tools') }}</span>
                         <ChevronDown
-                            class="text-muted-foreground h-3.5 w-3.5 transition-transform duration-200"
+                            class="text-muted-foreground size-3.5 transition-transform duration-200"
                             :class="isToolsMenuOpen ? 'rotate-180' : ''"
                         />
-                    </button>
+                    </Button>
 
                     <div
                         v-if="isToolsMenuOpen"
@@ -430,9 +380,7 @@ onUnmounted(() => {
                         >
                             <RotateCcw class="text-primary h-4 w-4 shrink-0" />
                             <span>{{
-                                isRTL
-                                    ? 'إعادة فحص تدريجي'
-                                    : 'Incremental Rescan'
+                                t('scanner_view.incremental_rescan')
                             }}</span>
                         </button>
 
@@ -444,18 +392,20 @@ onUnmounted(() => {
                                 isToolsMenuOpen = false;
                                 promptRescanFresh();
                             "
-                            class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-start text-xs font-bold text-amber-300 transition-colors hover:bg-amber-500/15 disabled:opacity-50"
+                            class="text-warning-300 hover:bg-warning-500/15 flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-start text-xs font-bold transition-colors disabled:opacity-50"
                         >
                             <RotateCcw class="h-4 w-4 shrink-0" />
                             <span>{{
-                                isRTL
-                                    ? 'إعادة فحص شاملة للمكتبة'
-                                    : 'Fresh Full Rescan'
+                                t('scanner_view.fresh_full_rescan')
                             }}</span>
                         </button>
 
                         <Link
-                            href="/subtitles?tab=checker"
+                            :href="
+                                subtitlesIndex.url({
+                                    query: { tab: 'checker' },
+                                })
+                            "
                             role="menuitem"
                             @click="isToolsMenuOpen = false"
                             class="text-foreground hover:bg-primary/10 hover:text-primary flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-start text-xs font-bold transition-colors"
@@ -464,9 +414,7 @@ onUnmounted(() => {
                                 class="text-primary h-4 w-4 shrink-0"
                             />
                             <span>{{
-                                isRTL
-                                    ? 'فاحص ومطهر الترجمات'
-                                    : 'Subtitle Checker'
+                                t('scanner_view.subtitle_checker')
                             }}</span>
                         </Link>
 
@@ -484,9 +432,7 @@ onUnmounted(() => {
                         >
                             <Trash2 class="h-4 w-4 shrink-0" />
                             <span>{{
-                                isRTL
-                                    ? 'مسح فهارس المكتبة والإحصائيات'
-                                    : 'Clear Library Catalog'
+                                t('scanner_view.clear_library_catalog')
                             }}</span>
                         </button>
                     </div>
@@ -507,7 +453,7 @@ onUnmounted(() => {
                 <div>
                     <span
                         class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
-                        >{{ isRTL ? 'الأفلام المفهرسة' : 'Indexed Movies' }}</span
+                        >{{ t('scanner_view.indexed_movies') }}</span
                     >
                     <span
                         class="text-foreground mt-0.5 block text-2xl font-black tabular-nums"
@@ -520,20 +466,21 @@ onUnmounted(() => {
                 class="cf-glass border-border/80 flex items-center gap-4 rounded-2xl border p-5"
             >
                 <div
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-400"
+                    class="bg-accent-500/15 text-accent-400 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
                 >
                     <Tv class="h-5 w-5" />
                 </div>
                 <div>
                     <span
                         class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
-                        >{{ isRTL ? 'المسلسلات المفهرسة' : 'TV Series' }}</span
+                        >{{ t('scanner_view.tv_series') }}</span
                     >
                     <span
                         class="text-foreground mt-0.5 block text-2xl font-black tabular-nums"
                         >{{ currentStats.total_series }}
                         <span class="text-muted-foreground text-xs"
-                            >({{ currentStats.total_episodes }} ep)</span
+                            >({{ currentStats.total_episodes }}
+                            {{ t('scanner_view.episodes_short') }})</span
                         ></span
                     >
                 </div>
@@ -543,14 +490,14 @@ onUnmounted(() => {
                 class="cf-glass border-border/80 flex items-center gap-4 rounded-2xl border p-5"
             >
                 <div
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400"
+                    class="bg-warning-500/15 text-warning-400 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
                 >
                     <Layers class="h-5 w-5" />
                 </div>
                 <div>
                     <span
                         class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
-                        >{{ isRTL ? 'سلاسل الأفلام' : 'Collections' }}</span
+                        >{{ t('scanner_view.collections') }}</span
                     >
                     <span
                         class="text-foreground mt-0.5 block text-2xl font-black tabular-nums"
@@ -563,14 +510,14 @@ onUnmounted(() => {
                 class="cf-glass border-border/80 flex items-center gap-4 rounded-2xl border p-5"
             >
                 <div
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400"
+                    class="bg-success-500/15 text-success-400 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
                 >
                     <HardDrive class="h-5 w-5" />
                 </div>
                 <div>
                     <span
                         class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
-                        >{{ isRTL ? 'حجم الوسائط' : 'Indexed Size' }}</span
+                        >{{ t('scanner_view.indexed_size') }}</span
                     >
                     <span
                         class="text-foreground mt-0.5 block text-2xl font-black tabular-nums"
@@ -583,14 +530,14 @@ onUnmounted(() => {
                 class="cf-glass border-border/80 col-span-2 flex items-center gap-4 rounded-2xl border p-5 sm:col-span-1"
             >
                 <div
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-purple-500/15 text-purple-400"
+                    class="bg-accent-500/15 text-accent-400 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
                 >
                     <MessageSquare class="h-5 w-5" />
                 </div>
                 <div>
                     <span
                         class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
-                        >{{ isRTL ? 'ملفات الترجمة' : 'Subtitles' }}</span
+                        >{{ t('scanner_view.subtitles') }}</span
                     >
                     <span
                         class="text-foreground mt-0.5 block text-2xl font-black tabular-nums"
@@ -627,12 +574,12 @@ onUnmounted(() => {
                             class="text-foreground flex items-center gap-2 text-sm font-extrabold"
                         >
                             <span>{{
-                                isRTL
-                                    ? 'جاري فهرسة المكتبة وتحميل الأغلفة...'
-                                    : 'Virtual Scanner Active & Indexing...'
+                                t(
+                                    'scanner_view.virtual_scanner_active_indexing',
+                                )
                             }}</span>
                             <span
-                                class="cinema-badge border-primary/35 bg-primary/15 text-primary border text-[10px] tabular-nums"
+                                class="cinema-badge border-primary/35 bg-primary/15 text-primary text-2xs border tabular-nums"
                             >
                                 {{ scanStatus.processed_files }} /
                                 {{ scanStatus.total_files }}
@@ -643,9 +590,7 @@ onUnmounted(() => {
                         >
                             {{
                                 scanStatus.current_file ||
-                                (isRTL
-                                    ? 'جاري قراءة الملفات...'
-                                    : 'Processing media streams...')
+                                t('scanner_view.processing_media_streams')
                             }}
                         </p>
                     </div>
@@ -653,32 +598,24 @@ onUnmounted(() => {
 
                 <!-- Control Buttons -->
                 <div class="flex items-center gap-2">
-                    <button
+                    <Button
                         v-if="isScanning"
-                        type="button"
+                        variant="outline"
+                        size="sm"
+                        class="text-warning-300 hover:text-warning-300"
                         @click="pauseScan"
-                        class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/20 px-3.5 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-500/30"
                     >
-                        <Pause class="h-3.5 w-3.5" />
-                        <span>{{ isRTL ? 'إيقاف مؤقت' : 'Pause' }}</span>
-                    </button>
-                    <button
-                        v-if="isPaused"
-                        type="button"
-                        @click="resumeScan"
-                        class="bg-primary text-primary-foreground flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold hover:brightness-105"
-                    >
-                        <Play class="h-3.5 w-3.5 fill-current" />
-                        <span>{{ isRTL ? 'استئناف' : 'Resume' }}</span>
-                    </button>
-                    <button
-                        type="button"
-                        @click="cancelScan"
-                        class="border-destructive/35 bg-destructive/20 text-destructive hover:bg-destructive/30 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold"
-                    >
-                        <XCircle class="h-3.5 w-3.5" />
-                        <span>{{ isRTL ? 'إلغاء' : 'Cancel' }}</span>
-                    </button>
+                        <Pause class="size-3.5" />
+                        <span>{{ t('common.pause') }}</span>
+                    </Button>
+                    <Button v-if="isPaused" size="sm" @click="resumeScan">
+                        <Play class="size-3.5 fill-current" />
+                        <span>{{ t('common.resume') }}</span>
+                    </Button>
+                    <Button variant="destructive" size="sm" @click="cancelScan">
+                        <XCircle class="size-3.5" />
+                        <span>{{ t('common.cancel') }}</span>
+                    </Button>
                 </div>
             </div>
 
@@ -695,16 +632,16 @@ onUnmounted(() => {
                     ></div>
                 </div>
                 <div
-                    class="text-muted-foreground flex justify-between text-[11px] font-bold tabular-nums"
+                    class="text-muted-foreground flex justify-between text-xs font-bold tabular-nums"
                 >
                     <span
-                        >{{ isRTL ? 'نسبة الإنجاز' : 'Progress' }}:
+                        >{{ t('common.progress') }}:
                         {{ scanStatus.progress_percent || 0 }}%</span
                     >
                     <span
                         >{{ scanStatus.processed_files }} /
                         {{ scanStatus.total_files }}
-                        {{ isRTL ? 'ملف' : 'files' }}</span
+                        {{ t('common.files') }}</span
                     >
                 </div>
             </div>
@@ -718,9 +655,7 @@ onUnmounted(() => {
                 >
                     <Folder class="text-primary h-4 w-4" />
                     <span>{{
-                        isRTL
-                            ? 'المجلدات المراقبة والمفهرسة'
-                            : 'Monitored Library Directories'
+                        t('scanner_view.monitored_library_directories')
                     }}</span>
                 </h3>
             </div>
@@ -733,7 +668,7 @@ onUnmounted(() => {
                 <div
                     v-for="(dir, idx) in monitoredDirs"
                     :key="dir.path"
-                    class="cf-glass group border-border/80 hover:border-primary/45 flex flex-col justify-between space-y-4 rounded-2xl border p-5 transition-all"
+                    class="cf-glass group border-border/80 hover:border-primary/45 flex flex-col justify-between space-y-4 rounded-2xl border p-5 transition"
                 >
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex min-w-0 items-start gap-3">
@@ -751,84 +686,73 @@ onUnmounted(() => {
                                 </h4>
                                 <div class="mt-1 flex items-center gap-2">
                                     <span
-                                        class="cinema-badge border-primary/35 bg-primary/15 text-primary border text-[10px]"
+                                        class="cinema-badge border-primary/35 bg-primary/15 text-primary text-2xs border"
                                     >
                                         {{
                                             dir.type === 'movies'
-                                                ? isRTL
-                                                    ? 'أفلام'
-                                                    : 'Movies'
+                                                ? t('scanner_view.movies')
                                                 : dir.type === 'series'
-                                                  ? isRTL
-                                                      ? 'مسلسلات'
-                                                      : 'TV Series'
-                                                  : isRTL
-                                                    ? 'مختلط'
-                                                    : 'Mixed'
+                                                  ? t('scanner_view.tv_series')
+                                                  : t('scanner_view.mixed')
                                         }}
                                     </span>
-                                    <span
-                                        class="text-muted-foreground text-[11px]"
-                                    >
-                                        {{
-                                            isRTL
-                                                ? 'فهرسة نشطة'
-                                                : 'Active Index'
-                                        }}
+                                    <span class="text-muted-foreground text-xs">
+                                        {{ t('scanner_view.active_index') }}
                                     </span>
                                 </div>
                             </div>
                         </div>
 
-                        <button
-                            type="button"
+                        <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            class="tap-area-y text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
+                            :title="t('scanner_view.remove_folder_2')"
+                            :aria-label="t('scanner_view.remove_folder_2')"
                             @click="promptRemoveDirectory(idx, dir)"
-                            class="text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer rounded-lg p-1.5 transition-colors"
-                            :title="isRTL ? 'إزالة المجلد' : 'Remove folder'"
                         >
-                            <Trash2 class="h-4 w-4" />
-                        </button>
+                            <Trash2 />
+                        </Button>
                     </div>
 
                     <div
                         class="border-border/60 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
                     >
                         <span
-                            class="text-muted-foreground flex items-center gap-1 text-[11px]"
+                            class="text-muted-foreground flex items-center gap-1 text-xs"
                         >
                             <CheckCircle2
-                                class="h-3.5 w-3.5 text-emerald-400"
+                                class="text-success-400 h-3.5 w-3.5"
                             />
-                            <span>{{ isRTL ? 'جاهز للفحص' : 'Ready' }}</span>
+                            <span>{{ t('common.ready') }}</span>
                         </span>
 
                         <div class="flex items-center gap-2">
-                            <button
-                                type="button"
+                            <Button
+                                size="sm"
+                                class="tap-area-y"
+                                :disabled="isScanning"
                                 @click="scanSingleFolder(dir)"
-                                :disabled="isScanning"
-                                class="border-primary/35 bg-primary/15 text-primary hover:bg-primary/25 flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all active:scale-95 disabled:opacity-50"
                             >
-                                <Play class="h-3 w-3 fill-current" />
-                                <span>{{
-                                    isRTL ? 'فحص تدريجي' : 'Inc. Scan'
-                                }}</span>
-                            </button>
+                                <Play class="size-3 fill-current" />
+                                <span>{{ t('scanner_view.inc_scan') }}</span>
+                            </Button>
 
-                            <button
-                                type="button"
-                                @click="promptFreshRescanFolder(dir)"
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                class="tap-area-y text-warning-300 hover:bg-warning-500/15 hover:text-warning-300"
                                 :disabled="isScanning"
-                                class="cf-glass border-border/80 flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold text-amber-300 transition-all hover:border-amber-500/40 hover:bg-amber-500/15 active:scale-95 disabled:opacity-50"
+                                @click="promptFreshRescanFolder(dir)"
                                 :title="
-                                    isRTL
-                                        ? 'إعادة فحص جديدة لهذا المجلد ومسح عناصره السابقة'
-                                        : 'Wipe previous items from this folder and rescan freshly'
+                                    t(
+                                        'scanner_view.wipe_previous_items_from_this_folder',
+                                    )
                                 "
                             >
-                                <RotateCcw class="h-3 w-3" />
-                                <span>{{ isRTL ? 'فحص جديد' : 'Fresh' }}</span>
-                            </button>
+                                <RotateCcw class="size-3" />
+                                <span>{{ t('scanner_view.fresh') }}</span>
+                            </Button>
                         </div>
                     </div>
                 </div>
@@ -841,18 +765,10 @@ onUnmounted(() => {
             >
                 <Folder class="text-primary/60 mx-auto h-8 w-8" />
                 <p class="text-foreground text-sm font-bold">
-                    {{
-                        isRTL
-                            ? 'لم تقم بإضافة أي مجلدات للمكتبة بعد'
-                            : 'No media folders added yet'
-                    }}
+                    {{ t('scanner_view.no_media_folders_added_yet') }}
                 </p>
                 <p class="text-muted-foreground mx-auto max-w-md text-xs">
-                    {{
-                        isRTL
-                            ? 'أدخل مسار مجلد الأفلام أو المسلسلات أدناه للبدء بالفهرسة والمسح التلقائي.'
-                            : 'Enter your movies or TV shows folder path below to start scanning and indexing your personal library.'
-                    }}
+                    {{ t('scanner_view.enter_your_movies_or_tv_shows_folder') }}
                 </p>
             </div>
 
@@ -864,13 +780,14 @@ onUnmounted(() => {
                 <div class="relative w-full flex-1">
                     <input
                         v-model="newDirPath"
+                        :aria-label="t('scanner_view.add_folder')"
                         type="text"
                         :placeholder="
-                            isRTL
-                                ? 'مثال: D:/Movies أو /Volumes/Media/TV'
-                                : 'e.g. D:/Movies or C:/Users/hasan/Videos'
+                            t(
+                                'scanner_view.e_g_d_movies_or_c_users_hasan_videos',
+                            )
                         "
-                        class="cf-field border-border/80 bg-card/80 text-foreground placeholder:text-muted-foreground focus:border-primary h-10 w-full rounded-xl border ps-10 pe-4 text-xs focus:outline-none"
+                        class="cf-field placeholder:text-muted-foreground w-full ps-10 pe-4 text-xs"
                     />
                     <FolderPlus
                         class="text-muted-foreground pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2"
@@ -880,29 +797,27 @@ onUnmounted(() => {
                 <div class="flex w-full items-center gap-2 sm:w-auto">
                     <select
                         v-model="newDirType"
+                        :aria-label="t('scanner_view.content_type')"
                         class="cf-glass border-border/80 bg-card text-foreground focus:border-primary h-10 cursor-pointer rounded-xl border px-3 text-xs font-bold focus:outline-none"
                     >
                         <option value="mixed" class="bg-card text-foreground">
-                            {{
-                                isRTL ? 'مختلط (أفلام ومسلسلات)' : 'Mixed Content'
-                            }}
+                            {{ t('scanner_view.mixed_content') }}
                         </option>
                         <option value="movies" class="bg-card text-foreground">
-                            {{ isRTL ? 'أفلام فقط' : 'Movies Only' }}
+                            {{ t('scanner_view.movies_only') }}
                         </option>
                         <option value="series" class="bg-card text-foreground">
-                            {{ isRTL ? 'مسلسلات فقط' : 'TV Series Only' }}
+                            {{ t('scanner_view.tv_series_only') }}
                         </option>
                     </select>
 
-                    <button
+                    <Button
                         type="submit"
                         :disabled="isAddingDir || !newDirPath.trim()"
-                        class="bg-primary text-primary-foreground shadow-primary/25 flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap shadow-sm transition-all hover:brightness-105 active:scale-95 disabled:opacity-50"
                     >
-                        <FolderPlus class="h-4 w-4" />
-                        <span>{{ isRTL ? 'إضافة المجلد' : 'Add Folder' }}</span>
-                    </button>
+                        <FolderPlus />
+                        <span>{{ t('scanner_view.add_folder_2') }}</span>
+                    </Button>
                 </div>
             </form>
         </div>
@@ -915,16 +830,12 @@ onUnmounted(() => {
                 <div class="flex items-center gap-2">
                     <Terminal class="text-primary h-4 w-4" />
                     <h3 class="text-foreground text-sm font-extrabold">
-                        {{
-                            isRTL
-                                ? 'سجل العمليات والفهرسة المباشر'
-                                : 'Diagnostic Real-Time Console'
-                        }}
+                        {{ t('scanner_view.diagnostic_real_time_console') }}
                     </h3>
                 </div>
 
                 <!-- Filter badges -->
-                <div class="flex items-center gap-1 text-[10px]">
+                <div class="text-2xs flex items-center gap-1">
                     <button
                         v-for="flt in [
                             'all',
@@ -935,7 +846,7 @@ onUnmounted(() => {
                         :key="flt"
                         type="button"
                         @click="terminalFilter = flt"
-                        class="cursor-pointer rounded-lg px-2.5 py-1 font-bold uppercase transition-all"
+                        class="tap-area-y cursor-pointer rounded-lg px-2.5 py-1 font-bold uppercase transition"
                         :class="
                             terminalFilter === flt
                                 ? 'bg-primary text-primary-foreground font-black shadow-xs'
@@ -957,14 +868,14 @@ onUnmounted(() => {
                     :key="idx"
                     class="flex items-start gap-2.5 leading-relaxed"
                 >
-                    <span class="shrink-0 text-slate-500 select-none"
+                    <span class="text-ink-muted shrink-0 select-none"
                         >[{{ log.time }}]</span
                     >
                     <span
                         :class="{
-                            'text-emerald-400': log.level === 'success',
+                            'text-success-400': log.level === 'success',
                             'text-primary': log.level === 'info',
-                            'text-amber-400': log.level === 'warning',
+                            'text-warning-400': log.level === 'warning',
                             'text-destructive font-bold': log.level === 'error',
                         }"
                     >
@@ -976,11 +887,7 @@ onUnmounted(() => {
                     v-if="filteredLogs.length === 0"
                     class="text-muted-foreground py-12 text-center italic"
                 >
-                    {{
-                        isRTL
-                            ? 'لا توجد عمليات حالية. اضغط على "بدء الفحص" لبدء الفهرسة.'
-                            : 'Scanner console idle. Start a scan to watch live events.'
-                    }}
+                    {{ t('scanner_view.scanner_console_idle_start_a_scan_to') }}
                 </div>
             </div>
         </div>
@@ -995,5 +902,5 @@ onUnmounted(() => {
             @confirm="triggerConfirmAction"
             @cancel="confirmModal.show = false"
         />
-    </AppLayout>
+    </div>
 </template>

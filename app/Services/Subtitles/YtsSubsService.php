@@ -3,6 +3,8 @@
 namespace App\Services\Subtitles;
 
 use DOMDocument;
+use DOMElement;
+use DOMNode;
 use DOMXPath;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -13,6 +15,9 @@ class YtsSubsService
 
     protected string $dlBaseUrl = 'https://subtitles.yts-subs.com/subtitles';
 
+    /**
+     * @var array<mixed>
+     */
     protected static array $nameToCode = [
         'arabic' => 'ar',
         'english' => 'en',
@@ -54,6 +59,10 @@ class YtsSubsService
 
     /**
      * Search movie subtitles on YTS-Subs without requiring an API key.
+     *
+     * @param  array<mixed>  $imdbId
+     * @param  array<mixed>  $languages
+     * @return array<mixed>
      */
     public function searchSubtitles(string|array $imdbId, string|array $languages = ['ar', 'en']): array
     {
@@ -99,11 +108,18 @@ class YtsSubsService
             $xpath = new DOMXPath($dom);
 
             $rows = $xpath->query('//tr[contains(@class, "high-rating") or contains(@class, "sub-row") or .//span[contains(@class, "sub-lang")]]');
+            if ($rows === false) {
+                return [];
+            }
             $results = [];
 
             foreach ($rows as $row) {
+                if (! $row instanceof DOMElement) {
+                    continue;
+                }
+
                 // Extract language
-                $langNode = $xpath->query('.//span[contains(@class, "sub-lang")]', $row)->item(0);
+                $langNode = $this->firstElement($xpath, './/span[contains(@class, "sub-lang")]', $row);
                 if (! $langNode) {
                     continue;
                 }
@@ -117,7 +133,7 @@ class YtsSubsService
                 }
 
                 // Extract link and slug
-                $linkNode = $xpath->query('.//a[contains(@href, "/subtitles/")]', $row)->item(0);
+                $linkNode = $this->firstElement($xpath, './/a[contains(@href, "/subtitles/")]', $row);
                 if (! $linkNode) {
                     continue;
                 }
@@ -129,7 +145,7 @@ class YtsSubsService
                 $slug = $m[1];
 
                 // Extract rating
-                $ratingNode = $xpath->query('.//span[contains(@class, "label")]', $row)->item(0);
+                $ratingNode = $this->firstElement($xpath, './/span[contains(@class, "label")]', $row);
                 $rating = $ratingNode ? (float) trim($ratingNode->textContent) : 1.0;
 
                 // Extract uploader or release title
@@ -157,5 +173,20 @@ class YtsSubsService
 
             return [];
         }
+    }
+
+    /**
+     * Return the first element matched by an XPath expression relative to a context node.
+     */
+    private function firstElement(DOMXPath $xpath, string $expression, DOMNode $contextNode): ?DOMElement
+    {
+        $nodes = $xpath->query($expression, $contextNode);
+        if ($nodes === false) {
+            return null;
+        }
+
+        $node = $nodes->item(0);
+
+        return $node instanceof DOMElement ? $node : null;
     }
 }

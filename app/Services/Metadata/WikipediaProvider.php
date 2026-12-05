@@ -13,26 +13,41 @@ class WikipediaProvider implements MetadataProviderInterface
         return 'Wikipedia / Wikidata (Multilingual Arabic & English)';
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function searchMovie(string $title, ?int $year = null, string $lang = 'en'): array
     {
         return $this->searchWiki($title, 'film', $lang);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function searchSeries(string $title, ?int $year = null, string $lang = 'en'): array
     {
         return $this->searchWiki($title, 'TV series', $lang);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getMovieDetails(string|int $id, string $lang = 'en'): ?array
     {
         return $this->fetchWikiSummary((string) $id, $lang);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getSeriesDetails(string|int $id, string $lang = 'en'): ?array
     {
         return $this->fetchWikiSummary((string) $id, $lang);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getSeasonEpisodes(string|int $seriesId, int $seasonNumber, string $lang = 'en'): array
     {
         return [];
@@ -98,6 +113,9 @@ class WikipediaProvider implements MetadataProviderInterface
         return null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function searchWiki(string $title, string $tag, string $lang): array
     {
         $domain = $lang === 'ar' ? 'ar.wikipedia.org' : 'en.wikipedia.org';
@@ -113,7 +131,7 @@ class WikipediaProvider implements MetadataProviderInterface
             ]);
 
             if ($response->successful()) {
-                $titles = $response->json(1, []);
+                $titles = $response->json('1', []);
                 $results = [];
                 foreach ($titles as $t) {
                     $results[] = [
@@ -132,6 +150,9 @@ class WikipediaProvider implements MetadataProviderInterface
         return [];
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function fetchWikiSummary(string $pageTitle, string $lang): ?array
     {
         $domain = $lang === 'ar' ? 'ar.wikipedia.org' : 'en.wikipedia.org';

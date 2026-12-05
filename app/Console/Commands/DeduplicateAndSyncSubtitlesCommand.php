@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Subtitle;
 use App\Services\Subtitles\SubtitleLanguageDetectorService;
 use App\Services\Subtitles\SubtitleValidatorService;
+use App\Support\LibraryPaths;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -32,7 +33,7 @@ class DeduplicateAndSyncSubtitlesCommand extends Command
         $this->info('╚══════════════════════════════════════════════════════════════╝');
         $this->line('Mode: '.($dryRun ? '<fg=yellow>DRY-RUN (Simulating changes)</>' : '<fg=green>EXECUTE / FIX (Applying changes to disk & DB)</>'));
 
-        $scanPath = $this->option('path') ?: 'H:/Entertainment/Movies';
+        $scanPath = $this->option('path') ?: LibraryPaths::movies();
         $this->line("Scanning directory: <fg=cyan>{$scanPath}</>");
 
         if (! File::isDirectory($scanPath)) {

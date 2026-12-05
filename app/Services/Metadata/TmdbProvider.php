@@ -152,6 +152,9 @@ class TmdbProvider implements MetadataProviderInterface
         return ! empty($key);
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function searchMovie(string $title, ?int $year = null, string $lang = 'en'): array
     {
         $key = $this->getApiKey();
@@ -177,6 +180,9 @@ class TmdbProvider implements MetadataProviderInterface
         return [];
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function searchSeries(string $title, ?int $year = null, string $lang = 'en'): array
     {
         $key = $this->getApiKey();
@@ -248,6 +254,9 @@ class TmdbProvider implements MetadataProviderInterface
         return [];
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function searchSeriesDirect(string $query, ?int $year, string $key): array
     {
         try {
@@ -272,6 +281,8 @@ class TmdbProvider implements MetadataProviderInterface
 
     /**
      * Fetch trending media (movies and TV series) from TMDb.
+     *
+     * @return array<mixed>
      */
     public function getTrendingMedia(string $mediaType = 'all', string $timeWindow = 'week'): array
     {
@@ -307,6 +318,9 @@ class TmdbProvider implements MetadataProviderInterface
         return [];
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function searchCollection(string $query, string $lang = 'en'): array
     {
         $key = $this->getApiKey();
@@ -343,6 +357,9 @@ class TmdbProvider implements MetadataProviderInterface
         return [];
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getMovieDetails(string|int $id, string $lang = 'en'): ?array
     {
         $key = $this->getApiKey();
@@ -462,6 +479,9 @@ class TmdbProvider implements MetadataProviderInterface
         return null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getSeriesDetails(string|int $id, string $lang = 'en'): ?array
     {
         $key = $this->getApiKey();
@@ -551,6 +571,9 @@ class TmdbProvider implements MetadataProviderInterface
         return null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     public function getSeasonEpisodes(string|int $seriesId, int $seasonNumber, string $lang = 'en'): array
     {
         $key = $this->getApiKey();
@@ -584,6 +607,8 @@ class TmdbProvider implements MetadataProviderInterface
 
     /**
      * Fetch season episodes with bilingual English + Arabic metadata and artwork.
+     *
+     * @return array<mixed>
      */
     public function getSeasonEpisodesBilingual(string|int $seriesId, int $seasonNumber): array
     {
@@ -659,6 +684,8 @@ class TmdbProvider implements MetadataProviderInterface
 
     /**
      * Fetch complete collection (franchise) details including parts.
+     *
+     * @return array<mixed>
      */
     public function getCollectionDetails(string|int $collectionId, string $lang = 'en'): ?array
     {
@@ -709,6 +736,8 @@ class TmdbProvider implements MetadataProviderInterface
 
     /**
      * Find a movie or TV series on TMDb using an external ID (e.g., IMDb ID tt1375666).
+     *
+     * @return array<mixed>
      */
     public function findByExternalId(string $externalId, string $type = 'movie'): ?array
     {
@@ -753,6 +782,10 @@ class TmdbProvider implements MetadataProviderInterface
         return null;
     }
 
+    /**
+     * @param  array<mixed>  $item
+     * @return array<mixed>
+     */
     protected function formatMovieSummary(array $item): array
     {
         $genreIds = $item['genre_ids'] ?? [];
@@ -779,6 +812,10 @@ class TmdbProvider implements MetadataProviderInterface
         ];
     }
 
+    /**
+     * @param  array<mixed>  $item
+     * @return array<mixed>
+     */
     protected function formatSeriesSummary(array $item): array
     {
         $genreIds = $item['genre_ids'] ?? [];
@@ -806,6 +843,9 @@ class TmdbProvider implements MetadataProviderInterface
         ];
     }
 
+    /**
+     * @param  array<mixed>  $videos
+     */
     protected function extractTrailer(array $videos): ?string
     {
         foreach ($videos as $v) {
@@ -821,6 +861,8 @@ class TmdbProvider implements MetadataProviderInterface
      * Intelligently resolve the primary origin country by correlating original_language
      * with production_countries and origin_country, preventing offshore/subcontracted
      * vendor locations from overriding the true country of origin.
+     *
+     * @param  array<mixed>  $data
      */
     public static function resolvePrimaryCountry(array $data, ?string $origLang): ?string
     {

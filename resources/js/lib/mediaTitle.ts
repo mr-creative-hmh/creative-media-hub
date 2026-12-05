@@ -7,6 +7,23 @@
  * "TV show [name] - Season [Number] - Episode [Number]"
  */
 
+/** Any episode-like payload (Episode model, watch-history row, player item). */
+export interface EpisodeTitleSource {
+    title?: string | null;
+    title_ar?: string | null;
+    episode_title?: string | null;
+    episode_title_ar?: string | null;
+    series_title?: string | null;
+    series_title_ar?: string | null;
+    series_name?: string | null;
+    series_name_ar?: string | null;
+    series?: { title?: string | null; title_ar?: string | null } | null;
+    season?: { season_number?: number | null } | null;
+    season_number?: number | null;
+    episode_number?: number | null;
+    file_path?: string | null;
+}
+
 export interface EpisodeTitleOptions {
     isRTL?: boolean;
     includeSeriesName?: boolean;
@@ -99,7 +116,7 @@ export function extractPureEpisodeTitle(
  * Extracts a clean episode title, returning empty string if it's generic.
  */
 export function getCleanEpisodeTitle(
-    item: any,
+    item: EpisodeTitleSource | null | undefined,
     isRTL: boolean = false,
 ): string {
     if (!item) return '';
@@ -140,7 +157,7 @@ export function getCleanEpisodeTitle(
  * "TV show [name] - Season [Number] - Episode [Number] - [Episode title if available]"
  */
 export function formatEpisodeTitle(
-    item: any,
+    item: EpisodeTitleSource | null | undefined,
     options: EpisodeTitleOptions = {},
 ): string {
     if (!item) return '';
@@ -216,7 +233,7 @@ export function formatEpisodeTitle(
  * E.g.: "Season 1 - Episode 1 - The National Anthem"
  */
 export function formatSeasonEpisodeTitle(
-    item: any,
+    item: EpisodeTitleSource | null | undefined,
     options: Omit<EpisodeTitleOptions, 'includeSeriesName'> = {},
 ): string {
     return formatEpisodeTitle(item, { ...options, includeSeriesName: false });

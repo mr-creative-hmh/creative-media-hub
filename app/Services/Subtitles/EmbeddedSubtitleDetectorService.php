@@ -4,9 +4,13 @@ namespace App\Services\Subtitles;
 
 use App\Services\Media\FfmpegLocatorService;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 
 class EmbeddedSubtitleDetectorService
 {
+    /**
+     * @var array<mixed>
+     */
     public static array $languageMap = [
         'ar' => ['name' => 'Arabic', 'ar' => 'العربية', 'flag' => '🇸🇦'],
         'en' => ['name' => 'English', 'ar' => 'الإنجليزية', 'flag' => '🇬🇧'],
@@ -64,6 +68,9 @@ class EmbeddedSubtitleDetectorService
         'und' => ['name' => 'Undetermined', 'ar' => 'غير محدد', 'flag' => '🌐'],
     ];
 
+    /**
+     * @var array<mixed>
+     */
     public static array $langDefinitions = [
         'ar' => ['ar', 'ara', 'arabic', 'arabi', '3arabi', 'عربي', 'العربية', 'مترجم'],
         'zh' => ['zh', 'chi', 'zho', 'chinese', 'chs', 'cht', 'mandarin', '中文', '简体', '繁體'],
@@ -118,6 +125,9 @@ class EmbeddedSubtitleDetectorService
         'uz' => ['uz', 'uzb', 'uzbek'],
     ];
 
+    /**
+     * @return array<mixed>
+     */
     public function detectEmbeddedSubtitles(string $videoPath): array
     {
         if (! File::exists($videoPath) || filesize($videoPath) < 1024) {
@@ -173,6 +183,9 @@ class EmbeddedSubtitleDetectorService
         return $vtt;
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function detectViaFfprobe(string $videoPath): array
     {
         $ffprobeBin = FfmpegLocatorService::getFfprobePath();
@@ -180,9 +193,8 @@ class EmbeddedSubtitleDetectorService
             return [];
         }
 
-        $escaped = escapeshellarg($videoPath);
-        $cmd = escapeshellarg($ffprobeBin)." -v quiet -print_format json -show_streams -select_streams s {$escaped}";
-        $output = @shell_exec($cmd);
+        $probe = Process::timeout(60)->run([$ffprobeBin, '-v', 'quiet', '-print_format', 'json', '-show_streams', '-select_streams', 's', $videoPath]);
+        $output = $probe->successful() ? $probe->output() : null;
 
         if (! $output) {
             return [];
@@ -217,6 +229,41 @@ class EmbeddedSubtitleDetectorService
         return $tracks;
     }
 
+    /**
+     * The embedded subtitle stream as its original ASS/SSA script (styles, fonts and positions
+     * intact), cached per file version. Null when the stream is not ASS or ffmpeg is unavailable.
+     */
+    public function extractToAss(string $videoPath, int $streamIndex): ?string
+    {
+        $cacheDir = storage_path('app/subtitles/cache');
+        File::ensureDirectoryExists($cacheDir);
+        $cacheFile = $cacheDir.'/'.md5($videoPath.'_'.$streamIndex.'_'.@filemtime($videoPath)).'.ass';
+
+        if (File::exists($cacheFile) && File::size($cacheFile) > 20) {
+            return File::get($cacheFile);
+        }
+
+        $ffmpegBin = FfmpegLocatorService::getFfmpegPath();
+        if (! $ffmpegBin) {
+            return null;
+        }
+
+        $extract = Process::timeout(300)->run([
+            $ffmpegBin, '-nostats', '-loglevel', 'error', '-hide_banner',
+            '-i', $videoPath, '-map', "0:s:{$streamIndex}", '-c:s', 'copy', '-f', 'ass', '-',
+        ]);
+        $script = $extract->successful() ? $extract->output() : '';
+
+        if (! str_contains(substr($script, 0, 200), '[Script Info]')) {
+            return null;
+        }
+
+        $script = app(SubtitleLanguageDetectorService::class)->sanitizeToUtf8($script);
+        File::put($cacheFile, $script);
+
+        return $script;
+    }
+
     protected function extractViaFfmpeg(string $videoPath, int $streamIndex): ?string
     {
         $ffmpegBin = FfmpegLocatorService::getFfmpegPath();
@@ -224,13 +271,15 @@ class EmbeddedSubtitleDetectorService
             return null;
         }
 
-        $escaped = escapeshellarg($videoPath);
-        $cmd = escapeshellarg($ffmpegBin)." -nostats -loglevel error -hide_banner -i {$escaped} -map 0:s:{$streamIndex} -f webvtt -";
-        $vtt = @shell_exec($cmd);
+        $extract = Process::timeout(300)->run([$ffmpegBin, '-nostats', '-loglevel', 'error', '-hide_banner', '-i', $videoPath, '-map', "0:s:{$streamIndex}", '-f', 'webvtt', '-']);
+        $vtt = $extract->successful() ? $extract->output() : null;
 
         return $vtt ?: null;
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function parseMatroskaSubtitles(string $videoPath): array
     {
         $fp = @fopen($videoPath, 'rb');
@@ -286,6 +335,9 @@ class EmbeddedSubtitleDetectorService
         return $tracks;
     }
 
+    /**
+     * @return array<mixed>
+     */
     protected function parseMp4Subtitles(string $videoPath): array
     {
         $fp = @fopen($videoPath, 'rb');
@@ -331,6 +383,10 @@ class EmbeddedSubtitleDetectorService
         $content = fread($fp, 1024 * 1024 * 4);
         fclose($fp);
 
+        if ($content === false) {
+            return $vtt;
+        }
+
         if (preg_match_all('/(\d{2}:\d{2}:\d{2}[,\.]\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}[,\.]\d{3})\r?\n(.*?)(?=\r?\n\r?\n|\Z)/s', $content, $matches, PREG_SET_ORDER)) {
             foreach ($matches as $cue) {
                 $start = str_replace(',', '.', $cue[1]);
@@ -358,7 +414,7 @@ class EmbeddedSubtitleDetectorService
 
         // 1. Explicit extension check takes highest precedence (e.g., .en.srt, .ar.srt, .en-US.srt, .en.forced.srt)
         $baseNameWithoutExt = preg_replace('/\.(?:srt|vtt|ass|ssa|sub)$/i', '', $filename);
-        $tokens = preg_split('/[\._\-\s]+/', $baseNameWithoutExt);
+        $tokens = preg_split('/[\._\-\s]+/', $baseNameWithoutExt) ?: [];
         foreach (array_reverse($tokens) as $tok) {
             $tok = trim($tok);
             if (in_array($tok, ['forced', 'sdh', 'cc', 'default', 'sub', 'subs'], true)) {
@@ -394,10 +450,10 @@ class EmbeddedSubtitleDetectorService
 
         // Count Arabic vs Latin letters
         preg_match_all('/[\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', $clean, $arMatches);
-        $arabicCount = count($arMatches[0] ?? []);
+        $arabicCount = count($arMatches[0]);
 
         preg_match_all('/[a-zA-Z]/', $clean, $latinMatches);
-        $latinCount = count($latinMatches[0] ?? []);
+        $latinCount = count($latinMatches[0]);
 
         if ($arabicCount > 25 && $arabicCount > ($latinCount * 0.35)) {
             return 'ar';
@@ -417,7 +473,7 @@ class EmbeddedSubtitleDetectorService
         // 1. Explicit filename extension pattern takes priority
         if (! empty($filename)) {
             $baseNameWithoutExt = preg_replace('/\.(?:srt|vtt|ass|ssa|sub)$/i', '', $filename);
-            $tokens = preg_split('/[\._\-\s]+/', $baseNameWithoutExt);
+            $tokens = preg_split('/[\._\-\s]+/', $baseNameWithoutExt) ?: [];
             foreach (array_reverse($tokens) as $tok) {
                 $tok = trim($tok);
                 if (in_array($tok, ['forced', 'sdh', 'cc', 'default', 'sub', 'subs'], true)) {

@@ -24,11 +24,14 @@ const props = withDefaults(
             class?: HTMLAttributes['class'];
             showCloseButton?: boolean;
             size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
+            /** Below the sm breakpoint, fill the whole screen instead of floating as a card. */
+            sheetOnMobile?: boolean;
         }
     >(),
     {
         showCloseButton: true,
         size: 'md',
+        sheetOnMobile: false,
     },
 );
 const emits = defineEmits<DialogContentEmits>();
@@ -38,6 +41,7 @@ const delegatedProps = reactiveOmit(
     'class',
     'size',
     'showCloseButton',
+    'sheetOnMobile',
 );
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
 const { direction, isRtl, locale } = useLocale();
@@ -82,7 +86,9 @@ function isFloatingPortalEvent(event: {
     const target = event.detail?.originalEvent?.target ?? event.target;
     return (
         target instanceof Element &&
-        target.closest('[data-floating-portal]') !== null
+        // Toasts sit above dialogs; clicking one (e.g. its Undo) must not close the dialog.
+        target.closest('[data-floating-portal], [data-sonner-toaster]') !==
+            null
     );
 }
 </script>
@@ -118,6 +124,8 @@ function isFloatingPortalEvent(event: {
                     !hasCustomMaxWidth && sizeClass,
                     isRtl ? 'font-cairo' : 'font-karla',
                     props.class,
+                    sheetOnMobile &&
+                        'max-sm:inset-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[env(safe-area-inset-bottom)]',
                 )
             "
         >

@@ -2,7 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSearchText;
+use App\Models\Scopes\ParentalControlScope;
+use App\Support\CatalogCache;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -10,7 +14,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -27,6 +30,7 @@ use Illuminate\Support\Str;
  * @property ?string $poster_path
  * @property ?string $backdrop_path
  * @property ?string $trailer_url
+ * @property ?string $search_text
  * @property float $rating
  * @property int $vote_count
  * @property ?int $runtime_minutes
@@ -67,10 +71,13 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, WatchHistory> $watchHistories
  * @property-read Collection<int, UserFavorite> $userFavorites
  */
+#[ScopedBy([ParentalControlScope::class])]
 class MediaItem extends Model
 {
     /** @use HasFactory<Factory<self>> */
     use HasFactory;
+
+    use HasSearchText;
 
     protected $guarded = [];
 
@@ -84,15 +91,11 @@ class MediaItem extends Model
         });
 
         static::saved(function (): void {
-            Cache::forget('movies.hero_items.v4');
-            Cache::forget('movies.hero_items.v3');
-            Cache::forget('movies.hero_items.v2');
+            CatalogCache::flush(CatalogCache::MOVIE_HERO);
         });
 
         static::deleted(function (): void {
-            Cache::forget('movies.hero_items.v4');
-            Cache::forget('movies.hero_items.v3');
-            Cache::forget('movies.hero_items.v2');
+            CatalogCache::flush(CatalogCache::MOVIE_HERO);
         });
     }
 

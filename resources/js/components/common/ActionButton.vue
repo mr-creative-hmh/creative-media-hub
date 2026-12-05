@@ -15,6 +15,7 @@ import { Button, type ButtonVariants } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import type { ActionPreset, ActionState } from '@/composables/useActionState';
 import { useLocale } from '@/composables/useLocale';
+import { actionOutcome } from '@/lib/actionOutcome';
 import { cn } from '@/lib/utils';
 
 const props = withDefaults(
@@ -28,7 +29,13 @@ const props = withDefaults(
         size?: ButtonVariants['size'];
         type?: 'button' | 'submit' | 'reset';
         disabled?: boolean;
+        /**
+         * The button's name. Shown as text, except on icon sizes and below the `collapse`
+         * breakpoint, where it becomes the aria-label and tooltip instead.
+         */
         label?: string;
+        /** Show only the icon below this breakpoint (secondary toolbar actions on phones). */
+        collapse?: 'sm' | 'md' | 'lg';
         loadingText?: string;
         successText?: string;
         errorText?: string;
@@ -49,6 +56,7 @@ const props = withDefaults(
         type: 'button',
         disabled: false,
         label: undefined,
+        collapse: undefined,
         loadingText: undefined,
         successText: undefined,
         errorText: undefined,
@@ -61,7 +69,7 @@ const props = withDefaults(
 );
 
 const slots = useSlots();
-const { isRtl, t } = useLocale();
+const { t } = useLocale();
 
 const internalState = ref<ActionState>('idle');
 let tempTimer: ReturnType<typeof setTimeout> | null = null;
@@ -115,146 +123,82 @@ const effectiveState = computed<ActionState>(() => {
     return 'idle';
 });
 
-const isIconOnly = computed(
+const isIconSize = computed(
     () =>
-        (props.size === 'icon' ||
-            props.size === 'icon-sm' ||
-            props.size === 'icon-lg') &&
-        !slots.default &&
-        !props.label,
+        props.size === 'icon' ||
+        props.size === 'icon-sm' ||
+        props.size === 'icon-lg',
 );
 
-function tr(key: string, enFallback: string, arFallback: string): string {
-    const translated = t(key);
-    if (translated !== key) {
-        return translated;
-    }
-    return isRtl.value ? arFallback : enFallback;
-}
+const isIconOnly = computed(() => isIconSize.value && !slots.default);
+
+/** Icon-only (always, or on small screens): the label still names the button. */
+const accessibleLabel = computed(() =>
+    props.label && (isIconOnly.value || props.collapse)
+        ? props.label
+        : undefined,
+);
+
+const collapseClass = computed(
+    () =>
+        ({
+            sm: 'hidden sm:inline',
+            md: 'hidden md:inline',
+            lg: 'hidden lg:inline',
+        })[props.collapse ?? 'sm'],
+);
 
 const presetConfig = computed(() => {
     switch (props.action) {
         case 'save':
             return {
                 icon: Save,
-                loading: tr(
-                    'common.actionStates.saving',
-                    'Saving...',
-                    'جاري الحفظ...',
-                ),
-                success: tr('common.actionStates.saved', 'Saved', 'تم الحفظ'),
-                error: tr(
-                    'common.actionStates.saveFailed',
-                    'Save failed',
-                    'تعذر الحفظ',
-                ),
+                loading: t('common.actionStates.saving'),
+                success: t('common.actionStates.saved'),
+                error: t('common.actionStates.saveFailed'),
             };
         case 'download':
             return {
                 icon: Download,
-                loading: tr(
-                    'common.actionStates.downloading',
-                    'Downloading...',
-                    'جاري التنزيل...',
-                ),
-                success: tr(
-                    'common.actionStates.downloaded',
-                    'Downloaded',
-                    'تم التنزيل',
-                ),
-                error: tr(
-                    'common.actionStates.downloadFailed',
-                    'Download failed',
-                    'تعذر التنزيل',
-                ),
+                loading: t('common.actionStates.downloading'),
+                success: t('common.actionStates.downloaded'),
+                error: t('common.actionStates.downloadFailed'),
             };
         case 'generate':
             return {
                 icon: Sparkles,
-                loading: tr(
-                    'common.actionStates.generating',
-                    'Generating...',
-                    'جاري الإنشاء...',
-                ),
-                success: tr(
-                    'common.actionStates.generated',
-                    'Generated',
-                    'تم الإنشاء',
-                ),
-                error: tr(
-                    'common.actionStates.failed',
-                    'Failed',
-                    'فشلت العملية',
-                ),
+                loading: t('common.actionStates.generating'),
+                success: t('common.actionStates.generated'),
+                error: t('common.actionStates.failed'),
             };
         case 'upload':
             return {
                 icon: Upload,
-                loading: tr(
-                    'common.actionStates.uploading',
-                    'Uploading...',
-                    'جاري الرفع...',
-                ),
-                success: tr(
-                    'common.actionStates.uploaded',
-                    'Uploaded',
-                    'تم الرفع',
-                ),
-                error: tr(
-                    'common.actionStates.uploadFailed',
-                    'Upload failed',
-                    'فشل الرفع',
-                ),
+                loading: t('common.actionStates.uploading'),
+                success: t('common.actionStates.uploaded'),
+                error: t('common.actionStates.uploadFailed'),
             };
         case 'send':
             return {
                 icon: Send,
-                loading: tr(
-                    'common.actionStates.sending',
-                    'Sending...',
-                    'جاري الإرسال...',
-                ),
-                success: tr('common.actionStates.sent', 'Sent', 'تم الإرسال'),
-                error: tr(
-                    'common.actionStates.sendFailed',
-                    'Send failed',
-                    'تعذر الإرسال',
-                ),
+                loading: t('common.actionStates.sending'),
+                success: t('common.actionStates.sent'),
+                error: t('common.actionStates.sendFailed'),
             };
         case 'delete':
             return {
                 icon: Trash2,
-                loading: tr(
-                    'common.actionStates.deleting',
-                    'Deleting...',
-                    'جاري الحذف...',
-                ),
-                success: tr(
-                    'common.actionStates.deleted',
-                    'Deleted',
-                    'تم الحذف',
-                ),
-                error: tr(
-                    'common.actionStates.deleteFailed',
-                    'Delete failed',
-                    'تعذر الحذف',
-                ),
+                loading: t('common.actionStates.deleting'),
+                success: t('common.actionStates.deleted'),
+                error: t('common.actionStates.deleteFailed'),
             };
         case 'default':
         default:
             return {
                 icon: undefined,
-                loading: tr(
-                    'common.actionStates.processing',
-                    'Processing...',
-                    'جاري المعالجة...',
-                ),
-                success: tr('common.actionStates.done', 'Done', 'تم'),
-                error: tr(
-                    'common.actionStates.failed',
-                    'Failed',
-                    'فشلت العملية',
-                ),
+                loading: t('common.actionStates.processing'),
+                success: t('common.actionStates.done'),
+                error: t('common.actionStates.failed'),
             };
     }
 });
@@ -262,7 +206,12 @@ const presetConfig = computed(() => {
 const idleIcon = computed(() => props.icon ?? presetConfig.value.icon);
 
 const resolvedLoadingText = computed(() => {
-    const base = props.loadingText ?? presetConfig.value.loading;
+    // A plain action keeps its own name while busy; "Processing" only when it has none.
+    const base =
+        props.loadingText ??
+        (props.action === 'default' && props.label
+            ? props.label
+            : presetConfig.value.loading);
     if (
         props.progress !== null &&
         props.progress !== undefined &&
@@ -323,9 +272,14 @@ async function handleClick(event: MouseEvent): Promise<void> {
     }
 
     try {
-        await result;
+        const outcome = actionOutcome(await result);
         if (props.state === undefined) {
-            triggerTempState('success', props.successDurationMs);
+            triggerTempState(
+                outcome,
+                outcome === 'error'
+                    ? props.errorDurationMs
+                    : props.successDurationMs,
+            );
         }
     } catch {
         if (props.state === undefined) {
@@ -342,6 +296,8 @@ async function handleClick(event: MouseEvent): Promise<void> {
         :size="size"
         :disabled="disabled || effectiveState === 'loading'"
         :aria-busy="effectiveState === 'loading' ? 'true' : undefined"
+        :aria-label="accessibleLabel"
+        :title="accessibleLabel"
         :data-action-state="effectiveState"
         :class="
             cn(
@@ -350,7 +306,7 @@ async function handleClick(event: MouseEvent): Promise<void> {
                     'animate-shake ring-destructive/30 ring-2',
                 effectiveState === 'success' &&
                     variant !== 'destructive' &&
-                    'ring-2 ring-emerald-500/25',
+                    'ring-success-500/25 ring-2',
                 props.class,
             )
         "
@@ -362,7 +318,7 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 :aria-hidden="effectiveState !== 'idle' ? 'true' : undefined"
                 :class="
                     cn(
-                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-all duration-150',
+                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition duration-150',
                         effectiveState === 'idle'
                             ? 'scale-100 opacity-100'
                             : 'pointer-events-none scale-95 opacity-0 select-none',
@@ -383,7 +339,11 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 />
                 <slot name="icon" />
                 <slot>
-                    <span v-if="label">{{ label }}</span>
+                    <span
+                        v-if="label && !isIconOnly"
+                        :class="collapse ? collapseClass : undefined"
+                        >{{ label }}</span
+                    >
                 </slot>
             </span>
 
@@ -392,7 +352,7 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 :aria-hidden="effectiveState !== 'loading' ? 'true' : undefined"
                 :class="
                     cn(
-                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-all duration-150',
+                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition duration-150',
                         effectiveState === 'loading'
                             ? 'scale-100 opacity-100'
                             : 'pointer-events-none scale-95 opacity-0 select-none',
@@ -400,7 +360,11 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 "
             >
                 <Spinner class="size-4 shrink-0" />
-                <span v-if="!isIconOnly" class="tabular-nums">
+                <span
+                    v-if="!isIconOnly"
+                    class="tabular-nums"
+                    :class="collapse ? collapseClass : undefined"
+                >
                     {{ resolvedLoadingText }}
                 </span>
             </span>
@@ -410,7 +374,7 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 :aria-hidden="effectiveState !== 'success' ? 'true' : undefined"
                 :class="
                     cn(
-                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-all duration-150',
+                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition duration-150',
                         effectiveState === 'success'
                             ? 'scale-100 opacity-100'
                             : 'pointer-events-none scale-95 opacity-0 select-none',
@@ -418,7 +382,11 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 "
             >
                 <Check class="size-4 shrink-0" aria-hidden="true" />
-                <span v-if="!isIconOnly">{{ resolvedSuccessText }}</span>
+                <span
+                    v-if="!isIconOnly"
+                    :class="collapse ? collapseClass : undefined"
+                    >{{ resolvedSuccessText }}</span
+                >
             </span>
 
             <!-- Error Layer -->
@@ -426,7 +394,7 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 :aria-hidden="effectiveState !== 'error' ? 'true' : undefined"
                 :class="
                     cn(
-                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-all duration-150',
+                        'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition duration-150',
                         effectiveState === 'error'
                             ? 'scale-100 opacity-100'
                             : 'pointer-events-none scale-95 opacity-0 select-none',
@@ -434,7 +402,11 @@ async function handleClick(event: MouseEvent): Promise<void> {
                 "
             >
                 <AlertCircle class="size-4 shrink-0" aria-hidden="true" />
-                <span v-if="!isIconOnly">{{ resolvedErrorText }}</span>
+                <span
+                    v-if="!isIconOnly"
+                    :class="collapse ? collapseClass : undefined"
+                    >{{ resolvedErrorText }}</span
+                >
             </span>
         </span>
 

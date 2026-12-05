@@ -22,7 +22,7 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: ViewMode): void;
 }>();
 
-const { locale } = useLocale();
+const { t } = useLocale();
 
 onMounted(() => {
     if (!props.storageKey || typeof window === 'undefined') {
@@ -49,7 +49,7 @@ watch(
 <template>
     <div
         role="group"
-        :aria-label="locale === 'ar' ? 'طريقة العرض' : 'View mode'"
+        :aria-label="t('common.view_mode')"
         :class="
             cn(
                 'border-border/80 bg-card/80 hidden items-center rounded-xl border p-1 shadow-xs backdrop-blur-md md:inline-flex dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]',
@@ -62,7 +62,7 @@ watch(
             :aria-pressed="modelValue === 'table'"
             :class="
                 cn(
-                    'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all duration-150 active:scale-95',
+                    'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition duration-150 active:scale-95',
                     modelValue === 'table'
                         ? 'bg-primary text-primary-foreground shadow-xs'
                         : 'text-muted-foreground hover:text-foreground',
@@ -71,7 +71,7 @@ watch(
             @click="emit('update:modelValue', 'table')"
         >
             <Table2 class="size-3.5" aria-hidden="true" />
-            <span>{{ locale === 'ar' ? 'جدول' : 'Table' }}</span>
+            <span>{{ t('common.view_table') }}</span>
         </button>
 
         <button
@@ -79,7 +79,7 @@ watch(
             :aria-pressed="modelValue === 'cards'"
             :class="
                 cn(
-                    'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all duration-150 active:scale-95',
+                    'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition duration-150 active:scale-95',
                     modelValue === 'cards'
                         ? 'bg-primary text-primary-foreground shadow-xs'
                         : 'text-muted-foreground hover:text-foreground',
@@ -88,7 +88,7 @@ watch(
             @click="emit('update:modelValue', 'cards')"
         >
             <LayoutGrid class="size-3.5" aria-hidden="true" />
-            <span>{{ locale === 'ar' ? 'بطاقات' : 'Cards' }}</span>
+            <span>{{ t('common.view_cards') }}</span>
         </button>
     </div>
 </template>

@@ -10,9 +10,11 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatabaseBackupController;
 use App\Http\Controllers\DiskOrganizerController;
 use App\Http\Controllers\DownloadManagerController;
+use App\Http\Controllers\EpisodeTitleController;
 use App\Http\Controllers\FixMatchCollectionController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\MediaScoutController;
+use App\Http\Controllers\MediaSegmentController;
 use App\Http\Controllers\MetadataManagementController;
 use App\Http\Controllers\ScannerController;
 use App\Http\Controllers\SearchController;
@@ -21,8 +23,10 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StreamController;
 use App\Http\Controllers\SubtitleController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\WatchController;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\IssueStreamAccessCookie;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -42,6 +46,7 @@ $statelessMiddleware = [
     HandleAppearance::class,
     HandleInertiaRequests::class,
     AddLinkHeadersForPreloadedAssets::class,
+    IssueStreamAccessCookie::class,
 ];
 
 /*
@@ -60,16 +65,19 @@ Route::get('/api/auth/me', [AuthController::class, 'me'])->name('api.auth.me');
 | Stateless Cinema Video Streaming & Instant Search (Pure HTTP Range)
 |--------------------------------------------------------------------------
 */
-Route::withoutMiddleware($statelessMiddleware)->group(function (): void {
+Route::withoutMiddleware($statelessMiddleware)->middleware('stream.access')->group(function (): void {
     Route::get('/api/search/instant', [SearchController::class, 'instantSearch'])->name('api.search.instant');
     Route::get('/stream/movie/{mediaItem}', [StreamController::class, 'streamMovie'])->name('stream.movie');
     Route::get('/stream/episode/{episode}', [StreamController::class, 'streamEpisode'])->name('stream.episode');
     Route::get('/api/stream/episode/{episode}', [StreamController::class, 'streamEpisode'])->name('api.stream.episode');
     Route::get('/stream/subtitles/{subtitle}', [StreamController::class, 'streamSubtitle'])->name('stream.subtitle');
+    Route::get('/stream/subtitles/{subtitle}/ass', [StreamController::class, 'streamSubtitleAss'])->name('stream.subtitle.ass');
     Route::get('/stream/remux/movie/{mediaItem}', [StreamController::class, 'streamRemuxMovie'])->name('stream.remux.movie');
     Route::get('/stream/remux/episode/{episode}', [StreamController::class, 'streamRemuxEpisode'])->name('stream.remux.episode');
     Route::get('/stream/mse/movie/{mediaItem}', [StreamController::class, 'streamMseMovie'])->name('stream.mse.movie');
     Route::get('/stream/mse/episode/{episode}', [StreamController::class, 'streamMseEpisode'])->name('stream.mse.episode');
+    Route::get('/stream/preview/movie/{mediaItem}', [StreamController::class, 'previewMovie'])->name('stream.preview.movie');
+    Route::get('/stream/preview/episode/{episode}', [StreamController::class, 'previewEpisode'])->name('stream.preview.episode');
 });
 
 /*
@@ -87,6 +95,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/movies/{mediaItem}', [MediaController::class, 'show'])->name('movies.show');
     Route::get('/movie/{mediaItem}', [MediaController::class, 'show'])->name('movies.show.slug');
     Route::post('/movies/{mediaItem}/favorite', [MediaController::class, 'toggleFavorite'])->name('movies.favorite');
+
+    // Full-screen player pages (refresh resumes, Back closes, shareable on the LAN)
+    Route::get('/watch/movie/{mediaItem}', [WatchController::class, 'movie'])->name('watch.movie');
+    Route::get('/watch/episode/{episode}', [WatchController::class, 'episode'])->name('watch.episode');
     Route::get('/api/vibes', [MediaController::class, 'getVibes'])->name('api.vibes');
     Route::get('/api/person/{person}', [MediaController::class, 'getCastExplorer'])->name('api.person');
 
@@ -105,8 +117,6 @@ Route::middleware('auth')->group(function (): void {
     // 5. In-Player Media Progress & Stream State
     Route::post('/api/playback/progress', [StreamController::class, 'saveProgress'])->name('api.playback.progress');
     Route::post('/api/watch-history/progress', [StreamController::class, 'saveProgress']);
-    Route::post('/api/stream/stop', [StreamController::class, 'stopStream'])->name('api.stream.stop');
-    Route::get('/api/stream/cache-status', [StreamController::class, 'getCacheStatus'])->name('api.stream.cache-status');
     Route::get('/api/stream/playlist', [StreamController::class, 'getPlaylist'])->name('api.stream.playlist');
     Route::get('/api/media/duration', [StreamController::class, 'getMediaDuration'])->name('api.media.duration');
     Route::get('/api/media/seek-keyframe', [StreamController::class, 'getSeekKeyframe'])->name('api.media.seek-keyframe');
@@ -133,7 +143,7 @@ Route::middleware('auth')->group(function (): void {
 |--------------------------------------------------------------------------
 | Completely hidden and inaccessible to regular viewer profiles.
 */
-Route::middleware(['auth', 'admin'])->group(function (): void {
+Route::middleware(['auth', 'admin', 'jobs.worker'])->group(function (): void {
     // 1. User Management Studio
     Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
     Route::get('/api/users', [UserManagementController::class, 'index'])->name('api.users.index');
@@ -180,6 +190,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
     Route::post('/api/organizer/execute/pause', [DiskOrganizerController::class, 'pauseExecution'])->name('api.organizer.execute-pause');
     Route::post('/api/organizer/execute/resume', [DiskOrganizerController::class, 'resumeExecution'])->name('api.organizer.execute-resume');
     Route::post('/api/organizer/execute/cancel', [DiskOrganizerController::class, 'cancelExecution'])->name('api.organizer.execute-cancel');
+    Route::post('/api/organizer/execute/scan-organized', [DiskOrganizerController::class, 'scanOrganized'])->name('api.organizer.execute-scan-organized');
     Route::get('/api/organizer/watcher', [DiskOrganizerController::class, 'getWatcherStatus'])->name('api.organizer.watcher.status');
     Route::post('/api/organizer/watcher/toggle', [DiskOrganizerController::class, 'toggleWatcher'])->name('api.organizer.watcher.toggle');
     Route::post('/api/organizer/watcher/folder', [DiskOrganizerController::class, 'updateWatchedFolders'])->name('api.organizer.watcher.folder');
@@ -205,6 +216,14 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
     Route::get('/api/series/search-metadata', [SeriesController::class, 'searchMetadata'])->name('api.series.search-metadata');
     Route::post('/api/series/{series}/fix-match', [SeriesController::class, 'fixMatch'])->name('api.series.fix-match');
     Route::post('/api/series/{series}/update-metadata', [SeriesController::class, 'updateMetadata'])->name('api.series.update-metadata');
+    Route::get('/api/series/{series}/episode-titles', [EpisodeTitleController::class, 'index'])->name('api.series.episode-titles');
+    Route::put('/api/series/{series}/episode-title-language', [EpisodeTitleController::class, 'updateSeriesLanguage'])->name('api.series.episode-title-language');
+    Route::put('/api/seasons/{season}/episode-title-language', [EpisodeTitleController::class, 'updateSeasonLanguage'])->name('api.seasons.episode-title-language');
+    Route::put('/api/episodes/{episode}/titles', [EpisodeTitleController::class, 'updateTitles'])->name('api.episodes.titles');
+    Route::post('/api/series/{series}/detect-segments', [MediaSegmentController::class, 'detect'])->name('api.series.detect-segments');
+    Route::post('/api/segments/detect-all', [MediaSegmentController::class, 'detectAll'])->name('api.segments.detect-all');
+    Route::put('/api/episodes/{episode}/segments/{type}', [MediaSegmentController::class, 'update'])->whereIn('type', ['intro', 'credits'])->name('api.episodes.segments.update');
+    Route::delete('/api/episodes/{episode}/segments/{type}', [MediaSegmentController::class, 'destroy'])->whereIn('type', ['intro', 'credits'])->name('api.episodes.segments.destroy');
     Route::get('/api/collections/management/overview', [CollectionManagementController::class, 'overview'])->name('api.collections.management.overview');
     Route::post('/api/collections/management/sync-tmdb', [CollectionManagementController::class, 'syncTmdb'])->name('api.collections.management.sync-tmdb');
     Route::post('/api/collections/management/detach-movie', [CollectionManagementController::class, 'detachMovie'])->name('api.collections.management.detach-movie');

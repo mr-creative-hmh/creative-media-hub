@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\MetadataManagementController;
-use App\Http\Middleware\EnableCrossOriginIsolation;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AppSetting;
@@ -78,7 +77,6 @@ class Phase2BackendPerformanceTest extends TestCase
             $resolved = $router->gatherRouteMiddleware($webRoute);
             $this->assertContains(StartSession::class, $resolved);
             $this->assertContains(HandleInertiaRequests::class, $resolved);
-            $this->assertContains(EnableCrossOriginIsolation::class, $resolved);
         }
     }
 
@@ -261,6 +259,7 @@ class Phase2BackendPerformanceTest extends TestCase
             ]);
 
             WatchHistory::create([
+                'user_id' => auth()->id(),
                 'watchable_type' => MediaItem::class,
                 'watchable_id' => $m1->id,
                 'progress_seconds' => 300,

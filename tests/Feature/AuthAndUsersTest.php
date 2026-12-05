@@ -6,11 +6,14 @@ namespace Tests\Feature;
 
 use App\Models\Genre;
 use App\Models\MediaItem;
+use App\Models\Series;
 use App\Models\User;
 use App\Models\WatchHistory;
 use App\Services\ParentalControlService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AuthAndUsersTest extends TestCase
@@ -109,6 +112,44 @@ class AuthAndUsersTest extends TestCase
             ->assertJsonPath('user.id', $user->id);
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_verify_pin_locks_out_after_five_wrong_attempts_even_with_the_right_pin(): void
+    {
+        $user = User::factory()->withPin('4321')->create(['is_active' => true]);
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $this->postJson('/api/auth/verify-pin', ['user_id' => $user->id, 'pin' => '0000'])->assertStatus(422);
+        }
+
+        $this->postJson('/api/auth/verify-pin', ['user_id' => $user->id, 'pin' => '4321'])->assertStatus(429);
+        $this->assertGuest();
+    }
+
+    public function test_deactivating_or_re_pinning_a_profile_signs_it_out_everywhere(): void
+    {
+        $this->actingAsAdmin();
+        $user = User::factory()->withPin('4321')->create(['is_active' => true, 'remember_token' => 'old-token']);
+        $insertSession = fn (string $id) => DB::table('sessions')->insert([
+            'id' => $id, 'user_id' => $user->id, 'payload' => '', 'last_activity' => time(),
+        ]);
+
+        $insertSession('tv-session');
+        $this->postJson(route('api.users.reset-pin', $user), ['pin' => '9999'])->assertOk();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'tv-session']);
+        $this->assertNotSame('old-token', $user->fresh()->remember_token);
+
+        $insertSession('phone-session');
+        $this->putJson(route('api.users.update', $user), [
+            'name' => $user->name,
+            'username' => $user->username,
+            'role' => 'user',
+            'max_content_rating' => 'ALL',
+            'is_active' => false,
+        ])->assertOk();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'phone-session']);
     }
 
     public function test_verify_pin_allows_pinless_profiles(): void
@@ -423,5 +464,19 @@ class AuthAndUsersTest extends TestCase
             'favoritable_type' => MediaItem::class,
             'favoritable_id' => $movie->id,
         ]);
+    }
+
+    public function test_series_list_can_be_filtered_to_the_profiles_favorites(): void
+    {
+        $user = User::factory()->create();
+        $favorite = Series::create(['title' => 'Favorite Show', 'tmdb_id' => 9001]);
+        Series::create(['title' => 'Other Show', 'tmdb_id' => 9002]);
+
+        $this->actingAs($user)->postJson(route('series.favorite', $favorite))->assertOk();
+
+        $this->actingAs($user)->get('/series?favorite_only=1')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('seriesList.data', fn ($rows) => collect($rows)->pluck('title')->all() === ['Favorite Show']));
     }
 }

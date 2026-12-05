@@ -24,6 +24,7 @@
     "@vueuse/core": "^15.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "jassub": "^2.5.38",
     "laravel-vite-plugin": "^3.0.0",
     "reka-ui": "^2.11.0",
     "tailwind-merge": "^3.7.1",
@@ -40,6 +41,7 @@
     "concurrently": "^10.0.3",
     "typescript": "^5.9.3",
     "vite": "^8.0.0",
+    "vite-plugin-pwa": "^2.0.0",
     "vite-plus": "^1.7.0",
     "vue-tsc": "^3.3.14"
   },

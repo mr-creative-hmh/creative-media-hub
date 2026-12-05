@@ -1,5 +1,5 @@
-﻿<script setup lang="ts">
-import { ref, computed } from 'vue';
+<script setup lang="ts">
+import { ref, nextTick, watch } from 'vue';
 import {
     Play,
     Pause,
@@ -14,11 +14,15 @@ import {
     Sliders,
     Layers,
     Activity,
+    Keyboard,
     Maximize2,
     Minimize2,
     Check,
 } from '@lucide/vue';
+import PlayerIconButton from '@/components/player/PlayerIconButton.vue';
+import { usePlayerPopover } from '@/composables/player/usePlayerPopover';
 import { useI18n } from '@/i18n/useI18n';
+import { menuFocusIndex } from '@/lib/player/menuKeys';
 
 const props = withDefaults(
     defineProps<{
@@ -52,12 +56,80 @@ const emit = defineEmits<{
     (e: 'toggle-equalizer'): void;
     (e: 'toggle-playlist'): void;
     (e: 'toggle-diagnostics'): void;
+    (e: 'toggle-help'): void;
     (e: 'toggle-fullscreen'): void;
     (e: 'set-speed', rate: number): void;
 }>();
 
 const { t } = useI18n();
-const showSpeedMenu = ref(false);
+
+const SPEED_OPTIONS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+const speedRootRef = ref<HTMLElement | null>(null);
+const speedTriggerRef = ref<InstanceType<typeof PlayerIconButton> | null>(null);
+const speedMenuRef = ref<HTMLElement | null>(null);
+const speedMenu = usePlayerPopover(
+    speedRootRef,
+    () => (speedTriggerRef.value?.$el as HTMLElement | undefined) ?? null,
+);
+
+const speedItems = (): HTMLElement[] =>
+    Array.from(
+        speedMenuRef.value?.querySelectorAll<HTMLElement>(
+            '[role="menuitemradio"]',
+        ) ?? [],
+    );
+
+// Opening the menu moves focus to the checked speed, as a menu should.
+watch(speedMenu.isOpen, async (open) => {
+    if (!open) {
+        return;
+    }
+
+    await nextTick();
+    const items = speedItems();
+    const checked = SPEED_OPTIONS.indexOf(props.playbackRate);
+    items[checked >= 0 ? checked : 0]?.focus();
+});
+
+// The bar fades out with the controls; a menu left open would float on its own.
+watch(
+    () => props.isControlsVisible,
+    (visible) => {
+        if (!visible) {
+            speedMenu.close();
+        }
+    },
+);
+
+/**
+ * Arrow keys move between speeds instead of changing the volume; Tab leaves the menu.
+ */
+const handleSpeedMenuKeydown = (e: KeyboardEvent) => {
+    if (e.key === 'Tab') {
+        speedMenu.close();
+        return;
+    }
+
+    const items = speedItems();
+    const next = menuFocusIndex(
+        e.key,
+        items.indexOf(document.activeElement as HTMLElement),
+        items.length,
+    );
+
+    if (next === null) {
+        return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+    items[next]?.focus();
+};
+
+const selectSpeed = (rate: number) => {
+    emit('set-speed', rate);
+    speedMenu.close(true);
+};
 
 const handleVolumeInput = (e: Event) => {
     const val = parseFloat((e.target as HTMLInputElement).value);
@@ -67,39 +139,33 @@ const handleVolumeInput = (e: Event) => {
 
 <template>
     <div
-        class="pointer-events-auto flex items-center justify-between gap-2 sm:gap-4"
+        class="pointer-events-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 sm:gap-4"
     >
         <!-- Left: Play/Pause, Next/Prev, Skip, Volume, Time -->
-        <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex min-w-0 flex-wrap items-center gap-1 sm:gap-3">
             <!-- Prev Episode -->
-            <button
+            <PlayerIconButton
                 v-if="hasPlaylist"
-                @click="emit('prev')"
                 :disabled="!hasPrevious"
-                class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95 disabled:opacity-30 disabled:hover:bg-transparent"
-                :title="t('player.prev_episode') || 'Previous'"
+                :label="t('player.prev_episode')"
+                @click="emit('prev')"
             >
                 <SkipBack class="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
+            </PlayerIconButton>
 
             <!-- Seek -10s -->
-            <button
+            <PlayerIconButton
+                :label="t('player.seek_back_10')"
                 @click="emit('seek-relative', -10)"
-                class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95"
-                :title="t('player.seek_back_10') || 'Rewind 10s'"
             >
                 <RotateCcw class="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
+            </PlayerIconButton>
 
             <!-- Main Play / Pause -->
-            <button
+            <PlayerIconButton
+                variant="primary"
+                :label="isPlaying ? t('player.pause') : t('player.play')"
                 @click="emit('play-pause')"
-                class="rounded-2xl bg-cyan-500 p-2.5 font-bold text-slate-950 shadow-lg shadow-cyan-500/25 transition-all hover:bg-cyan-400 active:scale-90 sm:p-3"
-                :title="
-                    isPlaying
-                        ? t('player.pause') || 'Pause'
-                        : t('player.play') || 'Play'
-                "
             >
                 <Pause
                     v-if="isPlaying"
@@ -109,56 +175,54 @@ const handleVolumeInput = (e: Event) => {
                     v-else
                     class="h-5 w-5 translate-x-0.5 fill-current sm:h-6 sm:w-6"
                 />
-            </button>
+            </PlayerIconButton>
 
             <!-- Seek +10s -->
-            <button
+            <PlayerIconButton
+                :label="t('player.seek_forward_10')"
                 @click="emit('seek-relative', 10)"
-                class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95"
-                :title="t('player.seek_forward_10') || 'Forward 10s'"
             >
                 <RotateCw class="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
+            </PlayerIconButton>
 
             <!-- Next Episode -->
-            <button
+            <PlayerIconButton
                 v-if="hasPlaylist"
-                @click="emit('next')"
                 :disabled="!hasNext"
-                class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95 disabled:opacity-30 disabled:hover:bg-transparent"
-                :title="t('player.next_episode') || 'Next'"
+                :label="t('player.next_episode')"
+                @click="emit('next')"
             >
                 <SkipForward class="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
+            </PlayerIconButton>
 
             <!-- Volume Control Group -->
-            <div class="group/volume hidden items-center gap-2 pl-1 sm:flex">
-                <button
+            <div class="group/volume hidden items-center gap-2 ps-1 sm:flex">
+                <PlayerIconButton
+                    :label="isMuted ? t('player.unmute') : t('player.mute')"
                     @click="emit('toggle-mute')"
-                    class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white"
-                    :title="isMuted ? 'Unmute' : 'Mute'"
                 >
                     <VolumeX
                         v-if="isMuted || volume === 0"
-                        class="h-5 w-5 text-red-400"
+                        class="text-danger-400 h-5 w-5"
                     />
                     <Volume1 v-else-if="volume < 0.5" class="h-5 w-5" />
                     <Volume2 v-else class="h-5 w-5" />
-                </button>
+                </PlayerIconButton>
                 <input
                     type="range"
                     min="0"
                     max="1"
                     step="0.05"
                     :value="isMuted ? 0 : volume"
+                    :aria-label="t('player.volume')"
                     @input="handleVolumeInput"
-                    class="h-1.5 w-16 cursor-pointer rounded-full bg-white/20 accent-cyan-400 opacity-70 transition-opacity group-hover/volume:opacity-100 md:w-24"
+                    class="accent-accent-400 h-1.5 w-16 cursor-pointer rounded-full bg-white/20 opacity-70 transition-opacity group-hover/volume:opacity-100 md:w-24"
                 />
             </div>
 
             <!-- Time Display -->
             <div
-                class="pl-1 font-mono text-xs font-semibold text-white/90 select-none sm:text-sm"
+                class="ps-1 font-mono text-xs font-semibold whitespace-nowrap text-white/90 select-none sm:text-sm"
             >
                 <span>{{ formatTime(currentTime) }}</span>
                 <span class="mx-1 text-white/40">/</span>
@@ -169,79 +233,97 @@ const handleVolumeInput = (e: Event) => {
         <!-- Right: Action Buttons (Subtitles, EQ, Playlist, HUD, Fullscreen) -->
         <div class="flex items-center gap-1 sm:gap-2">
             <!-- Subtitles Button -->
-            <button
+            <PlayerIconButton
+                :label="t('player.subtitles')"
                 @click="emit('toggle-subtitles')"
-                class="relative rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95 sm:p-2.5"
-                :title="t('player.subtitles') || 'Subtitles'"
             >
                 <MessageSquare class="h-4 w-4 sm:h-5 sm:w-5" />
                 <span
                     v-if="hasSubtitles"
-                    class="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-cyan-400 shadow-sm"
+                    class="bg-accent-400 absolute top-2 right-2 h-1.5 w-1.5 rounded-full shadow-sm"
                 />
-            </button>
+            </PlayerIconButton>
 
             <!-- Equalizer Button -->
-            <button
+            <PlayerIconButton
+                :label="t('player.audio_enhancements')"
                 @click="emit('toggle-equalizer')"
-                class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95 sm:p-2.5"
-                :title="t('player.audio_enhancements') || 'Audio Equalizer'"
             >
                 <Sliders class="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
+            </PlayerIconButton>
 
             <!-- Playlist Drawer Button -->
-            <button
+            <PlayerIconButton
                 v-if="hasPlaylist"
+                :label="t('player.episodes_list')"
                 @click="emit('toggle-playlist')"
-                class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95 sm:p-2.5"
-                :title="t('player.episodes_list') || 'Playlist'"
             >
                 <Layers class="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
+            </PlayerIconButton>
 
             <!-- Diagnostics HUD Button -->
-            <button
+            <PlayerIconButton
+                class="hidden md:inline-flex"
+                :label="t('player.stream_diagnostics')"
                 @click="emit('toggle-diagnostics')"
-                class="hidden rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95 sm:p-2.5 md:flex"
-                :title="t('player.stream_diagnostics') || 'Diagnostics HUD'"
             >
                 <Activity class="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
+            </PlayerIconButton>
+
+            <!-- Keyboard shortcuts (only useful with a keyboard) -->
+            <PlayerIconButton
+                class="hidden md:inline-flex [@media(hover:none)]:hidden"
+                :label="t('player.keyboard_shortcuts')"
+                @click="emit('toggle-help')"
+            >
+                <Keyboard class="h-4 w-4 sm:h-5 sm:w-5" />
+            </PlayerIconButton>
 
             <!-- Playback Speed Menu Button -->
-            <div class="relative">
-                <button
-                    @click="showSpeedMenu = !showSpeedMenu"
-                    class="flex items-center gap-1 rounded-xl px-2 py-1.5 font-mono text-xs font-bold transition-all active:scale-95 sm:px-2.5"
+            <div ref="speedRootRef" class="relative">
+                <PlayerIconButton
+                    ref="speedTriggerRef"
+                    class="px-2 font-mono text-xs font-bold"
                     :class="
                         playbackRate !== 1.0
-                            ? 'border border-cyan-500/40 bg-cyan-500/20 text-cyan-300'
-                            : 'text-white/80 hover:bg-white/10 hover:text-white'
+                            ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 border'
+                            : undefined
                     "
-                    :title="t('player.playback_speed') || 'Playback Speed'"
+                    :label="t('player.playback_speed')"
+                    aria-haspopup="menu"
+                    aria-controls="cinema-speed-menu"
+                    :aria-expanded="speedMenu.isOpen.value ? 'true' : 'false'"
+                    @click="speedMenu.toggle()"
                 >
                     <span>{{ playbackRate }}x</span>
-                </button>
+                </PlayerIconButton>
 
                 <!-- Speed Menu Dropdown -->
                 <transition name="fade">
                     <div
-                        v-if="showSpeedMenu"
-                        class="absolute right-0 bottom-12 z-50 flex w-28 flex-col gap-0.5 rounded-2xl border border-white/10 bg-slate-950/95 p-1 shadow-2xl backdrop-blur-xl"
+                        v-if="speedMenu.isOpen.value"
+                        id="cinema-speed-menu"
+                        ref="speedMenuRef"
+                        role="menu"
+                        :aria-label="t('player.playback_speed')"
+                        class="bg-surface/95 absolute right-0 bottom-full z-50 mb-2 flex w-28 flex-col gap-0.5 rounded-2xl border border-white/10 p-1 shadow-2xl backdrop-blur-xl"
+                        @keydown="handleSpeedMenuKeydown"
                     >
                         <button
-                            v-for="rate in [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]"
+                            v-for="rate in SPEED_OPTIONS"
                             :key="rate"
-                            @click="
-                                emit('set-speed', rate);
-                                showSpeedMenu = false;
+                            type="button"
+                            role="menuitemradio"
+                            :aria-checked="
+                                playbackRate === rate ? 'true' : 'false'
                             "
-                            class="flex items-center justify-between rounded-xl px-3 py-1.5 font-mono text-xs font-bold transition-all"
+                            tabindex="-1"
+                            @click="selectSpeed(rate)"
+                            class="focus-visible:ring-accent-400 flex min-h-11 items-center justify-between rounded-xl px-3 font-mono text-xs font-bold transition focus-visible:ring-2 focus-visible:outline-none"
                             :class="
                                 playbackRate === rate
-                                    ? 'bg-cyan-500 font-black text-slate-950'
-                                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                                    ? 'bg-accent-500 text-surface font-black'
+                                    : 'text-ink-soft hover:bg-white/10 hover:text-white'
                             "
                         >
                             <span>{{ rate }}x</span>
@@ -255,14 +337,17 @@ const handleVolumeInput = (e: Event) => {
             </div>
 
             <!-- Fullscreen Button -->
-            <button
+            <PlayerIconButton
+                :label="
+                    isFullscreen
+                        ? t('player.exit_fullscreen')
+                        : t('player.fullscreen')
+                "
                 @click="emit('toggle-fullscreen')"
-                class="rounded-xl p-2 text-white/80 transition-all hover:bg-white/10 hover:text-white active:scale-95 sm:p-2.5"
-                :title="isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'"
             >
                 <Minimize2 v-if="isFullscreen" class="h-4 w-4 sm:h-5 sm:w-5" />
                 <Maximize2 v-else class="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
+            </PlayerIconButton>
         </div>
     </div>
 </template>

@@ -231,7 +231,7 @@ class CollectionManagementController extends Controller
             'reorganize_folder' => 'nullable|boolean',
         ]);
 
-        $movie = MediaItem::findOrFail($validated['media_item_id']);
+        $movie = MediaItem::findOrFail((int) $validated['media_item_id']);
         $oldColName = $movie->collection_name;
 
         $movie->collection_name = null;
@@ -262,7 +262,7 @@ class CollectionManagementController extends Controller
             'reorganize_folder' => 'nullable|boolean',
         ]);
 
-        $movie = MediaItem::findOrFail($validated['media_item_id']);
+        $movie = MediaItem::findOrFail((int) $validated['media_item_id']);
         $colName = trim($validated['collection_name']);
         $colId = $validated['collection_id'] ?? null;
         $source = $validated['collection_id_source'] ?? null;

@@ -14,7 +14,7 @@ class WindowsResilientSQLiteBuilder extends SQLiteBuilder
      */
     public function dropAllTables()
     {
-        $this->connection->statement($this->grammar->compileDisableForeignKeyConstraints());
+        $this->disableForeignKeyConstraints();
 
         $tables = $this->connection->select("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
         foreach ($tables as $table) {
@@ -22,7 +22,7 @@ class WindowsResilientSQLiteBuilder extends SQLiteBuilder
             $this->connection->statement('DROP TABLE IF EXISTS "'.$tableName.'"');
         }
 
-        $this->connection->statement($this->grammar->compileEnableForeignKeyConstraints());
+        $this->enableForeignKeyConstraints();
     }
 
     /**
