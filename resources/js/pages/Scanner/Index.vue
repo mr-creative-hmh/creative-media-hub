@@ -469,7 +469,7 @@ onUnmounted(() => {
                 class="cf-glass border-border/80 flex items-center gap-4 rounded-2xl border p-5"
             >
                 <div
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-500/15 text-accent-400"
+                    class="bg-accent-500/15 text-accent-400 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
                 >
                     <Tv class="h-5 w-5" />
                 </div>
@@ -533,7 +533,7 @@ onUnmounted(() => {
                 class="cf-glass border-border/80 col-span-2 flex items-center gap-4 rounded-2xl border p-5 sm:col-span-1"
             >
                 <div
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent-500/15 text-accent-400"
+                    class="bg-accent-500/15 text-accent-400 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
                 >
                     <MessageSquare class="h-5 w-5" />
                 </div>
@@ -707,9 +707,7 @@ onUnmounted(() => {
                                                   : t('scanner_view.mixed')
                                         }}
                                     </span>
-                                    <span
-                                        class="text-muted-foreground text-xs"
-                                    >
+                                    <span class="text-muted-foreground text-xs">
                                         {{ t('scanner_view.active_index') }}
                                     </span>
                                 </div>
@@ -721,6 +719,7 @@ onUnmounted(() => {
                             @click="promptRemoveDirectory(idx, dir)"
                             class="tap-area-y text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer rounded-lg p-1.5 transition-colors"
                             :title="t('scanner_view.remove_folder_2')"
+                            :aria-label="t('scanner_view.remove_folder_2')"
                         >
                             <Trash2 class="h-4 w-4" />
                         </button>
@@ -790,6 +789,7 @@ onUnmounted(() => {
                 <div class="relative w-full flex-1">
                     <input
                         v-model="newDirPath"
+                        :aria-label="t('scanner_view.add_folder')"
                         type="text"
                         :placeholder="
                             t(
@@ -806,6 +806,7 @@ onUnmounted(() => {
                 <div class="flex w-full items-center gap-2 sm:w-auto">
                     <select
                         v-model="newDirType"
+                        :aria-label="t('scanner_view.content_type')"
                         class="cf-glass border-border/80 bg-card text-foreground focus:border-primary h-10 cursor-pointer rounded-xl border px-3 text-xs font-bold focus:outline-none"
                     >
                         <option value="mixed" class="bg-card text-foreground">
@@ -877,7 +878,7 @@ onUnmounted(() => {
                     :key="idx"
                     class="flex items-start gap-2.5 leading-relaxed"
                 >
-                    <span class="shrink-0 text-ink-muted select-none"
+                    <span class="text-ink-muted shrink-0 select-none"
                         >[{{ log.time }}]</span
                     >
                     <span

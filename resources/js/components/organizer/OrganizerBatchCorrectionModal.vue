@@ -234,6 +234,7 @@ function handleApply() {
                 </div>
 
                 <button
+                    :aria-label="t('common.close')"
                     type="button"
                     @click="$emit('close')"
                     class="border-border/60 bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 cursor-pointer items-center justify-center rounded-xl border transition-colors"
@@ -284,7 +285,7 @@ function handleApply() {
                             :class="[
                                 'flex cursor-pointer items-center justify-center gap-2 rounded-xl border py-2.5 font-bold transition',
                                 typeVal === 'series'
-                                    ? 'border-accent-400 bg-accent-500/20 text-accent-300 shadow-md ring-1 ring-accent-500/50'
+                                    ? 'border-accent-400 bg-accent-500/20 text-accent-300 ring-accent-500/50 shadow-md ring-1'
                                     : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-accent-500/40',
                             ]"
                         >
@@ -438,6 +439,7 @@ function handleApply() {
                                 placeholder="e.g. Action, Drama, Sci-Fi"
                             />
                             <button
+                                :aria-label="t('common.clear')"
                                 v-if="genreVal"
                                 type="button"
                                 @click="clearBatchGenre"

@@ -127,7 +127,14 @@
         "items_per_page": "عدد العناصر في الصفحة",
         "loading": "جارٍ التحميل…",
         "no_matches_title": "لا توجد نتائج مطابقة لهذه الفلاتر",
-        "no_matches_desc": "جرّب بحثاً آخر أو امسح الفلاتر لعرض كل شيء مرة أخرى."
+        "no_matches_desc": "جرّب بحثاً آخر أو امسح الفلاتر لعرض كل شيء مرة أخرى.",
+        "home": "الرئيسية",
+        "expand": "توسيع",
+        "collapse": "طي",
+        "select_all": "تحديد الكل",
+        "select_item": "تحديد",
+        "decrease": "إنقاص",
+        "increase": "زيادة"
     },
     "media": {
         "continue_watching": "متابعة المشاهدة",
@@ -233,7 +240,8 @@
         "tv_series_only": "مسلسلات فقط",
         "add_folder_2": "إضافة المجلد",
         "diagnostic_real_time_console": "سجل العمليات والفهرسة المباشر",
-        "scanner_console_idle_start_a_scan_to": "لا توجد عمليات حالية. اضغط على \"بدء الفحص\" لبدء الفهرسة."
+        "scanner_console_idle_start_a_scan_to": "لا توجد عمليات حالية. اضغط على \"بدء الفحص\" لبدء الفهرسة.",
+        "content_type": "نوع المحتوى"
     },
     "organizer_view": {
         "title": "منظم الأقراص الفعلي",

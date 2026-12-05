@@ -414,6 +414,7 @@ const paginatedCollections = computed(() => {
                             @click="clearSearch"
                             class="text-muted-foreground hover:text-foreground absolute end-2.5 top-1/2 -translate-y-1/2 cursor-pointer p-1 transition-colors"
                             title="Clear search"
+                            aria-label="Clear search"
                         >
                             <X class="h-3.5 w-3.5" />
                         </button>
@@ -503,6 +504,11 @@ const paginatedCollections = computed(() => {
                                     ? t('collections.sort_ascending_hint')
                                     : t('collections.sort_descending_hint')
                             "
+                            :aria-label="
+                                sortDirection === 'asc'
+                                    ? t('collections.sort_ascending_hint')
+                                    : t('collections.sort_descending_hint')
+                            "
                         >
                             <ArrowDownAZ
                                 v-if="
@@ -534,6 +540,7 @@ const paginatedCollections = computed(() => {
                             @click="showManagementModal = true"
                             class="border-primary/35 bg-primary/15 text-primary hover:border-primary/50 hover:bg-primary/25 flex h-10 cursor-pointer items-center gap-1.5 rounded-2xl border px-3.5 text-xs font-bold transition active:scale-95"
                             :title="t('collections.manage_curate')"
+                            :aria-label="t('collections.manage_curate')"
                         >
                             <SlidersHorizontal class="h-3.5 w-3.5" />
                             <span class="hidden sm:inline">{{
@@ -548,6 +555,7 @@ const paginatedCollections = computed(() => {
                             :disabled="isRefreshing"
                             class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-primary flex h-10 cursor-pointer items-center gap-1.5 rounded-2xl border px-3 text-xs font-semibold transition active:scale-95 disabled:opacity-50"
                             :title="t('collections.resync_status')"
+                            :aria-label="t('collections.resync_status')"
                         >
                             <RefreshCw
                                 class="h-3.5 w-3.5"
@@ -617,7 +625,7 @@ const paginatedCollections = computed(() => {
                     >
                         <!-- Collection Backdrop / Cover -->
                         <div
-                            class="relative aspect-video w-full overflow-hidden bg-surface"
+                            class="bg-surface relative aspect-video w-full overflow-hidden"
                         >
                             <img
                                 v-if="col.backdrop_path || col.poster_path"
@@ -628,12 +636,12 @@ const paginatedCollections = computed(() => {
                             />
                             <div
                                 v-else
-                                class="flex h-full w-full items-center justify-center bg-gradient-to-br from-surface-raised to-surface text-ink-faint"
+                                class="from-surface-raised to-surface text-ink-faint flex h-full w-full items-center justify-center bg-gradient-to-br"
                             >
                                 <Film class="h-12 w-12" />
                             </div>
                             <div
-                                class="absolute inset-0 bg-gradient-to-t from-surface via-surface/50 to-transparent"
+                                class="from-surface via-surface/50 absolute inset-0 bg-gradient-to-t to-transparent"
                             ></div>
 
                             <!-- Pill Badge for movie count & completion status -->
@@ -671,7 +679,7 @@ const paginatedCollections = computed(() => {
                             <!-- Year Span -->
                             <div
                                 v-if="col.year_span"
-                                class="absolute start-3 bottom-3 flex items-center gap-1 rounded-lg border border-white/15 bg-black/70 px-2.5 py-0.5 text-xs font-semibold text-ink tabular-nums backdrop-blur-md"
+                                class="text-ink absolute start-3 bottom-3 flex items-center gap-1 rounded-lg border border-white/15 bg-black/70 px-2.5 py-0.5 text-xs font-semibold tabular-nums backdrop-blur-md"
                             >
                                 <Calendar class="text-primary h-3 w-3" />
                                 <span>{{ col.year_span }}</span>

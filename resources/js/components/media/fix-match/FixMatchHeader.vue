@@ -53,6 +53,7 @@ const { t } = useI18n();
             </div>
         </div>
         <button
+            :aria-label="t('common.close')"
             type="button"
             @click="emit('close')"
             class="text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 rounded-xl p-2 transition-colors"

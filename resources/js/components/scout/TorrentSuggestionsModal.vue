@@ -423,7 +423,7 @@ const startDownload = async (torrent: TorrentResult) => {
                     />
                     <div
                         v-else
-                        class="flex h-24 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-surface-overlay text-ink-faint"
+                        class="bg-surface-overlay text-ink-faint flex h-24 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/10"
                     >
                         <Film
                             v-if="
@@ -479,7 +479,7 @@ const startDownload = async (torrent: TorrentResult) => {
                             </span>
                             <span
                                 v-if="gapItem?.part_number"
-                                class="rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 text-xs font-bold text-accent-300"
+                                class="border-accent-500/30 bg-accent-500/20 text-accent-300 rounded-md border px-2 py-0.5 text-xs font-bold"
                             >
                                 {{
                                     t('scout.part_number', {
@@ -505,7 +505,7 @@ const startDownload = async (torrent: TorrentResult) => {
                                 gapItem?.episode_title &&
                                 searchMode === 'episode'
                             "
-                            class="text-xs font-medium text-ink-soft"
+                            class="text-ink-soft text-xs font-medium"
                         >
                             {{
                                 isRTL && gapItem?.episode_title_ar
@@ -558,7 +558,7 @@ const startDownload = async (torrent: TorrentResult) => {
                                     :class="[
                                         'flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-black transition',
                                         searchMode === 'season'
-                                            ? 'bg-accent-500 text-white shadow-md shadow-accent-500/20'
+                                            ? 'bg-accent-500 shadow-accent-500/20 text-white shadow-md'
                                             : 'text-muted-foreground hover:text-white',
                                     ]"
                                 >
@@ -578,8 +578,9 @@ const startDownload = async (torrent: TorrentResult) => {
                                     >{{ t('scout.season') }}:</span
                                 >
                                 <button
+                                    :aria-label="t('common.decrease')"
                                     @click="adjustSeason(-1)"
-                                    class="flex h-5 w-5 cursor-pointer items-center justify-center rounded text-ink-soft hover:bg-white/10"
+                                    class="text-ink-soft flex h-5 w-5 cursor-pointer items-center justify-center rounded hover:bg-white/10"
                                 >
                                     <Minus class="h-3 w-3" />
                                 </button>
@@ -588,8 +589,9 @@ const startDownload = async (torrent: TorrentResult) => {
                                     >{{ currentSeason }}</span
                                 >
                                 <button
+                                    :aria-label="t('common.increase')"
                                     @click="adjustSeason(1)"
-                                    class="flex h-5 w-5 cursor-pointer items-center justify-center rounded text-ink-soft hover:bg-white/10"
+                                    class="text-ink-soft flex h-5 w-5 cursor-pointer items-center justify-center rounded hover:bg-white/10"
                                 >
                                     <Plus class="h-3 w-3" />
                                 </button>
@@ -605,8 +607,9 @@ const startDownload = async (torrent: TorrentResult) => {
                                     >{{ t('scout.ep') }}:</span
                                 >
                                 <button
+                                    :aria-label="t('common.decrease')"
                                     @click="adjustEpisode(-1)"
-                                    class="flex h-5 w-5 cursor-pointer items-center justify-center rounded text-ink-soft hover:bg-white/10"
+                                    class="text-ink-soft flex h-5 w-5 cursor-pointer items-center justify-center rounded hover:bg-white/10"
                                 >
                                     <Minus class="h-3 w-3" />
                                 </button>
@@ -615,8 +618,9 @@ const startDownload = async (torrent: TorrentResult) => {
                                     >{{ currentEpisode }}</span
                                 >
                                 <button
+                                    :aria-label="t('common.increase')"
                                     @click="adjustEpisode(1)"
-                                    class="flex h-5 w-5 cursor-pointer items-center justify-center rounded text-ink-soft hover:bg-white/10"
+                                    class="text-ink-soft flex h-5 w-5 cursor-pointer items-center justify-center rounded hover:bg-white/10"
                                 >
                                     <Plus class="h-3 w-3" />
                                 </button>
@@ -626,6 +630,7 @@ const startDownload = async (torrent: TorrentResult) => {
                 </div>
 
                 <button
+                    :aria-label="t('common.close')"
                     @click="emit('close')"
                     class="text-muted-foreground cursor-pointer rounded-xl p-2 transition-colors hover:bg-white/10 hover:text-white"
                 >
@@ -636,7 +641,7 @@ const startDownload = async (torrent: TorrentResult) => {
             <!-- Quality Upgrade Mode Notice Banner -->
             <div
                 v-if="gapItem?.upgrade_mode"
-                class="border-warning-500/30 from-warning-500/15 via-danger-500/15 relative z-10 mx-6 mt-4 flex items-start justify-between gap-3 rounded-2xl border bg-gradient-to-r to-accent-500/15 p-4 text-xs shadow-lg"
+                class="border-warning-500/30 from-warning-500/15 via-danger-500/15 to-accent-500/15 relative z-10 mx-6 mt-4 flex items-start justify-between gap-3 rounded-2xl border bg-gradient-to-r p-4 text-xs shadow-lg"
             >
                 <div class="flex items-start gap-3">
                     <div
@@ -662,7 +667,7 @@ const startDownload = async (torrent: TorrentResult) => {
                             </span>
                             <span
                                 v-if="gapItem?.current_resolution"
-                                class="text-xs font-bold text-ink-soft"
+                                class="text-ink-soft text-xs font-bold"
                             >
                                 {{ t('scout.current_in_library') }}
                                 <span class="text-warning-400 font-black">{{
@@ -680,7 +685,7 @@ const startDownload = async (torrent: TorrentResult) => {
                                 }}
                             </span>
                         </div>
-                        <p class="text-xs text-ink-soft">
+                        <p class="text-ink-soft text-xs">
                             <span class="font-bold text-white">{{
                                 t('scout.target')
                             }}</span>
@@ -703,7 +708,7 @@ const startDownload = async (torrent: TorrentResult) => {
 
             <!-- Seeders & Download Speed Guidance Banner -->
             <div
-                class="border-accent-500/20 relative z-10 mx-6 mt-4 flex flex-col items-start justify-between gap-3 rounded-2xl border bg-surface/70 p-3.5 text-xs md:flex-row md:items-center"
+                class="border-accent-500/20 bg-surface/70 relative z-10 mx-6 mt-4 flex flex-col items-start justify-between gap-3 rounded-2xl border p-3.5 text-xs md:flex-row md:items-center"
             >
                 <div class="flex items-center gap-2.5">
                     <div
@@ -829,7 +834,7 @@ const startDownload = async (torrent: TorrentResult) => {
 
                     <!-- Clean Releases Only (Exclude CAM/HC) Toggle -->
                     <label
-                        class="hover:border-success-500/40 flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-black/30 px-3 py-1.5 text-xs font-medium text-ink-soft transition select-none"
+                        class="hover:border-success-500/40 text-ink-soft flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-black/30 px-3 py-1.5 text-xs font-medium transition select-none"
                     >
                         <input
                             type="checkbox"
@@ -843,7 +848,7 @@ const startDownload = async (torrent: TorrentResult) => {
 
                     <!-- Hide 0-seed dead torrents toggle -->
                     <label
-                        class="hover:border-accent-500/30 flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-black/30 px-3 py-1.5 text-xs font-medium text-ink-soft transition select-none"
+                        class="hover:border-accent-500/30 text-ink-soft flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-black/30 px-3 py-1.5 text-xs font-medium transition select-none"
                     >
                         <input
                             type="checkbox"
@@ -856,7 +861,7 @@ const startDownload = async (torrent: TorrentResult) => {
 
                 <!-- Organize and add to Library Checkbox -->
                 <label
-                    class="border-success-500/30 bg-success-950/40 hover:bg-success-950/60 flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-bold text-ink transition-colors select-none"
+                    class="border-success-500/30 bg-success-950/40 hover:bg-success-950/60 text-ink flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-bold transition-colors select-none"
                 >
                     <input
                         type="checkbox"
@@ -981,10 +986,10 @@ const startDownload = async (torrent: TorrentResult) => {
                                     'rounded-md px-2.5 py-0.5 text-[11px] font-black tracking-wider uppercase',
                                     torrent.resolution === '4K' ||
                                     torrent.resolution === '2160p'
-                                        ? 'border border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm shadow-accent-500/10'
+                                        ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-accent-500/10 border shadow-sm'
                                         : torrent.resolution === '1080p'
                                           ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 border'
-                                          : 'border border-white/10 bg-ink-faint/40 text-ink-soft',
+                                          : 'bg-ink-faint/40 text-ink-soft border border-white/10',
                                 ]"
                             >
                                 {{ torrent.resolution || 'HD' }}
@@ -998,7 +1003,7 @@ const startDownload = async (torrent: TorrentResult) => {
                                     torrent.source_type === 'REMUX'
                                         ? 'border border-fuchsia-500/30 bg-fuchsia-500/20 text-fuchsia-300'
                                         : torrent.source_type === 'BluRay'
-                                          ? 'border border-accent-500/30 bg-accent-500/20 text-accent-300'
+                                          ? 'border-accent-500/30 bg-accent-500/20 text-accent-300 border'
                                           : 'border-info-500/30 bg-info-500/20 text-info-300 border',
                                 ]"
                             >
@@ -1056,7 +1061,7 @@ const startDownload = async (torrent: TorrentResult) => {
                                 <span
                                     v-for="sub in torrent.subtitles"
                                     :key="sub"
-                                    class="flex items-center gap-1 rounded-md border border-white/10 bg-surface-overlay px-2 py-0.5 text-[11px] font-medium text-ink-soft"
+                                    class="bg-surface-overlay text-ink-soft flex items-center gap-1 rounded-md border border-white/10 px-2 py-0.5 text-[11px] font-medium"
                                 >
                                     <Subtitles class="h-3 w-3" />
                                     <span>{{ sub }}</span>
@@ -1095,7 +1100,7 @@ const startDownload = async (torrent: TorrentResult) => {
                             class="flex flex-wrap items-center gap-3 text-xs font-medium"
                         >
                             <span
-                                class="rounded border border-white/5 bg-white/5 px-2 py-0.5 font-bold text-ink-soft"
+                                class="text-ink-soft rounded border border-white/5 bg-white/5 px-2 py-0.5 font-bold"
                             >
                                 💾 {{ torrent.size_human }}
                             </span>
@@ -1164,7 +1169,7 @@ const startDownload = async (torrent: TorrentResult) => {
 
                             <span
                                 v-if="getPeers(torrent) > 0"
-                                class="text-[11px] text-ink-muted"
+                                class="text-ink-muted text-[11px]"
                             >
                                 📥 {{ getPeers(torrent) }}
                                 {{ t('scout.peers_2') }}
@@ -1178,7 +1183,7 @@ const startDownload = async (torrent: TorrentResult) => {
                         <a
                             v-if="torrent.magnet_url"
                             :href="torrent.magnet_url"
-                            class="hover:text-accent-300 flex cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-white/10"
+                            class="hover:text-accent-300 text-ink-soft flex cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-xs font-semibold transition-colors hover:bg-white/10"
                             :title="
                                 t(
                                     'scout.open_in_torrent_client_e_g_qbittorrent',
@@ -1193,8 +1198,13 @@ const startDownload = async (torrent: TorrentResult) => {
                             v-if="torrent.magnet_url"
                             type="button"
                             @click="copyMagnet(torrent)"
-                            class="hover:text-accent-300 flex cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-white/10"
+                            class="hover:text-accent-300 text-ink-soft flex cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-xs font-semibold transition-colors hover:bg-white/10"
                             :title="
+                                copiedHash === torrent.info_hash
+                                    ? t('scout.magnet_copied')
+                                    : t('scout.copy_magnet_link')
+                            "
+                            :aria-label="
                                 copiedHash === torrent.info_hash
                                     ? t('scout.magnet_copied')
                                     : t('scout.copy_magnet_link')
@@ -1249,7 +1259,7 @@ const startDownload = async (torrent: TorrentResult) => {
                 class="animate-fade-in absolute inset-0 z-30 flex items-center justify-center bg-black/85 p-6 backdrop-blur-md"
             >
                 <div
-                    class="glass-panel border-danger-500/30 w-full max-w-md space-y-4 rounded-3xl border bg-surface-raised p-6 text-center shadow-2xl"
+                    class="glass-panel border-danger-500/30 bg-surface-raised w-full max-w-md space-y-4 rounded-3xl border p-6 text-center shadow-2xl"
                 >
                     <div
                         class="border-danger-500/40 bg-danger-500/20 text-danger-400 mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border"
@@ -1260,7 +1270,7 @@ const startDownload = async (torrent: TorrentResult) => {
                         <h3 class="text-base font-black text-white">
                             {{ t('scout.warning_0_active_seeders') }}
                         </h3>
-                        <p class="text-xs leading-relaxed text-ink-soft">
+                        <p class="text-ink-soft text-xs leading-relaxed">
                             {{
                                 t('scout.this_torrent_has_0_active_seeders_and')
                             }}
@@ -1269,7 +1279,7 @@ const startDownload = async (torrent: TorrentResult) => {
                     <div class="flex items-center justify-center gap-3 pt-2">
                         <button
                             @click="zeroSeedWarningTorrent = null"
-                            class="bg-accent-500 hover:bg-accent-400 cursor-pointer rounded-xl px-4 py-2 text-xs font-bold text-surface transition-colors"
+                            class="bg-accent-500 hover:bg-accent-400 text-surface cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition-colors"
                         >
                             {{ t('scout.pick_active_release_recommended') }}
                         </button>
@@ -1285,7 +1295,7 @@ const startDownload = async (torrent: TorrentResult) => {
 
             <!-- Footer Section -->
             <div
-                class="text-muted-foreground relative z-10 flex items-center justify-between border-t border-white/10 bg-surface/60 p-4 text-xs"
+                class="text-muted-foreground bg-surface/60 relative z-10 flex items-center justify-between border-t border-white/10 p-4 text-xs"
             >
                 <span class="flex items-center gap-1.5">
                     <HardDrive class="text-accent-400 h-3.5 w-3.5" />
@@ -1298,7 +1308,7 @@ const startDownload = async (torrent: TorrentResult) => {
                 </span>
                 <button
                     @click="emit('close')"
-                    class="cursor-pointer rounded-lg px-3.5 py-1.5 text-ink-soft transition-colors hover:bg-white/10"
+                    class="text-ink-soft cursor-pointer rounded-lg px-3.5 py-1.5 transition-colors hover:bg-white/10"
                 >
                     {{ t('common.close') }}
                 </button>

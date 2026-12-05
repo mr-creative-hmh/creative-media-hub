@@ -251,6 +251,7 @@ const handleLogout = () => {
                 :class="isCollapsed ? 'justify-center' : 'justify-start'"
             >
                 <Link
+                    :aria-label="t('common.home')"
                     :href="home.url()"
                     prefetch
                     class="flex max-w-full min-w-0 items-center overflow-hidden"
@@ -501,6 +502,7 @@ const handleLogout = () => {
                         <Tooltip>
                             <TooltipTrigger as-child>
                                 <button
+                                    :aria-label="t('auth.switch_profile')"
                                     type="button"
                                     @click="handleLogout"
                                     class="text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer rounded-lg p-1.5 transition-colors"

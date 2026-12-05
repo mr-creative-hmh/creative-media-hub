@@ -229,7 +229,7 @@ const handleAddSubmit = async () => {
                                 class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition"
                                 :class="
                                     downloadMode === 'torrent'
-                                        ? 'border-accent-400 bg-accent-600 text-white shadow-md shadow-accent-600/30'
+                                        ? 'border-accent-400 bg-accent-600 shadow-accent-600/30 text-white shadow-md'
                                         : 'text-muted-foreground border-white/10 bg-white/5 hover:text-white'
                                 "
                             >
@@ -247,7 +247,7 @@ const handleAddSubmit = async () => {
                                 class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition"
                                 :class="
                                     downloadMode === 'direct'
-                                        ? 'border-accent-400 bg-accent-500 shadow-accent-500/30 font-black text-surface shadow-md'
+                                        ? 'border-accent-400 bg-accent-500 shadow-accent-500/30 text-surface font-black shadow-md'
                                         : 'text-muted-foreground border-white/10 bg-white/5 hover:text-white'
                                 "
                             >
@@ -326,8 +326,13 @@ const handleAddSubmit = async () => {
                                 type="button"
                                 @click="triggerTorrentFileInput"
                                 :disabled="isUploadingTorrent || isInspecting"
-                                class="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-accent-500/40 bg-accent-600/25 px-3.5 text-xs font-bold text-accent-200 shadow-sm transition hover:bg-accent-600/40 hover:text-white disabled:opacity-40"
+                                class="border-accent-500/40 bg-accent-600/25 text-accent-200 hover:bg-accent-600/40 flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold shadow-sm transition hover:text-white disabled:opacity-40"
                                 :title="
+                                    t(
+                                        'downloader.upload_local_torrent_file_directly',
+                                    )
+                                "
+                                :aria-label="
                                     t(
                                         'downloader.upload_local_torrent_file_directly',
                                     )
@@ -335,11 +340,11 @@ const handleAddSubmit = async () => {
                             >
                                 <FileUp
                                     v-if="!isUploadingTorrent"
-                                    class="h-3.5 w-3.5 text-accent-400"
+                                    class="text-accent-400 h-3.5 w-3.5"
                                 />
                                 <Clock
                                     v-else
-                                    class="h-3.5 w-3.5 animate-spin text-accent-400"
+                                    class="text-accent-400 h-3.5 w-3.5 animate-spin"
                                 />
                                 <span class="hidden sm:inline">{{
                                     t('downloader.upload_torrent')
@@ -370,7 +375,7 @@ const handleAddSubmit = async () => {
                             >
                             <select
                                 v-model="newType"
-                                class="focus:border-accent-500 h-11 w-full cursor-pointer rounded-xl border border-white/15 bg-surface-raised px-3 text-xs text-white outline-none"
+                                class="focus:border-accent-500 bg-surface-raised h-11 w-full cursor-pointer rounded-xl border border-white/15 px-3 text-xs text-white outline-none"
                             >
                                 <option value="movie">
                                     🎬 {{ t('downloader.movie') }}
@@ -406,7 +411,7 @@ const handleAddSubmit = async () => {
                                     t('downloader.destination_download_folder')
                                 }}</label
                             >
-                            <span class="text-[11px] text-ink-muted">
+                            <span class="text-ink-muted text-[11px]">
                                 {{
                                     t(
                                         'downloader.preserves_internal_folder_layout',

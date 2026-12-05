@@ -217,7 +217,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                         class="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-end sm:text-start"
                     >
                         <div
-                            class="aspect-[2/3] w-32 shrink-0 -rotate-1 transform overflow-hidden rounded-2xl border border-white/15 bg-surface-raised shadow-2xl transition-transform hover:rotate-0 lg:w-40"
+                            class="bg-surface-raised aspect-[2/3] w-32 shrink-0 -rotate-1 transform overflow-hidden rounded-2xl border border-white/15 shadow-2xl transition-transform hover:rotate-0 lg:w-40"
                         >
                             <img
                                 v-if="collection.poster_path"
@@ -227,7 +227,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                             />
                             <div
                                 v-else
-                                class="flex h-full w-full items-center justify-center bg-surface-raised text-ink-faint"
+                                class="bg-surface-raised text-ink-faint flex h-full w-full items-center justify-center"
                             >
                                 <Film class="h-10 w-10" />
                             </div>
@@ -391,7 +391,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                     >
                         <!-- Poster Thumbnail -->
                         <div
-                            class="relative aspect-[2/3] w-full overflow-hidden bg-surface"
+                            class="bg-surface relative aspect-[2/3] w-full overflow-hidden"
                         >
                             <img
                                 v-if="movie.poster_path"
@@ -402,7 +402,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                             />
                             <div
                                 v-else
-                                class="flex h-full w-full items-center justify-center bg-surface text-ink-faint"
+                                class="bg-surface text-ink-faint flex h-full w-full items-center justify-center"
                             >
                                 <Film class="h-10 w-10" />
                             </div>
@@ -433,6 +433,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                     "
                                     class="bg-primary text-primary-foreground shadow-primary/35 flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl shadow-xl transition hover:scale-110"
                                     :title="t('collections.play_now')"
+                                    :aria-label="t('collections.play_now')"
                                 >
                                     <Play class="ms-0.5 h-5 w-5 fill-current" />
                                 </button>
@@ -441,6 +442,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                     @click.stop="openMovieDetails(movie)"
                                     class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white transition hover:scale-110 hover:bg-white/20"
                                     :title="t('common.details')"
+                                    :aria-label="t('common.details')"
                                 >
                                     <Info class="h-4 w-4" />
                                 </button>
@@ -449,6 +451,9 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                     @click.stop="quickDetachMovie(movie)"
                                     class="border-destructive/40 bg-destructive/20 text-destructive hover:bg-destructive/35 flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl border transition hover:scale-110"
                                     :title="
+                                        t('collections.remove_from_collection')
+                                    "
+                                    :aria-label="
                                         t('collections.remove_from_collection')
                                     "
                                 >
@@ -550,7 +555,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                         class="cf-glass group border-warning-500/25 relative flex flex-col space-y-3 overflow-hidden rounded-2xl border p-2.5"
                     >
                         <div
-                            class="border-border/60 relative aspect-[2/3] w-full overflow-hidden rounded-xl border bg-surface"
+                            class="border-border/60 bg-surface relative aspect-[2/3] w-full overflow-hidden rounded-xl border"
                         >
                             <img
                                 v-if="part.poster_path"
@@ -561,7 +566,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                             />
                             <div
                                 v-else
-                                class="flex h-full w-full items-center justify-center bg-surface text-ink-faint"
+                                class="bg-surface text-ink-faint flex h-full w-full items-center justify-center"
                             >
                                 <Film class="h-8 w-8" />
                             </div>
@@ -600,7 +605,7 @@ const handleToggleFavorite = async (item: MovieDetail) => {
                                         query: { query: part.title },
                                     })
                                 "
-                                class="bg-warning-500 hover:bg-warning-400 mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-black text-surface transition active:scale-95"
+                                class="bg-warning-500 hover:bg-warning-400 text-surface mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-black transition active:scale-95"
                             >
                                 <Search class="h-3 w-3" />
                                 <span>{{

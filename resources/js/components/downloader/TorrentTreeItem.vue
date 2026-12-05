@@ -103,6 +103,10 @@ const indentStyle = computed(() => {
             <div class="flex min-w-0 flex-1 items-center gap-2">
                 <!-- Expand / Collapse Arrow -->
                 <button
+                    :aria-label="
+                        isOpen ? t('common.collapse') : t('common.expand')
+                    "
+                    :aria-expanded="isOpen"
                     type="button"
                     class="text-muted-foreground group-hover:text-foreground cursor-pointer rounded p-0.5 transition-colors"
                     @click.stop="toggleOpen"
@@ -118,6 +122,7 @@ const indentStyle = computed(() => {
                     @click="handleFolderCheckboxClick"
                     class="text-muted-foreground hover:text-primary cursor-pointer rounded p-0.5 transition-transform active:scale-95"
                     :title="t('downloader.toggle_folder_selection')"
+                    :aria-label="t('downloader.toggle_folder_selection')"
                 >
                     <CheckSquare
                         v-if="isAllSelected"

@@ -51,7 +51,7 @@ const { t } = useI18n();
         @click.self="emit('close')"
     >
         <div
-            class="w-full max-w-md space-y-6 overflow-hidden rounded-3xl border border-white/10 bg-surface-raised/95 p-6 shadow-2xl"
+            class="bg-surface-raised/95 w-full max-w-md space-y-6 overflow-hidden rounded-3xl border border-white/10 p-6 shadow-2xl"
         >
             <!-- Header -->
             <div class="flex items-center justify-between">
@@ -66,6 +66,7 @@ const { t } = useI18n();
                     </h3>
                 </div>
                 <button
+                    :aria-label="t('common.close')"
                     @click="emit('close')"
                     class="text-muted-foreground rounded-xl p-2 transition hover:bg-white/10 hover:text-white"
                 >
@@ -88,7 +89,7 @@ const { t } = useI18n();
                         :class="
                             selectedId === 'off'
                                 ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm'
-                                : 'border-white/5 bg-white/5 text-ink-soft hover:bg-white/10'
+                                : 'text-ink-soft border-white/5 bg-white/5 hover:bg-white/10'
                         "
                     >
                         <span>{{ t('player.subtitles_off') }}</span>
@@ -107,7 +108,7 @@ const { t } = useI18n();
                         :class="
                             String(selectedId) === String(sub.id)
                                 ? 'border-accent-500/40 bg-accent-500/20 text-accent-300 shadow-sm'
-                                : 'border-white/5 bg-white/5 text-ink-soft hover:bg-white/10'
+                                : 'text-ink-soft border-white/5 bg-white/5 hover:bg-white/10'
                         "
                     >
                         <div class="flex items-center gap-2 truncate">
@@ -137,7 +138,7 @@ const { t } = useI18n();
                                     sub.is_embedded ||
                                     sub.source_type === 'embedded'
                                 "
-                                class="shrink-0 rounded border border-accent-500/30 bg-accent-500/20 px-1.5 py-0.5 text-[11px] text-accent-300"
+                                class="border-accent-500/30 bg-accent-500/20 text-accent-300 shrink-0 rounded border px-1.5 py-0.5 text-[11px]"
                             >
                                 {{ t('player.embedded') }}
                             </span>
@@ -149,7 +150,7 @@ const { t } = useI18n();
                             </span>
                             <span
                                 v-if="sub.format"
-                                class="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[11px] text-ink-soft uppercase"
+                                class="text-ink-soft shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[11px] uppercase"
                             >
                                 {{ sub.format }}
                             </span>
@@ -323,7 +324,7 @@ const { t } = useI18n();
                         :class="
                             track.isSelected
                                 ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
-                                : 'border-white/5 bg-white/5 text-ink-soft hover:bg-white/10'
+                                : 'text-ink-soft border-white/5 bg-white/5 hover:bg-white/10'
                         "
                     >
                         <span>{{ track.name }}</span>

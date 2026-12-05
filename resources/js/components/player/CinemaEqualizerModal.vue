@@ -43,13 +43,13 @@ const handleSliderInput = (e: Event) => {
         @click.self="emit('close')"
     >
         <div
-            class="w-full max-w-md space-y-6 overflow-hidden rounded-3xl border border-white/10 bg-surface-raised/95 p-6 shadow-2xl"
+            class="bg-surface-raised/95 w-full max-w-md space-y-6 overflow-hidden rounded-3xl border border-white/10 p-6 shadow-2xl"
         >
             <!-- Header -->
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
                     <div
-                        class="flex h-8 w-8 items-center justify-center rounded-xl border border-accent-500/30 bg-accent-500/20 text-accent-400"
+                        class="border-accent-500/30 bg-accent-500/20 text-accent-400 flex h-8 w-8 items-center justify-center rounded-xl border"
                     >
                         <Sliders class="h-4 w-4" />
                     </div>
@@ -63,6 +63,7 @@ const handleSliderInput = (e: Event) => {
                     </div>
                 </div>
                 <button
+                    :aria-label="t('common.close')"
                     @click="emit('close')"
                     class="text-muted-foreground rounded-xl p-2 transition hover:bg-white/10 hover:text-white"
                 >
@@ -74,12 +75,14 @@ const handleSliderInput = (e: Event) => {
             <div class="space-y-3">
                 <!-- Vocal Boost -->
                 <button
+                    role="switch"
+                    :aria-checked="vocalBoost"
                     @click="emit('toggle-vocal-boost')"
                     class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-start transition"
                     :class="
                         vocalBoost
-                            ? 'border-accent-500/40 bg-accent-500/20 text-accent-200 shadow-lg shadow-accent-500/10'
-                            : 'border-white/5 bg-white/5 text-ink-soft hover:bg-white/10'
+                            ? 'border-accent-500/40 bg-accent-500/20 text-accent-200 shadow-accent-500/10 shadow-lg'
+                            : 'text-ink-soft border-white/5 bg-white/5 hover:bg-white/10'
                     "
                 >
                     <div class="flex items-center gap-3">
@@ -87,7 +90,7 @@ const handleSliderInput = (e: Event) => {
                             class="flex h-8 w-8 items-center justify-center rounded-xl"
                             :class="
                                 vocalBoost
-                                    ? 'bg-accent-500 font-bold text-surface'
+                                    ? 'bg-accent-500 text-surface font-bold'
                                     : 'text-muted-foreground bg-white/10'
                             "
                         >
@@ -115,12 +118,14 @@ const handleSliderInput = (e: Event) => {
 
                 <!-- Bass Boost -->
                 <button
+                    role="switch"
+                    :aria-checked="bassBoost"
                     @click="emit('toggle-bass-boost')"
                     class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-start transition"
                     :class="
                         bassBoost
                             ? 'border-accent-500/40 bg-accent-500/20 shadow-accent-500/10 text-cyan-200 shadow-lg'
-                            : 'border-white/5 bg-white/5 text-ink-soft hover:bg-white/10'
+                            : 'text-ink-soft border-white/5 bg-white/5 hover:bg-white/10'
                     "
                 >
                     <div class="flex items-center gap-3">
@@ -128,7 +133,7 @@ const handleSliderInput = (e: Event) => {
                             class="flex h-8 w-8 items-center justify-center rounded-xl"
                             :class="
                                 bassBoost
-                                    ? 'bg-accent-500 font-bold text-surface'
+                                    ? 'bg-accent-500 text-surface font-bold'
                                     : 'text-muted-foreground bg-white/10'
                             "
                         >
@@ -156,12 +161,14 @@ const handleSliderInput = (e: Event) => {
 
                 <!-- Night Mode -->
                 <button
+                    role="switch"
+                    :aria-checked="nightMode"
                     @click="emit('toggle-night-mode')"
                     class="flex w-full items-center justify-between rounded-2xl border p-3.5 text-start transition"
                     :class="
                         nightMode
                             ? 'border-warning-500/40 bg-warning-500/20 text-warning-200 shadow-warning-500/10 shadow-lg'
-                            : 'border-white/5 bg-white/5 text-ink-soft hover:bg-white/10'
+                            : 'text-ink-soft border-white/5 bg-white/5 hover:bg-white/10'
                     "
                 >
                     <div class="flex items-center gap-3">
@@ -169,7 +176,7 @@ const handleSliderInput = (e: Event) => {
                             class="flex h-8 w-8 items-center justify-center rounded-xl"
                             :class="
                                 nightMode
-                                    ? 'bg-warning-500 font-bold text-surface'
+                                    ? 'bg-warning-500 text-surface font-bold'
                                     : 'text-muted-foreground bg-white/10'
                             "
                         >

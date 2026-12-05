@@ -199,13 +199,14 @@ const subtitlesCount = computed(() => {
             <!-- Center Hover Play Overlay (z-20) -->
             <div
                 v-if="isInteractive"
-                class="absolute inset-0 z-20 flex items-center justify-center gap-2 bg-black/40 opacity-0 backdrop-blur-xs transition-opacity group-hover:opacity-100"
+                class="absolute inset-0 z-20 flex items-center justify-center gap-2 bg-black/40 opacity-0 backdrop-blur-xs transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
             >
                 <button
                     type="button"
                     @click.stop="emit('play', item, item.playlist)"
                     class="bg-primary text-primary-foreground shadow-primary/50 flex size-10 cursor-pointer items-center justify-center rounded-full shadow-xl transition-transform hover:scale-110 active:scale-95"
                     :title="t('series.normal_playback')"
+                    :aria-label="t('series.normal_playback')"
                 >
                     <Play class="ms-0.5 size-4 fill-current" />
                 </button>
@@ -256,7 +257,7 @@ const subtitlesCount = computed(() => {
 
                     <span
                         v-else-if="isCollection"
-                        class="bg-warning-500/90 pointer-events-auto flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-black tracking-wider text-surface uppercase shadow-md backdrop-blur-md"
+                        class="bg-warning-500/90 text-surface pointer-events-auto flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-black tracking-wider uppercase shadow-md backdrop-blur-md"
                     >
                         <Layers class="size-3" />
                         <span class="max-w-[120px] truncate">{{
@@ -280,7 +281,7 @@ const subtitlesCount = computed(() => {
                     @click.stop="(e) => emit('remove', item, e)"
                     :title="t('watch_history.remove_tooltip')"
                     :aria-label="t('watch_history.remove_tooltip')"
-                    class="tap-area hover:border-danger-500 hover:bg-danger-600 pointer-events-auto z-40 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/80 text-ink opacity-80 shadow-xl backdrop-blur-md transition group-hover:opacity-100 hover:text-white active:scale-90 [@media(hover:hover)]:sm:opacity-0"
+                    class="tap-area hover:border-danger-500 hover:bg-danger-600 text-ink focus-visible:ring-accent-300 pointer-events-auto z-40 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/80 opacity-80 shadow-xl backdrop-blur-md transition group-hover:opacity-100 hover:text-white focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none active:scale-90 [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-focus-within:opacity-100"
                 >
                     <X class="size-3.5" />
                 </button>
@@ -292,7 +293,7 @@ const subtitlesCount = computed(() => {
                 class="pointer-events-none absolute end-2.5 bottom-2.5 z-30"
             >
                 <span
-                    class="flex items-center gap-1 rounded-md border border-white/10 bg-black/80 px-2 py-0.5 font-mono text-[11px] font-bold text-ink tabular-nums shadow-sm backdrop-blur-md"
+                    class="text-ink flex items-center gap-1 rounded-md border border-white/10 bg-black/80 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums shadow-sm backdrop-blur-md"
                 >
                     <Clock class="text-primary size-2.5" />
                     <span>{{ remainingText }}</span>

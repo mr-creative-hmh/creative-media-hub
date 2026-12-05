@@ -72,7 +72,7 @@ const backupDownloadUrl = (filename: string): string =>
                                 :class="
                                     backup.extension === 'json'
                                         ? 'border-primary/30 bg-primary/15 text-primary border'
-                                        : 'border border-accent-500/30 bg-accent-500/20 text-accent-300'
+                                        : 'border-accent-500/30 bg-accent-500/20 text-accent-300 border'
                                 "
                             >
                                 {{ backup.extension }}
@@ -117,6 +117,11 @@ const backupDownloadUrl = (filename: string): string =>
                                     count: selectedSections.length,
                                 })
                             "
+                            :aria-label="
+                                t('settings_view.restore_snapshot_hint', {
+                                    count: selectedSections.length,
+                                })
+                            "
                         >
                             <RotateCcw class="size-3.5" />
                         </button>
@@ -137,6 +142,7 @@ const backupDownloadUrl = (filename: string): string =>
                             @click="emit('delete', backup)"
                             class="bg-destructive/15 text-destructive hover:bg-destructive/25 cursor-pointer rounded-lg p-1.5 transition-colors"
                             :title="t('settings_view.delete_snapshot')"
+                            :aria-label="t('settings_view.delete_snapshot')"
                         >
                             <Trash2 class="size-3.5" />
                         </button>

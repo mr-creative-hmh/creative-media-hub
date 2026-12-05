@@ -63,6 +63,7 @@ const displayYear = computed(() => {
                 @click="emit('close')"
                 class="rounded-full bg-white/10 p-2 text-white backdrop-blur-md transition hover:bg-white/20 active:scale-95 sm:p-2.5"
                 :title="t('common.back')"
+                :aria-label="t('common.back')"
             >
                 <ArrowLeft class="h-5 w-5" />
             </button>
@@ -117,6 +118,7 @@ const displayYear = computed(() => {
                         : 'text-ink-soft border-white/15 bg-white/10 hover:bg-white/20'
                 "
                 :title="t('player.shader_preset_cycle')"
+                :aria-label="t('player.shader_preset_cycle')"
             >
                 <Wand2 class="h-3 w-3" />
                 <span class="hidden md:inline">
@@ -144,6 +146,7 @@ const displayYear = computed(() => {
                 "
                 :aria-pressed="dataSaver ? 'true' : 'false'"
                 :title="t('player.data_saver_hint')"
+                :aria-label="t('player.data_saver_hint')"
             >
                 <Gauge class="h-3 w-3" />
                 <span class="hidden sm:inline">{{
@@ -198,6 +201,7 @@ const displayYear = computed(() => {
                 @click="emit('close')"
                 class="rounded-full bg-white/10 p-2 text-white backdrop-blur-md transition hover:bg-red-500/20 hover:text-red-400 active:scale-95 sm:p-2.5"
                 :title="t('common.close')"
+                :aria-label="t('common.close')"
             >
                 <X class="h-5 w-5" />
             </button>

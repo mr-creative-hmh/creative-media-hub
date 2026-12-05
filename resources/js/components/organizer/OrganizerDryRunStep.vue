@@ -268,7 +268,7 @@ const handleBatchEdit = () => {
                     class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
                         statusFilter === 'warning'
-                            ? 'border-orange-500 bg-orange-500 text-surface shadow-xs'
+                            ? 'text-surface border-orange-500 bg-orange-500 shadow-xs'
                             : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-orange-500/40'
                     "
                 >
@@ -332,6 +332,8 @@ const handleBatchEdit = () => {
                         <tr>
                             <th class="w-10 p-3 text-center">
                                 <button
+                                    :aria-label="t('common.select_all')"
+                                    :aria-pressed="isAllSelected"
                                     type="button"
                                     @click="toggleSelectAll"
                                     class="text-muted-foreground hover:text-foreground cursor-pointer"
@@ -374,6 +376,10 @@ const handleBatchEdit = () => {
                             <!-- Select checkbox -->
                             <td class="p-3 text-center">
                                 <button
+                                    :aria-label="t('common.select_item')"
+                                    :aria-pressed="
+                                        selectedPaths.has(item.source_path)
+                                    "
                                     type="button"
                                     @click="toggleSelectRow(item.source_path)"
                                     class="text-muted-foreground hover:text-foreground cursor-pointer"
@@ -409,7 +415,7 @@ const handleBatchEdit = () => {
                                     </span>
                                     <span
                                         v-else
-                                        class="rounded border border-accent-500/30 bg-accent-500/15 px-1.5 py-0.5 text-[11px] font-bold text-accent-300"
+                                        class="border-accent-500/30 bg-accent-500/15 text-accent-300 rounded border px-1.5 py-0.5 text-[11px] font-bold"
                                     >
                                         TV
                                     </span>
@@ -500,6 +506,9 @@ const handleBatchEdit = () => {
                                         @click="emit('edit-item', item)"
                                         class="bg-muted/50 text-muted-foreground hover:bg-primary/20 hover:text-primary cursor-pointer rounded-lg p-1.5 transition-colors"
                                         :title="t('organizer.edit_this_item')"
+                                        :aria-label="
+                                            t('organizer.edit_this_item')
+                                        "
                                     >
                                         <Edit3 class="h-3.5 w-3.5" />
                                     </button>
@@ -509,6 +518,9 @@ const handleBatchEdit = () => {
                                         @click="emit('reset-item', item)"
                                         class="bg-muted/50 text-muted-foreground hover:bg-warning-500/20 hover:text-warning-300 cursor-pointer rounded-lg p-1.5 transition-colors"
                                         :title="
+                                            t('organizer.reset_to_original')
+                                        "
+                                        :aria-label="
                                             t('organizer.reset_to_original')
                                         "
                                     >

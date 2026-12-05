@@ -79,7 +79,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                 >
                     <Magnet
                         v-if="item.download_type === 'torrent'"
-                        class="h-5 w-5 text-accent-400"
+                        class="text-accent-400 h-5 w-5"
                     />
                     <Tv
                         v-else-if="item.media_type === 'series'"
@@ -115,7 +115,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                         </span>
                         <span
                             v-if="item.download_type === 'torrent'"
-                            class="rounded-md border border-accent-500/30 bg-accent-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-accent-300"
+                            class="border-accent-500/30 bg-accent-500/20 text-accent-300 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold"
                         >
                             🧲 Torrent
                         </span>
@@ -243,7 +243,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                                     item.destination_folder ||
                                     item.destination_path
                                 "
-                                class="max-w-xs truncate text-[11px] text-ink-muted"
+                                class="text-ink-muted max-w-xs truncate text-[11px]"
                                 :title="
                                     item.destination_folder ||
                                     item.destination_path
@@ -271,7 +271,7 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                         getItemWatchUrl(item)
                     "
                     :href="getItemWatchUrl(item)!"
-                    class="tap-area-y bg-success-500 shadow-success-500/20 hover:bg-success-400 flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black text-surface shadow-lg transition"
+                    class="tap-area-y bg-success-500 shadow-success-500/20 hover:bg-success-400 text-surface flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black shadow-lg transition"
                 >
                     <PlayCircle class="h-4 w-4" />
                     <span>{{ t('downloader.watch_now') }}</span>
@@ -306,8 +306,9 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                 <button
                     v-if="item.status === 'downloading'"
                     @click="pauseDownload(item.id)"
-                    class="hover:border-warning-500/40 hover:bg-warning-500/20 hover:text-warning-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-ink-soft transition"
+                    class="hover:border-warning-500/40 hover:bg-warning-500/20 hover:text-warning-300 text-ink-soft cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 transition"
                     :title="t('common.pause')"
+                    :aria-label="t('common.pause')"
                 >
                     <Pause class="h-4 w-4" />
                 </button>
@@ -318,8 +319,9 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                         item.status === 'paused'
                     "
                     @click="emit('stop', item)"
-                    class="hover:border-danger-500/40 hover:bg-danger-500/20 hover:text-danger-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-ink-soft transition"
+                    class="hover:border-danger-500/40 hover:bg-danger-500/20 hover:text-danger-300 text-ink-soft cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 transition"
                     :title="t('downloader.stop')"
+                    :aria-label="t('downloader.stop')"
                 >
                     <Square class="h-4 w-4" />
                 </button>
@@ -327,8 +329,9 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                 <button
                     v-if="item.status === 'paused'"
                     @click="resumeDownload(item.id)"
-                    class="hover:border-accent-500/40 hover:bg-accent-500/20 hover:text-accent-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-ink-soft transition"
+                    class="hover:border-accent-500/40 hover:bg-accent-500/20 hover:text-accent-300 text-ink-soft cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 transition"
                     :title="t('common.resume')"
+                    :aria-label="t('common.resume')"
                 >
                     <Play class="h-4 w-4" />
                 </button>
@@ -336,8 +339,9 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                 <button
                     v-if="item.status === 'failed'"
                     @click="retryDownload(item.id)"
-                    class="hover:border-accent-500/40 hover:bg-accent-500/20 hover:text-accent-300 cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 text-ink-soft transition"
+                    class="hover:border-accent-500/40 hover:bg-accent-500/20 hover:text-accent-300 text-ink-soft cursor-pointer rounded-xl border border-white/10 bg-white/5 p-2 transition"
                     :title="t('downloader.retry')"
+                    :aria-label="t('downloader.retry')"
                 >
                     <RotateCcw class="h-4 w-4" />
                 </button>
@@ -345,8 +349,11 @@ function getItemWatchUrl(item: DownloadItem): string | null {
                 <!-- Details Drawer Toggle -->
                 <button
                     @click="emit('toggleDetails', item.id)"
-                    class="tap-area-y flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-ink-soft transition hover:bg-white/10"
+                    class="tap-area-y text-ink-soft flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold transition hover:bg-white/10"
                     :title="t('downloader.toggle_torrent_details_and_files')"
+                    :aria-label="
+                        t('downloader.toggle_torrent_details_and_files')
+                    "
                 >
                     <Layers class="text-accent-400 h-3.5 w-3.5" />
                     <span class="hidden sm:inline">{{

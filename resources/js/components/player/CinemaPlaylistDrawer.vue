@@ -45,14 +45,14 @@ const formatDuration = (sec?: number) => {
         @click.self="emit('close')"
     >
         <div
-            class="flex h-full w-full max-w-sm flex-col space-y-4 border-l border-white/10 bg-surface-raised/95 p-6 shadow-2xl sm:max-w-md"
+            class="bg-surface-raised/95 flex h-full w-full max-w-sm flex-col space-y-4 border-l border-white/10 p-6 shadow-2xl sm:max-w-md"
         >
             <!-- Header -->
             <div
                 class="flex items-center justify-between border-b border-white/10 pb-3"
             >
                 <div class="flex items-center gap-2">
-                    <Tv v-if="isEpisode" class="h-5 w-5 text-accent-400" />
+                    <Tv v-if="isEpisode" class="text-accent-400 h-5 w-5" />
                     <Film v-else class="text-accent-400 h-5 w-5" />
                     <h3 class="text-base font-bold text-white">
                         {{
@@ -63,6 +63,7 @@ const formatDuration = (sec?: number) => {
                     </h3>
                 </div>
                 <button
+                    :aria-label="t('common.close')"
                     @click="emit('close')"
                     class="text-muted-foreground rounded-xl p-2 transition hover:bg-white/10 hover:text-white"
                 >
@@ -80,12 +81,12 @@ const formatDuration = (sec?: number) => {
                     :class="
                         String(item.id) === String(currentItemId)
                             ? 'border-accent-500/40 bg-accent-500/20 shadow-accent-500/10 text-white shadow-md'
-                            : 'border-white/5 bg-white/5 text-ink-soft hover:bg-white/10'
+                            : 'text-ink-soft border-white/5 bg-white/5 hover:bg-white/10'
                     "
                 >
                     <!-- Thumbnail or Placeholder -->
                     <div
-                        class="relative flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-surface-overlay"
+                        class="bg-surface-overlay relative flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10"
                     >
                         <img
                             v-if="item.still_path || item.poster_path"
@@ -96,7 +97,7 @@ const formatDuration = (sec?: number) => {
                         />
                         <div
                             v-else
-                            class="text-[11px] font-bold text-ink-muted"
+                            class="text-ink-muted text-[11px] font-bold"
                         >
                             {{
                                 item.episode_number
@@ -130,12 +131,12 @@ const formatDuration = (sec?: number) => {
                                 v-if="item.duration_seconds"
                                 class="flex items-center gap-1 font-mono"
                             >
-                                <Clock class="h-3 w-3 text-ink-muted" />
+                                <Clock class="text-ink-muted h-3 w-3" />
                                 {{ formatDuration(item.duration_seconds) }}
                             </span>
                             <span
                                 v-if="item.resolution"
-                                class="py-0.2 rounded bg-white/10 px-1.5 text-[11px] text-ink-soft"
+                                class="py-0.2 text-ink-soft rounded bg-white/10 px-1.5 text-[11px]"
                             >
                                 {{ item.resolution }}
                             </span>

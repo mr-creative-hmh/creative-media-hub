@@ -480,6 +480,7 @@ onBeforeUnmount(() => {
                         @click="resetStory"
                         class="text-ink-soft hover:border-danger-500/40 hover:bg-danger-500/20 hover:text-danger-300 flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold transition"
                         :title="t('player.bandersnatch.reset_story_title')"
+                        :aria-label="t('player.bandersnatch.reset_story_title')"
                     >
                         <RotateCcw class="h-3.5 w-3.5" />
                         <span class="hidden sm:inline">{{
@@ -500,6 +501,7 @@ onBeforeUnmount(() => {
                                 : ''
                         "
                         :title="t('player.bandersnatch.audio_sync_delay')"
+                        :aria-label="t('player.bandersnatch.audio_sync_delay')"
                     >
                         <Sliders class="h-4 w-4" />
                     </button>
@@ -509,6 +511,11 @@ onBeforeUnmount(() => {
                         @click="toggleFullscreen"
                         class="text-ink-soft cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs transition hover:bg-white/20 hover:text-white"
                         :title="
+                            isFullscreen
+                                ? t('player.exit_fullscreen')
+                                : t('player.fullscreen_shortcut')
+                        "
+                        :aria-label="
                             isFullscreen
                                 ? t('player.exit_fullscreen')
                                 : t('player.fullscreen_shortcut')
@@ -523,6 +530,7 @@ onBeforeUnmount(() => {
                         @click="emit('close')"
                         class="hover:border-danger-500/50 hover:bg-danger-500/30 hover:text-danger-200 text-ink-soft cursor-pointer rounded-xl border border-white/15 bg-white/10 p-2 text-xs transition"
                         :title="t('player.close_esc')"
+                        :aria-label="t('player.close_esc')"
                     >
                         <X class="h-4 w-4" />
                     </button>
@@ -548,6 +556,7 @@ onBeforeUnmount(() => {
                         }}</span>
                     </span>
                     <button
+                        :aria-label="t('common.close')"
                         @click="showSettings = false"
                         class="text-muted-foreground cursor-pointer hover:text-white"
                     >
@@ -618,6 +627,7 @@ onBeforeUnmount(() => {
                             {{ t('player.bandersnatch.available') }}</span
                         >
                         <button
+                            :aria-label="t('common.close')"
                             @click="showSubtitlesMenu = false"
                             class="text-muted-foreground cursor-pointer hover:text-white"
                         >
@@ -960,6 +970,9 @@ onBeforeUnmount(() => {
                 <div class="flex items-center gap-3">
                     <!-- Play / Pause -->
                     <button
+                        :aria-label="
+                            isPlaying ? t('player.pause') : t('player.play')
+                        "
                         @click="togglePlay"
                         class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 active:scale-90"
                     >
@@ -972,6 +985,7 @@ onBeforeUnmount(() => {
                         @click="jumpBack"
                         class="text-ink-soft cursor-pointer rounded-xl bg-white/10 p-2.5 transition hover:bg-white/20 hover:text-white active:scale-90"
                         :title="t('player.bandersnatch.prev_scene')"
+                        :aria-label="t('player.bandersnatch.prev_scene')"
                     >
                         <SkipBack class="h-4 w-4" />
                     </button>
@@ -981,6 +995,7 @@ onBeforeUnmount(() => {
                         @click="jumpForward"
                         class="text-ink-soft cursor-pointer rounded-xl bg-white/10 p-2.5 transition hover:bg-white/20 hover:text-white active:scale-90"
                         :title="t('player.bandersnatch.next_scene')"
+                        :aria-label="t('player.bandersnatch.next_scene')"
                     >
                         <SkipForward class="h-4 w-4" />
                     </button>
@@ -988,6 +1003,11 @@ onBeforeUnmount(() => {
                     <!-- Volume Control -->
                     <div class="ms-2 flex items-center gap-2">
                         <button
+                            :aria-label="
+                                isMuted || volume === 0
+                                    ? t('player.unmute')
+                                    : t('player.mute')
+                            "
                             @click="toggleMute"
                             class="text-ink-soft cursor-pointer p-2 hover:text-white"
                         >
@@ -1051,6 +1071,11 @@ onBeforeUnmount(() => {
                         @click="toggleFullscreen"
                         class="text-ink-soft cursor-pointer rounded-xl bg-white/10 p-2 hover:bg-white/20 hover:text-white active:scale-90"
                         :title="
+                            isFullscreen
+                                ? t('player.exit_fullscreen')
+                                : t('player.fullscreen_shortcut')
+                        "
+                        :aria-label="
                             isFullscreen
                                 ? t('player.exit_fullscreen')
                                 : t('player.fullscreen_shortcut')

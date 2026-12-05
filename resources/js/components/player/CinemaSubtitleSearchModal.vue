@@ -278,7 +278,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
         @click.self="emit('close')"
     >
         <div
-            class="w-full max-w-2xl space-y-4 rounded-3xl border border-white/10 bg-surface-raised/95 p-6 shadow-2xl"
+            class="bg-surface-raised/95 w-full max-w-2xl space-y-4 rounded-3xl border border-white/10 p-6 shadow-2xl"
         >
             <!-- Header -->
             <div
@@ -291,6 +291,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                     </h3>
                 </div>
                 <button
+                    :aria-label="t('common.close')"
                     @click="emit('close')"
                     class="text-muted-foreground rounded-xl p-2 transition hover:bg-white/10 hover:text-white"
                 >
@@ -345,12 +346,12 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                     v-model="searchQuery"
                     type="text"
                     :placeholder="t('player.search_subtitles_placeholder')"
-                    class="focus:border-accent-400 flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs text-white placeholder-ink-muted focus:outline-none"
+                    class="focus:border-accent-400 placeholder-ink-muted flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs text-white focus:outline-none"
                 />
                 <button
                     type="submit"
                     :disabled="isSearching"
-                    class="bg-accent-500 hover:bg-accent-400 flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-surface transition disabled:opacity-50"
+                    class="bg-accent-500 hover:bg-accent-400 text-surface flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition disabled:opacity-50"
                 >
                     <Loader2 v-if="isSearching" class="h-4 w-4 animate-spin" />
                     <Search v-else class="h-4 w-4" />
@@ -485,7 +486,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
 
                 <div
                     v-else-if="filteredResults.length === 0"
-                    class="flex flex-col items-center gap-2.5 py-8 text-center text-xs text-ink-muted"
+                    class="text-ink-muted flex flex-col items-center gap-2.5 py-8 text-center text-xs"
                 >
                     <span>{{ t('player.no_subtitles_found') }}</span>
                     <button
@@ -540,7 +541,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
 
                             <!-- Format Badge -->
                             <span
-                                class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-ink-soft uppercase"
+                                class="text-ink-soft rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase"
                             >
                                 {{ res.format || 'srt' }}
                             </span>
@@ -588,6 +589,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                         :disabled="downloadingId === getItemId(res)"
                         class="border-accent-500/30 bg-accent-500/15 text-accent-300 hover:bg-accent-500/25 flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition disabled:opacity-50"
                         :title="t('player.download_subtitle')"
+                        :aria-label="t('player.download_subtitle')"
                     >
                         <Loader2
                             v-if="downloadingId === getItemId(res)"

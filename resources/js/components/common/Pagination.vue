@@ -57,6 +57,7 @@ const nextLink = computed(
                 preserve-state
                 class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:ring-primary/30 flex min-h-10 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold shadow-sm transition focus-visible:ring-2 focus-visible:outline-none active:scale-95"
                 :title="t('common.previous')"
+                :aria-label="t('common.previous')"
             >
                 <component
                     :is="isRTL ? ChevronRight : ChevronLeft"
@@ -107,6 +108,7 @@ const nextLink = computed(
                 preserve-state
                 class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:ring-primary/30 flex min-h-10 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold shadow-sm transition focus-visible:ring-2 focus-visible:outline-none active:scale-95"
                 :title="t('common.next')"
+                :aria-label="t('common.next')"
             >
                 <span class="hidden sm:inline">{{ t('common.next') }}</span>
                 <component

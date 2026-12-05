@@ -498,6 +498,7 @@ const resetWorkflow = () => {
                         </div>
                     </div>
                     <button
+                        :aria-label="t('common.close')"
                         type="button"
                         @click="showExecutionConfirmModal = false"
                         class="border-border/60 bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 cursor-pointer items-center justify-center rounded-xl border transition-colors"

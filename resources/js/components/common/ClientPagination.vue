@@ -155,6 +155,7 @@ const onPerPageChange = (event: Event) => {
                 type="button"
                 :disabled="safeCurrentPage <= 1"
                 :title="t('common.previous')"
+                :aria-label="t('common.previous')"
                 class="flex min-h-10 items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold transition focus-visible:ring-2 focus-visible:outline-none"
                 :class="
                     safeCurrentPage <= 1
@@ -201,6 +202,7 @@ const onPerPageChange = (event: Event) => {
                 type="button"
                 :disabled="safeCurrentPage >= lastPage"
                 :title="t('common.next')"
+                :aria-label="t('common.next')"
                 class="flex min-h-10 items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold transition focus-visible:ring-2 focus-visible:outline-none"
                 :class="
                     safeCurrentPage >= lastPage

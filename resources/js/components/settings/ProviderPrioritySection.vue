@@ -181,9 +181,7 @@ const moveDown = (index: number) => {
                                 <span>{{ testResults[prov.id].message }}</span>
                             </span>
                         </div>
-                        <p
-                            class="text-muted-foreground line-clamp-1 text-xs"
-                        >
+                        <p class="text-muted-foreground line-clamp-1 text-xs">
                             {{ isRTL ? prov.descAr : prov.desc }}
                         </p>
                     </div>
@@ -215,6 +213,7 @@ const moveDown = (index: number) => {
                             :disabled="pIdx === 0"
                             class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl p-2 transition-colors disabled:cursor-not-allowed disabled:opacity-30"
                             :title="t('settings_view.move_up')"
+                            :aria-label="t('settings_view.move_up')"
                         >
                             <ArrowUp class="size-4" />
                         </button>
@@ -224,6 +223,7 @@ const moveDown = (index: number) => {
                             :disabled="pIdx === sortedProviders.length - 1"
                             class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl p-2 transition-colors disabled:cursor-not-allowed disabled:opacity-30"
                             :title="t('settings_view.move_down')"
+                            :aria-label="t('settings_view.move_down')"
                         >
                             <ArrowDown class="size-4" />
                         </button>

@@ -97,6 +97,7 @@ const executeOrganizeAndScan = async () => {
                 </div>
 
                 <button
+                    :aria-label="t('common.close')"
                     type="button"
                     @click="emit('close')"
                     class="text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl p-2 transition-colors"

@@ -243,7 +243,7 @@ const navigateToEnginePage = (path: string) => {
                 class="ambient-glow bg-primary/15 pointer-events-none absolute -end-28 -top-28 h-96 w-96"
             ></div>
             <div
-                class="ambient-glow pointer-events-none absolute -start-28 -bottom-28 h-96 w-96 bg-accent-500/10"
+                class="ambient-glow bg-accent-500/10 pointer-events-none absolute -start-28 -bottom-28 h-96 w-96"
             ></div>
 
             <!-- Master Header -->
@@ -328,6 +328,7 @@ const navigateToEnginePage = (path: string) => {
                     </button>
 
                     <button
+                        :aria-label="t('common.close')"
                         type="button"
                         @click="closeActivityCenter"
                         class="border-border/60 bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 cursor-pointer items-center justify-center rounded-xl border transition"
@@ -923,7 +924,7 @@ const navigateToEnginePage = (path: string) => {
                             :key="idx"
                             class="flex items-start gap-2 leading-relaxed"
                         >
-                            <span class="shrink-0 text-ink-muted select-none"
+                            <span class="text-ink-muted shrink-0 select-none"
                                 >[{{ log.time }}]</span
                             >
                             <span

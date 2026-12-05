@@ -98,6 +98,11 @@ const handleLogout = () => {
                         ? t('nav.expand_sidebar')
                         : t('nav.collapse_sidebar')
                 "
+                :aria-label="
+                    isSidebarCollapsed
+                        ? t('nav.expand_sidebar')
+                        : t('nav.collapse_sidebar')
+                "
             >
                 <component
                     :is="isSidebarCollapsed ? PanelLeftOpen : PanelLeftClose"

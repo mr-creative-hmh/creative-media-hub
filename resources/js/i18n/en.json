@@ -127,7 +127,14 @@
         "items_per_page": "Items per page",
         "loading": "Loading…",
         "no_matches_title": "Nothing matches these filters",
-        "no_matches_desc": "Try another search or clear the filters to see everything again."
+        "no_matches_desc": "Try another search or clear the filters to see everything again.",
+        "home": "Home",
+        "expand": "Expand",
+        "collapse": "Collapse",
+        "select_all": "Select all",
+        "select_item": "Select",
+        "decrease": "Decrease",
+        "increase": "Increase"
     },
     "media": {
         "continue_watching": "Continue Watching",
@@ -233,7 +240,8 @@
         "tv_series_only": "TV Series Only",
         "add_folder_2": "Add Folder",
         "diagnostic_real_time_console": "Diagnostic Real-Time Console",
-        "scanner_console_idle_start_a_scan_to": "Scanner console idle. Start a scan to watch live events."
+        "scanner_console_idle_start_a_scan_to": "Scanner console idle. Start a scan to watch live events.",
+        "content_type": "Content type"
     },
     "organizer_view": {
         "title": "Physical Disk Organizer",

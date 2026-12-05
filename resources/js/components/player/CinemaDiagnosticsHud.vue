@@ -28,7 +28,7 @@ const { t } = useI18n();
 <template>
     <div
         v-if="isOpen"
-        class="border-accent-500/30 pointer-events-auto absolute top-20 right-4 z-40 w-80 space-y-3 rounded-2xl border bg-black/85 p-4 font-mono text-xs text-ink-soft shadow-2xl backdrop-blur-xl sm:right-6 sm:w-96"
+        class="border-accent-500/30 text-ink-soft pointer-events-auto absolute top-20 right-4 z-40 w-80 space-y-3 rounded-2xl border bg-black/85 p-4 font-mono text-xs shadow-2xl backdrop-blur-xl sm:right-6 sm:w-96"
     >
         <!-- Header -->
         <div
@@ -39,6 +39,7 @@ const { t } = useI18n();
                 <span>{{ t('player.stream_diagnostics') }}</span>
             </div>
             <button
+                :aria-label="t('common.close')"
                 @click="emit('close')"
                 class="text-muted-foreground rounded-lg p-1 transition-colors hover:bg-white/10 hover:text-white"
             >
@@ -118,7 +119,7 @@ const { t } = useI18n();
             </div>
 
             <div
-                class="truncate border-t border-white/10 pt-2 text-[11px] text-ink-muted"
+                class="text-ink-muted truncate border-t border-white/10 pt-2 text-[11px]"
                 :title="streamUrl"
             >
                 <span class="text-muted-foreground block font-bold"

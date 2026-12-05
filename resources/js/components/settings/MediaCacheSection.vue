@@ -89,6 +89,7 @@ const refreshCacheStats = async () => {
                 @click="refreshCacheStats"
                 class="bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl p-2 transition"
                 :title="t('settings_view.refresh_cache_stats')"
+                :aria-label="t('settings_view.refresh_cache_stats')"
             >
                 <RefreshCw class="size-4" />
             </button>

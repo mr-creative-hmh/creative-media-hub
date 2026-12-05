@@ -235,13 +235,13 @@ onUnmounted(() => {
                 </span>
                 <span
                     v-if="currentSlide.release_year"
-                    class="cinema-badge border border-white/15 bg-black/60 text-xs text-ink tabular-nums"
+                    class="cinema-badge text-ink border border-white/15 bg-black/60 text-xs tabular-nums"
                 >
                     {{ currentSlide.release_year }}
                 </span>
                 <span
                     v-if="currentSlide.runtime_minutes"
-                    class="cinema-badge flex items-center gap-1 border border-white/10 bg-black/60 text-xs text-ink-soft tabular-nums"
+                    class="cinema-badge text-ink-soft flex items-center gap-1 border border-white/10 bg-black/60 text-xs tabular-nums"
                 >
                     <Clock class="text-primary size-3" />
                     {{ currentSlide.runtime_minutes }} {{ t('common.minutes') }}
@@ -249,7 +249,7 @@ onUnmounted(() => {
                 <span
                     v-for="g in currentSlide.genres?.slice(0, 3)"
                     :key="g.id"
-                    class="cinema-badge border border-white/10 bg-black/50 text-xs text-ink"
+                    class="cinema-badge text-ink border border-white/10 bg-black/50 text-xs"
                 >
                     {{ isRTL && g.name_ar ? g.name_ar : g.name_en }}
                 </span>
@@ -268,7 +268,7 @@ onUnmounted(() => {
 
             <!-- Tagline / Synopsis -->
             <p
-                class="text-shadow mb-6 line-clamp-2 max-w-2xl text-xs leading-relaxed font-normal text-ink drop-shadow sm:line-clamp-3 sm:text-sm"
+                class="text-shadow text-ink mb-6 line-clamp-2 max-w-2xl text-xs leading-relaxed font-normal drop-shadow sm:line-clamp-3 sm:text-sm"
             >
                 {{
                     isRTL && currentSlide.overview_ar
@@ -306,7 +306,7 @@ onUnmounted(() => {
             <button
                 type="button"
                 @click.stop="toggleAutoplay"
-                class="tap-area hover:bg-primary hover:text-primary-foreground flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-ink transition-colors"
+                class="tap-area hover:bg-primary hover:text-primary-foreground text-ink flex size-7 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 transition-colors"
                 :title="
                     isAutoplayStoppedByUser
                         ? t('media.play_slideshow')
@@ -325,7 +325,7 @@ onUnmounted(() => {
                 <Pause v-else class="size-3.5 fill-current" />
             </button>
             <div
-                class="rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-xs font-bold text-ink-soft tabular-nums backdrop-blur-md"
+                class="text-ink-soft rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-xs font-bold tabular-nums backdrop-blur-md"
             >
                 <span class="text-primary font-extrabold">{{
                     String(currentIndex + 1).padStart(2, '0')
@@ -345,6 +345,7 @@ onUnmounted(() => {
                 @click.stop="prevSlide"
                 class="hover:bg-primary hover:text-primary-foreground pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-white opacity-0 shadow-lg backdrop-blur-md transition group-hover:opacity-100 hover:scale-110 focus-visible:opacity-100"
                 :title="t('common.previous')"
+                :aria-label="t('common.previous')"
             >
                 <component
                     :is="isRTL ? ChevronRight : ChevronLeft"
@@ -356,6 +357,7 @@ onUnmounted(() => {
                 @click.stop="nextSlide"
                 class="hover:bg-primary hover:text-primary-foreground pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-white opacity-0 shadow-lg backdrop-blur-md transition group-hover:opacity-100 hover:scale-110 focus-visible:opacity-100"
                 :title="t('common.next')"
+                :aria-label="t('common.next')"
             >
                 <component
                     :is="isRTL ? ChevronLeft : ChevronRight"

@@ -414,6 +414,7 @@ function handleReset() {
                 </div>
 
                 <button
+                    :aria-label="t('common.close')"
                     type="button"
                     @click="$emit('close')"
                     class="border-border/60 bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 cursor-pointer items-center justify-center rounded-xl border transition-colors"
@@ -493,7 +494,7 @@ function handleReset() {
                             :class="[
                                 'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 font-bold transition',
                                 type === 'series' && !customCategory
-                                    ? 'border-accent-400 bg-accent-500/20 text-accent-300 shadow-md ring-1 ring-accent-500/50'
+                                    ? 'border-accent-400 bg-accent-500/20 text-accent-300 ring-accent-500/50 shadow-md ring-1'
                                     : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground hover:border-accent-500/40',
                             ]"
                         >
@@ -637,6 +638,7 @@ function handleReset() {
                                 placeholder="e.g. Action, Drama, Sci-Fi"
                             />
                             <button
+                                :aria-label="t('common.clear')"
                                 v-if="genre"
                                 type="button"
                                 @click="clearGenre"
@@ -645,6 +647,8 @@ function handleReset() {
                                 <X class="h-3.5 w-3.5" />
                             </button>
                             <button
+                                :aria-label="t('common.expand')"
+                                :aria-expanded="isGenreDropdownOpen"
                                 v-else
                                 type="button"
                                 @click="
@@ -844,7 +848,7 @@ function handleReset() {
                             </span>
                             <span
                                 v-if="genre"
-                                class="rounded-md border border-accent-400/30 bg-accent-500/15 px-2 py-0.5 text-accent-300"
+                                class="border-accent-400/30 bg-accent-500/15 text-accent-300 rounded-md border px-2 py-0.5"
                             >
                                 {{ genre }}
                             </span>

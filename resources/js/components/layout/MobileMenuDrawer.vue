@@ -286,6 +286,7 @@ onUnmounted(() => {
                     >
                         <div class="flex items-center justify-between gap-3">
                             <Link
+                                :aria-label="t('common.home')"
                                 :href="home.url()"
                                 class="flex min-w-0 flex-1 items-center"
                                 @click="closeDrawer"
@@ -356,6 +357,7 @@ onUnmounted(() => {
                                 @click="handleLogout"
                                 class="text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl p-2 transition-colors"
                                 :title="t('auth.switch_profile')"
+                                :aria-label="t('auth.switch_profile')"
                             >
                                 <LogOut class="size-4" />
                             </button>

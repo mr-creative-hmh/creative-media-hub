@@ -33,7 +33,7 @@ watch(
 
 <template>
     <div
-        class="overflow-hidden rounded-3xl border border-white/10 bg-surface/80 shadow-2xl backdrop-blur-xl"
+        class="bg-surface/80 overflow-hidden rounded-3xl border border-white/10 shadow-2xl backdrop-blur-xl"
     >
         <!-- Terminal Header -->
         <div
@@ -41,7 +41,7 @@ watch(
             class="flex cursor-pointer items-center justify-between border-b border-white/10 bg-white/5 px-5 py-3.5 select-none"
         >
             <div
-                class="flex items-center gap-2.5 font-mono text-xs font-bold text-ink-soft"
+                class="text-ink-soft flex items-center gap-2.5 font-mono text-xs font-bold"
             >
                 <Terminal class="text-accent-400 h-4 w-4" />
                 <span>{{
@@ -49,6 +49,10 @@ watch(
                 }}</span>
             </div>
             <button
+                :aria-label="
+                    isExpanded ? t('common.collapse') : t('common.expand')
+                "
+                :aria-expanded="isExpanded"
                 class="text-muted-foreground transition-colors hover:text-white"
             >
                 <ChevronUp v-if="isExpanded" class="h-4 w-4" />
@@ -64,7 +68,7 @@ watch(
         >
             <div
                 v-if="logs.length === 0"
-                class="py-4 text-center text-ink-muted"
+                class="text-ink-muted py-4 text-center"
             >
                 {{ t('organizer.waiting_for_operation_logs') }}
             </div>
@@ -73,7 +77,7 @@ watch(
                 :key="idx"
                 class="flex items-start gap-2 leading-relaxed"
             >
-                <span class="shrink-0 font-mono text-ink-muted">{{
+                <span class="text-ink-muted shrink-0 font-mono">{{
                     log.time
                 }}</span>
                 <span
