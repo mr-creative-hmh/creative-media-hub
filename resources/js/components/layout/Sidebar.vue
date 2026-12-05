@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, reactive, type Component } from 'vue';
+import {
+    computed,
+    onBeforeUnmount,
+    reactive,
+    ref,
+    watch,
+    type Component,
+} from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { useDownloader } from '@/composables/useDownloader';
@@ -74,6 +81,31 @@ const isAdmin = computed(() =>
     Boolean(user.value?.is_admin || user.value?.role === 'admin'),
 );
 const activeDownloadsCount = computed(() => activeDownloads.value.length);
+
+/** True for a moment after the downloads count changes, to pulse the badge once. */
+const isDownloadsBadgeBumping = ref(false);
+let downloadsBadgeBumpTimer: ReturnType<typeof setTimeout> | null = null;
+
+watch(activeDownloadsCount, (count, previousCount) => {
+    if (count === previousCount || count === 0) {
+        return;
+    }
+
+    isDownloadsBadgeBumping.value = true;
+    if (downloadsBadgeBumpTimer) {
+        clearTimeout(downloadsBadgeBumpTimer);
+    }
+    downloadsBadgeBumpTimer = setTimeout(() => {
+        isDownloadsBadgeBumping.value = false;
+        downloadsBadgeBumpTimer = null;
+    }, 1000);
+});
+
+onBeforeUnmount(() => {
+    if (downloadsBadgeBumpTimer) {
+        clearTimeout(downloadsBadgeBumpTimer);
+    }
+});
 
 interface NavSection {
     id: string;
@@ -333,7 +365,12 @@ const handleLogout = () => {
                                                         downloadsRoute.url() &&
                                                     activeDownloadsCount > 0
                                                 "
+                                                :key="activeDownloadsCount"
                                                 class="bg-primary text-primary-foreground text-2xs absolute -end-1 -top-1 flex size-4 items-center justify-center rounded-full font-mono font-bold"
+                                                :class="{
+                                                    'sidebar-badge-bump':
+                                                        isDownloadsBadgeBumping,
+                                                }"
                                             >
                                                 {{ activeDownloadsCount }}
                                             </span>
@@ -379,7 +416,12 @@ const handleLogout = () => {
                                                 downloadsRoute.url() &&
                                             activeDownloadsCount > 0
                                         "
-                                        class="bg-primary text-primary-foreground text-2xs animate-pulse rounded-full px-2 py-0.5 font-mono font-black"
+                                        :key="activeDownloadsCount"
+                                        class="bg-primary text-primary-foreground text-2xs rounded-full px-2 py-0.5 font-mono font-black"
+                                        :class="{
+                                            'sidebar-badge-bump':
+                                                isDownloadsBadgeBumping,
+                                        }"
                                     >
                                         {{ activeDownloadsCount }}
                                     </span>
@@ -548,3 +590,25 @@ const handleLogout = () => {
         </div>
     </aside>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+    .sidebar-badge-bump {
+        animation: sidebar-badge-bump 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+@keyframes sidebar-badge-bump {
+    0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 55%, transparent);
+    }
+    35% {
+        transform: scale(1.25);
+    }
+    100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 6px transparent;
+    }
+}
+</style>

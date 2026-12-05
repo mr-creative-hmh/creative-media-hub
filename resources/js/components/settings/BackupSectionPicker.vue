@@ -12,6 +12,7 @@ import {
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/useI18n';
+import { useToast } from '@/composables/useToast';
 import { availableSections } from '@/components/settings/backupSections';
 import type { DatabaseStats, RestoreMode } from '@/components/settings/types';
 
@@ -27,6 +28,7 @@ const restoreMode = defineModel<RestoreMode>('restoreMode', {
 });
 
 const { t, isRTL } = useI18n();
+const toast = useToast();
 
 const toggleSection = (id: string) => {
     if (selectedSections.value.includes(id)) {
@@ -40,8 +42,25 @@ const selectAllSections = () => {
     selectedSections.value = availableSections.map((s) => s.id);
 };
 
+/** Deselect everything, with a toast that can put the previous selection back. */
 const clearAllSections = () => {
+    const previousSelection = [...selectedSections.value];
+    if (previousSelection.length === 0) {
+        return;
+    }
+
     selectedSections.value = [];
+
+    const toastId = toast.show(t('settings_view.sections_cleared'), 'info', {
+        duration: 5000,
+        action: {
+            label: t('common.undo'),
+            onClick: () => {
+                selectedSections.value = previousSelection;
+                toast.dismiss(toastId);
+            },
+        },
+    });
 };
 </script>
 

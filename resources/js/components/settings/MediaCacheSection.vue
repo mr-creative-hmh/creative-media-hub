@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { HardDrive, RefreshCw, Trash2, CheckCircle2 } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
 import ActionButton from '@/components/common/ActionButton.vue';
+import ConfirmModal from '@/components/common/ConfirmModal.vue';
 import { api } from '@/lib/http';
 import {
     mediaCacheStats as mediaCacheStatsRoute,
@@ -33,6 +34,12 @@ const mediaCacheStats = ref<MediaCacheStats>(
 );
 const isClearingCache = ref(false);
 const cacheSuccessMessage = ref<string | null>(null);
+const isClearConfirmOpen = ref(false);
+
+const confirmClearMediaCache = async () => {
+    await clearMediaCache();
+    isClearConfirmOpen.value = false;
+};
 
 const clearMediaCache = async () => {
     isClearingCache.value = true;
@@ -135,7 +142,7 @@ const refreshCacheStats = async () => {
                     :disabled="mediaCacheStats.file_count === 0"
                     :loading-text="t('settings_view.clearing')"
                     :label="t('settings_view.clean_cache')"
-                    @click="clearMediaCache"
+                    @click="isClearConfirmOpen = true"
                 />
             </div>
         </div>
@@ -147,5 +154,22 @@ const refreshCacheStats = async () => {
             <CheckCircle2 class="text-success-400 size-4 shrink-0" />
             <span>{{ cacheSuccessMessage }}</span>
         </div>
+
+        <ConfirmModal
+            :show="isClearConfirmOpen"
+            type="danger"
+            :loading="isClearingCache"
+            :title="t('settings_view.confirm_clear_cache_title')"
+            :message="
+                t('settings_view.confirm_clear_cache_desc', {
+                    size: mediaCacheStats.formatted_size,
+                    count: mediaCacheStats.file_count,
+                })
+            "
+            :confirm-text="t('settings_view.clean_cache')"
+            :cancel-text="t('common.cancel')"
+            @confirm="confirmClearMediaCache"
+            @close="isClearConfirmOpen = false"
+        />
     </div>
 </template>

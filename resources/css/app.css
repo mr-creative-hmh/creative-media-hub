@@ -1055,6 +1055,11 @@ html[data-accent='blue'] {
     opacity: 0.96;
 }
 
+/* An open modal sets pointer-events: none on body; toasts (and their Undo) stay clickable. */
+[data-sonner-toaster] [data-sonner-toast] {
+    pointer-events: auto;
+}
+
 /* Linear / Raycast HUD Card Toaster Style */
 [data-sonner-toaster] [data-sonner-toast][data-styled='true'].ct-hud-toast {
     display: flex !important;

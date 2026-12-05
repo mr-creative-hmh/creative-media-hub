@@ -86,7 +86,9 @@ function isFloatingPortalEvent(event: {
     const target = event.detail?.originalEvent?.target ?? event.target;
     return (
         target instanceof Element &&
-        target.closest('[data-floating-portal]') !== null
+        // Toasts sit above dialogs; clicking one (e.g. its Undo) must not close the dialog.
+        target.closest('[data-floating-portal], [data-sonner-toaster]') !==
+            null
     );
 }
 </script>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { formatBytes } from '@/lib/formatters';
+import { createDeferredAction } from '@/lib/deferredAction';
 import { DownloaderInspection } from '@/composables/useDownloader';
 import TorrentTreeItem from '@/components/downloader/TorrentTreeItem.vue';
 import {
@@ -11,6 +12,7 @@ import {
     File,
     FolderTree,
     ListFilter,
+    Undo2,
 } from '@lucide/vue';
 
 const props = defineProps<{
@@ -36,9 +38,50 @@ const selectVideosOnly = () => {
         vids.length > 0 ? vids : props.inspectionData.files.map((f) => f.index);
 };
 
+/**
+ * The selection "Clear" removed, kept for a short undo window. The undo is an
+ * inline button rather than a toast: this picker lives in a modal dialog, which
+ * blocks pointer events on the toaster.
+ */
+const clearedSelection = ref<number[] | null>(null);
+const clearUndoWindow = createDeferredAction({
+    delayMs: 5000,
+    run: () => {
+        clearedSelection.value = null;
+    },
+});
+
 const clearAllFiles = () => {
+    if (selectedFileIndexes.value.length === 0) {
+        return;
+    }
+
+    clearedSelection.value = [...selectedFileIndexes.value];
     selectedFileIndexes.value = [];
+    clearUndoWindow.schedule();
 };
+
+const undoClearAllFiles = () => {
+    const previousSelection = clearedSelection.value;
+    if (previousSelection === null) {
+        return;
+    }
+
+    clearUndoWindow.undo();
+    clearedSelection.value = null;
+    selectedFileIndexes.value = previousSelection;
+};
+
+watch(selectedFileIndexes, (indexes) => {
+    if (indexes.length > 0 && clearedSelection.value !== null) {
+        clearUndoWindow.undo();
+        clearedSelection.value = null;
+    }
+});
+
+onBeforeUnmount(() => {
+    clearUndoWindow.undo();
+});
 
 const toggleFileSelection = (idx: number) => {
     if (selectedFileIndexes.value.includes(idx)) {
@@ -146,11 +189,26 @@ const selectedTotalBytes = computed(() =>
                         {{ t('downloader.videos') }}
                     </button>
                     <button
-                        @click="clearAllFiles"
+                        @click="
+                            clearedSelection !== null
+                                ? undoClearAllFiles()
+                                : clearAllFiles()
+                        "
                         type="button"
-                        class="text-muted-foreground cursor-pointer rounded-md bg-white/5 px-2 py-1 transition hover:bg-white/15"
+                        class="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 transition"
+                        :class="
+                            clearedSelection !== null
+                                ? 'bg-accent-500/30 text-accent-100 hover:bg-accent-500/50'
+                                : 'text-muted-foreground bg-white/5 hover:bg-white/15'
+                        "
                     >
-                        {{ t('common.clear') }}
+                        <template v-if="clearedSelection !== null">
+                            <Undo2 class="size-3" aria-hidden="true" />
+                            <span>{{ t('common.undo') }}</span>
+                        </template>
+                        <template v-else>
+                            {{ t('common.clear') }}
+                        </template>
                     </button>
                 </div>
             </div>
@@ -163,7 +221,7 @@ const selectedTotalBytes = computed(() =>
                 inspectionData.tree &&
                 inspectionData.tree.length > 0
             "
-            class="custom-scrollbar max-h-64 space-y-1 overflow-y-auto pr-1 sm:max-h-72"
+            class="custom-scrollbar max-h-64 space-y-1 overflow-y-auto pe-1 sm:max-h-72"
         >
             <TorrentTreeItem
                 v-for="node in inspectionData.tree"
@@ -179,7 +237,7 @@ const selectedTotalBytes = computed(() =>
         <!-- FLAT LIST VIEW -->
         <div
             v-else
-            class="custom-scrollbar max-h-64 space-y-1.5 overflow-y-auto pr-1 sm:max-h-72"
+            class="custom-scrollbar max-h-64 space-y-1.5 overflow-y-auto pe-1 sm:max-h-72"
         >
             <div
                 v-for="file in inspectionData.files"

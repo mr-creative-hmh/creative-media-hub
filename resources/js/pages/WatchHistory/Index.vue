@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { useToast } from '@/composables/useToast';
@@ -18,6 +18,10 @@ import WatchHistoryCard, {
     type WatchHistoryItem,
 } from '@/components/media/WatchHistoryCard.vue';
 import { api } from '@/lib/http';
+import {
+    createDeferredAction,
+    type DeferredAction,
+} from '@/lib/deferredAction';
 import {
     clear as clearWatchHistory,
     deleteMethod as destroyWatchHistory,
@@ -71,7 +75,30 @@ const clearTargetCategory = ref<'all' | 'movie' | 'series' | 'collection'>(
     'all',
 );
 const isClearing = ref(false);
-const removingIds = ref<Set<number>>(new Set());
+
+/** How long a removed item can still be restored before the delete is sent. */
+const REMOVE_UNDO_WINDOW_MS = 5000;
+
+interface PendingRemoval {
+    matches: (item: WatchHistoryItem) => boolean;
+    action: DeferredAction<Promise<void>>;
+    toastId?: string;
+}
+
+/** Items removed from view whose delete waits for the undo window to pass. */
+const pendingRemovals = ref<Map<number, PendingRemoval>>(new Map());
+
+/** The history list minus items waiting to be deleted. */
+const visibleItems = computed(() => {
+    const pending = [...pendingRemovals.value.values()];
+    if (pending.length === 0) {
+        return allItems.value;
+    }
+
+    return allItems.value.filter(
+        (item) => !pending.some((removal) => removal.matches(item)),
+    );
+});
 
 const filterPillOptions = computed<FilterPillOption[]>(() => [
     {
@@ -115,7 +142,7 @@ const fetchWatchHistory = async () => {
 
 // Filtered list based on search and active tab
 const filteredItems = computed(() => {
-    let list = allItems.value;
+    let list = visibleItems.value;
 
     if (activeTab.value === 'movie') {
         list = list.filter(
@@ -211,13 +238,12 @@ const paginatedSeriesList = computed(() => {
     return seriesList.value.slice(start, start + sectionPerPage);
 });
 
-// Remove individual item
-const removeItem = async (item: WatchHistoryItem, e?: MouseEvent) => {
+// Remove individual item: hide it now, delete it once the undo window passes
+const removeItem = (item: WatchHistoryItem, e?: MouseEvent) => {
     if (e) e.stopPropagation();
     const itemId = item.history_id || item.watchable_id || item.id;
-    if (removingIds.value.has(itemId)) return;
+    if (pendingRemovals.value.has(itemId)) return;
 
-    const previousItems = [...allItems.value];
     const seriesId = item.series_id || item.series?.id || null;
     const watchableId = item.watchable_id || item.id;
     const isSeries =
@@ -227,45 +253,74 @@ const removeItem = async (item: WatchHistoryItem, e?: MouseEvent) => {
     const watchableType =
         item.watchable_type || (isSeries ? 'episode' : 'movie');
 
-    removingIds.value.add(itemId);
-
-    // Optimistic removal from local list
-    allItems.value = allItems.value.filter((i) => {
+    const matches = (i: WatchHistoryItem) => {
         const idMatches = (i.history_id || i.watchable_id || i.id) === itemId;
         const seriesMatches =
-            seriesId && (i.series_id || i.series?.id) === seriesId;
-        return !idMatches && !seriesMatches;
+            !!seriesId && (i.series_id || i.series?.id) === seriesId;
+        return idMatches || seriesMatches;
+    };
+
+    const forgetPending = () => {
+        pendingRemovals.value.delete(itemId);
+        updateCountsLocally();
+    };
+
+    const action = createDeferredAction({
+        delayMs: REMOVE_UNDO_WINDOW_MS,
+        run: async () => {
+            try {
+                await api.delete(destroyWatchHistory(itemId), undefined, {
+                    keepalive: true,
+                    query: {
+                        type:
+                            item.category ||
+                            item.type ||
+                            (isSeries ? 'series' : 'movie'),
+                        watchable_id: watchableId
+                            ? String(watchableId)
+                            : undefined,
+                        watchable_type: watchableType
+                            ? String(watchableType)
+                            : undefined,
+                        series_id: seriesId ? String(seriesId) : undefined,
+                        is_series: seriesId ? '1' : undefined,
+                    },
+                });
+                allItems.value = allItems.value.filter((i) => !matches(i));
+            } catch (err) {
+                console.error('Failed to remove item', err);
+                toast.error(t('watch_history.remove_failed'));
+            } finally {
+                forgetPending();
+            }
+        },
     });
 
+    const pending: PendingRemoval = { matches, action };
+    pendingRemovals.value.set(itemId, pending);
     updateCountsLocally();
+    action.schedule();
 
-    try {
-        await api.delete(destroyWatchHistory(itemId), undefined, {
-            query: {
-                type:
-                    item.category ||
-                    item.type ||
-                    (isSeries ? 'series' : 'movie'),
-                watchable_id: watchableId ? String(watchableId) : undefined,
-                watchable_type: watchableType
-                    ? String(watchableType)
-                    : undefined,
-                series_id: seriesId ? String(seriesId) : undefined,
-                is_series: seriesId ? '1' : undefined,
+    const toastId = toast.show(t('watch_history.item_removed'), 'info', {
+        duration: REMOVE_UNDO_WINDOW_MS,
+        action: {
+            label: t('common.undo'),
+            onClick: () => {
+                if (action.undo()) {
+                    forgetPending();
+                }
+                toast.dismiss(toastId);
             },
-        });
-
-        toast.success(t('watch_history.item_removed'));
-    } catch (err) {
-        console.error('Failed to remove item', err);
-        allItems.value = previousItems;
-        updateCountsLocally();
-
-        toast.error(t('watch_history.remove_failed'));
-    } finally {
-        removingIds.value.delete(itemId);
-    }
+        },
+    });
+    pending.toastId = toastId;
 };
+
+/** Send every delete still waiting on its undo window. */
+const flushPendingRemovals = (): Promise<void>[] =>
+    [...pendingRemovals.value.values()]
+        .map((removal) => removal.action.flush())
+        .filter((result): result is Promise<void> => result !== undefined);
 
 // Open clear confirmation modal
 const openClearModal = (
@@ -278,6 +333,7 @@ const openClearModal = (
 // Execute clear all
 const executeClear = async () => {
     isClearing.value = true;
+    await Promise.allSettled(flushPendingRemovals());
     const cat = clearTargetCategory.value;
     const previousItems = [...allItems.value];
     const previousCounts = { ...counts.value };
@@ -317,14 +373,15 @@ const executeClear = async () => {
 };
 
 const updateCountsLocally = () => {
-    const total = allItems.value.length;
-    const m = allItems.value.filter(
+    const items = visibleItems.value;
+    const total = items.length;
+    const m = items.filter(
         (i) => i.watchable_type === 'movie' || i.type === 'movie',
     ).length;
-    const s = allItems.value.filter(
+    const s = items.filter(
         (i) => i.watchable_type === 'episode' || i.type === 'episode',
     ).length;
-    const c = allItems.value.filter(
+    const c = items.filter(
         (i) => i.category === 'collection' || !!i.collection_name,
     ).length;
     counts.value = { all: total, movies: m, series: s, collections: c };
@@ -337,8 +394,23 @@ const playBandersnatch = (item: WatchHistoryItem, e: MouseEvent) => {
     );
 };
 
+const flushOnPageUnload = () => {
+    flushPendingRemovals();
+};
+
 onMounted(() => {
     fetchWatchHistory();
+    window.addEventListener('beforeunload', flushOnPageUnload);
+});
+
+onBeforeUnmount(() => {
+    window.removeEventListener('beforeunload', flushOnPageUnload);
+    pendingRemovals.value.forEach((removal) => {
+        if (removal.toastId) {
+            toast.dismiss(removal.toastId);
+        }
+    });
+    flushPendingRemovals();
 });
 </script>
 
