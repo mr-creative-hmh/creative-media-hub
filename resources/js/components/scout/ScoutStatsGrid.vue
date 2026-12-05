@@ -29,11 +29,12 @@ const { t } = useI18n();
 </script>
 
 <template>
-    <div class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6 lg:gap-4">
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-4 2xl:grid-cols-6">
         <!-- Series Completion -->
-        <div
+        <button
+            type="button"
             @click="activeTab = 'series'"
-            class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
+            class="cf-glass border-border/80 hover:border-primary/45 group focus-ring flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-start tabular-nums transition active:scale-95"
             :title="t('scout.view_tv_series_gaps')"
         >
             <div
@@ -48,17 +49,18 @@ const { t } = useI18n();
                     {{ metrics.series_completion_rate || 100 }}%
                 </div>
                 <div
-                    class="text-muted-foreground truncate text-xs font-semibold uppercase"
+                    class="text-muted-foreground line-clamp-2 text-xs font-semibold uppercase"
                 >
                     {{ t('scout.series_completion') }}
                 </div>
             </div>
-        </div>
+        </button>
 
         <!-- Franchise Completion -->
-        <div
+        <button
+            type="button"
             @click="activeTab = 'collections'"
-            class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
+            class="cf-glass border-border/80 hover:border-primary/45 group focus-ring flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-start tabular-nums transition active:scale-95"
             :title="t('scout.view_movie_franchise_gaps')"
         >
             <div
@@ -71,17 +73,18 @@ const { t } = useI18n();
                     {{ metrics.collections_completion_rate || 100 }}%
                 </div>
                 <div
-                    class="text-muted-foreground truncate text-xs font-semibold uppercase"
+                    class="text-muted-foreground line-clamp-2 text-xs font-semibold uppercase"
                 >
                     {{ t('scout.collections_completion') }}
                 </div>
             </div>
-        </div>
+        </button>
 
         <!-- Missing Episodes -->
-        <div
+        <button
+            type="button"
             @click="activeTab = 'episodes'"
-            class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
+            class="cf-glass border-border/80 hover:border-primary/45 group focus-ring flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-start tabular-nums transition active:scale-95"
             :title="t('scout.view_all_missing_episodes')"
         >
             <div
@@ -96,17 +99,18 @@ const { t } = useI18n();
                     {{ metrics.missing_episodes_count || 0 }}
                 </div>
                 <div
-                    class="text-muted-foreground truncate text-xs font-semibold uppercase"
+                    class="text-muted-foreground line-clamp-2 text-xs font-semibold uppercase"
                 >
                     {{ t('scout.tab_episodes') }}
                 </div>
             </div>
-        </div>
+        </button>
 
         <!-- Missing Franchise Movies -->
-        <div
+        <button
+            type="button"
             @click="activeTab = 'movies'"
-            class="cf-glass border-border/80 hover:border-primary/45 group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
+            class="cf-glass border-border/80 hover:border-primary/45 group focus-ring flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-start tabular-nums transition active:scale-95"
             :title="t('scout.view_all_missing_franchise_movies')"
         >
             <div
@@ -119,17 +123,18 @@ const { t } = useI18n();
                     {{ metrics.missing_movies_count || 0 }}
                 </div>
                 <div
-                    class="text-muted-foreground truncate text-xs font-semibold uppercase"
+                    class="text-muted-foreground line-clamp-2 text-xs font-semibold uppercase"
                 >
                     {{ t('scout.missing_movies') }}
                 </div>
             </div>
-        </div>
+        </button>
 
         <!-- Low Resolution Upgrades Card (<720p) -->
-        <div
+        <button
+            type="button"
             @click="activeTab = 'low_resolution'"
-            class="cf-glass group border-warning-500/30 bg-warning-500/[0.06] hover:border-warning-400/60 hover:bg-warning-500/10 flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
+            class="cf-glass group border-warning-500/30 bg-warning-500/[0.06] hover:border-warning-400/60 hover:bg-warning-500/10 focus-ring flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-start tabular-nums transition active:scale-95"
             :title="t('scout.view_all_files_below_720p_for_instant')"
         >
             <div
@@ -139,7 +144,7 @@ const { t } = useI18n();
             </div>
             <div class="min-w-0">
                 <div
-                    class="text-warning-400 flex items-center gap-1.5 text-2xl font-black tracking-tight"
+                    class="text-warning-400 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-2xl font-black tracking-tight"
                 >
                     <span>{{
                         lowResData.total_count ||
@@ -147,22 +152,23 @@ const { t } = useI18n();
                         0
                     }}</span>
                     <span
-                        class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs rounded border px-1.5 py-0.5 font-bold"
+                        class="border-warning-500/30 bg-warning-500/20 text-warning-300 text-2xs shrink-0 rounded border px-1.5 py-0.5 font-bold whitespace-nowrap"
                         >&lt;720p</span
                     >
                 </div>
                 <div
-                    class="text-muted-foreground truncate text-xs font-semibold uppercase"
+                    class="text-muted-foreground line-clamp-2 text-xs font-semibold uppercase"
                 >
                     {{ t('scout.low_resolution_2') }}
                 </div>
             </div>
-        </div>
+        </button>
 
         <!-- CAM & Hardcoded Subs Card -->
-        <div
+        <button
+            type="button"
             @click="activeTab = 'poor_quality'"
-            class="cf-glass group border-danger-500/30 bg-danger-500/[0.06] hover:border-danger-400/60 hover:bg-danger-500/10 flex cursor-pointer items-center gap-3 rounded-2xl border p-4 tabular-nums transition active:scale-95"
+            class="cf-glass group border-danger-500/30 bg-danger-500/[0.06] hover:border-danger-400/60 hover:bg-danger-500/10 focus-ring flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-start tabular-nums transition active:scale-95"
             :title="t('scout.view_forensically_detected_cam_hardcoded')"
         >
             <div
@@ -172,7 +178,7 @@ const { t } = useI18n();
             </div>
             <div class="min-w-0">
                 <div
-                    class="text-danger-400 flex items-center gap-1.5 text-2xl font-black tracking-tight"
+                    class="text-danger-400 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-2xl font-black tracking-tight"
                 >
                     <span>{{
                         poorQualityData.total_count ||
@@ -180,16 +186,16 @@ const { t } = useI18n();
                         0
                     }}</span>
                     <span
-                        class="border-danger-500/30 bg-danger-500/20 text-danger-300 text-2xs rounded border px-1.5 py-0.5 font-bold"
+                        class="border-danger-500/30 bg-danger-500/20 text-danger-300 text-2xs shrink-0 rounded border px-1.5 py-0.5 font-bold whitespace-nowrap"
                         >{{ t('scout.cam_hc') }}</span
                     >
                 </div>
                 <div
-                    class="text-muted-foreground truncate text-xs font-semibold uppercase"
+                    class="text-muted-foreground line-clamp-2 text-xs font-semibold uppercase"
                 >
                     {{ t('scout.cam_hc_subs_2') }}
                 </div>
             </div>
-        </div>
+        </button>
     </div>
 </template>

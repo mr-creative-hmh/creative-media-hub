@@ -391,6 +391,11 @@ class FilesystemScannerService
             }
         }
 
+        // Linux and macOS have no drive letters: the filesystem root is the one drive.
+        if ($drives === [] && @is_dir('/')) {
+            $drives[] = ['name' => 'File system (/)', 'path' => '/', 'is_drive' => true];
+        }
+
         // 2. Discover relevant media & download shortcuts
         $shortcuts = array_map(fn (string $folder): array => $this->quickAccessShortcut($folder), [
             LibraryPaths::root(),

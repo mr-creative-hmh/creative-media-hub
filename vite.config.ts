@@ -8,6 +8,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 const sharedIgnorePatterns = [
+    // Written by Laravel Boost and the skills installer in their own format.
+    '.mcp.json',
+    'AGENTS.md',
+    'CLAUDE.md',
+    'boost.json',
+    'skills-lock.json',
     '.agents/**',
     '.claude/**',
     '.codex/**',

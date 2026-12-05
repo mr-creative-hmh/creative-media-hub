@@ -456,7 +456,7 @@ onUnmounted(() => {
                         >{{ t('scanner_view.indexed_movies') }}</span
                     >
                     <span
-                        class="text-foreground mt-0.5 block text-2xl font-black tabular-nums"
+                        class="text-foreground mt-0.5 block text-2xl font-black whitespace-nowrap tabular-nums"
                         >{{ currentStats.total_movies }}</span
                     >
                 </div>
@@ -478,7 +478,8 @@ onUnmounted(() => {
                     <span
                         class="text-foreground mt-0.5 block text-2xl font-black tabular-nums"
                         >{{ currentStats.total_series }}
-                        <span class="text-muted-foreground text-xs"
+                        <span
+                            class="text-muted-foreground inline-block text-xs whitespace-nowrap"
                             >({{ currentStats.total_episodes }}
                             {{ t('scanner_view.episodes_short') }})</span
                         ></span
@@ -500,7 +501,7 @@ onUnmounted(() => {
                         >{{ t('scanner_view.collections') }}</span
                     >
                     <span
-                        class="text-foreground mt-0.5 block text-2xl font-black tabular-nums"
+                        class="text-foreground mt-0.5 block text-2xl font-black whitespace-nowrap tabular-nums"
                         >{{ currentStats.total_collections || 0 }}</span
                     >
                 </div>
@@ -520,7 +521,7 @@ onUnmounted(() => {
                         >{{ t('scanner_view.indexed_size') }}</span
                     >
                     <span
-                        class="text-foreground mt-0.5 block text-2xl font-black tabular-nums"
+                        class="text-foreground mt-0.5 block text-2xl font-black whitespace-nowrap tabular-nums"
                         >{{ currentStats.storage_size_formatted }}</span
                     >
                 </div>
@@ -540,7 +541,7 @@ onUnmounted(() => {
                         >{{ t('scanner_view.subtitles') }}</span
                     >
                     <span
-                        class="text-foreground mt-0.5 block text-2xl font-black tabular-nums"
+                        class="text-foreground mt-0.5 block text-2xl font-black whitespace-nowrap tabular-nums"
                         >{{ currentStats.total_subtitles }}</span
                     >
                 </div>

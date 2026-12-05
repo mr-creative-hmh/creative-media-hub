@@ -1654,18 +1654,9 @@ class PhysicalOrganizerService
      */
     public function isSameVolume(string $pathA, string $pathB): bool
     {
-        if (PHP_OS_FAMILY === 'Windows') {
-            $driveA = '';
-            $driveB = '';
-            if (preg_match('/^([A-Za-z]:)/', $pathA, $mA)) {
-                $driveA = strtoupper($mA[1]);
-            }
-            if (preg_match('/^([A-Za-z]:)/', $pathB, $mB)) {
-                $driveB = strtoupper($mB[1]);
-            }
-            if ($driveA !== '' && $driveB !== '') {
-                return $driveA === $driveB;
-            }
+        // Drive letters decide it whenever both paths have one, whatever OS the check runs on.
+        if (preg_match('/^([A-Za-z]):/', $pathA, $driveA) && preg_match('/^([A-Za-z]):/', $pathB, $driveB)) {
+            return strtoupper($driveA[1]) === strtoupper($driveB[1]);
         }
 
         try {

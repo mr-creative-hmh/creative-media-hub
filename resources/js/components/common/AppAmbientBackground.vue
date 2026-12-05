@@ -106,7 +106,7 @@
             class="cf-aurora-orb-b bg-primary/10 dark:bg-primary/14 absolute -end-36 top-1/4 size-[440px] rounded-full blur-[140px] md:size-[600px]"
         />
         <div
-            class="cf-aurora-orb-c bg-primary/10 absolute start-1/4 -bottom-36 size-[400px] rounded-full blur-[150px] md:size-[540px] dark:bg-ink-muted/10"
+            class="cf-aurora-orb-c bg-primary/10 dark:bg-ink-muted/10 absolute start-1/4 -bottom-36 size-[400px] rounded-full blur-[150px] md:size-[540px]"
         />
     </div>
 </template>

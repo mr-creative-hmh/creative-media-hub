@@ -78,7 +78,9 @@ class ScannerAndSettingsTest extends TestCase
         $this->assertEquals(3, $series->episodes()->count());
 
         // Check subtitles linked to S01E01
-        $ep1 = Episode::where('series_id', $series->id)->where('episode_number', 1)->first();
+        // Two episodes are number 1 (S01E01, S02E01); the file order on disk differs by OS.
+        $season1 = $series->seasons()->where('season_number', 1)->first();
+        $ep1 = Episode::where('season_id', $season1->id)->where('episode_number', 1)->first();
         $this->assertNotNull($ep1);
         $this->assertGreaterThanOrEqual(2, $ep1->subtitles()->count());
 

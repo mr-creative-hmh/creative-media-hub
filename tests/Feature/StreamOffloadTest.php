@@ -6,6 +6,7 @@ use App\Models\MediaItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
 use Tests\TestCase;
 
 /**
@@ -34,6 +35,8 @@ class StreamOffloadTest extends TestCase
         parent::tearDown();
     }
 
+    /** Herd's nginx location only maps drive-letter paths, which exist on Windows only. */
+    #[RequiresOperatingSystemFamily('Windows')]
     public function test_direct_stream_is_handed_to_nginx_when_offload_is_available(): void
     {
         config(['media.stream_offload' => 'auto', 'media.stream_offload_prefix' => 'herd-internal']);

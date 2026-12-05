@@ -260,7 +260,7 @@ const subtitlesCount = computed(() => {
                         class="bg-warning-500/90 text-surface text-2xs pointer-events-auto flex items-center gap-1 rounded-md px-2 py-0.5 font-black tracking-wider uppercase shadow-md backdrop-blur-md"
                     >
                         <Layers class="size-3" />
-                        <span class="max-w-[120px] truncate">{{
+                        <span class="max-w-[120px] truncate" dir="auto">{{
                             item.collection_name ||
                             t('watch_history.collections')
                         }}</span>
@@ -370,7 +370,7 @@ const subtitlesCount = computed(() => {
                 class="text-warning-400 flex min-w-0 items-center gap-1.5 text-xs font-medium"
             >
                 <Layers class="size-3.5 shrink-0" />
-                <span class="truncate" :title="item.collection_name">
+                <span class="truncate" dir="auto" :title="item.collection_name">
                     {{ item.collection_name }}
                 </span>
             </div>
