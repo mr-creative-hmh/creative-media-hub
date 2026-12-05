@@ -512,12 +512,12 @@ class LibraryMasterIndexService
 
                     // Update Arabic title & overview
                     if ($tmdbAr && ! empty($tmdbAr['name']) && ! preg_match('/^الحلقة \d+$/i', $tmdbAr['name'])) {
-                        if (empty($ep->title_ar)) {
+                        if (empty($ep->storedArabicTitle())) {
                             $ep->title_ar = $tmdbAr['name'];
                             $stats['episodes_ar_enriched']++;
                             $changed = true;
                         }
-                    } elseif (empty($ep->title_ar) && ! empty($ep->title)) {
+                    } elseif (empty($ep->storedArabicTitle()) && ! empty($ep->title)) {
                         // Fallback translate title
                         $translated = $this->translateText($ep->title);
                         if ($translated) {
@@ -900,7 +900,7 @@ class LibraryMasterIndexService
             ->with([
                 'seasons' => fn ($query) => $query->select(['id', 'series_id', 'season_number']),
                 'episodes' => fn ($query) => $query->select([
-                    'id', 'series_id', 'season_id', 'episode_number', 'title', 'title_ar', 'overview', 'overview_ar',
+                    'id', 'series_id', 'season_id', 'episode_number', 'title', 'title_ar', 'prefers_english_title', 'overview', 'overview_ar',
                     'still_path', 'runtime_minutes', 'air_date', 'resolution', 'file_path',
                 ]),
             ])

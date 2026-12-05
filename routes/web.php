@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatabaseBackupController;
 use App\Http\Controllers\DiskOrganizerController;
 use App\Http\Controllers\DownloadManagerController;
+use App\Http\Controllers\EpisodeTitleController;
 use App\Http\Controllers\FixMatchCollectionController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\MediaScoutController;
@@ -215,6 +216,10 @@ Route::middleware(['auth', 'admin', 'jobs.worker'])->group(function (): void {
     Route::get('/api/series/search-metadata', [SeriesController::class, 'searchMetadata'])->name('api.series.search-metadata');
     Route::post('/api/series/{series}/fix-match', [SeriesController::class, 'fixMatch'])->name('api.series.fix-match');
     Route::post('/api/series/{series}/update-metadata', [SeriesController::class, 'updateMetadata'])->name('api.series.update-metadata');
+    Route::get('/api/series/{series}/episode-titles', [EpisodeTitleController::class, 'index'])->name('api.series.episode-titles');
+    Route::put('/api/series/{series}/episode-title-language', [EpisodeTitleController::class, 'updateSeriesLanguage'])->name('api.series.episode-title-language');
+    Route::put('/api/seasons/{season}/episode-title-language', [EpisodeTitleController::class, 'updateSeasonLanguage'])->name('api.seasons.episode-title-language');
+    Route::put('/api/episodes/{episode}/titles', [EpisodeTitleController::class, 'updateTitles'])->name('api.episodes.titles');
     Route::post('/api/series/{series}/detect-segments', [MediaSegmentController::class, 'detect'])->name('api.series.detect-segments');
     Route::post('/api/segments/detect-all', [MediaSegmentController::class, 'detectAll'])->name('api.segments.detect-all');
     Route::put('/api/episodes/{episode}/segments/{type}', [MediaSegmentController::class, 'update'])->whereIn('type', ['intro', 'credits'])->name('api.episodes.segments.update');

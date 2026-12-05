@@ -82,7 +82,7 @@ class DashboardController extends Controller
                 self::GENRES_RELATION,
                 'seasons' => fn ($q) => $q->select(['id', 'series_id', 'season_number'])->where('season_number', 1)->with([
                     'episodes' => fn ($eq) => $eq
-                        ->select(['id', 'series_id', 'season_id', 'episode_number', 'title', 'title_ar', 'still_path', 'runtime_minutes'])
+                        ->select(['id', 'series_id', 'season_id', 'episode_number', 'title', 'title_ar', 'prefers_english_title', 'still_path', 'runtime_minutes'])
                         ->where('episode_number', 1)
                         ->with(self::SUBTITLES_RELATION),
                 ]),

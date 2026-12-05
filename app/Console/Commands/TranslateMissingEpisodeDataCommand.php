@@ -76,7 +76,7 @@ class TranslateMissingEpisodeDataCommand extends Command
             $poolCalls = [];
 
             foreach ($chunk as $ep) {
-                $needsTitleAr = $force || empty(trim($ep->title_ar ?? ''));
+                $needsTitleAr = $force || empty(trim($ep->storedArabicTitle() ?? ''));
                 $needsOverviewAr = $force || empty(trim($ep->overview_ar ?? ''));
 
                 // Check title

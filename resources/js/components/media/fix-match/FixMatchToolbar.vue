@@ -4,6 +4,7 @@ import {
     FileEdit,
     Hash,
     Layers,
+    ListOrdered,
     Repeat,
     Search,
     SlidersHorizontal,
@@ -77,6 +78,20 @@ const { t } = useI18n();
             >
                 <SlidersHorizontal class="size-3.5" />
                 <span>{{ t('media_detail.fix_match.tab_manual') }}</span>
+            </button>
+            <button
+                v-if="isSeriesType"
+                type="button"
+                @click="activeTab = 'episodes'"
+                class="tap-area-y flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition sm:justify-start"
+                :class="
+                    activeTab === 'episodes'
+                        ? 'bg-primary text-primary-foreground font-bold shadow-md'
+                        : 'text-muted-foreground hover:text-foreground'
+                "
+            >
+                <ListOrdered class="size-3.5" />
+                <span>{{ t('media_detail.fix_match.tab_episodes') }}</span>
             </button>
             <button
                 v-if="!isSeriesType"

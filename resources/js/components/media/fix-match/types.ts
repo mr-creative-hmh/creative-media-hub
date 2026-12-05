@@ -22,7 +22,12 @@ export interface FixMatchItem {
 }
 
 /** The tabs of the Fix Match modal. */
-export type FixMatchTab = 'search' | 'direct_id' | 'collection' | 'manual';
+export type FixMatchTab =
+    | 'search'
+    | 'direct_id'
+    | 'collection'
+    | 'manual'
+    | 'episodes';
 
 export interface MetadataSearchResult {
     id?: number | string;

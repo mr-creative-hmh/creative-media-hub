@@ -2,6 +2,7 @@
 
 namespace App\Services\Database;
 
+use App\Services\Metadata\EpisodeTitleLanguageService;
 use App\Support\ByteFormatter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -548,6 +549,8 @@ class DatabaseBackupService
                             }
                         }
                         $restoredCounts['episodes'] = $count;
+                        // Older backups predate the per-season title language flag.
+                        app(EpisodeTitleLanguageService::class)->refreshAll();
                     }
                 }
 

@@ -23,6 +23,7 @@ import { Check, AlertCircle } from '@lucide/vue';
 import BaseModal from '@/components/common/BaseModal.vue';
 import FixMatchCollectionTab from './fix-match/FixMatchCollectionTab.vue';
 import FixMatchDirectIdTab from './fix-match/FixMatchDirectIdTab.vue';
+import FixMatchEpisodesTab from './fix-match/FixMatchEpisodesTab.vue';
 import FixMatchHeader from './fix-match/FixMatchHeader.vue';
 import FixMatchLocationBar from './fix-match/FixMatchLocationBar.vue';
 import FixMatchManualTab from './fix-match/FixMatchManualTab.vue';
@@ -542,6 +543,12 @@ const saveManualEdit = async () => {
             :is-saving="isSaving"
             @open-collection="switchToCollectionTab"
             @save="saveManualEdit"
+        />
+
+        <!-- Tab 5: Episode titles (series) -->
+        <FixMatchEpisodesTab
+            v-if="activeTab === 'episodes' && isSeriesType && item"
+            :series-id="item.id"
         />
 
         <!-- Tab 4: Collection Management -->
