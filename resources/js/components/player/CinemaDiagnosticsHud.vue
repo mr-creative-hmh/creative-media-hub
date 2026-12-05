@@ -28,7 +28,7 @@ const { t } = useI18n();
 <template>
     <div
         v-if="isOpen"
-        class="border-accent-500/30 text-ink-soft pointer-events-auto absolute top-20 right-4 z-40 w-80 space-y-3 rounded-2xl border bg-black/85 p-4 font-mono text-xs shadow-2xl backdrop-blur-xl sm:right-6 sm:w-96"
+        class="border-accent-500/30 text-ink-soft pointer-events-auto absolute top-20 right-4 z-40 max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] space-y-3 overflow-auto rounded-2xl border bg-black/85 p-4 font-mono text-xs shadow-2xl backdrop-blur-xl sm:right-6 sm:w-96"
     >
         <!-- Header -->
         <div
@@ -36,12 +36,12 @@ const { t } = useI18n();
         >
             <div class="text-accent-400 flex items-center gap-2 font-bold">
                 <Activity class="h-4 w-4" />
-                <span>{{ t('player.stream_diagnostics') }}</span>
+                <span dir="auto">{{ t('player.stream_diagnostics') }}</span>
             </div>
             <button
                 :aria-label="t('common.close')"
                 @click="emit('close')"
-                class="text-muted-foreground rounded-lg p-1 transition-colors hover:bg-white/10 hover:text-white"
+                class="text-muted-foreground focus-visible:ring-accent-400 rounded-lg p-1 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:outline-none"
             >
                 <X class="h-4 w-4" />
             </button>
@@ -50,7 +50,9 @@ const { t } = useI18n();
         <!-- Metrics Grid -->
         <div class="space-y-1.5 text-xs">
             <div class="flex justify-between">
-                <span class="text-ink-muted">Pipeline Engine:</span>
+                <span dir="auto" class="text-ink-muted">{{
+                    t('player.hud_pipeline_engine')
+                }}</span>
                 <span
                     :class="
                         isRemuxStream
@@ -60,31 +62,39 @@ const { t } = useI18n();
                 >
                     {{
                         isRemuxStream
-                            ? 'FFmpeg Remux (AAC Transcode)'
-                            : 'Native Direct (HTTP 206)'
+                            ? t('player.hud_engine_remux')
+                            : t('player.hud_engine_direct')
                     }}
                 </span>
             </div>
 
             <div class="flex justify-between">
-                <span class="text-ink-muted">Resolution (Live):</span>
+                <span dir="auto" class="text-ink-muted">{{
+                    t('player.hud_resolution_live')
+                }}</span>
                 <span class="font-bold text-white">{{
-                    liveResolution || 'Detecting...'
+                    liveResolution || t('player.hud_detecting')
                 }}</span>
             </div>
 
             <div class="flex justify-between">
-                <span class="text-ink-muted">Video Codec:</span>
+                <span dir="auto" class="text-ink-muted">{{
+                    t('player.hud_video_codec')
+                }}</span>
                 <span class="text-white">{{ displayCodec }}</span>
             </div>
 
             <div class="flex justify-between">
-                <span class="text-ink-muted">Audio Codec:</span>
+                <span dir="auto" class="text-ink-muted">{{
+                    t('player.hud_audio_codec')
+                }}</span>
                 <span class="text-white">{{ displayAudio }}</span>
             </div>
 
             <div class="flex justify-between">
-                <span class="text-ink-muted">Timeline PTS:</span>
+                <span dir="auto" class="text-ink-muted">{{
+                    t('player.hud_timeline')
+                }}</span>
                 <span class="text-accent-300 font-bold"
                     >{{ currentTime.toFixed(2) }}s /
                     {{ duration.toFixed(2) }}s</span
@@ -92,14 +102,18 @@ const { t } = useI18n();
             </div>
 
             <div v-if="isRemuxStream" class="flex justify-between">
-                <span class="text-ink-muted">Remux Start Offset:</span>
+                <span dir="auto" class="text-ink-muted">{{
+                    t('player.hud_remux_offset')
+                }}</span>
                 <span class="text-warning-300 font-bold"
                     >{{ remuxStartOffset.toFixed(2) }}s</span
                 >
             </div>
 
             <div class="flex justify-between">
-                <span class="text-ink-muted">Audio Delay (DSP):</span>
+                <span dir="auto" class="text-ink-muted">{{
+                    t('player.hud_audio_delay')
+                }}</span>
                 <span
                     :class="
                         audioDelayMs === 0
@@ -112,7 +126,9 @@ const { t } = useI18n();
             </div>
 
             <div class="flex justify-between">
-                <span class="text-ink-muted">Buffer Progress:</span>
+                <span dir="auto" class="text-ink-muted">{{
+                    t('player.hud_buffer')
+                }}</span>
                 <span class="text-success-300"
                     >{{ bufferedPercent.toFixed(1) }}%</span
                 >
@@ -122,8 +138,10 @@ const { t } = useI18n();
                 class="text-ink-muted text-2xs truncate border-t border-white/10 pt-2"
                 :title="streamUrl"
             >
-                <span class="text-muted-foreground block font-bold"
-                    >Stream Source URL:</span
+                <span
+                    dir="auto"
+                    class="text-muted-foreground block font-bold"
+                    >{{ t('player.hud_stream_url') }}</span
                 >
                 {{ streamUrl }}
             </div>

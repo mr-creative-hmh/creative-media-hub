@@ -37,14 +37,18 @@ const progressPercent = computed(
     >
         <div class="p-4">
             <p
+                dir="auto"
                 class="text-accent-300 text-xs font-semibold tracking-wide uppercase"
             >
                 {{ t('player.up_next') }}
             </p>
-            <p class="mt-1 line-clamp-2 text-base leading-snug font-bold">
+            <p
+                dir="auto"
+                class="mt-1 line-clamp-2 text-base leading-snug font-bold"
+            >
                 {{ nextTitle }}
             </p>
-            <p class="text-ink-soft mt-1 text-sm">
+            <p dir="auto" class="text-ink-soft mt-1 text-sm">
                 {{ t('player.up_next_in', { sec: secondsLeft }) }}
             </p>
 

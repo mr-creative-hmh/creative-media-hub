@@ -60,7 +60,7 @@ const { t } = useI18n();
                 >
                     <Type class="h-4 w-4" />
                 </div>
-                <h3 class="text-base font-bold text-white">
+                <h3 dir="auto" class="text-base font-bold text-white">
                     {{ t('player.subtitles_settings') }}
                 </h3>
             </div>
@@ -76,6 +76,7 @@ const { t } = useI18n();
         <!-- Track Selection List -->
         <div class="space-y-2">
             <label
+                dir="auto"
                 class="text-muted-foreground block text-xs font-semibold tracking-wider uppercase"
             >
                 {{ t('player.select_track') }}
@@ -91,7 +92,7 @@ const { t } = useI18n();
                             : 'text-ink-soft border-white/5 bg-white/5 hover:bg-white/10'
                     "
                 >
-                    <span>{{ t('player.subtitles_off') }}</span>
+                    <span dir="auto">{{ t('player.subtitles_off') }}</span>
                     <Check
                         v-if="selectedId === 'off'"
                         class="text-accent-400 h-4 w-4"
@@ -123,14 +124,16 @@ const { t } = useI18n();
                         >
                             {{ sub.language || 'sub' }}
                         </span>
-                        <span class="truncate">{{
-                            sub.language_name || sub.language || 'Subtitle'
+                        <span dir="auto" class="truncate">{{
+                            sub.language_name ||
+                            sub.language ||
+                            t('player.subtitle_fallback_name')
                         }}</span>
                         <span
                             v-if="sub.source_type === 'ai_translated'"
                             class="border-success-500/30 bg-success-500/20 text-success-300 text-2xs shrink-0 rounded border px-1.5 py-0.5"
                         >
-                            AI Arabic
+                            {{ t('player.ai_arabic') }}
                         </span>
                         <span
                             v-else-if="
@@ -222,6 +225,7 @@ const { t } = useI18n();
             <!-- Font Family -->
             <div class="space-y-2">
                 <label
+                    dir="auto"
                     class="text-muted-foreground block text-xs font-semibold tracking-wider uppercase"
                 >
                     {{ t('player.font_family') }}
@@ -243,7 +247,7 @@ const { t } = useI18n();
                                 ? 'Cairo'
                                 : f === 'jakarta'
                                   ? 'Jakarta'
-                                  : 'System'
+                                  : t('player.font_system')
                         }}
                     </button>
                 </div>
@@ -252,6 +256,7 @@ const { t } = useI18n();
             <!-- Font Size -->
             <div class="space-y-2">
                 <label
+                    dir="auto"
                     class="text-muted-foreground block text-xs font-semibold tracking-wider uppercase"
                 >
                     {{ t('player.font_size') }}
@@ -326,7 +331,7 @@ const { t } = useI18n();
                             : 'text-ink-soft border-white/5 bg-white/5 hover:bg-white/10'
                     "
                 >
-                    <span>{{ track.name }}</span>
+                    <span dir="auto">{{ track.name }}</span>
                     <Check
                         v-if="track.isSelected"
                         class="text-accent-400 h-3.5 w-3.5"

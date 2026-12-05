@@ -222,6 +222,7 @@ const downloadSubtitle = async (result: SubtitleSearchResult) => {
             result.release_name ||
             result.title ||
             result.file_name ||
+            // Stored as the file's release name, so it stays language-neutral.
             'Downloaded';
         const fileName = result.file_name || `${releaseLabel}.srt`;
         const data = await api.post<{ subtitle?: Subtitle; message?: string }>(
@@ -286,7 +287,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
         >
             <div class="flex items-center gap-2">
                 <Search class="text-accent-400 h-5 w-5" />
-                <h3 class="text-base font-bold text-white">
+                <h3 dir="auto" class="text-base font-bold text-white">
                     {{ t('player.search_online_subtitles') }}
                 </h3>
             </div>
@@ -557,6 +558,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                         </span>
                     </div>
                     <div
+                        dir="auto"
                         class="truncate font-mono text-xs font-medium text-white"
                         :title="
                             res.release ||
@@ -570,7 +572,7 @@ const getProviderBadgeClass = (res: SubtitleSearchResult): string => {
                             res.file_name ||
                             res.release_name ||
                             res.title ||
-                            'Subtitle'
+                            t('player.subtitle_fallback_name')
                         }}
                     </div>
                 </div>

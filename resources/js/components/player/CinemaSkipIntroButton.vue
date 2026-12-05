@@ -21,6 +21,6 @@ const { t } = useI18n();
         @click.stop="emit('skip')"
     >
         <SkipForward class="size-4" aria-hidden="true" />
-        {{ t('player.skip_intro') }}
+        <span dir="auto">{{ t('player.skip_intro') }}</span>
     </button>
 </template>

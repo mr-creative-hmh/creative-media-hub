@@ -734,7 +734,10 @@ onBeforeUnmount(() => {
                                 v-for="font in [
                                     { id: 'cairo', label: 'Cairo' },
                                     { id: 'jakarta', label: 'Jakarta' },
-                                    { id: 'system', label: 'System' },
+                                    {
+                                        id: 'system',
+                                        label: t('player.font_system'),
+                                    },
                                 ] as const"
                                 :key="font.id"
                                 @click="setSubtitleFont(font.id)"

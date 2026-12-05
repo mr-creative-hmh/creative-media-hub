@@ -56,7 +56,7 @@ const formatDuration = (sec?: number) => {
             <div class="flex items-center gap-2">
                 <Tv v-if="isEpisode" class="text-accent-400 h-5 w-5" />
                 <Film v-else class="text-accent-400 h-5 w-5" />
-                <h3 class="text-base font-bold text-white">
+                <h3 dir="auto" class="text-base font-bold text-white">
                     {{
                         isEpisode
                             ? t('player.episodes_list')
@@ -119,6 +119,7 @@ const formatDuration = (sec?: number) => {
                 <!-- Meta -->
                 <div class="min-w-0 flex-1">
                     <div
+                        dir="auto"
                         class="group-hover:text-accent-300 truncate text-xs font-bold text-white transition-colors"
                     >
                         {{ getTitle(item) }}

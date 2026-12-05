@@ -53,10 +53,10 @@ const handleSliderInput = (e: Event) => {
                     <Sliders class="h-4 w-4" />
                 </div>
                 <div>
-                    <h3 class="text-base font-bold text-white">
+                    <h3 dir="auto" class="text-base font-bold text-white">
                         {{ t('player.audio_enhancements') }}
                     </h3>
-                    <p class="text-muted-foreground text-xs">
+                    <p dir="auto" class="text-muted-foreground text-xs">
                         {{ t('player.audio_studio_desc') }}
                     </p>
                 </div>
@@ -96,10 +96,10 @@ const handleSliderInput = (e: Event) => {
                         <Sparkles class="h-4 w-4" />
                     </div>
                     <div>
-                        <div class="text-xs font-bold text-white">
+                        <div dir="auto" class="text-xs font-bold text-white">
                             {{ t('player.vocal_boost') }}
                         </div>
-                        <div class="text-muted-foreground text-xs">
+                        <div dir="auto" class="text-muted-foreground text-xs">
                             {{ t('player.vocal_boost_desc') }}
                         </div>
                     </div>
@@ -139,10 +139,10 @@ const handleSliderInput = (e: Event) => {
                         <Volume2 class="h-4 w-4" />
                     </div>
                     <div>
-                        <div class="text-xs font-bold text-white">
+                        <div dir="auto" class="text-xs font-bold text-white">
                             {{ t('player.bass_boost') }}
                         </div>
-                        <div class="text-muted-foreground text-xs">
+                        <div dir="auto" class="text-muted-foreground text-xs">
                             {{ t('player.bass_boost_desc') }}
                         </div>
                     </div>
@@ -182,10 +182,10 @@ const handleSliderInput = (e: Event) => {
                         <Moon class="h-4 w-4" />
                     </div>
                     <div>
-                        <div class="text-xs font-bold text-white">
+                        <div dir="auto" class="text-xs font-bold text-white">
                             {{ t('player.night_mode') }}
                         </div>
-                        <div class="text-muted-foreground text-xs">
+                        <div dir="auto" class="text-muted-foreground text-xs">
                             {{ t('player.night_mode_desc') }}
                         </div>
                     </div>

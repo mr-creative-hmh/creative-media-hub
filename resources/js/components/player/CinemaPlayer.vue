@@ -34,6 +34,13 @@ import { useCinemaAudioPipeline } from '@/composables/player/useCinemaAudioPipel
 import { useCinemaSubtitles } from '@/composables/player/useCinemaSubtitles';
 import { useCinemaKeyboardShortcuts } from '@/composables/player/useCinemaKeyboardShortcuts';
 import { useAssRenderer } from '@/composables/player/useAssRenderer';
+import { createPausableCountdown } from '@/lib/player/pausableCountdown';
+import {
+    SHADER_LABEL_KEYS,
+    isShaderPreset,
+    nextShaderPreset,
+} from '@/lib/player/shaderPresets';
+import type { ShaderPreset } from '@/lib/player/shaderPresets';
 
 const props = defineProps<{
     item: any;
@@ -123,7 +130,8 @@ const closeTopModal = () => {
     return false;
 };
 
-// Controls visibility timer
+// Controls visibility timer: any pointer, key or focus activity shows the controls again.
+const CONTROLS_AUTO_HIDE_MS = 5000;
 let controlsTimeout: ReturnType<typeof setTimeout> | undefined;
 const showControlsTemporarily = () => {
     playback.isControlsVisible.value = true;
@@ -133,7 +141,7 @@ const showControlsTemporarily = () => {
             if (!isAnyModalOpen()) {
                 playback.isControlsVisible.value = false;
             }
-        }, 3500);
+        }, CONTROLS_AUTO_HIDE_MS);
     }
 };
 
@@ -187,33 +195,22 @@ const assTimeOffset = computed(() => {
 const assRenderer = useAssRenderer(videoRef, assTimeOffset);
 
 // K-Lite MPC-HC Shader Presets
-type ShaderPreset = 'standard' | 'clarity' | 'vivid' | 'night';
-const SHADER_ORDER: ShaderPreset[] = ['standard', 'clarity', 'vivid', 'night'];
-const SHADER_LABELS: Record<ShaderPreset, string> = {
-    standard: 'Standard (Native)',
-    clarity: 'K-Lite Clarity (Sharpen)',
-    vivid: 'HDR Vivid',
-    night: 'Night Vision',
-};
-const initialShader = (() => {
+const initialShader = ((): ShaderPreset => {
     try {
-        const saved = localStorage.getItem(
-            'cinema_shader_preset',
-        ) as ShaderPreset | null;
-        if (saved && SHADER_ORDER.includes(saved)) return saved;
+        const saved = localStorage.getItem('cinema_shader_preset');
+        if (isShaderPreset(saved)) return saved;
     } catch {}
-    return 'standard' as ShaderPreset;
+    return 'standard';
 })();
 const shaderPreset = ref<ShaderPreset>(initialShader);
 
 const cycleShaderPreset = () => {
-    const idx = SHADER_ORDER.indexOf(shaderPreset.value);
-    const next = SHADER_ORDER[(idx + 1) % SHADER_ORDER.length];
+    const next = nextShaderPreset(shaderPreset.value);
     shaderPreset.value = next;
     try {
         localStorage.setItem('cinema_shader_preset', next);
     } catch {}
-    toast.info(`Shader: ${SHADER_LABELS[next]}`);
+    toast.info(t('player.shader_toast', { name: t(SHADER_LABEL_KEYS[next]) }));
 };
 
 const videoShaderStyle = computed(() => {
@@ -373,10 +370,37 @@ const resumedAt = ref(
         : 0,
 );
 const showResumeBanner = ref(resumedAt.value > 0);
-let resumeBannerTimer: ReturnType<typeof setTimeout> | undefined;
+const RESUME_BANNER_MS = 10000;
+const resumeBannerCountdown = createPausableCountdown(RESUME_BANNER_MS, () =>
+    dismissResumeBanner(),
+);
 const dismissResumeBanner = () => {
     showResumeBanner.value = false;
-    clearTimeout(resumeBannerTimer);
+    resumeBannerCountdown.cancel();
+};
+
+// The banner waits while it is hovered or holds focus, then finishes its countdown.
+let isResumeBannerHovered = false;
+let isResumeBannerFocused = false;
+const syncResumeBannerCountdown = () => {
+    if (isResumeBannerHovered || isResumeBannerFocused) {
+        resumeBannerCountdown.pause();
+    } else {
+        resumeBannerCountdown.resume();
+    }
+};
+const setResumeBannerHovered = (hovered: boolean) => {
+    isResumeBannerHovered = hovered;
+    syncResumeBannerCountdown();
+};
+const handleResumeBannerFocusIn = () => {
+    isResumeBannerFocused = true;
+    syncResumeBannerCountdown();
+};
+const handleResumeBannerFocusOut = (e: FocusEvent) => {
+    const banner = e.currentTarget as HTMLElement | null;
+    isResumeBannerFocused = !!banner?.contains(e.relatedTarget as Node | null);
+    syncResumeBannerCountdown();
 };
 const startOver = () => {
     dismissResumeBanner();
@@ -524,8 +548,10 @@ onMounted(() => {
     }
 
     if (showResumeBanner.value) {
-        resumeBannerTimer = setTimeout(dismissResumeBanner, 10000);
+        resumeBannerCountdown.start();
     }
+
+    window.addEventListener('keydown', showControlsTemporarily);
 });
 
 onBeforeUnmount(() => {
@@ -535,7 +561,8 @@ onBeforeUnmount(() => {
     clearTimeout(negativeDelayTimer);
     clearTimeout(touchFeedbackTimer);
     clearTimeout(centerPlayTimer);
-    clearTimeout(resumeBannerTimer);
+    resumeBannerCountdown.cancel();
+    window.removeEventListener('keydown', showControlsTemporarily);
     playback.savePlaybackProgress();
 });
 </script>
@@ -546,12 +573,18 @@ onBeforeUnmount(() => {
         dir="ltr"
         @mousemove="showControlsTemporarily"
         @click="showControlsTemporarily"
+        @focusin="showControlsTemporarily"
         class="group/player fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black font-sans select-none"
         :class="{
             'cursor-none':
                 !playback.isControlsVisible.value && playback.isPlaying.value,
         }"
     >
+        <!--
+            dir="ltr" is deliberate: the player stays LTR in every language so the timeline,
+            seek arrows and controls follow the video. Arabic text inside sets its own dir="auto".
+        -->
+
         <!-- Inline SVG K-Lite MPC-HC Luma Sharpen Shader -->
         <svg
             aria-hidden="true"
@@ -636,7 +669,7 @@ onBeforeUnmount(() => {
         >
             <div
                 v-if="touchFeedback === 'backward'"
-                class="pointer-events-none absolute left-16 z-30 flex animate-pulse items-center gap-2 rounded-full border border-white/20 bg-black/70 px-5 py-2.5 text-sm font-bold tracking-wide text-white shadow-2xl backdrop-blur-md"
+                class="pointer-events-none absolute left-16 z-30 flex items-center gap-2 rounded-full border border-white/20 bg-black/70 px-5 py-2.5 text-sm font-bold tracking-wide text-white shadow-2xl backdrop-blur-md"
             >
                 <svg
                     class="text-warning-400 h-5 w-5"
@@ -665,7 +698,7 @@ onBeforeUnmount(() => {
         >
             <div
                 v-if="touchFeedback === 'forward'"
-                class="pointer-events-none absolute right-16 z-30 flex animate-pulse items-center gap-2 rounded-full border border-white/20 bg-black/70 px-5 py-2.5 text-sm font-bold tracking-wide text-white shadow-2xl backdrop-blur-md"
+                class="pointer-events-none absolute right-16 z-30 flex items-center gap-2 rounded-full border border-white/20 bg-black/70 px-5 py-2.5 text-sm font-bold tracking-wide text-white shadow-2xl backdrop-blur-md"
             >
                 <span>+10s</span>
                 <svg
@@ -807,6 +840,10 @@ onBeforeUnmount(() => {
                 role="status"
                 :dir="isRTL ? 'rtl' : 'ltr'"
                 class="absolute top-20 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-full border border-white/15 bg-black/75 py-1.5 ps-4 pe-1.5 text-sm text-white shadow-2xl backdrop-blur-md"
+                @mouseenter="setResumeBannerHovered(true)"
+                @mouseleave="setResumeBannerHovered(false)"
+                @focusin="handleResumeBannerFocusIn"
+                @focusout="handleResumeBannerFocusOut"
             >
                 <span class="whitespace-nowrap tabular-nums">
                     {{
@@ -817,7 +854,7 @@ onBeforeUnmount(() => {
                 </span>
                 <button
                     type="button"
-                    class="hover:bg-accent-300 min-h-9 rounded-full bg-white px-3.5 text-xs font-bold whitespace-nowrap text-black transition-colors"
+                    class="hover:bg-accent-300 focus-visible:ring-accent-400 min-h-11 rounded-full bg-white px-3.5 text-xs font-bold whitespace-nowrap text-black transition-colors focus-visible:ring-2 focus-visible:outline-none"
                     @click.stop="startOver"
                 >
                     {{ t('player.start_over') }}
