@@ -277,6 +277,8 @@ class LibraryAcquisitionService
             'size' => file_exists($sourcePath) ? filesize($sourcePath) : 0,
             'parsed' => $parsed,
             'subtitles' => [],
+            // A collection the caller already knows (e.g. from TMDb) wins over guessing it again.
+            'collection_name' => $metadata['collection_name'] ?? null,
         ];
 
         $planItem = $this->organizerService->generatePlanItem($fileItem, $organizerRoot);
