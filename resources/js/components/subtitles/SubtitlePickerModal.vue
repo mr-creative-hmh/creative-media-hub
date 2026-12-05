@@ -9,8 +9,10 @@ import {
     generateArabic as generateArabicRoute,
 } from '@/routes/api/subtitles';
 import type { Subtitle } from '@/types';
+import BaseModal from '@/components/common/BaseModal.vue';
+import { Button } from '@/components/ui/button';
+import { DialogTitle } from '@/components/ui/dialog';
 import {
-    X,
     Search,
     Download,
     Sparkles,
@@ -80,7 +82,7 @@ const emit = defineEmits<{
     (e: 'downloaded', subtitle: Subtitle | undefined): void;
 }>();
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
 const toast = useToast();
 
 const targetLanguage = ref<'ar' | 'en'>(
@@ -276,354 +278,338 @@ watch(
 </script>
 
 <template>
-    <div
-        v-if="isOpen"
-        class="fixed inset-0 z-[99990] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md transition-opacity sm:p-6"
-        :dir="isRTL ? 'rtl' : 'ltr'"
-        @click.self="emit('close')"
+    <BaseModal
+        :open="isOpen"
+        :title="modalTitle"
+        size="2xl"
+        body-class="flex min-h-0 flex-1 flex-col"
+        @close="emit('close')"
     >
-        <!-- Modal Dialog Container -->
-        <div
-            class="cf-glass-elevated animate-in fade-in zoom-in-95 border-border/80 bg-card/95 flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border shadow-2xl duration-200"
-            @click.stop
-        >
-            <!-- Header -->
-            <div
-                class="border-border/70 bg-background/40 flex items-center justify-between border-b px-6 py-5"
-            >
-                <div class="flex min-w-0 items-center gap-3">
-                    <div
-                        class="border-primary/30 bg-primary/15 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+        <template #header>
+            <div class="flex min-w-0 items-center gap-3">
+                <div
+                    class="border-primary/30 bg-primary/15 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+                >
+                    <Sparkles class="h-5 w-5" />
+                </div>
+                <div class="min-w-0">
+                    <DialogTitle
+                        as="h2"
+                        class="text-foreground truncate text-base font-bold sm:text-lg"
                     >
-                        <Sparkles class="h-5 w-5" />
-                    </div>
-                    <div class="min-w-0">
-                        <h2
-                            class="text-foreground truncate text-base font-bold sm:text-lg"
+                        {{ modalTitle }}
+                    </DialogTitle>
+                    <div
+                        class="text-muted-foreground mt-0.5 flex items-center gap-2 text-xs"
+                    >
+                        <span>{{
+                            media?.type === 'episode'
+                                ? t('subtitles.episode')
+                                : t('subtitles.movie')
+                        }}</span>
+                        <span
+                            v-if="media?.imdb_id"
+                            class="border-primary/30 bg-primary/10 text-primary text-2xs rounded border px-1.5 py-0.5 font-mono tabular-nums"
                         >
-                            {{ modalTitle }}
-                        </h2>
-                        <div
-                            class="text-muted-foreground mt-0.5 flex items-center gap-2 text-xs"
+                            {{ media.imdb_id }}
+                        </span>
+                        <span
+                            v-if="enginesQueried"
+                            class="text-muted-foreground/80"
                         >
-                            <span>{{
-                                media?.type === 'episode'
-                                    ? t('subtitles.episode')
-                                    : t('subtitles.movie')
-                            }}</span>
-                            <span
-                                v-if="media?.imdb_id"
-                                class="border-primary/30 bg-primary/10 text-primary text-2xs rounded border px-1.5 py-0.5 font-mono tabular-nums"
-                            >
-                                {{ media.imdb_id }}
-                            </span>
-                            <span
-                                v-if="enginesQueried"
-                                class="text-muted-foreground/80"
-                            >
-                                · {{ t('subtitles.sources') }}
-                                {{ enginesQueried }}
-                            </span>
-                        </div>
+                            · {{ t('subtitles.sources') }}
+                            {{ enginesQueried }}
+                        </span>
                     </div>
                 </div>
+            </div>
+        </template>
 
+        <!-- Controls: Language Switcher & Keyword Query Input -->
+        <div
+            class="border-border/60 bg-background/30 flex flex-col items-stretch justify-between gap-4 border-b px-6 py-4 sm:flex-row sm:items-center"
+        >
+            <!-- Language Selector -->
+            <div
+                class="cf-glass border-border/80 flex shrink-0 items-center rounded-xl border p-1"
+            >
                 <button
                     type="button"
-                    class="border-border/60 bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 cursor-pointer items-center justify-center rounded-xl border transition"
-                    @click="emit('close')"
-                    :aria-label="t('common.close')"
+                    class="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-semibold transition duration-200"
+                    :class="
+                        targetLanguage === 'ar'
+                            ? 'bg-primary text-primary-foreground font-bold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground'
+                    "
+                    @click="setLanguage('ar')"
                 >
-                    <X class="h-4 w-4" />
+                    <span>🇪🇬 / 🇸🇦 العربية</span>
+                    <span class="text-2xs opacity-80">(Arabic)</span>
+                </button>
+                <button
+                    type="button"
+                    class="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-semibold transition duration-200"
+                    :class="
+                        targetLanguage === 'en'
+                            ? 'bg-primary text-primary-foreground font-bold shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground'
+                    "
+                    @click="setLanguage('en')"
+                >
+                    <span>🇬🇧 English</span>
+                    <span class="text-2xs opacity-80">(الإنجليزية)</span>
                 </button>
             </div>
 
-            <!-- Controls: Language Switcher & Keyword Query Input -->
-            <div
-                class="border-border/60 bg-background/30 flex flex-col items-stretch justify-between gap-4 border-b px-6 py-4 sm:flex-row sm:items-center"
+            <!-- Custom Search Bar -->
+            <form
+                class="flex flex-1 items-center gap-2"
+                @submit.prevent="fetchSubtitles"
             >
-                <!-- Language Selector -->
-                <div
-                    class="cf-glass border-border/80 flex shrink-0 items-center rounded-xl border p-1"
-                >
-                    <button
-                        type="button"
-                        class="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-semibold transition duration-200"
-                        :class="
-                            targetLanguage === 'ar'
-                                ? 'bg-primary text-primary-foreground font-bold shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground'
-                        "
-                        @click="setLanguage('ar')"
-                    >
-                        <span>🇪🇬 / 🇸🇦 العربية</span>
-                        <span class="text-2xs opacity-80">(Arabic)</span>
-                    </button>
-                    <button
-                        type="button"
-                        class="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-1.5 text-xs font-semibold transition duration-200"
-                        :class="
-                            targetLanguage === 'en'
-                                ? 'bg-primary text-primary-foreground font-bold shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground'
-                        "
-                        @click="setLanguage('en')"
-                    >
-                        <span>🇬🇧 English</span>
-                        <span class="text-2xs opacity-80">(الإنجليزية)</span>
-                    </button>
+                <div class="relative flex-1">
+                    <Search
+                        class="text-muted-foreground pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                    />
+                    <input
+                        v-model="searchQuery"
+                        type="text"
+                        :placeholder="t('subtitles.title_or_keywords')"
+                        class="cf-field placeholder:text-muted-foreground w-full ps-9 pe-4 text-xs"
+                    />
                 </div>
-
-                <!-- Custom Search Bar -->
-                <form
-                    class="flex flex-1 items-center gap-2"
-                    @submit.prevent="fetchSubtitles"
+                <button
+                    type="submit"
+                    :disabled="isLoading"
+                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-4 text-xs font-bold transition disabled:opacity-50"
                 >
-                    <div class="relative flex-1">
-                        <Search
-                            class="text-muted-foreground pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2"
-                        />
-                        <input
-                            v-model="searchQuery"
-                            type="text"
-                            :placeholder="t('subtitles.title_or_keywords')"
-                            class="cf-field placeholder:text-muted-foreground w-full ps-9 pe-4 text-xs"
-                        />
-                    </div>
-                    <button
-                        type="submit"
-                        :disabled="isLoading"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-4 text-xs font-bold transition disabled:opacity-50"
-                    >
-                        <RefreshCw v-if="!isLoading" class="h-3.5 w-3.5" />
-                        <Loader2
-                            v-else
-                            class="text-primary h-3.5 w-3.5 animate-spin"
-                        />
-                        <span>{{ t('common.search') }}</span>
-                    </button>
+                    <RefreshCw v-if="!isLoading" class="h-3.5 w-3.5" />
+                    <Loader2
+                        v-else
+                        class="text-primary h-3.5 w-3.5 animate-spin"
+                    />
+                    <span>{{ t('common.search') }}</span>
+                </button>
 
+                <button
+                    v-if="targetLanguage === 'ar'"
+                    type="button"
+                    :disabled="isTranslating"
+                    @click="handleGenerateArabicFromEnglish"
+                    class="border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition active:scale-95 disabled:opacity-50"
+                    :title="t('subtitles.translate_full_ar_from_en')"
+                >
+                    <Loader2
+                        v-if="isTranslating"
+                        class="h-3.5 w-3.5 animate-spin"
+                    />
+                    <Sparkles v-else class="text-primary h-3.5 w-3.5" />
+                    <span>{{
+                        isTranslating
+                            ? t('subtitles.translating_short')
+                            : t('subtitles.translate_from_en')
+                    }}</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Content Body: Subtitle Result List -->
+        <div
+            class="custom-scrollbar min-h-[300px] flex-1 space-y-3 overflow-y-auto p-6"
+        >
+            <!-- Loading State -->
+            <div
+                v-if="isLoading"
+                class="text-muted-foreground flex flex-col items-center justify-center gap-3 py-16"
+            >
+                <Loader2 class="text-primary h-8 w-8 animate-spin" />
+                <p class="text-foreground text-sm font-medium">
+                    {{
+                        t(
+                            'subtitles.aggregating_subtitles_from_free_high_speed',
+                        )
+                    }}
+                </p>
+                <p class="text-muted-foreground text-xs">
+                    {{
+                        t(
+                            'subtitles.querying_subsense_yts_subs_opensubtitles_and',
+                        )
+                    }}
+                </p>
+            </div>
+
+            <!-- Empty State -->
+            <div
+                v-else-if="filteredResults.length === 0 && hasSearched"
+                class="flex flex-col items-center justify-center px-4 py-16 text-center"
+            >
+                <div
+                    class="border-border/80 bg-muted/40 text-muted-foreground mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border"
+                >
+                    <AlertCircle class="h-6 w-6" />
+                </div>
+                <h3 class="text-foreground mb-1 text-sm font-semibold">
+                    {{
+                        targetLanguage === 'ar'
+                            ? 'لا توجد ترجمة متوفرة لهذا الاسم'
+                            : 'No Subtitles Found'
+                    }}
+                </h3>
+                <p class="text-muted-foreground mb-4 max-w-sm text-xs">
+                    {{
+                        targetLanguage === 'ar'
+                            ? 'حاول اختصار اسم البحث أعلاه (مثلاً كتابة الكلمة الأولى فقط أو اسم السلسلة) ثم النقر على Search مجدداً.'
+                            : 'Try adjusting or shortening your search query keywords above, or switch language.'
+                    }}
+                </p>
+                <button
+                    type="button"
+                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 cursor-pointer rounded-xl border px-4 py-2 text-xs font-bold transition"
+                    @click="fetchSubtitles"
+                >
+                    {{ t('subtitles.retry_search') }}
+                </button>
+
+                <!-- Instant Arabic Translation Fallback Box -->
+                <div
+                    v-if="targetLanguage === 'ar'"
+                    class="border-primary/35 bg-primary/10 mx-auto mt-6 flex max-w-md flex-col items-center gap-2 rounded-2xl border p-4"
+                >
+                    <div
+                        class="text-primary flex items-center gap-2 text-xs font-bold"
+                    >
+                        <Sparkles class="h-4 w-4 animate-pulse" />
+                        <span>{{
+                            t('subtitles.instant_translation_title')
+                        }}</span>
+                    </div>
+                    <p class="text-muted-foreground text-center text-xs">
+                        {{ t('subtitles.instant_translation_desc') }}
+                    </p>
                     <button
-                        v-if="targetLanguage === 'ar'"
                         type="button"
                         :disabled="isTranslating"
                         @click="handleGenerateArabicFromEnglish"
-                        class="border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition active:scale-95 disabled:opacity-50"
-                        :title="t('subtitles.translate_full_ar_from_en')"
+                        class="bg-primary text-primary-foreground shadow-primary/25 mt-1 flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition hover:brightness-105 active:scale-95 disabled:opacity-50"
                     >
                         <Loader2
                             v-if="isTranslating"
-                            class="h-3.5 w-3.5 animate-spin"
+                            class="h-4 w-4 animate-spin"
                         />
-                        <Sparkles v-else class="text-primary h-3.5 w-3.5" />
+                        <Sparkles v-else class="h-4 w-4" />
                         <span>{{
                             isTranslating
-                                ? t('subtitles.translating_short')
-                                : t('subtitles.translate_from_en')
+                                ? t('subtitles.translating_action')
+                                : t('subtitles.generate_ar_from_en_now')
                         }}</span>
                     </button>
-                </form>
+                </div>
             </div>
 
-            <!-- Content Body: Subtitle Result List -->
+            <!-- Result Cards List -->
             <div
-                class="custom-scrollbar min-h-[300px] flex-1 space-y-3 overflow-y-auto p-6"
+                v-for="sub in filteredResults"
+                :key="sub.subtitle_id"
+                class="cf-glass group border-border/80 hover:border-primary/45 flex flex-col justify-between gap-4 rounded-2xl border p-4 transition sm:flex-row sm:items-center"
             >
-                <!-- Loading State -->
-                <div
-                    v-if="isLoading"
-                    class="text-muted-foreground flex flex-col items-center justify-center gap-3 py-16"
-                >
-                    <Loader2 class="text-primary h-8 w-8 animate-spin" />
-                    <p class="text-foreground text-sm font-medium">
-                        {{
-                            t(
-                                'subtitles.aggregating_subtitles_from_free_high_speed',
-                            )
-                        }}
-                    </p>
-                    <p class="text-muted-foreground text-xs">
-                        {{
-                            t(
-                                'subtitles.querying_subsense_yts_subs_opensubtitles_and',
-                            )
-                        }}
+                <div class="min-w-0 flex-1 space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Provider Badge -->
+                        <span
+                            class="text-2xs rounded-md border px-2 py-0.5 font-bold tracking-wide uppercase"
+                            :class="{
+                                'border-primary/30 bg-primary/10 text-primary':
+                                    sub.provider.includes('SubSense') ||
+                                    sub.provider.includes('OpenSubtitles'),
+                                'border-success-500/30 bg-success-500/10 text-success-400':
+                                    sub.provider.includes('YTS'),
+                                'border-accent-500/30 bg-accent-500/10 text-accent-400':
+                                    sub.provider.includes('SubDL'),
+                                'border-border bg-muted text-muted-foreground':
+                                    !sub.provider.includes('SubSense') &&
+                                    !sub.provider.includes('YTS') &&
+                                    !sub.provider.includes('SubDL'),
+                            }"
+                        >
+                            {{ sub.provider }}
+                        </span>
+
+                        <!-- Format Badge -->
+                        <span
+                            class="border-border/80 bg-muted/60 text-foreground text-2xs rounded-md border px-2 py-0.5 font-mono font-bold uppercase"
+                        >
+                            {{ sub.format || 'SRT' }}
+                        </span>
+
+                        <!-- Language Badge -->
+                        <span
+                            class="bg-muted/40 text-muted-foreground text-2xs rounded-md px-2 py-0.5 font-semibold"
+                        >
+                            {{
+                                sub.language === 'ar' || sub.language === 'ara'
+                                    ? 'العربية (Arabic)'
+                                    : 'English'
+                            }}
+                        </span>
+
+                        <!-- Rating/Downloads if available -->
+                        <span
+                            v-if="sub.rating && sub.rating > 0"
+                            class="text-warning-400 text-2xs flex items-center gap-1 font-bold tabular-nums"
+                        >
+                            <Star
+                                class="fill-warning-400 text-warning-400 h-3 w-3"
+                            />
+                            <span>{{ sub.rating.toFixed(1) }}</span>
+                        </span>
+                        <span
+                            v-if="sub.downloads && sub.downloads > 0"
+                            class="text-muted-foreground text-2xs tabular-nums"
+                        >
+                            · {{ sub.downloads.toLocaleString() }}
+                            {{ t('subtitles.downloads') }}
+                        </span>
+                    </div>
+
+                    <!-- Subtitle Release File Name -->
+                    <p
+                        class="text-foreground group-hover:text-primary line-clamp-2 font-mono text-xs font-medium break-all transition"
+                    >
+                        {{ sub.release || sub.file_name }}
                     </p>
                 </div>
 
-                <!-- Empty State -->
-                <div
-                    v-else-if="filteredResults.length === 0 && hasSearched"
-                    class="flex flex-col items-center justify-center px-4 py-16 text-center"
-                >
-                    <div
-                        class="border-border/80 bg-muted/40 text-muted-foreground mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border"
-                    >
-                        <AlertCircle class="h-6 w-6" />
-                    </div>
-                    <h3 class="text-foreground mb-1 text-sm font-semibold">
-                        {{
-                            targetLanguage === 'ar'
-                                ? 'لا توجد ترجمة متوفرة لهذا الاسم'
-                                : 'No Subtitles Found'
-                        }}
-                    </h3>
-                    <p class="text-muted-foreground mb-4 max-w-sm text-xs">
-                        {{
-                            targetLanguage === 'ar'
-                                ? 'حاول اختصار اسم البحث أعلاه (مثلاً كتابة الكلمة الأولى فقط أو اسم السلسلة) ثم النقر على Search مجدداً.'
-                                : 'Try adjusting or shortening your search query keywords above, or switch language.'
-                        }}
-                    </p>
+                <!-- Action Button: Download & Apply -->
+                <div class="flex shrink-0 items-center">
                     <button
                         type="button"
-                        class="cf-glass border-border/80 text-foreground hover:border-primary/40 cursor-pointer rounded-xl border px-4 py-2 text-xs font-bold transition"
-                        @click="fetchSubtitles"
+                        :disabled="isDownloadingId !== null"
+                        class="flex min-h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition sm:w-auto"
+                        :class="
+                            isDownloadingId === sub.subtitle_id
+                                ? 'bg-primary/80 text-primary-foreground cursor-wait'
+                                : 'bg-primary text-primary-foreground shadow-primary/25 hover:brightness-105 active:scale-95'
+                        "
+                        @click="handleDownload(sub)"
                     >
-                        {{ t('subtitles.retry_search') }}
+                        <Loader2
+                            v-if="isDownloadingId === sub.subtitle_id"
+                            class="h-3.5 w-3.5 animate-spin"
+                        />
+                        <Download v-else class="h-3.5 w-3.5" />
+                        <span>{{
+                            isDownloadingId === sub.subtitle_id
+                                ? t('subtitles.downloading')
+                                : t('subtitles.download_and_apply')
+                        }}</span>
                     </button>
-
-                    <!-- Instant Arabic Translation Fallback Box -->
-                    <div
-                        v-if="targetLanguage === 'ar'"
-                        class="border-primary/35 bg-primary/10 mx-auto mt-6 flex max-w-md flex-col items-center gap-2 rounded-2xl border p-4"
-                    >
-                        <div
-                            class="text-primary flex items-center gap-2 text-xs font-bold"
-                        >
-                            <Sparkles class="h-4 w-4 animate-pulse" />
-                            <span>{{
-                                t('subtitles.instant_translation_title')
-                            }}</span>
-                        </div>
-                        <p class="text-muted-foreground text-center text-xs">
-                            {{ t('subtitles.instant_translation_desc') }}
-                        </p>
-                        <button
-                            type="button"
-                            :disabled="isTranslating"
-                            @click="handleGenerateArabicFromEnglish"
-                            class="bg-primary text-primary-foreground shadow-primary/25 mt-1 flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition hover:brightness-105 active:scale-95 disabled:opacity-50"
-                        >
-                            <Loader2
-                                v-if="isTranslating"
-                                class="h-4 w-4 animate-spin"
-                            />
-                            <Sparkles v-else class="h-4 w-4" />
-                            <span>{{
-                                isTranslating
-                                    ? t('subtitles.translating_action')
-                                    : t('subtitles.generate_ar_from_en_now')
-                            }}</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Result Cards List -->
-                <div
-                    v-for="sub in filteredResults"
-                    :key="sub.subtitle_id"
-                    class="cf-glass group border-border/80 hover:border-primary/45 flex flex-col justify-between gap-4 rounded-2xl border p-4 transition sm:flex-row sm:items-center"
-                >
-                    <div class="min-w-0 flex-1 space-y-1.5">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <!-- Provider Badge -->
-                            <span
-                                class="text-2xs rounded-md border px-2 py-0.5 font-bold tracking-wide uppercase"
-                                :class="{
-                                    'border-primary/30 bg-primary/10 text-primary':
-                                        sub.provider.includes('SubSense') ||
-                                        sub.provider.includes('OpenSubtitles'),
-                                    'border-success-500/30 bg-success-500/10 text-success-400':
-                                        sub.provider.includes('YTS'),
-                                    'border-accent-500/30 bg-accent-500/10 text-accent-400':
-                                        sub.provider.includes('SubDL'),
-                                    'border-border bg-muted text-muted-foreground':
-                                        !sub.provider.includes('SubSense') &&
-                                        !sub.provider.includes('YTS') &&
-                                        !sub.provider.includes('SubDL'),
-                                }"
-                            >
-                                {{ sub.provider }}
-                            </span>
-
-                            <!-- Format Badge -->
-                            <span
-                                class="border-border/80 bg-muted/60 text-foreground text-2xs rounded-md border px-2 py-0.5 font-mono font-bold uppercase"
-                            >
-                                {{ sub.format || 'SRT' }}
-                            </span>
-
-                            <!-- Language Badge -->
-                            <span
-                                class="bg-muted/40 text-muted-foreground text-2xs rounded-md px-2 py-0.5 font-semibold"
-                            >
-                                {{
-                                    sub.language === 'ar' ||
-                                    sub.language === 'ara'
-                                        ? 'العربية (Arabic)'
-                                        : 'English'
-                                }}
-                            </span>
-
-                            <!-- Rating/Downloads if available -->
-                            <span
-                                v-if="sub.rating && sub.rating > 0"
-                                class="text-warning-400 text-2xs flex items-center gap-1 font-bold tabular-nums"
-                            >
-                                <Star
-                                    class="fill-warning-400 text-warning-400 h-3 w-3"
-                                />
-                                <span>{{ sub.rating.toFixed(1) }}</span>
-                            </span>
-                            <span
-                                v-if="sub.downloads && sub.downloads > 0"
-                                class="text-muted-foreground text-2xs tabular-nums"
-                            >
-                                · {{ sub.downloads.toLocaleString() }}
-                                {{ t('subtitles.downloads') }}
-                            </span>
-                        </div>
-
-                        <!-- Subtitle Release File Name -->
-                        <p
-                            class="text-foreground group-hover:text-primary line-clamp-2 font-mono text-xs font-medium break-all transition"
-                        >
-                            {{ sub.release || sub.file_name }}
-                        </p>
-                    </div>
-
-                    <!-- Action Button: Download & Apply -->
-                    <div class="flex shrink-0 items-center">
-                        <button
-                            type="button"
-                            :disabled="isDownloadingId !== null"
-                            class="flex min-h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-lg transition sm:w-auto"
-                            :class="
-                                isDownloadingId === sub.subtitle_id
-                                    ? 'bg-primary/80 text-primary-foreground cursor-wait'
-                                    : 'bg-primary text-primary-foreground shadow-primary/25 hover:brightness-105 active:scale-95'
-                            "
-                            @click="handleDownload(sub)"
-                        >
-                            <Loader2
-                                v-if="isDownloadingId === sub.subtitle_id"
-                                class="h-3.5 w-3.5 animate-spin"
-                            />
-                            <Download v-else class="h-3.5 w-3.5" />
-                            <span>{{
-                                isDownloadingId === sub.subtitle_id
-                                    ? t('subtitles.downloading')
-                                    : t('subtitles.download_and_apply')
-                            }}</span>
-                        </button>
-                    </div>
                 </div>
             </div>
+        </div>
 
-            <!-- Footer -->
+        <template #footer>
             <div
-                class="border-border/70 bg-background/40 text-muted-foreground flex items-center justify-between border-t px-6 py-4 text-xs"
+                class="text-muted-foreground flex w-full items-center justify-between gap-3 text-xs"
             >
                 <div class="flex items-center gap-2">
                     <span
@@ -636,14 +622,10 @@ watch(
                     }}</span>
                 </div>
 
-                <button
-                    type="button"
-                    class="cf-glass border-border/80 text-foreground hover:border-primary/40 cursor-pointer rounded-xl border px-4 py-1.5 font-bold transition"
-                    @click="emit('close')"
-                >
+                <Button variant="outline" size="sm" @click="emit('close')">
                     {{ t('common.close') }}
-                </button>
+                </Button>
             </div>
-        </div>
-    </div>
+        </template>
+    </BaseModal>
 </template>

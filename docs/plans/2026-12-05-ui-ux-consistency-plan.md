@@ -120,6 +120,8 @@ Tests: feature tests stay green. Vue type-check and build pass. Snapshot or a11y
 
 ### Phase 3 — Move modals onto `AppDialog` (22 files)
 
+> Done 2026-12-05: page modals use `BaseModal` (reka dialog); the Organizer execute confirm uses `ConfirmModal`; player panels use `components/player/PlayerPanel.vue` (stays inside the player so it shows in fullscreen, focus trapped, Esc left to the player's shortcut handler); the mobile menu drawer gained a focus trap.
+
 In priority order:
 
 1. The worst for accessibility, all with no Esc and no trap: `UnifiedJobCenterModal`, `TorrentSuggestionsModal`, `AddDownloadModal`, `DownloaderGuideModal`, `DownloaderSettingsModal`, `OrganizerItemCorrectionModal`, `OrganizerBatchCorrectionModal`, `FastOrganizeModal`, `ScoutSeriesInspectorModal`.

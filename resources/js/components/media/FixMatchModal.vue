@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted, computed } from 'vue';
+import { ref, watch, computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { api, isHttpError } from '@/lib/http';
 import {
@@ -19,6 +19,7 @@ import {
     updateMetadata as updateSeriesMetadata,
 } from '@/routes/api/series';
 import { Check, AlertCircle } from '@lucide/vue';
+import BaseModal from '@/components/common/BaseModal.vue';
 import FixMatchCollectionTab from './fix-match/FixMatchCollectionTab.vue';
 import FixMatchDirectIdTab from './fix-match/FixMatchDirectIdTab.vue';
 import FixMatchHeader from './fix-match/FixMatchHeader.vue';
@@ -92,20 +93,6 @@ const form = ref<ManualMetadataForm>({
     overview_ar: '',
     poster_path: '',
     backdrop_path: '',
-});
-
-const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && props.show) {
-        closeModal();
-    }
-};
-
-onMounted(() => {
-    window.addEventListener('keydown', handleKeyDown);
-});
-
-onUnmounted(() => {
-    window.removeEventListener('keydown', handleKeyDown);
 });
 
 const closeModal = () => {
@@ -451,122 +438,113 @@ const saveManualEdit = async () => {
 </script>
 
 <template>
-    <div
-        v-if="show"
-        class="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
-        @click.self="closeModal"
+    <BaseModal
+        :open="show"
+        :title="t('media_detail.fix_match.title')"
+        size="lg"
+        class="max-h-[92dvh]"
+        @close="closeModal"
     >
+        <template #header>
+            <FixMatchHeader :item="item" :is-series-type="isSeriesType" />
+        </template>
+
+        <!-- Full Physical Storage Location Bar -->
+        <FixMatchLocationBar
+            :item="item"
+            :is-series-type="isSeriesType"
+            :copied-path="copiedPath"
+            @copy="copyFilePath"
+        />
+
+        <!-- Tab Navigation & Action Bar -->
+        <FixMatchToolbar
+            v-model:active-tab="activeTab"
+            :is-series-type="isSeriesType"
+            :is-renaming="isRenaming"
+            :is-searching="isSearching"
+            @open-collection="switchToCollectionTab"
+            @rename="renamePhysicalFile"
+            @reparse="reparseFilename"
+            @convert="convertMediaType"
+            @delete="triggerDeleteIndex"
+        />
+
+        <!-- Error and Success Banners -->
         <div
-            class="cf-glass-elevated border-border/80 relative flex max-h-[92vh] w-full max-w-2xl flex-col space-y-4 rounded-3xl border p-6 shadow-2xl lg:p-8"
+            v-if="searchError"
+            class="border-danger-500/30 bg-danger-500/10 text-danger-300 flex shrink-0 items-center gap-2 rounded-xl border p-3 text-xs"
         >
-            <!-- Modal Header -->
-            <FixMatchHeader
-                :item="item"
-                :is-series-type="isSeriesType"
-                @close="closeModal"
-            />
-
-            <!-- Full Physical Storage Location Bar -->
-            <FixMatchLocationBar
-                :item="item"
-                :is-series-type="isSeriesType"
-                :copied-path="copiedPath"
-                @copy="copyFilePath"
-            />
-
-            <!-- Tab Navigation & Action Bar -->
-            <FixMatchToolbar
-                v-model:active-tab="activeTab"
-                :is-series-type="isSeriesType"
-                :is-renaming="isRenaming"
-                :is-searching="isSearching"
-                @open-collection="switchToCollectionTab"
-                @rename="renamePhysicalFile"
-                @reparse="reparseFilename"
-                @convert="convertMediaType"
-                @delete="triggerDeleteIndex"
-            />
-
-            <!-- Error and Success Banners -->
-            <div
-                v-if="searchError"
-                class="border-danger-500/30 bg-danger-500/10 text-danger-300 flex shrink-0 items-center gap-2 rounded-xl border p-3 text-xs"
-            >
-                <AlertCircle class="h-4 w-4 shrink-0" />
-                <span>{{ searchError }}</span>
-            </div>
-            <div
-                v-if="successMessage"
-                class="border-success-500/30 bg-success-500/10 text-success-300 flex shrink-0 items-center gap-2 rounded-xl border p-3 text-xs"
-            >
-                <Check class="h-4 w-4 shrink-0" />
-                <span>{{ successMessage }}</span>
-            </div>
-
-            <!-- Optional: Auto-Rename Checkbox Option -->
-            <div
-                class="text-muted-foreground flex items-center gap-2 px-1 text-xs"
-            >
-                <label
-                    class="flex cursor-pointer items-center gap-2 select-none"
-                >
-                    <input
-                        v-model="autoRenameFile"
-                        type="checkbox"
-                        class="text-accent-500 focus:ring-accent-500 rounded border-white/20 bg-surface-raised"
-                    />
-                    <span>
-                        {{
-                            isSeriesType
-                                ? t('media_detail.fix_match.auto_rename_series')
-                                : t('media_detail.fix_match.auto_rename_movie')
-                        }}
-                    </span>
-                </label>
-            </div>
-
-            <!-- Tab 1: Live Online Search -->
-            <FixMatchSearchTab
-                v-if="activeTab === 'search'"
-                v-model:search-query="searchQuery"
-                v-model:search-year="searchYear"
-                :search-results="searchResults"
-                :is-searching="isSearching"
-                :is-saving="isSaving"
-                @search="performSearch"
-                @apply="applyMatch"
-            />
-
-            <!-- Tab 2: Direct ID Lookup -->
-            <FixMatchDirectIdTab
-                v-if="activeTab === 'direct_id'"
-                v-model:direct-id-input="directIdInput"
-                :is-searching="isSearching"
-                @lookup="lookupAndApplyDirectId"
-            />
-
-            <!-- Tab 3: Manual Edit Form -->
-            <FixMatchManualTab
-                v-if="activeTab === 'manual'"
-                v-model:form="form"
-                :is-saving="isSaving"
-                @open-collection="switchToCollectionTab"
-                @save="saveManualEdit"
-            />
-
-            <!-- Tab 4: Collection Management -->
-            <FixMatchCollectionTab
-                v-if="activeTab === 'collection'"
-                :key="collectionTabKey"
-                v-model:collection-list="collectionList"
-                v-model:collection-search-filter="collectionSearchFilter"
-                v-model:reorganize-disk-folder="reorganizeDiskFolder"
-                v-model:search-error="searchError"
-                v-model:success-message="successMessage"
-                :item="item"
-                @patch-item="patchItem"
-                @updated="emit('updated', $event)"
-            />
+            <AlertCircle class="h-4 w-4 shrink-0" />
+            <span>{{ searchError }}</span>
         </div>
-    </div>
+        <div
+            v-if="successMessage"
+            class="border-success-500/30 bg-success-500/10 text-success-300 flex shrink-0 items-center gap-2 rounded-xl border p-3 text-xs"
+        >
+            <Check class="h-4 w-4 shrink-0" />
+            <span>{{ successMessage }}</span>
+        </div>
+
+        <!-- Optional: Auto-Rename Checkbox Option -->
+        <div class="text-muted-foreground flex items-center gap-2 px-1 text-xs">
+            <label class="flex cursor-pointer items-center gap-2 select-none">
+                <input
+                    v-model="autoRenameFile"
+                    type="checkbox"
+                    class="text-accent-500 focus:ring-accent-500 bg-surface-raised rounded border-white/20"
+                />
+                <span>
+                    {{
+                        isSeriesType
+                            ? t('media_detail.fix_match.auto_rename_series')
+                            : t('media_detail.fix_match.auto_rename_movie')
+                    }}
+                </span>
+            </label>
+        </div>
+
+        <!-- Tab 1: Live Online Search -->
+        <FixMatchSearchTab
+            v-if="activeTab === 'search'"
+            v-model:search-query="searchQuery"
+            v-model:search-year="searchYear"
+            :search-results="searchResults"
+            :is-searching="isSearching"
+            :is-saving="isSaving"
+            @search="performSearch"
+            @apply="applyMatch"
+        />
+
+        <!-- Tab 2: Direct ID Lookup -->
+        <FixMatchDirectIdTab
+            v-if="activeTab === 'direct_id'"
+            v-model:direct-id-input="directIdInput"
+            :is-searching="isSearching"
+            @lookup="lookupAndApplyDirectId"
+        />
+
+        <!-- Tab 3: Manual Edit Form -->
+        <FixMatchManualTab
+            v-if="activeTab === 'manual'"
+            v-model:form="form"
+            :is-saving="isSaving"
+            @open-collection="switchToCollectionTab"
+            @save="saveManualEdit"
+        />
+
+        <!-- Tab 4: Collection Management -->
+        <FixMatchCollectionTab
+            v-if="activeTab === 'collection'"
+            :key="collectionTabKey"
+            v-model:collection-list="collectionList"
+            v-model:collection-search-filter="collectionSearchFilter"
+            v-model:reorganize-disk-folder="reorganizeDiskFolder"
+            v-model:search-error="searchError"
+            v-model:success-message="successMessage"
+            :item="item"
+            @patch-item="patchItem"
+            @updated="emit('updated', $event)"
+        />
+    </BaseModal>
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Sparkles, X } from '@lucide/vue';
+import { Sparkles } from '@lucide/vue';
+import { DialogTitle } from '@/components/ui/dialog';
 import { useI18n } from '@/i18n/useI18n';
 import type { FixMatchItem } from './types';
 
@@ -8,17 +9,11 @@ defineProps<{
     isSeriesType: boolean;
 }>();
 
-const emit = defineEmits<{
-    (e: 'close'): void;
-}>();
-
 const { t } = useI18n();
 </script>
 
 <template>
-    <div
-        class="border-border/70 flex shrink-0 items-center justify-between border-b pb-3"
-    >
+    <div class="flex min-w-0 items-center justify-between">
         <div class="flex min-w-0 items-center gap-3">
             <div
                 class="border-primary/25 bg-primary/12 text-primary shrink-0 rounded-2xl border p-2.5"
@@ -27,11 +22,12 @@ const { t } = useI18n();
             </div>
             <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                    <h3
+                    <DialogTitle
+                        as="h3"
                         class="text-foreground truncate text-lg font-bold tracking-tight"
                     >
                         {{ t('media_detail.fix_match.title') }}
-                    </h3>
+                    </DialogTitle>
                     <span
                         class="border-primary/30 bg-primary/15 text-primary shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold"
                     >
@@ -52,13 +48,5 @@ const { t } = useI18n();
                 </p>
             </div>
         </div>
-        <button
-            :aria-label="t('common.close')"
-            type="button"
-            @click="emit('close')"
-            class="text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 rounded-xl p-2 transition-colors"
-        >
-            <X class="size-5" />
-        </button>
     </div>
 </template>

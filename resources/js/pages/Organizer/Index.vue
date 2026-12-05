@@ -13,7 +13,8 @@ import { useOrganizerExecution } from '@/composables/useOrganizerExecution';
 import { useToast } from '@/composables/useToast';
 import { api } from '@/lib/http';
 import { status as planStatusRoute } from '@/routes/api/organizer/plan';
-import { HardDrive, Play, Check, X } from '@lucide/vue';
+import { HardDrive, Check } from '@lucide/vue';
+import ConfirmModal from '@/components/common/ConfirmModal.vue';
 
 const OrganizerDryRunStep = defineAsyncComponent(
     () => import('@/components/organizer/OrganizerDryRunStep.vue'),
@@ -35,7 +36,7 @@ const props = defineProps<{
     watcherStatus?: Record<string, unknown> | null;
 }>();
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
 const toast = useToast();
 
 // Moving files runs as an app-wide job (it keeps going on other pages and after a reload).
@@ -468,175 +469,126 @@ const resetWorkflow = () => {
         />
 
         <!-- Step 2 Execution Confirmation Modal (Move vs Copy selection at the end) -->
-        <div
-            v-if="showExecutionConfirmModal"
-            class="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
-            :dir="isRTL ? 'rtl' : 'ltr'"
-            @click.self="showExecutionConfirmModal = false"
+        <ConfirmModal
+            :show="showExecutionConfirmModal"
+            :title="t('organizer.confirm_title')"
+            :message="t('organizer.confirm_desc')"
+            :confirm-text="t('organizer.confirm_btn')"
+            :cancel-text="t('organizer.cancel')"
+            type="info"
+            @confirm="confirmAndExecutePlan"
+            @close="showExecutionConfirmModal = false"
         >
-            <div
-                class="cf-glass-elevated border-border/80 bg-card/95 relative flex w-full max-w-lg flex-col overflow-hidden rounded-3xl border shadow-2xl"
-            >
+            <div class="mt-4 space-y-5 text-xs">
+                <!-- Summary info -->
                 <div
-                    class="border-border/70 bg-background/40 flex items-center justify-between border-b px-6 py-5"
+                    class="cf-glass border-border/80 space-y-2 rounded-2xl border p-4"
                 >
-                    <div class="flex items-center gap-3">
-                        <div
-                            class="border-primary/35 bg-primary/15 text-primary flex h-10 w-10 items-center justify-center rounded-2xl border"
+                    <div class="flex items-center justify-between">
+                        <span class="text-muted-foreground font-semibold">{{
+                            t('organizer.approved_files')
+                        }}</span>
+                        <span
+                            class="text-foreground font-mono font-bold tabular-nums"
+                            >{{
+                                localPlanItems.filter(
+                                    (i) => i.status === 'ready',
+                                ).length
+                            }}
+                            {{ t('common.files') }}</span
                         >
-                            <Play class="h-5 w-5 fill-current" />
-                        </div>
-                        <div>
-                            <h3
-                                class="text-foreground text-base font-extrabold"
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-muted-foreground font-semibold">{{
+                            t('organizer.target_root')
+                        }}</span>
+                        <span
+                            class="text-primary max-w-[240px] truncate font-mono font-bold"
+                            :title="targetRoot"
+                            >{{ targetRoot }}</span
+                        >
+                    </div>
+                </div>
+
+                <!-- Action selection: Move vs Copy -->
+                <div class="space-y-2">
+                    <label
+                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
+                    >
+                        {{ t('organizer.action_mode') }}
+                    </label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div
+                            @click="executeMode = 'move'"
+                            class="flex cursor-pointer flex-col gap-1.5 rounded-2xl border p-3.5 transition"
+                            :class="
+                                executeMode === 'move'
+                                    ? 'border-primary bg-primary/15 text-primary ring-primary/40 shadow-md ring-1'
+                                    : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/35 hover:text-foreground'
+                            "
+                        >
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-black">{{
+                                    t('organizer.move')
+                                }}</span>
+                                <Check
+                                    v-if="executeMode === 'move'"
+                                    class="text-primary h-4 w-4"
+                                />
+                            </div>
+                            <p
+                                class="text-muted-foreground text-2xs leading-relaxed"
                             >
-                                {{ t('organizer.confirm_title') }}
-                            </h3>
-                            <p class="text-muted-foreground text-xs">
-                                {{ t('organizer.confirm_desc') }}
+                                {{ t('organizer.mode_move_desc') }}
+                            </p>
+                        </div>
+
+                        <div
+                            @click="executeMode = 'copy'"
+                            class="flex cursor-pointer flex-col gap-1.5 rounded-2xl border p-3.5 transition"
+                            :class="
+                                executeMode === 'copy'
+                                    ? 'border-primary bg-primary/15 text-primary ring-primary/40 shadow-md ring-1'
+                                    : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/35 hover:text-foreground'
+                            "
+                        >
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-black">{{
+                                    t('organizer.copy')
+                                }}</span>
+                                <Check
+                                    v-if="executeMode === 'copy'"
+                                    class="text-primary h-4 w-4"
+                                />
+                            </div>
+                            <p
+                                class="text-muted-foreground text-2xs leading-relaxed"
+                            >
+                                {{ t('organizer.mode_copy_desc') }}
                             </p>
                         </div>
                     </div>
-                    <button
-                        :aria-label="t('common.close')"
-                        type="button"
-                        @click="showExecutionConfirmModal = false"
-                        class="border-border/60 bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground flex size-8 cursor-pointer items-center justify-center rounded-xl border transition-colors"
-                    >
-                        <X class="h-4 w-4" />
-                    </button>
                 </div>
 
-                <div class="space-y-5 p-6 text-xs">
-                    <!-- Summary info -->
-                    <div
-                        class="cf-glass border-border/80 space-y-2 rounded-2xl border p-4"
+                <!-- Clean empty folders option -->
+                <div
+                    v-if="executeMode === 'move'"
+                    class="cf-glass border-border/70 rounded-xl border p-3"
+                >
+                    <label
+                        class="text-foreground flex cursor-pointer items-center gap-2 select-none"
                     >
-                        <div class="flex items-center justify-between">
-                            <span class="text-muted-foreground font-semibold">{{
-                                t('organizer.approved_files')
-                            }}</span>
-                            <span
-                                class="text-foreground font-mono font-bold tabular-nums"
-                                >{{
-                                    localPlanItems.filter(
-                                        (i) => i.status === 'ready',
-                                    ).length
-                                }}
-                                {{ t('common.files') }}</span
-                            >
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-muted-foreground font-semibold">{{
-                                t('organizer.target_root')
-                            }}</span>
-                            <span
-                                class="text-primary max-w-[240px] truncate font-mono font-bold"
-                                :title="targetRoot"
-                                >{{ targetRoot }}</span
-                            >
-                        </div>
-                    </div>
-
-                    <!-- Action selection: Move vs Copy -->
-                    <div class="space-y-2">
-                        <label
-                            class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
-                        >
-                            {{ t('organizer.action_mode') }}
-                        </label>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div
-                                @click="executeMode = 'move'"
-                                class="flex cursor-pointer flex-col gap-1.5 rounded-2xl border p-3.5 transition"
-                                :class="
-                                    executeMode === 'move'
-                                        ? 'border-primary bg-primary/15 text-primary ring-primary/40 shadow-md ring-1'
-                                        : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/35 hover:text-foreground'
-                                "
-                            >
-                                <div class="flex items-center justify-between">
-                                    <span class="text-sm font-black">{{
-                                        t('organizer.move')
-                                    }}</span>
-                                    <Check
-                                        v-if="executeMode === 'move'"
-                                        class="text-primary h-4 w-4"
-                                    />
-                                </div>
-                                <p
-                                    class="text-muted-foreground text-2xs leading-relaxed"
-                                >
-                                    {{ t('organizer.mode_move_desc') }}
-                                </p>
-                            </div>
-
-                            <div
-                                @click="executeMode = 'copy'"
-                                class="flex cursor-pointer flex-col gap-1.5 rounded-2xl border p-3.5 transition"
-                                :class="
-                                    executeMode === 'copy'
-                                        ? 'border-primary bg-primary/15 text-primary ring-primary/40 shadow-md ring-1'
-                                        : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/35 hover:text-foreground'
-                                "
-                            >
-                                <div class="flex items-center justify-between">
-                                    <span class="text-sm font-black">{{
-                                        t('organizer.copy')
-                                    }}</span>
-                                    <Check
-                                        v-if="executeMode === 'copy'"
-                                        class="text-primary h-4 w-4"
-                                    />
-                                </div>
-                                <p
-                                    class="text-muted-foreground text-2xs leading-relaxed"
-                                >
-                                    {{ t('organizer.mode_copy_desc') }}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Clean empty folders option -->
-                    <div
-                        v-if="executeMode === 'move'"
-                        class="cf-glass border-border/70 rounded-xl border p-3"
-                    >
-                        <label
-                            class="text-foreground flex cursor-pointer items-center gap-2 select-none"
-                        >
-                            <input
-                                type="checkbox"
-                                v-model="cleanupEmptyFolders"
-                                class="border-border bg-card text-primary cursor-pointer rounded"
-                            />
-                            <span class="text-xs font-bold">{{
-                                t('organizer.clean_empty_folders')
-                            }}</span>
-                        </label>
-                    </div>
-
-                    <!-- Action buttons -->
-                    <div class="flex items-center justify-end gap-3 pt-2">
-                        <button
-                            type="button"
-                            @click="showExecutionConfirmModal = false"
-                            class="cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground h-10 cursor-pointer rounded-xl border px-4 font-bold transition-colors"
-                        >
-                            {{ t('organizer.cancel') }}
-                        </button>
-                        <button
-                            type="button"
-                            @click="confirmAndExecutePlan"
-                            class="bg-primary text-primary-foreground shadow-primary/25 flex h-10 cursor-pointer items-center gap-2 rounded-xl px-6 font-black shadow-lg transition hover:brightness-105 active:scale-95"
-                        >
-                            <Play class="h-4 w-4 fill-current" />
-                            <span>{{ t('organizer.confirm_btn') }}</span>
-                        </button>
-                    </div>
+                        <input
+                            type="checkbox"
+                            v-model="cleanupEmptyFolders"
+                            class="border-border bg-card text-primary cursor-pointer rounded"
+                        />
+                        <span class="text-xs font-bold">{{
+                            t('organizer.clean_empty_folders')
+                        }}</span>
+                    </label>
                 </div>
             </div>
-        </div>
+        </ConfirmModal>
     </div>
 </template>

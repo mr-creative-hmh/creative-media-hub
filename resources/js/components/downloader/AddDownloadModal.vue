@@ -8,6 +8,8 @@ import {
     DownloaderSettings,
 } from '@/composables/useDownloader';
 import TorrentFileSelector from '@/components/downloader/TorrentFileSelector.vue';
+import BaseModal from '@/components/common/BaseModal.vue';
+import { Button } from '@/components/ui/button';
 import {
     DownloadCloud,
     Sparkles,
@@ -191,317 +193,258 @@ const handleAddSubmit = async () => {
 </script>
 
 <template>
-    <transition name="fade">
-        <div
-            v-if="open"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
-            @click.self="emit('close')"
-        >
-            <div
-                class="cf-glass-elevated border-border/80 flex max-h-[92vh] w-full max-w-2xl flex-col space-y-5 rounded-3xl border p-6 shadow-2xl sm:p-8"
+    <BaseModal
+        :open="open"
+        :title="t('downloader.add_download_torrent_job')"
+        :icon="DownloadCloud"
+        size="lg"
+        body-class="custom-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6"
+        @close="emit('close')"
+    >
+        <!-- Mode Selector: Direct vs Torrent -->
+        <div>
+            <label
+                class="text-muted-foreground mb-1.5 block text-xs font-bold"
+                >{{ t('downloader.download_mode') }}</label
             >
-                <div
-                    class="border-border/70 flex items-center justify-between border-b pb-3"
+            <div class="grid grid-cols-2 gap-2">
+                <button
+                    type="button"
+                    @click="downloadMode = 'torrent'"
+                    class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition"
+                    :class="
+                        downloadMode === 'torrent'
+                            ? 'border-accent-400 bg-accent-600 shadow-accent-600/30 text-white shadow-md'
+                            : 'text-muted-foreground border-white/10 bg-white/5 hover:text-white'
+                    "
                 >
-                    <h3
-                        class="text-foreground flex items-center gap-2 text-base font-extrabold"
-                    >
-                        <DownloadCloud class="text-primary size-5" />
-                        <span>{{
-                            t('downloader.add_download_torrent_job')
-                        }}</span>
-                    </h3>
-                </div>
-
-                <div
-                    class="custom-scrollbar flex-1 space-y-4 overflow-y-auto pr-1"
+                    <Magnet class="h-4 w-4" />
+                    <span>🧲 {{ t('downloader.torrent_magnet_file') }}</span>
+                </button>
+                <button
+                    type="button"
+                    @click="downloadMode = 'direct'"
+                    class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition"
+                    :class="
+                        downloadMode === 'direct'
+                            ? 'border-accent-400 bg-accent-500 shadow-accent-500/30 text-surface font-black shadow-md'
+                            : 'text-muted-foreground border-white/10 bg-white/5 hover:text-white'
+                    "
                 >
-                    <!-- Mode Selector: Direct vs Torrent -->
-                    <div>
-                        <label
-                            class="text-muted-foreground mb-1.5 block text-xs font-bold"
-                            >{{ t('downloader.download_mode') }}</label
-                        >
-                        <div class="grid grid-cols-2 gap-2">
-                            <button
-                                type="button"
-                                @click="downloadMode = 'torrent'"
-                                class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition"
-                                :class="
-                                    downloadMode === 'torrent'
-                                        ? 'border-accent-400 bg-accent-600 shadow-accent-600/30 text-white shadow-md'
-                                        : 'text-muted-foreground border-white/10 bg-white/5 hover:text-white'
-                                "
-                            >
-                                <Magnet class="h-4 w-4" />
-                                <span
-                                    >🧲
-                                    {{
-                                        t('downloader.torrent_magnet_file')
-                                    }}</span
-                                >
-                            </button>
-                            <button
-                                type="button"
-                                @click="downloadMode = 'direct'"
-                                class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition"
-                                :class="
-                                    downloadMode === 'direct'
-                                        ? 'border-accent-400 bg-accent-500 shadow-accent-500/30 text-surface font-black shadow-md'
-                                        : 'text-muted-foreground border-white/10 bg-white/5 hover:text-white'
-                                "
-                            >
-                                <Zap class="h-4 w-4" />
-                                <span
-                                    >⚡
-                                    {{
-                                        t('downloader.direct_http_stream')
-                                    }}</span
-                                >
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- URL or File Input -->
-                    <div>
-                        <div class="mb-1 flex items-center justify-between">
-                            <label
-                                class="text-muted-foreground text-xs font-bold"
-                            >
-                                {{
-                                    downloadMode === 'torrent'
-                                        ? t(
-                                              'downloader.magnet_link_or_torrent_file_url',
-                                          )
-                                        : t('downloader.direct_file_url')
-                                }}
-                            </label>
-                            <span
-                                v-if="isInspecting || isUploadingTorrent"
-                                class="text-accent-400 flex items-center gap-1 font-mono text-xs"
-                            >
-                                <Clock class="h-3 w-3 animate-spin" />
-                                {{ t('downloader.inspecting_files') }}
-                            </span>
-                        </div>
-
-                        <!-- Hidden file input for .torrent uploads -->
-                        <input
-                            type="file"
-                            ref="torrentFileInputRef"
-                            accept=".torrent"
-                            class="hidden"
-                            @change="handleTorrentFileChange"
-                        />
-
-                        <div class="flex items-center gap-2">
-                            <input
-                                type="text"
-                                v-model="newUrl"
-                                @blur="handleUrlPasteOrChange"
-                                @keyup.enter="handleInspectUrl"
-                                :placeholder="
-                                    downloadMode === 'torrent'
-                                        ? 'magnet:?xt=urn:btih:... or https://.../file.torrent'
-                                        : 'https://example.com/movie.mp4'
-                                "
-                                class="text-accent-300 focus:border-accent-500 h-11 flex-1 rounded-xl border border-white/15 bg-white/[0.04] px-4 font-mono text-xs outline-none"
-                            />
-
-                            <button
-                                type="button"
-                                @click="handleInspectUrl"
-                                :disabled="isInspecting || !newUrl.trim()"
-                                class="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-white/10 px-3.5 text-xs font-bold text-white transition hover:bg-white/20 disabled:opacity-40"
-                                :title="
-                                    t('downloader.inspect_url_and_parse_files')
-                                "
-                            >
-                                <Sparkles class="text-accent-400 h-3.5 w-3.5" />
-                                <span>{{ t('downloader.inspect') }}</span>
-                            </button>
-
-                            <button
-                                v-if="downloadMode === 'torrent'"
-                                type="button"
-                                @click="triggerTorrentFileInput"
-                                :disabled="isUploadingTorrent || isInspecting"
-                                class="border-accent-500/40 bg-accent-600/25 text-accent-200 hover:bg-accent-600/40 flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold shadow-sm transition hover:text-white disabled:opacity-40"
-                                :title="
-                                    t(
-                                        'downloader.upload_local_torrent_file_directly',
-                                    )
-                                "
-                                :aria-label="
-                                    t(
-                                        'downloader.upload_local_torrent_file_directly',
-                                    )
-                                "
-                            >
-                                <FileUp
-                                    v-if="!isUploadingTorrent"
-                                    class="text-accent-400 h-3.5 w-3.5"
-                                />
-                                <Clock
-                                    v-else
-                                    class="text-accent-400 h-3.5 w-3.5 animate-spin"
-                                />
-                                <span class="hidden sm:inline">{{
-                                    t('downloader.upload_torrent')
-                                }}</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Media Title & Type -->
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                        <div class="sm:col-span-2">
-                            <label
-                                class="text-muted-foreground mb-1 block text-xs font-bold"
-                                >{{ t('downloader.title_and_year') }}</label
-                            >
-                            <input
-                                type="text"
-                                v-model="newTitle"
-                                placeholder="e.g. Inception (2010)"
-                                class="focus:border-accent-500 h-11 w-full rounded-xl border border-white/15 bg-white/[0.04] px-4 text-xs text-white outline-none"
-                            />
-                        </div>
-
-                        <div>
-                            <label
-                                class="text-muted-foreground mb-1 block text-xs font-bold"
-                                >{{ t('downloader.media_type') }}</label
-                            >
-                            <select
-                                v-model="newType"
-                                class="focus:border-accent-500 bg-surface-raised h-11 w-full cursor-pointer rounded-xl border border-white/15 px-3 text-xs text-white outline-none"
-                            >
-                                <option value="movie">
-                                    🎬 {{ t('downloader.movie') }}
-                                </option>
-                                <option value="series">
-                                    📺 {{ t('downloader.series') }}
-                                </option>
-                                <option value="subtitle">
-                                    💬 {{ t('downloader.subtitle') }}
-                                </option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Multi-File & Folder Selection for Torrent Mode -->
-                    <TorrentFileSelector
-                        v-if="
-                            inspectionData &&
-                            inspectionData.files &&
-                            inspectionData.files.length > 0
-                        "
-                        v-model:selected-file-indexes="selectedFileIndexes"
-                        v-model:view-mode="viewMode"
-                        :inspection-data="inspectionData"
-                    />
-
-                    <!-- Destination Folder Selector: Default vs Custom -->
-                    <div class="space-y-2 border-t border-white/10 pt-1">
-                        <div class="flex items-center justify-between">
-                            <label
-                                class="text-muted-foreground block text-xs font-bold"
-                                >{{
-                                    t('downloader.destination_download_folder')
-                                }}</label
-                            >
-                            <span class="text-ink-muted text-2xs">
-                                {{
-                                    t(
-                                        'downloader.preserves_internal_folder_layout',
-                                    )
-                                }}
-                            </span>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-2">
-                            <button
-                                type="button"
-                                @click="destinationType = 'default'"
-                                class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-start text-xs font-bold transition"
-                                :class="
-                                    destinationType === 'default'
-                                        ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
-                                        : 'text-muted-foreground border-white/10 bg-white/5'
-                                "
-                            >
-                                <Folder class="h-3.5 w-3.5 shrink-0" />
-                                <div class="truncate">
-                                    <div class="text-xs font-bold">
-                                        {{ t('downloader.default_library') }}
-                                    </div>
-                                    <div
-                                        class="text-muted-foreground text-2xs truncate"
-                                    >
-                                        {{ defaultTargetFolder }}
-                                    </div>
-                                </div>
-                            </button>
-
-                            <button
-                                type="button"
-                                @click="destinationType = 'custom'"
-                                class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-start text-xs font-bold transition"
-                                :class="
-                                    destinationType === 'custom'
-                                        ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
-                                        : 'text-muted-foreground border-white/10 bg-white/5'
-                                "
-                            >
-                                <HardDrive class="h-3.5 w-3.5 shrink-0" />
-                                <div>
-                                    <div class="text-xs font-bold">
-                                        {{ t('downloader.custom_folder') }}
-                                    </div>
-                                    <div class="text-muted-foreground text-2xs">
-                                        {{ t('downloader.select_custom_path') }}
-                                    </div>
-                                </div>
-                            </button>
-                        </div>
-
-                        <div v-if="destinationType === 'custom'" class="pt-1">
-                            <input
-                                type="text"
-                                v-model="customFolder"
-                                placeholder="e.g. D:\Downloads\Special"
-                                class="border-accent-500/40 focus:border-accent-400 text-accent-200 h-10 w-full rounded-xl border bg-white/[0.04] px-3 font-mono text-xs outline-none"
-                            />
-                        </div>
-                    </div>
-                </div>
-
-                <div
-                    class="border-border/70 flex items-center justify-end gap-3 border-t pt-3"
-                >
-                    <button
-                        type="button"
-                        @click="emit('close')"
-                        class="text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-xl px-4 py-2 text-xs font-bold"
-                    >
-                        {{ t('common.close') }}
-                    </button>
-                    <button
-                        type="button"
-                        @click="handleAddSubmit"
-                        :disabled="
-                            isSubmitting ||
-                            !newTitle.trim() ||
-                            (downloadMode === 'torrent' &&
-                                selectedFileIndexes.length === 0)
-                        "
-                        class="bg-primary text-primary-foreground shadow-primary/25 cursor-pointer rounded-xl px-6 py-2.5 text-xs font-black shadow-lg hover:brightness-105 disabled:opacity-50"
-                    >
-                        {{ t('downloader.start_download') }}
-                    </button>
-                </div>
+                    <Zap class="h-4 w-4" />
+                    <span>⚡ {{ t('downloader.direct_http_stream') }}</span>
+                </button>
             </div>
         </div>
-    </transition>
+
+        <!-- URL or File Input -->
+        <div>
+            <div class="mb-1 flex items-center justify-between">
+                <label class="text-muted-foreground text-xs font-bold">
+                    {{
+                        downloadMode === 'torrent'
+                            ? t('downloader.magnet_link_or_torrent_file_url')
+                            : t('downloader.direct_file_url')
+                    }}
+                </label>
+                <span
+                    v-if="isInspecting || isUploadingTorrent"
+                    class="text-accent-400 flex items-center gap-1 font-mono text-xs"
+                >
+                    <Clock class="h-3 w-3 animate-spin" />
+                    {{ t('downloader.inspecting_files') }}
+                </span>
+            </div>
+
+            <!-- Hidden file input for .torrent uploads -->
+            <input
+                type="file"
+                ref="torrentFileInputRef"
+                accept=".torrent"
+                class="hidden"
+                @change="handleTorrentFileChange"
+            />
+
+            <div class="flex items-center gap-2">
+                <input
+                    type="text"
+                    v-model="newUrl"
+                    @blur="handleUrlPasteOrChange"
+                    @keyup.enter="handleInspectUrl"
+                    :placeholder="
+                        downloadMode === 'torrent'
+                            ? 'magnet:?xt=urn:btih:... or https://.../file.torrent'
+                            : 'https://example.com/movie.mp4'
+                    "
+                    class="text-accent-300 focus:border-accent-500 h-11 flex-1 rounded-xl border border-white/15 bg-white/[0.04] px-4 font-mono text-xs outline-none"
+                />
+
+                <button
+                    type="button"
+                    @click="handleInspectUrl"
+                    :disabled="isInspecting || !newUrl.trim()"
+                    class="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-white/10 px-3.5 text-xs font-bold text-white transition hover:bg-white/20 disabled:opacity-40"
+                    :title="t('downloader.inspect_url_and_parse_files')"
+                >
+                    <Sparkles class="text-accent-400 h-3.5 w-3.5" />
+                    <span>{{ t('downloader.inspect') }}</span>
+                </button>
+
+                <button
+                    v-if="downloadMode === 'torrent'"
+                    type="button"
+                    @click="triggerTorrentFileInput"
+                    :disabled="isUploadingTorrent || isInspecting"
+                    class="border-accent-500/40 bg-accent-600/25 text-accent-200 hover:bg-accent-600/40 flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold shadow-sm transition hover:text-white disabled:opacity-40"
+                    :title="t('downloader.upload_local_torrent_file_directly')"
+                    :aria-label="
+                        t('downloader.upload_local_torrent_file_directly')
+                    "
+                >
+                    <FileUp
+                        v-if="!isUploadingTorrent"
+                        class="text-accent-400 h-3.5 w-3.5"
+                    />
+                    <Clock
+                        v-else
+                        class="text-accent-400 h-3.5 w-3.5 animate-spin"
+                    />
+                    <span class="hidden sm:inline">{{
+                        t('downloader.upload_torrent')
+                    }}</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Media Title & Type -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="sm:col-span-2">
+                <label
+                    class="text-muted-foreground mb-1 block text-xs font-bold"
+                    >{{ t('downloader.title_and_year') }}</label
+                >
+                <input
+                    type="text"
+                    v-model="newTitle"
+                    placeholder="e.g. Inception (2010)"
+                    class="focus:border-accent-500 h-11 w-full rounded-xl border border-white/15 bg-white/[0.04] px-4 text-xs text-white outline-none"
+                />
+            </div>
+
+            <div>
+                <label
+                    class="text-muted-foreground mb-1 block text-xs font-bold"
+                    >{{ t('downloader.media_type') }}</label
+                >
+                <select
+                    v-model="newType"
+                    class="focus:border-accent-500 bg-surface-raised h-11 w-full cursor-pointer rounded-xl border border-white/15 px-3 text-xs text-white outline-none"
+                >
+                    <option value="movie">
+                        🎬 {{ t('downloader.movie') }}
+                    </option>
+                    <option value="series">
+                        📺 {{ t('downloader.series') }}
+                    </option>
+                    <option value="subtitle">
+                        💬 {{ t('downloader.subtitle') }}
+                    </option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Multi-File & Folder Selection for Torrent Mode -->
+        <TorrentFileSelector
+            v-if="
+                inspectionData &&
+                inspectionData.files &&
+                inspectionData.files.length > 0
+            "
+            v-model:selected-file-indexes="selectedFileIndexes"
+            v-model:view-mode="viewMode"
+            :inspection-data="inspectionData"
+        />
+
+        <!-- Destination Folder Selector: Default vs Custom -->
+        <div class="space-y-2 border-t border-white/10 pt-1">
+            <div class="flex items-center justify-between">
+                <label class="text-muted-foreground block text-xs font-bold">{{
+                    t('downloader.destination_download_folder')
+                }}</label>
+                <span class="text-ink-muted text-2xs">
+                    {{ t('downloader.preserves_internal_folder_layout') }}
+                </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button
+                    type="button"
+                    @click="destinationType = 'default'"
+                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-start text-xs font-bold transition"
+                    :class="
+                        destinationType === 'default'
+                            ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
+                            : 'text-muted-foreground border-white/10 bg-white/5'
+                    "
+                >
+                    <Folder class="h-3.5 w-3.5 shrink-0" />
+                    <div class="truncate">
+                        <div class="text-xs font-bold">
+                            {{ t('downloader.default_library') }}
+                        </div>
+                        <div class="text-muted-foreground text-2xs truncate">
+                            {{ defaultTargetFolder }}
+                        </div>
+                    </div>
+                </button>
+
+                <button
+                    type="button"
+                    @click="destinationType = 'custom'"
+                    class="flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-start text-xs font-bold transition"
+                    :class="
+                        destinationType === 'custom'
+                            ? 'border-accent-500/40 bg-accent-500/20 text-accent-300'
+                            : 'text-muted-foreground border-white/10 bg-white/5'
+                    "
+                >
+                    <HardDrive class="h-3.5 w-3.5 shrink-0" />
+                    <div>
+                        <div class="text-xs font-bold">
+                            {{ t('downloader.custom_folder') }}
+                        </div>
+                        <div class="text-muted-foreground text-2xs">
+                            {{ t('downloader.select_custom_path') }}
+                        </div>
+                    </div>
+                </button>
+            </div>
+
+            <div v-if="destinationType === 'custom'" class="pt-1">
+                <input
+                    type="text"
+                    v-model="customFolder"
+                    placeholder="e.g. D:\Downloads\Special"
+                    class="border-accent-500/40 focus:border-accent-400 text-accent-200 h-10 w-full rounded-xl border bg-white/[0.04] px-3 font-mono text-xs outline-none"
+                />
+            </div>
+        </div>
+
+        <template #footer>
+            <Button variant="ghost" @click="emit('close')">
+                {{ t('common.close') }}
+            </Button>
+            <Button
+                :disabled="
+                    isSubmitting ||
+                    !newTitle.trim() ||
+                    (downloadMode === 'torrent' &&
+                        selectedFileIndexes.length === 0)
+                "
+                @click="handleAddSubmit"
+            >
+                {{ t('downloader.start_download') }}
+            </Button>
+        </template>
+    </BaseModal>
 </template>
