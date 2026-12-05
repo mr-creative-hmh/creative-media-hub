@@ -25,18 +25,29 @@ class AudioFingerprintService
             '-i', $videoPath,
             '-vn', '-sn', '-dn',
             '-ac', '1',
+            // Count real samples instead of trusting timestamps: some files have a broken tail
+            // that packs hours of audio into the last seconds, which -t alone lets through.
+            '-af', 'asetpts=N/SR/TB,atrim=duration='.$lengthSeconds,
             '-f', 'chromaprint',
             '-fp_format', 'raw',
             '-',
         ]);
 
         $raw = $result->successful() ? $result->output() : '';
-        if ($raw === '' || strlen($raw) % 4 !== 0) {
+        // Whole 32-bit values only; a trailing partial one is dropped.
+        $raw = substr($raw, 0, strlen($raw) - strlen($raw) % 4);
+        if ($raw === '') {
             return [];
         }
 
         $values = unpack('V*', $raw);
+        if ($values === false) {
+            return [];
+        }
 
-        return $values === false ? [] : array_values(array_map('intval', $values));
+        // Never more points than the requested length holds.
+        $maximumPoints = (int) ceil($lengthSeconds / SharedAudioSegmentMatcher::SECONDS_PER_POINT) + 8;
+
+        return array_slice(array_values(array_map('intval', $values)), 0, $maximumPoints);
     }
 }

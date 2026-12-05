@@ -29,9 +29,11 @@ class IntroCreditsDetectionService
     ) {}
 
     /**
-     * @return array{episodes: int, intros: int, credits: int}
+     * @param  (\Closure(int $done, int $total): bool)|null  $afterEpisode  told after each episode; returning false stops
+     *                                                                      the season early, which is then left unchecked
+     * @return array{episodes: int, intros: int, credits: int, stopped: bool}
      */
-    public function detectSeason(Season $season, bool $force = false): array
+    public function detectSeason(Season $season, bool $force = false, ?\Closure $afterEpisode = null): array
     {
         $episodes = $season->episodes()
             ->with('segments')
@@ -42,7 +44,7 @@ class IntroCreditsDetectionService
                 && is_file($episode->file_path))
             ->values();
 
-        $summary = ['episodes' => $episodes->count(), 'intros' => 0, 'credits' => 0];
+        $summary = ['episodes' => $episodes->count(), 'intros' => 0, 'credits' => 0, 'stopped' => false];
         if ($episodes->count() < 2) {
             $season->forceFill(['segments_checked_at' => now()])->save();
 
@@ -67,6 +69,12 @@ class IntroCreditsDetectionService
         };
 
         foreach ($episodes as $index => $episode) {
+            if ($afterEpisode !== null && $index > 0 && ! $afterEpisode($index, $episodes->count())) {
+                $summary['stopped'] = true;
+
+                return $summary;
+            }
+
             $neighbours = array_filter([$episodes->get($index + 1), $episodes->get($index - 1)]);
             $existing = $episode->segments->keyBy('type');
             // Both already set (and not forced): nothing to compute for this episode.
@@ -106,6 +114,10 @@ class IntroCreditsDetectionService
                 );
                 $summary[$type === MediaSegment::TYPE_INTRO ? 'intros' : 'credits']++;
             }
+        }
+
+        if ($afterEpisode !== null) {
+            $afterEpisode($episodes->count(), $episodes->count());
         }
 
         $season->forceFill(['segments_checked_at' => now()])->save();

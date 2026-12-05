@@ -8,10 +8,14 @@ use App\Models\Season;
 use App\Models\Series;
 use App\Services\Media\AudioFingerprintService;
 use App\Services\Media\IntroCreditsDetectionService;
+use App\Services\Media\SegmentDetectionProgress;
 use App\Services\Media\SharedAudioSegmentMatcher;
 use App\Services\Streaming\WatchHistoryService;
 use App\Support\BackgroundArtisan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Process;
 use Mockery;
 use Tests\TestCase;
 
@@ -91,7 +95,7 @@ class IntroCreditsDetectionTest extends TestCase
 
         $summary = app(IntroCreditsDetectionService::class)->detectSeason($this->season);
 
-        $this->assertSame(['episodes' => 3, 'intros' => 3, 'credits' => 3], $summary);
+        $this->assertSame(['episodes' => 3, 'intros' => 3, 'credits' => 3, 'stopped' => false], $summary);
 
         $point = SharedAudioSegmentMatcher::SECONDS_PER_POINT;
         $intro = MediaSegment::where('episode_id', $this->episodes[1]->id)->where('type', 'intro')->sole();
@@ -176,6 +180,97 @@ class IntroCreditsDetectionTest extends TestCase
                 ->where('health.intro_detection.total_seasons', 1)
                 ->where('health.intro_detection.running', false)
                 ->where('health.intro_detection.status', 'warning')));
+    }
+
+    public function test_a_fingerprint_never_holds_more_points_than_the_requested_length(): void
+    {
+        // A broken file tail can make ffmpeg emit hours of audio for a five-minute window.
+        Process::fake(['*' => Process::result(output: pack('V*', ...array_fill(0, 100000, 7)))]);
+
+        $points = app(AudioFingerprintService::class)->fingerprint('episode.mkv', 2400, 300);
+
+        $this->assertCount((int) ceil(300 / SharedAudioSegmentMatcher::SECONDS_PER_POINT) + 8, $points);
+        Process::assertRan(fn (PendingProcess $process): bool => in_array('asetpts=N/SR/TB,atrim=duration=300', (array) $process->command, true));
+    }
+
+    public function test_long_silence_does_not_stop_the_shared_music_from_being_found(): void
+    {
+        $music = $this->points(400, 300);
+        $silence = array_fill(0, 20000, 627964279);
+
+        $found = app(SharedAudioSegmentMatcher::class)->findLongestSharedSegment(
+            [...$this->points(200, 1), ...$music, ...$silence],
+            [...$this->points(50, 2), ...$music, ...$silence],
+        );
+
+        $this->assertNotNull($found);
+        // The run ends where the music ends, not at the end of the silence (a start may bridge a short gap).
+        $this->assertEqualsWithDelta(200 * SharedAudioSegmentMatcher::SECONDS_PER_POINT, $found['first_start'], 3.5);
+        $this->assertEqualsWithDelta(600 * SharedAudioSegmentMatcher::SECONDS_PER_POINT, $found['first_end'], 0.2);
+    }
+
+    public function test_a_season_stopped_part_way_keeps_its_episodes_and_stays_unchecked(): void
+    {
+        $this->fakeFingerprints();
+        $reported = [];
+
+        $summary = app(IntroCreditsDetectionService::class)->detectSeason($this->season, afterEpisode: function (int $done, int $total) use (&$reported): bool {
+            $reported[] = "{$done}/{$total}";
+
+            return false;
+        });
+
+        $this->assertTrue($summary['stopped']);
+        $this->assertSame(['1/3'], $reported);
+        $this->assertSame(2, MediaSegment::where('episode_id', $this->episodes[0]->id)->count());
+        $this->assertSame(0, MediaSegment::where('episode_id', $this->episodes[1]->id)->count());
+        $this->assertNull($this->season->fresh()->segments_checked_at);
+    }
+
+    public function test_the_library_wide_run_reports_where_it_is_and_can_be_stopped(): void
+    {
+        $progress = app(SegmentDetectionProgress::class);
+        $lock = Cache::lock(SegmentDetectionProgress::LOCK, 60);
+        $lock->get();
+        $progress->start(5);
+        $progress->season($this->season->load('series'), 2);
+        $progress->episode(1, 3);
+
+        $this->getJson(route('api.segments.detect-all.status'))
+            ->assertOk()
+            ->assertJsonPath('running', true)
+            ->assertJsonPath('run.state', 'running')
+            ->assertJsonPath('run.series', 'Dark')
+            ->assertJsonPath('run.season_number', 1)
+            ->assertJsonPath('run.episode', 1)
+            ->assertJsonPath('run.episodes', 3)
+            ->assertJsonPath('run.seasons_done', 2);
+
+        $this->postJson(route('api.segments.detect-all.stop'))->assertOk();
+        $this->assertTrue($progress->stopRequested());
+        $this->getJson(route('api.segments.detect-all.status'))->assertJsonPath('run.state', 'stopping');
+
+        $lock->release();
+    }
+
+    public function test_a_run_that_stopped_answering_shows_as_stalled_and_can_be_started_again(): void
+    {
+        $progress = app(SegmentDetectionProgress::class);
+        Cache::lock(SegmentDetectionProgress::LOCK, 3600)->get();
+        $progress->start(5);
+        $this->travel(SegmentDetectionProgress::STALLED_AFTER_SECONDS + 60)->seconds();
+
+        $this->getJson(route('api.segments.detect-all.status'))
+            ->assertJsonPath('running', false)
+            ->assertJsonPath('run.state', 'stalled')
+            ->assertJsonPath('status', 'warning');
+
+        $background = Mockery::mock(BackgroundArtisan::class);
+        $background->shouldReceive('run')->once()->andReturnTrue();
+        $this->app->instance(BackgroundArtisan::class, $background);
+
+        $this->postJson(route('api.segments.detect-all'))->assertAccepted();
+        $this->assertSame('idle', $progress->status()['state']);
     }
 
     public function test_the_player_playlist_carries_each_episodes_segments(): void

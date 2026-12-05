@@ -2,12 +2,12 @@
 
 namespace App\Services\System;
 
-use App\Console\Commands\DetectIntroCreditsCommand;
 use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Season;
 use App\Services\Database\DatabaseBackupService;
 use App\Services\Jobs\BackgroundJobsWorker;
+use App\Services\Media\SegmentDetectionProgress;
 use App\Support\ByteFormatter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +28,7 @@ class SystemHealthService
     public function __construct(
         protected DatabaseBackupService $backups,
         protected BackgroundJobsWorker $worker,
+        protected SegmentDetectionProgress $segmentDetection,
     ) {}
 
     /**
@@ -36,7 +37,7 @@ class SystemHealthService
      *     missing_files: array{count: int, examples: list<string>, status: string},
      *     failed_jobs: array{count: int, status: string},
      *     backup: array{latest_at: ?string, age_days: ?int, status: string},
-     *     intro_detection: array{checked_seasons: int, total_seasons: int, running: bool, status: string},
+     *     intro_detection: array<string, mixed>,
      *     worker: array{running: bool, active_jobs: list<string>, status: string}
      * }
      */
@@ -113,27 +114,23 @@ class SystemHealthService
     }
 
     /**
-     * How far the library-wide intro / credits detection has got.
+     * How far the library-wide intro / credits detection has got, and what it is doing now.
      *
-     * @return array{checked_seasons: int, total_seasons: int, running: bool, status: string}
+     * @return array{checked_seasons: int, total_seasons: int, running: bool, status: string, run: array<string, mixed>}
      */
-    private function introDetection(): array
+    public function introDetection(): array
     {
         $total = Season::query()->count();
         $checked = Season::query()->whereNotNull('segments_checked_at')->count();
-
-        // A run holds the lock; if we can take it, nothing is running.
-        $lock = Cache::lock(DetectIntroCreditsCommand::ALL_LOCK);
-        $running = ! $lock->get();
-        if (! $running) {
-            $lock->release();
-        }
+        $run = $this->segmentDetection->status();
+        $running = in_array($run['state'], ['running', 'stopping'], true);
 
         return [
             'checked_seasons' => $checked,
             'total_seasons' => $total,
             'running' => $running,
-            'status' => $checked < $total && ! $running ? 'warning' : 'ok',
+            'status' => $run['state'] === 'stalled' || ($checked < $total && ! $running) ? 'warning' : 'ok',
+            'run' => $run,
         ];
     }
 

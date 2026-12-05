@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Episode;
 use App\Models\MediaSegment;
 use App\Models\Series;
+use App\Services\Media\SegmentDetectionProgress;
+use App\Services\System\SystemHealthService;
 use App\Support\BackgroundArtisan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,11 +27,34 @@ class MediaSegmentController extends Controller
     /**
      * Start intro / credits detection for every season not checked yet, in the background.
      */
-    public function detectAll(BackgroundArtisan $background): JsonResponse
+    public function detectAll(BackgroundArtisan $background, SegmentDetectionProgress $progress): JsonResponse
     {
+        // A run that died still holds the lock; clear it so this start is not ignored.
+        if ($progress->status()['state'] === 'stalled') {
+            $progress->clearStalled();
+        }
+
         $started = $background->run('media:detect-segments', ['--all' => true]);
 
         return response()->json(['started' => $started], $started ? 202 : 500);
+    }
+
+    /**
+     * Ask the library-wide run to stop after the episode it is on; the next run carries on from there.
+     */
+    public function stopAll(SegmentDetectionProgress $progress): JsonResponse
+    {
+        $progress->requestStop();
+
+        return response()->json(['stopping' => true]);
+    }
+
+    /**
+     * What the library-wide run is doing, for the health panel to poll while it runs.
+     */
+    public function status(SystemHealthService $health): JsonResponse
+    {
+        return response()->json($health->introDetection());
     }
 
     /**

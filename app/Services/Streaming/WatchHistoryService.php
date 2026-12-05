@@ -391,7 +391,7 @@ class WatchHistoryService
 
             $series = Series::find((int) $seriesId);
             $sNameEn = $series->title ?? '';
-            $sNameAr = $series->title_ar ?? $sNameEn;
+            $sNameAr = $series?->title_ar ?: $sNameEn;
 
             $episodes = Episode::query()
                 ->where('episodes.series_id', $seriesId)
@@ -447,6 +447,9 @@ class WatchHistoryService
                     'title_ar' => $pTitleAr,
                     'episode_title' => $epTitleClean,
                     'episode_title_ar' => $epTitleArClean,
+                    // The player builds its header from these when it moves to the next episode.
+                    'series_title' => $sNameEn,
+                    'series_title_ar' => $sNameAr,
                     'stream_url' => route('stream.episode', $e->id),
                     'still_path' => $e->still_path ?: ($series ? $series->poster_path : null),
                     'poster_path' => $e->still_path ?: ($series ? $series->poster_path : null),
