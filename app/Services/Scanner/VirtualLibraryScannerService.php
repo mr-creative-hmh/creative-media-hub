@@ -219,12 +219,14 @@ class VirtualLibraryScannerService
     }
 
     /**
-     * After a scan, fill in seek bar previews for new files in a detached process.
+     * After a scan, fill in seek bar previews and intro / credits for new files in detached
+     * processes. Each command only works on what it has not done yet, and runs one at a time.
      */
     protected function startSeekPreviewGeneration(): void
     {
         if (config('media.background_worker', true)) {
             app(BackgroundArtisan::class)->run('media:generate-seek-previews');
+            app(BackgroundArtisan::class)->run('media:detect-segments', ['--all' => true]);
         }
     }
 

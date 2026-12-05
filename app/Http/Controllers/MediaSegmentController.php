@@ -23,6 +23,16 @@ class MediaSegmentController extends Controller
     }
 
     /**
+     * Start intro / credits detection for every season not checked yet, in the background.
+     */
+    public function detectAll(BackgroundArtisan $background): JsonResponse
+    {
+        $started = $background->run('media:detect-segments', ['--all' => true]);
+
+        return response()->json(['started' => $started], $started ? 202 : 500);
+    }
+
+    /**
      * Set an episode's intro or credits by hand; detection never overwrites it.
      */
     public function update(Request $request, Episode $episode, string $type): JsonResponse

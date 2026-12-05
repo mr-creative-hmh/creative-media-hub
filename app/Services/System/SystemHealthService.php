@@ -2,8 +2,10 @@
 
 namespace App\Services\System;
 
+use App\Console\Commands\DetectIntroCreditsCommand;
 use App\Models\Episode;
 use App\Models\MediaItem;
+use App\Models\Season;
 use App\Services\Database\DatabaseBackupService;
 use App\Services\Jobs\BackgroundJobsWorker;
 use App\Support\ByteFormatter;
@@ -34,6 +36,7 @@ class SystemHealthService
      *     missing_files: array{count: int, examples: list<string>, status: string},
      *     failed_jobs: array{count: int, status: string},
      *     backup: array{latest_at: ?string, age_days: ?int, status: string},
+     *     intro_detection: array{checked_seasons: int, total_seasons: int, running: bool, status: string},
      *     worker: array{running: bool, active_jobs: list<string>, status: string}
      * }
      */
@@ -47,6 +50,7 @@ class SystemHealthService
             'missing_files' => Cache::remember('system_health.missing_files', 900, fn (): array => $this->missingFiles()),
             'failed_jobs' => $this->failedJobs(),
             'backup' => $this->backup(),
+            'intro_detection' => $this->introDetection(),
             'worker' => [
                 'running' => $workerRunning,
                 'active_jobs' => $activeJobs,
@@ -105,6 +109,31 @@ class SystemHealthService
             'count' => $missing->count(),
             'examples' => array_values(array_map(strval(...), $missing->take(5)->all())),
             'status' => $missing->isEmpty() ? 'ok' : 'warning',
+        ];
+    }
+
+    /**
+     * How far the library-wide intro / credits detection has got.
+     *
+     * @return array{checked_seasons: int, total_seasons: int, running: bool, status: string}
+     */
+    private function introDetection(): array
+    {
+        $total = Season::query()->count();
+        $checked = Season::query()->whereNotNull('segments_checked_at')->count();
+
+        // A run holds the lock; if we can take it, nothing is running.
+        $lock = Cache::lock(DetectIntroCreditsCommand::ALL_LOCK);
+        $running = ! $lock->get();
+        if (! $running) {
+            $lock->release();
+        }
+
+        return [
+            'checked_seasons' => $checked,
+            'total_seasons' => $total,
+            'running' => $running,
+            'status' => $checked < $total && ! $running ? 'warning' : 'ok',
         ];
     }
 

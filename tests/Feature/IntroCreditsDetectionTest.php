@@ -144,6 +144,40 @@ class IntroCreditsDetectionTest extends TestCase
         $this->postJson(route('api.series.detect-segments', $this->season->series_id))->assertAccepted();
     }
 
+    public function test_the_library_wide_run_checks_each_season_once_until_it_gets_a_new_episode(): void
+    {
+        $this->fakeFingerprints();
+
+        $this->artisan('media:detect-segments', ['--all' => true])->assertSuccessful();
+        $this->assertNotNull($this->season->fresh()->segments_checked_at);
+        $this->assertSame(6, MediaSegment::count());
+
+        // Already checked: a second run does not touch the season.
+        MediaSegment::query()->delete();
+        $this->artisan('media:detect-segments', ['--all' => true])->assertSuccessful();
+        $this->assertSame(0, MediaSegment::count());
+
+        // A new episode in the season puts it back in line.
+        Episode::create(['series_id' => $this->season->series_id, 'season_id' => $this->season->id, 'episode_number' => 9, 'title' => 'New']);
+        $this->assertNull($this->season->fresh()->segments_checked_at);
+    }
+
+    public function test_library_wide_detection_starts_in_the_background_and_shows_on_the_health_panel(): void
+    {
+        $background = Mockery::mock(BackgroundArtisan::class);
+        $background->shouldReceive('run')->once()->with('media:detect-segments', ['--all' => true])->andReturnTrue();
+        $this->app->instance(BackgroundArtisan::class, $background);
+
+        $this->postJson(route('api.segments.detect-all'))->assertAccepted();
+
+        $this->get(route('analytics.index'))->assertInertia(fn ($page) => $page
+            ->loadDeferredProps(fn ($reload) => $reload
+                ->where('health.intro_detection.checked_seasons', 0)
+                ->where('health.intro_detection.total_seasons', 1)
+                ->where('health.intro_detection.running', false)
+                ->where('health.intro_detection.status', 'warning')));
+    }
+
     public function test_the_player_playlist_carries_each_episodes_segments(): void
     {
         MediaSegment::factory()->create(['episode_id' => $this->episodes[0]->id, 'start_seconds' => 10, 'end_seconds' => 60]);

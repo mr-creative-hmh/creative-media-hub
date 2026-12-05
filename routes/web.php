@@ -216,6 +216,7 @@ Route::middleware(['auth', 'admin', 'jobs.worker'])->group(function (): void {
     Route::post('/api/series/{series}/fix-match', [SeriesController::class, 'fixMatch'])->name('api.series.fix-match');
     Route::post('/api/series/{series}/update-metadata', [SeriesController::class, 'updateMetadata'])->name('api.series.update-metadata');
     Route::post('/api/series/{series}/detect-segments', [MediaSegmentController::class, 'detect'])->name('api.series.detect-segments');
+    Route::post('/api/segments/detect-all', [MediaSegmentController::class, 'detectAll'])->name('api.segments.detect-all');
     Route::put('/api/episodes/{episode}/segments/{type}', [MediaSegmentController::class, 'update'])->whereIn('type', ['intro', 'credits'])->name('api.episodes.segments.update');
     Route::delete('/api/episodes/{episode}/segments/{type}', [MediaSegmentController::class, 'destroy'])->whereIn('type', ['intro', 'credits'])->name('api.episodes.segments.destroy');
     Route::get('/api/collections/management/overview', [CollectionManagementController::class, 'overview'])->name('api.collections.management.overview');

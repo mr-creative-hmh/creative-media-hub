@@ -44,6 +44,8 @@ class IntroCreditsDetectionService
 
         $summary = ['episodes' => $episodes->count(), 'intros' => 0, 'credits' => 0];
         if ($episodes->count() < 2) {
+            $season->forceFill(['segments_checked_at' => now()])->save();
+
             return $summary;
         }
 
@@ -67,6 +69,10 @@ class IntroCreditsDetectionService
         foreach ($episodes as $index => $episode) {
             $neighbours = array_filter([$episodes->get($index + 1), $episodes->get($index - 1)]);
             $existing = $episode->segments->keyBy('type');
+            // Both already set (and not forced): nothing to compute for this episode.
+            if (! $force && $existing->has(MediaSegment::TYPE_INTRO) && $existing->has(MediaSegment::TYPE_CREDITS)) {
+                continue;
+            }
             $own = $printsFor($episode);
 
             foreach ([MediaSegment::TYPE_INTRO, MediaSegment::TYPE_CREDITS] as $type) {
@@ -101,6 +107,8 @@ class IntroCreditsDetectionService
                 $summary[$type === MediaSegment::TYPE_INTRO ? 'intros' : 'credits']++;
             }
         }
+
+        $season->forceFill(['segments_checked_at' => now()])->save();
 
         return $summary;
     }

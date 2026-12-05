@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?string $overview
  * @property ?string $poster_path
  * @property ?CarbonImmutable $air_date
+ * @property ?CarbonImmutable $segments_checked_at
  * @property ?CarbonImmutable $created_at
  * @property ?CarbonImmutable $updated_at
  * @property-read ?Series $series
@@ -39,6 +40,7 @@ class Season extends Model
         return [
             'season_number' => 'integer',
             'air_date' => 'date',
+            'segments_checked_at' => 'datetime',
         ];
     }
 

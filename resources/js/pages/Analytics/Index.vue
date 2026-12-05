@@ -127,10 +127,10 @@ const surroundPercent = computed(() => {
             <Deferred data="health">
                 <template #fallback>
                     <div
-                        class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
+                        class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
                     >
                         <div
-                            v-for="n in 5"
+                            v-for="n in 6"
                             :key="n"
                             class="bg-muted/40 h-20 animate-pulse rounded-2xl"
                         />

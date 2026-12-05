@@ -64,6 +64,19 @@ class Episode extends Model
     protected $guarded = [];
 
     /**
+     * A new or re-pointed episode can change what the season's episodes share, so the
+     * library-wide intro / credits run checks that season again.
+     */
+    protected static function booted(): void
+    {
+        static::saved(function (Episode $episode): void {
+            if ($episode->wasRecentlyCreated || $episode->wasChanged(['file_path', 'season_id'])) {
+                Season::query()->whereKey($episode->season_id)->update(['segments_checked_at' => null]);
+            }
+        });
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
