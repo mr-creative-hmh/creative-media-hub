@@ -116,7 +116,7 @@ function isFloatingPortalEvent(event: {
             "
             :class="
                 cn(
-                    'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-96 data-[state=open]:zoom-in-96 fixed top-[50%] left-[50%] z-50 grid w-[calc(100vw-1.5rem)] translate-x-[-50%] translate-y-[-50%] gap-5 rounded-3xl border border-border/80 bg-card/95 shadow-2xl backdrop-blur-2xl duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] sm:w-full',
+                    'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-96 data-[state=open]:zoom-in-96 top-[50%] left-[50%] z-50 grid w-[calc(100vw-1.5rem)] translate-x-[-50%] translate-y-[-50%] gap-5 rounded-3xl border border-border/80 bg-card/95 shadow-2xl backdrop-blur-2xl duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] sm:w-full',
                     'max-w-[calc(100vw-1.5rem)]',
                     !hasCustomMaxHeight && 'max-h-[90dvh]',
                     !hasCustomOverflow && 'overflow-y-auto',
@@ -124,6 +124,7 @@ function isFloatingPortalEvent(event: {
                     !hasCustomMaxWidth && sizeClass,
                     isRtl ? 'font-cairo' : 'font-karla',
                     props.class,
+                    'fixed',
                     sheetOnMobile &&
                         'max-sm:inset-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[env(safe-area-inset-bottom)]',
                 )

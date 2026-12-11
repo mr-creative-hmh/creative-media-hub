@@ -471,6 +471,7 @@ const resetWorkflow = () => {
         <!-- Step 2 Execution Confirmation Modal (Move vs Copy selection at the end) -->
         <ConfirmModal
             :show="showExecutionConfirmModal"
+            size="md"
             :title="t('organizer.confirm_title')"
             :message="t('organizer.confirm_desc')"
             :confirm-text="t('organizer.confirm_btn')"

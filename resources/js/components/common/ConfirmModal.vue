@@ -2,7 +2,12 @@
 import { Trash2, RotateCcw, Sparkles } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 
 const props = withDefaults(
@@ -13,12 +18,14 @@ const props = withDefaults(
         confirmText?: string;
         cancelText?: string;
         type?: 'danger' | 'warning' | 'info';
+        size?: 'sm' | 'md' | 'lg';
         loading?: boolean;
     }>(),
     {
         confirmText: '',
         cancelText: '',
         type: 'info',
+        size: 'sm',
         loading: false,
     },
 );
@@ -44,8 +51,8 @@ const handleConfirm = () => {
 <template>
     <Dialog :open="show" @update:open="(v) => !v && handleClose()">
         <DialogContent
-            size="sm"
-            class="cf-glass-elevated border-border/80 bg-card/95 relative overflow-hidden rounded-3xl border p-6 shadow-2xl"
+            :size="size"
+            class="cf-glass-elevated border-border/80 bg-card/95 rounded-3xl border p-6 shadow-2xl"
             :class="{
                 'border-destructive/40 shadow-destructive/10':
                     type === 'danger',
@@ -57,13 +64,18 @@ const handleConfirm = () => {
         >
             <!-- Ambient Glow -->
             <div
-                class="ambient-glow pointer-events-none absolute -end-20 -top-20 h-64 w-64 rounded-full blur-3xl"
-                :class="{
-                    'bg-destructive/15': type === 'danger',
-                    'bg-warning-500/15': type === 'warning',
-                    'bg-primary/15': type === 'info',
-                }"
-            ></div>
+                class="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl"
+                aria-hidden="true"
+            >
+                <div
+                    class="ambient-glow absolute -end-20 -top-20 h-64 w-64 rounded-full blur-3xl"
+                    :class="{
+                        'bg-destructive/15': type === 'danger',
+                        'bg-warning-500/15': type === 'warning',
+                        'bg-primary/15': type === 'info',
+                    }"
+                ></div>
+            </div>
 
             <!-- Header -->
             <div class="relative z-10 flex items-start gap-3.5">
@@ -84,16 +96,17 @@ const handleConfirm = () => {
                 </div>
 
                 <div class="min-w-0 flex-1">
-                    <h3
+                    <DialogTitle
+                        as="h3"
                         class="text-foreground text-base leading-tight font-extrabold"
                     >
                         {{ title }}
-                    </h3>
-                    <p
+                    </DialogTitle>
+                    <DialogDescription
                         class="text-muted-foreground mt-1.5 text-xs leading-relaxed whitespace-pre-line"
                     >
                         {{ message }}
-                    </p>
+                    </DialogDescription>
                 </div>
             </div>
 
