@@ -1,11 +1,55 @@
 {
-    "mcpServers": {
-        "laravel-boost": {
-            "command": "php",
-            "args": [
-                "artisan",
-                "boost:mcp"
-            ]
-        }
+  "mcpServers": {
+    "laravel-boost": {
+      "command": "php",
+      "args": [
+        "artisan",
+        "boost:mcp"
+      ]
+    },
+    "AgentsRoom-Browser": {
+      "url": "http://127.0.0.1:57183/mcp/browser?AR_BROWSER_PROJECT_ID=proj-1795786279538-ayvsjv",
+      "type": "http",
+      "headers": {
+        "Authorization": "Bearer ${AGENTSROOM_MCP_SESSION}"
+      }
+    },
+    "AgentsRoom-Chrome": {
+      "url": "http://127.0.0.1:57183/mcp/chrome?AR_BROWSER_PROJECT_ID=proj-1795786279538-ayvsjv",
+      "type": "http",
+      "headers": {
+        "Authorization": "Bearer ${AGENTSROOM_MCP_SESSION}"
+      }
+    },
+    "AgentsRoom-Apps": {
+      "url": "http://127.0.0.1:57183/mcp/apps?AR_BROWSER_PROJECT_ID=proj-1795786279538-ayvsjv",
+      "type": "http",
+      "headers": {
+        "Authorization": "Bearer ${AGENTSROOM_MCP_SESSION}"
+      }
+    },
+    "AgentsRoom-MCP": {
+      "url": "http://127.0.0.1:57183/mcp/app?AR_PROJECT_ID=proj-1795786279538-ayvsjv&AR_PROJECT_PATH=C%3A%5CUsers%5Chasan%5CHerd%5Ccreative-media-hub",
+      "type": "http",
+      "headers": {
+        "Authorization": "Bearer ${AGENTSROOM_MCP_SESSION}"
+      },
+      "timeout": 3600000
+    },
+    "AgentsRoom-Test-Runner": {
+      "url": "http://127.0.0.1:57183/mcp/test-runner?AR_BROWSER_PROJECT_ID=proj-1795786279538-ayvsjv&AR_PROJECT_PATH=C%3A%5CUsers%5Chasan%5CHerd%5Ccreative-media-hub",
+      "type": "http",
+      "headers": {
+        "Authorization": "Bearer ${AGENTSROOM_MCP_SESSION}"
+      },
+      "timeout": 3600000
+    },
+    "AgentsRoom-QA-Tester": {
+      "url": "http://127.0.0.1:57183/mcp/qa-tester?AR_BROWSER_PROJECT_ID=proj-1795786279538-ayvsjv",
+      "type": "http",
+      "headers": {
+        "Authorization": "Bearer ${AGENTSROOM_MCP_SESSION}"
+      }
     }
+  }
 }
