@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\AppSetting;
 use App\Models\DownloadItem;
+use App\Models\MediaItem;
 use App\Services\Downloader\Aria2Service;
 use App\Services\Downloader\DownloadManagerService;
+use App\Services\Scanner\VirtualLibraryScannerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Mockery;
 use Tests\Fakes\OnlineAria2Service;
 use Tests\TestCase;
 
@@ -245,5 +249,93 @@ class DownloadManagerTest extends TestCase
 
         $this->assertSame('C:/Users/Tester/Videos/Movies', $destinations['movies']);
         $this->assertSame('C:/Users/Tester/Videos/Series', $destinations['series']);
+    }
+
+    public function test_post_download_workflow_recovers_already_moved_file_and_cleans_residual_folder(): void
+    {
+        $sourceRoot = "{$this->destinationFolder}/Downloads/Movies";
+        $sourceSubfolder = "{$sourceRoot}/Sample Movie (2026) [1080p]";
+        $targetMoviesRoot = "{$this->destinationFolder}/Library/Movies";
+        $canonicalDir = "{$targetMoviesRoot}/Action/Sample Movie (2026)";
+        $canonicalFile = "{$canonicalDir}/Sample Movie (2026) [1080p].mp4";
+
+        File::ensureDirectoryExists($sourceSubfolder);
+        File::ensureDirectoryExists($canonicalDir);
+        file_put_contents("{$sourceSubfolder}/YTS-info.txt", 'tracker txt');
+        file_put_contents($canonicalFile, 'moved video payload');
+
+        AppSetting::set('scanner_monitored_directories', json_encode([
+            ['path' => $targetMoviesRoot, 'type' => 'movies'],
+        ]));
+
+        $indexedMedia = MediaItem::create([
+            'title' => 'Sample Movie',
+            'release_year' => 2026,
+            'file_path' => $canonicalFile,
+        ]);
+
+        $scannerMock = Mockery::mock(VirtualLibraryScannerService::class);
+        $scannerMock->shouldReceive('processSingleFile')
+            ->once()
+            ->with($canonicalFile, 'movie')
+            ->andReturn($indexedMedia);
+        $this->app->instance(VirtualLibraryScannerService::class, $scannerMock);
+
+        $item = DownloadItem::create([
+            'title' => 'Sample Movie (2026) [1080p]',
+            'media_type' => 'movie',
+            'download_type' => 'torrent',
+            'destination_folder' => $sourceRoot,
+            'destination_path' => "{$sourceSubfolder}/Sample.Movie.2026.1080p.mp4",
+            'torrent_files' => [
+                'auto_organize' => true,
+                'movie_title' => 'Sample Movie',
+                'release_year' => 2026,
+                'genre' => 'Action',
+            ],
+            'total_bytes' => 19,
+            'downloaded_bytes' => 19,
+            'status' => 'completed',
+            'workflow_stage' => 'organizing',
+            'organize_status' => 'in_progress',
+        ]);
+
+        $res = $this->postJson("/api/downloads/{$item->id}/organize");
+        $res->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('workflow_stage', 'ready')
+            ->assertJsonPath('organize_status', 'completed')
+            ->assertJsonPath('organized_path', $canonicalFile);
+
+        $item->refresh();
+        $this->assertSame('ready', $item->workflow_stage);
+        $this->assertSame('completed', $item->organize_status);
+        $this->assertSame($canonicalFile, $item->organized_path);
+        $this->assertSame($indexedMedia->id, $item->indexed_id);
+        $this->assertFalse(File::isDirectory($sourceSubfolder));
+    }
+
+    public function test_process_batch_marks_stale_stuck_organizing_downloads_as_failed(): void
+    {
+        $item = DownloadItem::create([
+            'title' => 'Stuck Movie (2026)',
+            'media_type' => 'movie',
+            'download_type' => 'torrent',
+            'destination_folder' => $this->destinationFolder,
+            'destination_path' => "{$this->destinationFolder}/Stuck.Movie.2026.mp4",
+            'total_bytes' => 1000,
+            'downloaded_bytes' => 1000,
+            'status' => 'completed',
+            'workflow_stage' => 'organizing',
+            'organize_status' => 'in_progress',
+        ]);
+        DownloadItem::where('id', $item->id)->update(['updated_at' => now()->subMinutes(10)]);
+
+        $this->postJson('/api/downloads/process-batch')->assertOk();
+
+        $item->refresh();
+        $this->assertSame('failed', $item->workflow_stage);
+        $this->assertSame('failed', $item->organize_status);
+        $this->assertStringContainsString('interrupted', (string) $item->error_details);
     }
 }

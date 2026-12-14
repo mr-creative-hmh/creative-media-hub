@@ -542,7 +542,7 @@ const triggerBatchEnrich = async () => {
     <div>
         <Head :title="t('metadata_view.page_title')" />
 
-        <div class="mx-auto max-w-7xl space-y-8 pb-24">
+        <div class="space-y-8 pb-24">
             <!-- Header Showcase Hero -->
             <PageBanner
                 :icon="Sparkles"

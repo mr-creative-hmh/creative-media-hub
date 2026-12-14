@@ -345,9 +345,7 @@ const handleDeleteUser = async (): Promise<boolean> => {
     <div>
         <Head :title="t('users.title') || 'User Management Studio'" />
 
-        <div
-            class="animate-in fade-in mx-auto max-w-7xl space-y-8 px-4 py-6 duration-300 lg:px-8"
-        >
+        <div class="animate-in fade-in space-y-8 pb-12 duration-300">
             <!-- Header Banner -->
             <PageBanner
                 :icon="Users"

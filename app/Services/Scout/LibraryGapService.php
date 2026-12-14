@@ -9,6 +9,7 @@ use App\Models\Series;
 use App\Services\Metadata\TmdbProvider;
 use App\Support\LibraryPaths;
 use Carbon\Carbon;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -127,15 +128,73 @@ class LibraryGapService
                 }
             }
 
-            // 2. Query TMDB only for candidate seasons with detected gaps
+            // 2. Query TMDB only for candidate seasons with detected gaps (pooled concurrently)
+            $apiKey = AppSetting::get('tmdb_api_key') ?? config('services.tmdb.key');
+            $seasonEpisodesByKey = [];
+            $uncachedSeasons = [];
+
+            foreach ($candidateGaps as $cg) {
+                $s = $cg['series'];
+                $sNum = $cg['season_num'];
+                $cacheKey = "scout_tmdb_s_eps_{$s->tmdb_id}_{$sNum}";
+
+                if (array_key_exists($cacheKey, $seasonEpisodesByKey)) {
+                    continue;
+                }
+
+                $cached = Cache::get($cacheKey);
+                if (is_array($cached)) {
+                    $seasonEpisodesByKey[$cacheKey] = $cached;
+                } else {
+                    $uncachedSeasons[$cacheKey] = [
+                        'tmdb_id' => $s->tmdb_id,
+                        'season_num' => $sNum,
+                    ];
+                }
+            }
+
+            if ($uncachedSeasons !== [] && ! empty($apiKey)) {
+                foreach (array_chunk($uncachedSeasons, 10, true) as $chunk) {
+                    $keys = array_keys($chunk);
+                    try {
+                        $responses = Http::pool(function (Pool $pool) use ($chunk, $keys, $apiKey): array {
+                            $requests = [];
+                            foreach ($keys as $idx => $cacheKey) {
+                                $target = $chunk[$cacheKey];
+                                $url = "https://api.themoviedb.org/3/tv/{$target['tmdb_id']}/season/{$target['season_num']}";
+                                $requests["en_{$idx}"] = $pool->as("en_{$idx}")->timeout(5)->get($url, [
+                                    'api_key' => $apiKey,
+                                    'language' => 'en-US',
+                                ]);
+                                $requests["ar_{$idx}"] = $pool->as("ar_{$idx}")->timeout(5)->get($url, [
+                                    'api_key' => $apiKey,
+                                    'language' => 'ar-SA',
+                                ]);
+                            }
+
+                            return $requests;
+                        });
+
+                        foreach ($keys as $idx => $cacheKey) {
+                            $resEn = $responses["en_{$idx}"] ?? null;
+                            $resAr = $responses["ar_{$idx}"] ?? null;
+                            if ($resEn instanceof Response && $resEn->successful()) {
+                                $parsed = $this->parseBilingualSeasonEpisodes($resEn, $resAr);
+                                Cache::put($cacheKey, $parsed, 86400);
+                                $seasonEpisodesByKey[$cacheKey] = $parsed;
+                            }
+                        }
+                    } catch (\Throwable) {
+                        // Fail softly and continue with cached seasons
+                    }
+                }
+            }
+
             $missing = [];
             foreach ($candidateGaps as $cg) {
                 $s = $cg['series'];
                 $sNum = $cg['season_num'];
-
-                $tmdbEpisodes = Cache::remember("scout_tmdb_s_eps_{$s->tmdb_id}_{$sNum}", 86400, function () use ($s, $sNum) {
-                    return $this->tmdbProvider->getSeasonEpisodesBilingual($s->tmdb_id, $sNum);
-                });
+                $tmdbEpisodes = $seasonEpisodesByKey["scout_tmdb_s_eps_{$s->tmdb_id}_{$sNum}"] ?? [];
 
                 foreach ($cg['missing_numbers'] as $mNum) {
                     $epMeta = $tmdbEpisodes[$mNum] ?? null;
@@ -177,6 +236,54 @@ class LibraryGapService
     }
 
     /**
+     * Format pooled EN + AR TMDb season episode responses into the canonical lookup map.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function parseBilingualSeasonEpisodes(Response $resEn, mixed $resAr = null): array
+    {
+        $arEps = [];
+        if ($resAr instanceof Response && $resAr->successful()) {
+            foreach ($resAr->json('episodes', []) as $ep) {
+                $arEps[(int) $ep['episode_number']] = $ep;
+            }
+        }
+
+        $results = [];
+        foreach ($resEn->json('episodes', []) as $ep) {
+            $epNum = (int) $ep['episode_number'];
+            $arEp = $arEps[$epNum] ?? null;
+
+            $titleEn = trim((string) ($ep['name'] ?? ''));
+            $titleAr = trim((string) ($arEp['name'] ?? ''));
+
+            if ($titleAr === '' || $titleAr === $titleEn || preg_match('/^(?:Episode|الحلقة)\s*\d+$/i', $titleAr)) {
+                $titleAr = null;
+            }
+
+            $overviewEn = trim((string) ($ep['overview'] ?? ''));
+            $overviewAr = trim((string) ($arEp['overview'] ?? ''));
+            if ($overviewAr === '' || $overviewAr === $overviewEn) {
+                $overviewAr = null;
+            }
+
+            $results[$epNum] = [
+                'episode_number' => $epNum,
+                'title' => $titleEn !== '' ? $titleEn : "Episode {$epNum}",
+                'title_ar' => $titleAr,
+                'overview' => $overviewEn !== '' ? $overviewEn : null,
+                'overview_ar' => $overviewAr,
+                'still_path' => ! empty($ep['still_path']) ? "https://image.tmdb.org/t/p/w500{$ep['still_path']}" : null,
+                'rating' => round($ep['vote_average'] ?? 0, 1),
+                'air_date' => $ep['air_date'] ?? null,
+                'runtime_minutes' => $ep['runtime'] ?? null,
+            ];
+        }
+
+        return $results;
+    }
+
+    /**
      * Get missing entire seasons that have released on TMDB but do not exist in the library.
      *
      * @return array<mixed>
@@ -205,10 +312,56 @@ class LibraryGapService
                 ->limit(25)
                 ->get();
 
+            $apiKey = AppSetting::get('tmdb_api_key') ?? config('services.tmdb.key');
+            $seriesDetailsByTmdbId = [];
+            $uncachedTmdbIds = [];
+
             foreach ($seriesList as $series) {
-                $tmdbDetails = Cache::remember("scout_tmdb_series_{$series->tmdb_id}", 86400 * 7, function () use ($series) {
-                    return $this->tmdbProvider->getSeriesDetails($series->tmdb_id);
-                });
+                $tmdbId = (string) $series->tmdb_id;
+                if ($tmdbId === '' || array_key_exists($tmdbId, $seriesDetailsByTmdbId)) {
+                    continue;
+                }
+
+                $cached = Cache::get("scout_tmdb_series_seasons_{$tmdbId}")
+                    ?? Cache::get("scout_tmdb_series_{$tmdbId}");
+
+                if (is_array($cached)) {
+                    $seriesDetailsByTmdbId[$tmdbId] = $cached;
+                } else {
+                    $uncachedTmdbIds[] = $tmdbId;
+                }
+            }
+
+            if ($uncachedTmdbIds !== [] && ! empty($apiKey)) {
+                try {
+                    $responses = Http::pool(function (Pool $pool) use ($uncachedTmdbIds, $apiKey): array {
+                        $requests = [];
+                        foreach ($uncachedTmdbIds as $tmdbId) {
+                            $requests["tv_{$tmdbId}"] = $pool->as("tv_{$tmdbId}")
+                                ->timeout(4)
+                                ->get("https://api.themoviedb.org/3/tv/{$tmdbId}", [
+                                    'api_key' => $apiKey,
+                                ]);
+                        }
+
+                        return $requests;
+                    });
+
+                    foreach ($uncachedTmdbIds as $tmdbId) {
+                        $response = $responses["tv_{$tmdbId}"] ?? null;
+                        if ($response instanceof Response && $response->successful()) {
+                            $slim = ['seasons' => $response->json('seasons', [])];
+                            Cache::put("scout_tmdb_series_seasons_{$tmdbId}", $slim, 86400 * 7);
+                            $seriesDetailsByTmdbId[$tmdbId] = $slim;
+                        }
+                    }
+                } catch (\Throwable) {
+                    // Fail softly and continue with cached series
+                }
+            }
+
+            foreach ($seriesList as $series) {
+                $tmdbDetails = $seriesDetailsByTmdbId[(string) $series->tmdb_id] ?? null;
 
                 if (empty($tmdbDetails) || empty($tmdbDetails['seasons'])) {
                     continue;

@@ -41,7 +41,7 @@ const FastOrganizeModal = defineAsyncComponent(
 import { Compass, RefreshCw, FolderSync, Loader2 } from '@lucide/vue';
 
 const props = defineProps<{
-    initialMetrics: MetricData;
+    initialMetrics?: MetricData;
     initialSeriesGaps?: ScoutItem[];
     initialCollectionGaps?: ScoutItem[];
     initialEpisodes?: ScoutItem[];
@@ -106,8 +106,16 @@ const {
 } = useScoutDiscover(() => props.initialTrending);
 
 /** Deferred Inertia props are `undefined` until their partial reload resolves. */
-const isGapsLoading = computed(() => props.initialSeriesGaps === undefined);
-const isUpgradesLoading = computed(() => props.initialLowRes === undefined);
+const isGapsLoading = computed(
+    () =>
+        props.initialMetrics === undefined ||
+        props.initialSeriesGaps === undefined,
+);
+const isUpgradesLoading = computed(
+    () =>
+        props.initialUpgradeMetrics === undefined ||
+        props.initialLowRes === undefined,
+);
 const isTrendingLoading = computed(() => props.initialTrending === undefined);
 
 // Reactive synchronization for deferred Inertia props
@@ -238,8 +246,6 @@ const refreshGaps = async () => {
         const refreshedUpgradeMetrics = data.upgrade_metrics || data.metrics;
         if (refreshedUpgradeMetrics)
             upgradeMetrics.value = refreshedUpgradeMetrics;
-        await fetchGaps();
-        await fetchUpgrades(true);
     } catch (err) {
         console.error('Failed to refresh gaps', err);
     } finally {
@@ -400,6 +406,8 @@ onUnmounted(() => {
                 :low-res-data="lowResData"
                 :poor-quality-data="poorQualityData"
                 :upgrade-metrics="upgradeMetrics"
+                :loading-gaps="isGapsLoading"
+                :loading-upgrades="isUpgradesLoading"
             />
 
             <!-- Reorganized Workspace & Navigation Control Center -->

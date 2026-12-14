@@ -219,8 +219,9 @@ class ScoutQualityUpgradeTest extends TestCase
         $response = $this->get('/scout');
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page->component('Scout/Index')
-            ->has('initialUpgradeMetrics')
-            ->loadDeferredProps(fn ($reload) => $reload
+            ->missing('initialUpgradeMetrics')
+            ->loadDeferredProps('upgrades', fn ($reload) => $reload
+                ->has('initialUpgradeMetrics')
                 ->has('initialLowRes')
                 ->has('initialPoorQuality')
             )

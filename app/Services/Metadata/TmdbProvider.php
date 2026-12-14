@@ -5,6 +5,7 @@ namespace App\Services\Metadata;
 use App\Models\AppSetting;
 use App\Services\Metadata\Contracts\MetadataProviderInterface;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -286,6 +287,12 @@ class TmdbProvider implements MetadataProviderInterface
      */
     public function getTrendingMedia(string $mediaType = 'all', string $timeWindow = 'week'): array
     {
+        $cacheKey = "scout_tmdb_trending_{$mediaType}_{$timeWindow}";
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && $cached !== []) {
+            return $cached;
+        }
+
         $key = $this->getApiKey();
         if (! $key) {
             return [];
@@ -300,7 +307,7 @@ class TmdbProvider implements MetadataProviderInterface
             if ($response->successful()) {
                 $results = $response->json('results', []);
 
-                return array_values(array_filter(array_map(function ($item) {
+                $formatted = array_values(array_filter(array_map(function ($item) {
                     $type = $item['media_type'] ?? (isset($item['first_air_date']) ? 'series' : 'movie');
                     if ($type === 'movie') {
                         return $this->formatMovieSummary($item);
@@ -310,6 +317,12 @@ class TmdbProvider implements MetadataProviderInterface
 
                     return null;
                 }, $results)));
+
+                if ($formatted !== []) {
+                    Cache::put($cacheKey, $formatted, 3600);
+                }
+
+                return $formatted;
             }
         } catch (\Exception $e) {
             Log::warning('TMDb getTrendingMedia failed: '.$e->getMessage());

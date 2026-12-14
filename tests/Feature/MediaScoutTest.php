@@ -7,8 +7,11 @@ use App\Models\DownloadItem;
 use App\Models\MediaItem;
 use App\Models\Series;
 use App\Services\Scout\LibraryAcquisitionService;
+use App\Services\Scout\QualityUpgradeAuditService;
 use App\Services\Scout\TorrentDiscoveryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -66,9 +69,20 @@ class MediaScoutTest extends TestCase
         $response = $this->get('/scout');
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page->component('Scout/Index')
-            ->has('initialMetrics')
+            ->missing('initialMetrics')
+            ->missing('initialUpgradeMetrics')
             ->missing('initialTrending')
-            ->loadDeferredProps(fn ($reload) => $reload
+            ->loadDeferredProps('gaps', fn ($reload) => $reload
+                ->has('initialMetrics')
+                ->has('initialSeriesGaps')
+                ->has('initialCollectionGaps')
+            )
+            ->loadDeferredProps('upgrades', fn ($reload) => $reload
+                ->has('initialUpgradeMetrics')
+                ->has('initialLowRes')
+                ->has('initialPoorQuality')
+            )
+            ->loadDeferredProps('discover', fn ($reload) => $reload
                 ->has('initialTrending')
                 ->where('initialTrending.0.in_library', true)
                 ->where('initialTrending.0.local_id', $movie->id)
@@ -290,5 +304,118 @@ class MediaScoutTest extends TestCase
         $this->assertSame('torrent', $item->download_type);
         $this->assertSame('paused', $item->status);
         $this->assertTrue($item->torrent_files['auto_organize']);
+    }
+
+    /**
+     * YTS search filters out unrelated movies sharing a single keyword or mismatched IMDb ID.
+     */
+    public function test_yts_movie_search_rejects_mismatched_imdb_and_unrelated_titles(): void
+    {
+        Cache::flush();
+        Http::swap(new HttpFactory);
+
+        Http::fake([
+            'torrentio.strem.fun/*' => fn () => Http::response(['streams' => []], 200),
+            'yts.pw/*' => fn () => Http::response([
+                'status' => 'ok',
+                'data' => [
+                    'movies' => [
+                        [
+                            'imdb_code' => 'tt9999999',
+                            'title' => 'Ebenezer Scrooge: A Christmas Carol Horror',
+                            'title_long' => 'Ebenezer Scrooge: A Christmas Carol Horror (2026)',
+                            'year' => 2026,
+                            'torrents' => [
+                                [
+                                    'quality' => '1080p',
+                                    'type' => 'web',
+                                    'hash' => 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+                                    'seeds' => 20,
+                                    'size' => '1.4 GB',
+                                ],
+                            ],
+                        ],
+                        [
+                            'imdb_code' => 'tt1111111',
+                            'title' => 'Ebenezer',
+                            'title_long' => 'Ebenezer (2026)',
+                            'year' => 2026,
+                            'torrents' => [
+                                [
+                                    'quality' => '1080p',
+                                    'type' => 'BluRay',
+                                    'hash' => 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+                                    'seeds' => 50,
+                                    'size' => '2.1 GB',
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ], 200),
+            'movies-api.accel.li/*' => fn () => Http::response(['status' => 'ok', 'data' => ['movies' => []]], 200),
+            'apibay.org/*' => fn () => Http::response([], 200),
+        ]);
+
+        $service = app(TorrentDiscoveryService::class);
+        $resultsByImdb = $service->searchMovieTorrents('Ebenezer', 2026, 'tt1111111');
+        $this->assertCount(1, $resultsByImdb);
+        $this->assertStringContainsString('Ebenezer (2026)', $resultsByImdb[0]['title']);
+
+        $resultsByTitle = $service->searchMovieTorrents('Ebenezer', 2026, null, null, false, false, 'Ebenezer');
+        $this->assertCount(1, $resultsByTitle);
+        $this->assertStringContainsString('Ebenezer (2026)', $resultsByTitle[0]['title']);
+    }
+
+    /**
+     * Consolidated binary header audit index caches verdicts across clearCache() and invalidates when file size changes.
+     */
+    public function test_quality_upgrade_audit_consolidates_binary_index_and_invalidates_on_file_size_change(): void
+    {
+        $tempDir = str_replace('\\', '/', sys_get_temp_dir()).'/cmh-scout-binary-index-test';
+        File::ensureDirectoryExists($tempDir);
+        $filePath = "{$tempDir}/Sample Film (2025) [1080p].mkv";
+
+        try {
+            file_put_contents($filePath, 'HeaderTag.HDCAM.Release.Marker.001');
+            $initialSize = filesize($filePath);
+
+            $movie = MediaItem::create([
+                'title' => 'Sample Film',
+                'release_year' => 2025,
+                'resolution' => '1080p FHD',
+                'audio_channels' => 2,
+                'file_size_bytes' => $initialSize,
+                'file_path' => $filePath,
+            ]);
+
+            /** @var QualityUpgradeAuditService $auditService */
+            $auditService = app(QualityUpgradeAuditService::class);
+            $firstAudit = $auditService->getPoorQualityMedia(true);
+
+            $flaggedIds = collect($firstAudit['items'])->pluck('local_id')->all();
+            $this->assertContains($movie->id, $flaggedIds);
+
+            $index = Cache::get('scout_binary_audit_index_v1');
+            $this->assertIsArray($index);
+            $expectedKey = md5(strtolower(str_replace('\\', '/', $filePath)).'|'.$initialSize);
+            $this->assertArrayHasKey($expectedKey, $index);
+
+            // Clearing aggregate result caches preserves the binary container index for unchanged files.
+            $auditService->clearCache();
+            $this->assertTrue(Cache::has('scout_binary_audit_index_v1'));
+
+            // Replacing the file with a clean copy of a different size invalidates its entry via size key.
+            file_put_contents($filePath, 'Clean_BluRay_Header_Payload_Without_Bad_Tokens_000001');
+            $updatedSize = filesize($filePath);
+            $this->assertNotSame($initialSize, $updatedSize);
+            $movie->update(['file_size_bytes' => $updatedSize]);
+
+            $secondAudit = $auditService->getPoorQualityMedia(true);
+            $secondFlaggedIds = collect($secondAudit['items'])->pluck('local_id')->all();
+            $this->assertNotContains($movie->id, $secondFlaggedIds);
+        } finally {
+            File::deleteDirectory($tempDir);
+        }
     }
 }

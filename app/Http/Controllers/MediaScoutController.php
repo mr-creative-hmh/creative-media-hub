@@ -41,17 +41,66 @@ class MediaScoutController extends Controller
     public function index(): Response
     {
         return Inertia::render('Scout/Index', [
-            'initialMetrics' => $this->gapService->getMetrics(false),
-            'initialUpgradeMetrics' => $this->qualityService->getUpgradeMetrics(false),
-            'initialSeriesGaps' => Inertia::defer(fn () => $this->gapService->getGroupedSeriesGaps(false)),
-            'initialCollectionGaps' => Inertia::defer(fn () => $this->gapService->getGroupedCollectionGaps(false)),
-            'initialEpisodes' => Inertia::defer(fn () => $this->gapService->getMissingEpisodesSummary(false)),
-            'initialSeasons' => Inertia::defer(fn () => $this->gapService->getMissingSeasonsSummary(false)),
-            'initialMovies' => Inertia::defer(fn () => $this->gapService->getMissingCollectionMoviesSummary(false)),
-            'initialTrending' => Inertia::defer(fn () => $this->enrichWithLibraryStatus($this->tmdb->getTrendingMedia('all', 'week'))),
-            'initialLowRes' => Inertia::defer(fn () => $this->qualityService->getLowResolutionMedia(false)),
-            'initialPoorQuality' => Inertia::defer(fn () => $this->qualityService->getPoorQualityMedia(false)),
+            'initialMetrics' => Inertia::defer(function (): array {
+                $this->ensureAuditExecutionBudget();
+
+                return $this->gapService->getMetrics(false);
+            }, 'gaps'),
+            'initialSeriesGaps' => Inertia::defer(function (): array {
+                $this->ensureAuditExecutionBudget();
+
+                return $this->gapService->getGroupedSeriesGaps(false);
+            }, 'gaps'),
+            'initialCollectionGaps' => Inertia::defer(function (): array {
+                $this->ensureAuditExecutionBudget();
+
+                return $this->gapService->getGroupedCollectionGaps(false);
+            }, 'gaps'),
+            'initialEpisodes' => Inertia::defer(function (): array {
+                $this->ensureAuditExecutionBudget();
+
+                return $this->gapService->getMissingEpisodesSummary(false);
+            }, 'gaps'),
+            'initialSeasons' => Inertia::defer(function (): array {
+                $this->ensureAuditExecutionBudget();
+
+                return $this->gapService->getMissingSeasonsSummary(false);
+            }, 'gaps'),
+            'initialMovies' => Inertia::defer(function (): array {
+                $this->ensureAuditExecutionBudget();
+
+                return $this->gapService->getMissingCollectionMoviesSummary(false);
+            }, 'gaps'),
+            'initialUpgradeMetrics' => Inertia::defer(function (): array {
+                $this->ensureAuditExecutionBudget();
+
+                return $this->qualityService->getUpgradeMetrics(false);
+            }, 'upgrades'),
+            'initialLowRes' => Inertia::defer(function (): array {
+                $this->ensureAuditExecutionBudget();
+
+                return $this->qualityService->getLowResolutionMedia(false);
+            }, 'upgrades'),
+            'initialPoorQuality' => Inertia::defer(function (): array {
+                $this->ensureAuditExecutionBudget();
+
+                return $this->qualityService->getPoorQualityMedia(false);
+            }, 'upgrades'),
+            'initialTrending' => Inertia::defer(
+                fn (): array => $this->enrichWithLibraryStatus($this->tmdb->getTrendingMedia('all', 'week')),
+                'discover'
+            ),
         ]);
+    }
+
+    /**
+     * Allow cold Scout gap and quality audits more than PHP's 30s default execution window.
+     */
+    protected function ensureAuditExecutionBudget(int $seconds = 120): void
+    {
+        if (function_exists('set_time_limit')) {
+            @set_time_limit($seconds);
+        }
     }
 
     /**
@@ -59,6 +108,7 @@ class MediaScoutController extends Controller
      */
     public function getGaps(Request $request): JsonResponse
     {
+        $this->ensureAuditExecutionBudget();
         $type = $request->query('type', 'all');
         $query = strtolower(trim($request->query('query', '')));
         $page = max(1, (int) $request->query('page', 1));
@@ -170,6 +220,7 @@ class MediaScoutController extends Controller
      */
     public function refresh(): JsonResponse
     {
+        $this->ensureAuditExecutionBudget();
         $this->gapService->clearCache();
         $this->qualityService->clearCache();
         CollectionController::clearCache();
@@ -201,6 +252,7 @@ class MediaScoutController extends Controller
      */
     public function getUpgrades(Request $request): JsonResponse
     {
+        $this->ensureAuditExecutionBudget();
         $tab = $request->query('tab', 'low_resolution');
         $mediaType = $request->query('media_type', 'all');
         $resolution = $request->query('resolution', 'all');

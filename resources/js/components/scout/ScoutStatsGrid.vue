@@ -21,6 +21,8 @@ defineProps<{
     lowResData: LowResData;
     poorQualityData: PoorQualityData;
     upgradeMetrics: UpgradeMetrics;
+    loadingGaps?: boolean;
+    loadingUpgrades?: boolean;
 }>();
 
 const activeTab = defineModel<ScoutTab>('activeTab', { required: true });
@@ -46,7 +48,13 @@ const { t } = useI18n();
                 <div
                     class="text-success-400 text-2xl font-black tracking-tight"
                 >
-                    {{ metrics.series_completion_rate || 100 }}%
+                    <span
+                        v-if="loadingGaps"
+                        class="bg-muted/60 inline-block h-7 w-14 animate-pulse rounded-md align-middle"
+                    />
+                    <template v-else
+                        >{{ metrics.series_completion_rate || 100 }}%</template
+                    >
                 </div>
                 <div
                     class="text-muted-foreground line-clamp-2 text-xs font-semibold uppercase"
@@ -70,7 +78,15 @@ const { t } = useI18n();
             </div>
             <div class="min-w-0">
                 <div class="text-primary text-2xl font-black tracking-tight">
-                    {{ metrics.collections_completion_rate || 100 }}%
+                    <span
+                        v-if="loadingGaps"
+                        class="bg-muted/60 inline-block h-7 w-14 animate-pulse rounded-md align-middle"
+                    />
+                    <template v-else
+                        >{{
+                            metrics.collections_completion_rate || 100
+                        }}%</template
+                    >
                 </div>
                 <div
                     class="text-muted-foreground line-clamp-2 text-xs font-semibold uppercase"
@@ -96,7 +112,13 @@ const { t } = useI18n();
                 <div
                     class="text-warning-400 text-2xl font-black tracking-tight"
                 >
-                    {{ metrics.missing_episodes_count || 0 }}
+                    <span
+                        v-if="loadingGaps"
+                        class="bg-muted/60 inline-block h-7 w-12 animate-pulse rounded-md align-middle"
+                    />
+                    <template v-else>{{
+                        metrics.missing_episodes_count || 0
+                    }}</template>
                 </div>
                 <div
                     class="text-muted-foreground line-clamp-2 text-xs font-semibold uppercase"
@@ -120,7 +142,13 @@ const { t } = useI18n();
             </div>
             <div class="min-w-0">
                 <div class="text-foreground text-2xl font-black tracking-tight">
-                    {{ metrics.missing_movies_count || 0 }}
+                    <span
+                        v-if="loadingGaps"
+                        class="bg-muted/60 inline-block h-7 w-12 animate-pulse rounded-md align-middle"
+                    />
+                    <template v-else>{{
+                        metrics.missing_movies_count || 0
+                    }}</template>
                 </div>
                 <div
                     class="text-muted-foreground line-clamp-2 text-xs font-semibold uppercase"
@@ -146,7 +174,11 @@ const { t } = useI18n();
                 <div
                     class="text-warning-400 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-2xl font-black tracking-tight"
                 >
-                    <span>{{
+                    <span
+                        v-if="loadingUpgrades"
+                        class="bg-muted/60 inline-block h-7 w-12 animate-pulse rounded-md align-middle"
+                    />
+                    <span v-else>{{
                         lowResData.total_count ||
                         upgradeMetrics.total_low_res ||
                         0
@@ -180,7 +212,11 @@ const { t } = useI18n();
                 <div
                     class="text-danger-400 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-2xl font-black tracking-tight"
                 >
-                    <span>{{
+                    <span
+                        v-if="loadingUpgrades"
+                        class="bg-muted/60 inline-block h-7 w-12 animate-pulse rounded-md align-middle"
+                    />
+                    <span v-else>{{
                         poorQualityData.total_count ||
                         upgradeMetrics.total_poor_quality ||
                         0

@@ -19,6 +19,12 @@ class QualityUpgradeAuditService
 
     protected const POOR_QUALITY_CACHE_KEY = 'scout_poor_quality_media_v2';
 
+    protected const BINARY_AUDIT_INDEX_KEY = 'scout_binary_audit_index_v1';
+
+    protected const BINARY_INDEX_TTL = 2592000; // 30 days
+
+    protected const BINARY_PROBE_BUDGET_SECONDS = 10.0;
+
     protected ?string $ffprobePath = null;
 
     protected ?string $ffmpegPath = null;
@@ -230,190 +236,258 @@ class QualityUpgradeAuditService
         if ($forceRefresh) {
             Cache::forget(self::POOR_QUALITY_CACHE_KEY);
             Cache::forget('scout_poor_quality_media');
+        } else {
+            $cached = Cache::get(self::POOR_QUALITY_CACHE_KEY);
+            if (is_array($cached) && isset($cached['items'], $cached['total_count'], $cached['by_category'])) {
+                $this->memoizedPoorQuality = $cached;
+
+                return $cached;
+            }
         }
 
-        $result = Cache::remember(self::POOR_QUALITY_CACHE_KEY, self::CACHE_TTL, function () {
-            $flaggedItems = [];
-            $categoriesCount = [
-                'cam_recorded' => 0,
-                'hardcoded_subs' => 0,
-                'watermarked_or_low_audio' => 0,
-                'watermarked_rip' => 0,
-            ];
+        $binaryIndex = Cache::get(self::BINARY_AUDIT_INDEX_KEY, []);
+        if (! is_array($binaryIndex)) {
+            $binaryIndex = [];
+        }
 
-            // Preload the DownloadItem records that can match a file (streamed, slim columns) to avoid N+1 queries
-            $downloadByPath = [];
-            $downloadByIndexId = [];
-            $matchableDownloads = DownloadItem::query()
-                ->select(['id', 'title', 'organized_path', 'indexed_id'])
-                ->where(fn ($query) => $query->whereNotNull('organized_path')->orWhereNotNull('indexed_id'))
-                ->lazyById(1000);
+        $probeDeadline = microtime(true) + self::BINARY_PROBE_BUDGET_SECONDS;
+        $indexDirty = false;
+        $budgetExceeded = false;
 
-            foreach ($matchableDownloads as $dl) {
-                if (! empty($dl->organized_path)) {
-                    $downloadByPath[strtolower(str_replace('\\', '/', $dl->organized_path))] = $dl;
-                }
-                if (! empty($dl->indexed_id)) {
-                    $downloadByIndexId[(string) $dl->indexed_id] = $dl;
-                }
+        $resolveBinaryVerdict = function (string $filePath, int $sizeBytes, string $title, string $seriesTitle, string $origLang) use (&$binaryIndex, &$indexDirty, &$budgetExceeded, $probeDeadline): ?array {
+            $normPath = strtolower(str_replace('\\', '/', $filePath));
+            $fileKey = md5($normPath.'|'.$sizeBytes);
+
+            if (array_key_exists($fileKey, $binaryIndex)) {
+                return is_array($binaryIndex[$fileKey]) ? $binaryIndex[$fileKey] : null;
             }
 
-            // 1. Audit all MediaItems (Movies)
-            $movies = MediaItem::query()
-                ->whereNotNull('file_path')
-                ->get();
+            if ($filePath === '' || ! file_exists($filePath)) {
+                return null;
+            }
 
-            foreach ($movies as $m) {
-                $normPath = strtolower(str_replace('\\', '/', (string) $m->file_path));
-                $matchedDownload = $downloadByPath[$normPath] ?? ($downloadByIndexId[(string) $m->id] ?? null);
+            if (microtime(true) >= $probeDeadline) {
+                $budgetExceeded = true;
 
-                $inspection = $this->inspectFileForQualityIssues((string) $m->file_path, 'movie', [
-                    'id' => $m->id,
+                return null;
+            }
+
+            $verdict = $this->probeBinaryContainerSignature($filePath, $title, $seriesTitle, $origLang);
+            $binaryIndex[$fileKey] = $verdict ?? false;
+            $indexDirty = true;
+
+            return $verdict;
+        };
+
+        $flaggedItems = [];
+        $categoriesCount = [
+            'cam_recorded' => 0,
+            'hardcoded_subs' => 0,
+            'watermarked_or_low_audio' => 0,
+            'watermarked_rip' => 0,
+        ];
+
+        // Preload the DownloadItem records that can match a file (streamed, slim columns) to avoid N+1 queries
+        $downloadByPath = [];
+        $downloadByIndexId = [];
+        $matchableDownloads = DownloadItem::query()
+            ->select(['id', 'title', 'organized_path', 'indexed_id'])
+            ->where(fn ($query) => $query->whereNotNull('organized_path')->orWhereNotNull('indexed_id'))
+            ->lazyById(1000);
+
+        foreach ($matchableDownloads as $dl) {
+            if (! empty($dl->organized_path)) {
+                $downloadByPath[strtolower(str_replace('\\', '/', $dl->organized_path))] = $dl;
+            }
+            if (! empty($dl->indexed_id)) {
+                $downloadByIndexId[(string) $dl->indexed_id] = $dl;
+            }
+        }
+
+        // 1. Audit all MediaItems (Movies)
+        $movies = MediaItem::query()
+            ->whereNotNull('file_path')
+            ->get();
+
+        foreach ($movies as $m) {
+            $filePath = (string) $m->file_path;
+            $normPath = strtolower(str_replace('\\', '/', $filePath));
+            $matchedDownload = $downloadByPath[$normPath] ?? ($downloadByIndexId[(string) $m->id] ?? null);
+            $sizeBytes = (int) ($m->file_size_bytes ?: ($filePath !== '' && file_exists($filePath) ? filesize($filePath) : 0));
+            $origLang = strtolower((string) ($m->original_language ?? ''));
+
+            $binaryVerdict = $resolveBinaryVerdict(
+                $filePath,
+                $sizeBytes,
+                (string) $m->title,
+                '',
+                $origLang
+            );
+
+            $inspection = $this->inspectFileForQualityIssues($filePath, 'movie', [
+                'id' => $m->id,
+                'title' => $m->title,
+                'original_title' => $m->original_title,
+                'release_year' => $m->release_year,
+                'audio_channels' => $m->audio_channels,
+                'audio_codec' => $m->audio_codec,
+                'audio_bitrate' => $m->audio_bitrate,
+                'video_codec' => $m->video_codec,
+                'video_profile' => $m->video_profile,
+                'framerate' => $m->framerate,
+                'original_language' => $m->original_language,
+                'origin_country' => $m->origin_country,
+                'resolution' => $m->resolution,
+                'video_bitrate' => $m->video_bitrate,
+                'total_bitrate' => $m->total_bitrate,
+                'file_size_bytes' => $sizeBytes,
+                'duration_seconds' => $m->duration_seconds,
+                'runtime_minutes' => $m->runtime_minutes,
+                'download_item' => $matchedDownload,
+                'inspect_binary' => false,
+                'binary_verdict' => $binaryVerdict,
+            ]);
+
+            if ($inspection !== null) {
+                $category = $inspection['category'];
+                $categoriesCount[$category] = ($categoriesCount[$category] ?? 0) + 1;
+
+                $effectiveRes = $this->resolveEffectiveResolution($m->resolution, $filePath);
+
+                $flaggedItems[] = [
+                    'id' => "poor_movie_{$m->id}",
+                    'local_id' => $m->id,
+                    'type' => 'movie',
                     'title' => $m->title,
+                    'title_ar' => $m->title_ar,
                     'original_title' => $m->original_title,
                     'release_year' => $m->release_year,
-                    'audio_channels' => $m->audio_channels,
-                    'audio_codec' => $m->audio_codec,
-                    'audio_bitrate' => $m->audio_bitrate,
-                    'video_codec' => $m->video_codec,
-                    'video_profile' => $m->video_profile,
-                    'framerate' => $m->framerate,
-                    'original_language' => $m->original_language,
-                    'origin_country' => $m->origin_country,
-                    'resolution' => $m->resolution,
-                    'video_bitrate' => $m->video_bitrate,
-                    'total_bitrate' => $m->total_bitrate,
-                    'file_size_bytes' => $m->file_size_bytes,
-                    'duration_seconds' => $m->duration_seconds,
-                    'runtime_minutes' => $m->runtime_minutes,
-                    'download_item' => $matchedDownload,
-                    'inspect_binary' => true,
-                ]);
-
-                if ($inspection !== null) {
-                    $category = $inspection['category'];
-                    $categoriesCount[$category] = ($categoriesCount[$category] ?? 0) + 1;
-
-                    $sizeBytes = (int) ($m->file_size_bytes ?: ($m->file_path && file_exists($m->file_path) ? filesize($m->file_path) : 0));
-                    $effectiveRes = $this->resolveEffectiveResolution($m->resolution, $m->file_path);
-
-                    $flaggedItems[] = [
-                        'id' => "poor_movie_{$m->id}",
-                        'local_id' => $m->id,
-                        'type' => 'movie',
-                        'title' => $m->title,
-                        'title_ar' => $m->title_ar,
-                        'original_title' => $m->original_title,
-                        'release_year' => $m->release_year,
-                        'year' => $m->release_year,
-                        'tmdb_id' => $m->tmdb_id,
-                        'imdb_id' => $m->imdb_id,
-                        'poster_path' => $m->poster_path,
-                        'backdrop_path' => $m->backdrop_path,
-                        'current_resolution' => $effectiveRes,
-                        'resolution' => $effectiveRes,
-                        'video_codec' => $m->video_codec ?: 'Unknown',
-                        'audio_codec' => $m->audio_codec ?: 'Unknown',
-                        'file_path' => $m->file_path,
-                        'file_size_bytes' => $sizeBytes,
-                        'file_size_human' => ByteFormatter::format($sizeBytes),
-                        'flag_category' => $category,
-                        'badge_en' => $inspection['badge_en'],
-                        'badge_ar' => $inspection['badge_ar'],
-                        'severity' => $inspection['severity'],
-                        'evidence' => is_array($inspection['evidence']) ? implode('; ', $inspection['evidence']) : (string) $inspection['evidence'],
-                    ];
-                }
+                    'year' => $m->release_year,
+                    'tmdb_id' => $m->tmdb_id,
+                    'imdb_id' => $m->imdb_id,
+                    'poster_path' => $m->poster_path,
+                    'backdrop_path' => $m->backdrop_path,
+                    'current_resolution' => $effectiveRes,
+                    'resolution' => $effectiveRes,
+                    'video_codec' => $m->video_codec ?: 'Unknown',
+                    'audio_codec' => $m->audio_codec ?: 'Unknown',
+                    'file_path' => $filePath,
+                    'file_size_bytes' => $sizeBytes,
+                    'file_size_human' => ByteFormatter::format($sizeBytes),
+                    'flag_category' => $category,
+                    'badge_en' => $inspection['badge_en'],
+                    'badge_ar' => $inspection['badge_ar'],
+                    'severity' => $inspection['severity'],
+                    'evidence' => is_array($inspection['evidence']) ? implode('; ', $inspection['evidence']) : (string) $inspection['evidence'],
+                ];
             }
+        }
 
-            // 2. Audit ALL TV Series Episodes (no restrictive SQL pre-filter that misses renamed files)
-            $episodes = Episode::query()
-                ->with(['series', 'season'])
-                ->whereNotNull('file_path')
-                ->get();
+        // 2. Audit ALL TV Series Episodes (no restrictive SQL pre-filter that misses renamed files)
+        $episodes = Episode::query()
+            ->with(['series', 'season'])
+            ->whereNotNull('file_path')
+            ->get();
 
-            foreach ($episodes as $ep) {
-                $series = $ep->series;
-                $normPath = strtolower(str_replace('\\', '/', (string) $ep->file_path));
-                $matchedDownload = $downloadByPath[$normPath] ?? null;
+        foreach ($episodes as $ep) {
+            $series = $ep->series;
+            $filePath = (string) $ep->file_path;
+            $normPath = strtolower(str_replace('\\', '/', $filePath));
+            $matchedDownload = $downloadByPath[$normPath] ?? null;
+            $sizeBytes = (int) ($ep->file_size_bytes ?: ($filePath !== '' && file_exists($filePath) ? filesize($filePath) : 0));
+            $fileKey = md5($normPath.'|'.$sizeBytes);
 
-                $seriesYear = (int) ($series->release_year ?? 0);
-                $epAudioCh = (int) ($ep->audio_channels ?? 2);
-                $shouldInspectBinary = $seriesYear >= 2024
-                    || $epAudioCh === 1
-                    || $matchedDownload !== null
-                    || Cache::has('cmh_bin_hdr_v3_'.md5((string) $ep->file_path));
+            $seriesYear = (int) ($series->release_year ?? 0);
+            $epAudioCh = (int) ($ep->audio_channels ?? 2);
+            $shouldInspectBinary = $seriesYear >= 2024
+                || $epAudioCh === 1
+                || $matchedDownload !== null
+                || array_key_exists($fileKey, $binaryIndex);
 
-                $inspection = $this->inspectFileForQualityIssues((string) $ep->file_path, 'episode', [
-                    'id' => $ep->id,
-                    'title' => $ep->title ?: ($series->title ?? ''),
-                    'series_title' => $series->title ?? '',
+            $epTitle = $ep->title ?: ($series->title ?? '');
+            $seriesTitle = $series->title ?? '';
+            $origLang = strtolower((string) ($series->original_language ?? ''));
+
+            $binaryVerdict = $shouldInspectBinary
+                ? $resolveBinaryVerdict($filePath, $sizeBytes, $epTitle, $seriesTitle, $origLang)
+                : null;
+
+            $inspection = $this->inspectFileForQualityIssues($filePath, 'episode', [
+                'id' => $ep->id,
+                'title' => $epTitle,
+                'series_title' => $seriesTitle,
+                'release_year' => $series?->release_year,
+                'audio_channels' => $ep->audio_channels,
+                'audio_codec' => $ep->audio_codec,
+                'video_codec' => $ep->video_codec,
+                'framerate' => $ep->framerate,
+                'original_language' => $series?->original_language,
+                'origin_country' => $series?->origin_country,
+                'resolution' => $ep->resolution,
+                'video_bitrate' => $ep->video_bitrate,
+                'total_bitrate' => $ep->total_bitrate,
+                'file_size_bytes' => $sizeBytes,
+                'duration_seconds' => $ep->duration_seconds,
+                'download_item' => $matchedDownload,
+                'inspect_binary' => false,
+                'binary_verdict' => $binaryVerdict,
+            ]);
+
+            if ($inspection !== null) {
+                $category = $inspection['category'];
+                $categoriesCount[$category] = ($categoriesCount[$category] ?? 0) + 1;
+
+                $sNum = (int) ($ep->season->season_number ?? 1);
+                $epNum = (int) $ep->episode_number;
+                $effectiveRes = $this->resolveEffectiveResolution($ep->resolution, $filePath);
+
+                $flaggedItems[] = [
+                    'id' => "poor_ep_{$ep->id}",
+                    'local_id' => $ep->id,
+                    'series_id' => $series?->id,
+                    'type' => 'episode',
+                    'title' => $ep->title ?: ($series?->title ? "{$series->title} - ".sprintf('S%02dE%02d', $sNum, $epNum) : 'Episode'),
+                    'title_ar' => $ep->title_ar,
+                    'episode_title' => $ep->title,
+                    'series_title' => $series->title ?? 'TV Series',
+                    'series_title_ar' => $series?->title_ar,
+                    'season_number' => $sNum,
+                    'episode_number' => $epNum,
+                    'episode_code' => sprintf('S%02dE%02d', $sNum, $epNum),
                     'release_year' => $series?->release_year,
-                    'audio_channels' => $ep->audio_channels,
-                    'audio_codec' => $ep->audio_codec,
-                    'video_codec' => $ep->video_codec,
-                    'framerate' => $ep->framerate,
-                    'original_language' => $series?->original_language,
-                    'origin_country' => $series?->origin_country,
-                    'resolution' => $ep->resolution,
-                    'video_bitrate' => $ep->video_bitrate,
-                    'total_bitrate' => $ep->total_bitrate,
-                    'file_size_bytes' => $ep->file_size_bytes,
-                    'duration_seconds' => $ep->duration_seconds,
-                    'download_item' => $matchedDownload,
-                    'inspect_binary' => $shouldInspectBinary,
-                ]);
-
-                if ($inspection !== null) {
-                    $category = $inspection['category'];
-                    $categoriesCount[$category] = ($categoriesCount[$category] ?? 0) + 1;
-
-                    $sNum = (int) ($ep->season->season_number ?? 1);
-                    $epNum = (int) $ep->episode_number;
-                    $sizeBytes = (int) ($ep->file_size_bytes ?: ($ep->file_path && file_exists($ep->file_path) ? filesize($ep->file_path) : 0));
-                    $effectiveRes = $this->resolveEffectiveResolution($ep->resolution, $ep->file_path);
-
-                    $flaggedItems[] = [
-                        'id' => "poor_ep_{$ep->id}",
-                        'local_id' => $ep->id,
-                        'series_id' => $series?->id,
-                        'type' => 'episode',
-                        'title' => $ep->title ?: ($series?->title ? "{$series->title} - ".sprintf('S%02dE%02d', $sNum, $epNum) : 'Episode'),
-                        'title_ar' => $ep->title_ar,
-                        'episode_title' => $ep->title,
-                        'series_title' => $series->title ?? 'TV Series',
-                        'series_title_ar' => $series?->title_ar,
-                        'season_number' => $sNum,
-                        'episode_number' => $epNum,
-                        'episode_code' => sprintf('S%02dE%02d', $sNum, $epNum),
-                        'release_year' => $series?->release_year,
-                        'year' => $series?->release_year,
-                        'tmdb_id' => $series?->tmdb_id,
-                        'imdb_id' => $series?->imdb_id,
-                        'poster_path' => $ep->still_path ?: ($series?->poster_path),
-                        'still_path' => $ep->still_path,
-                        'current_resolution' => $effectiveRes,
-                        'resolution' => $effectiveRes,
-                        'video_codec' => $ep->video_codec ?: 'Unknown',
-                        'audio_codec' => $ep->audio_codec ?: 'Unknown',
-                        'file_path' => $ep->file_path,
-                        'file_size_bytes' => $sizeBytes,
-                        'file_size_human' => ByteFormatter::format($sizeBytes),
-                        'flag_category' => $category,
-                        'badge_en' => $inspection['badge_en'],
-                        'badge_ar' => $inspection['badge_ar'],
-                        'severity' => $inspection['severity'],
-                        'evidence' => is_array($inspection['evidence']) ? implode('; ', $inspection['evidence']) : (string) $inspection['evidence'],
-                    ];
-                }
+                    'year' => $series?->release_year,
+                    'tmdb_id' => $series?->tmdb_id,
+                    'imdb_id' => $series?->imdb_id,
+                    'poster_path' => $ep->still_path ?: ($series?->poster_path),
+                    'still_path' => $ep->still_path,
+                    'current_resolution' => $effectiveRes,
+                    'resolution' => $effectiveRes,
+                    'video_codec' => $ep->video_codec ?: 'Unknown',
+                    'audio_codec' => $ep->audio_codec ?: 'Unknown',
+                    'file_path' => $filePath,
+                    'file_size_bytes' => $sizeBytes,
+                    'file_size_human' => ByteFormatter::format($sizeBytes),
+                    'flag_category' => $category,
+                    'badge_en' => $inspection['badge_en'],
+                    'badge_ar' => $inspection['badge_ar'],
+                    'severity' => $inspection['severity'],
+                    'evidence' => is_array($inspection['evidence']) ? implode('; ', $inspection['evidence']) : (string) $inspection['evidence'],
+                ];
             }
+        }
 
-            return [
-                'items' => $flaggedItems,
-                'total_count' => count($flaggedItems),
-                'by_category' => $categoriesCount,
-            ];
-        });
+        if ($indexDirty) {
+            Cache::put(self::BINARY_AUDIT_INDEX_KEY, $binaryIndex, self::BINARY_INDEX_TTL);
+        }
+
+        $result = [
+            'items' => $flaggedItems,
+            'total_count' => count($flaggedItems),
+            'by_category' => $categoriesCount,
+        ];
+
+        // Use a shorter outer cache TTL if binary probing was paused mid-way so remaining files finish on subsequent loads.
+        Cache::put(self::POOR_QUALITY_CACHE_KEY, $result, $budgetExceeded ? 300 : self::CACHE_TTL);
 
         $this->memoizedPoorQuality = $result;
 
@@ -577,47 +651,26 @@ class QualityUpgradeAuditService
             }
         }
 
-        // 6. Pure-PHP Container Header & Trailer Metadata Inspection (First 128KB + Last 128KB)
-        $shouldInspectBinary = $meta['inspect_binary'] ?? true;
-        if ($shouldInspectBinary && ! empty($filePath) && file_exists($filePath)) {
-            $printableMeta = $this->getFastHeaderChunk($filePath);
-            if ($printableMeta !== '') {
-                $cleanMeta = $this->stripCleanTitleFromPath($printableMeta, $title, $seriesTitle);
+        // 6. Pure-PHP Container Header & Trailer Metadata Inspection (First 64KB + Last 64KB)
+        $binaryVerdict = null;
+        if (array_key_exists('binary_verdict', $meta)) {
+            $binaryVerdict = is_array($meta['binary_verdict']) ? $meta['binary_verdict'] : null;
+        } elseif (($meta['inspect_binary'] ?? true) && $filePath !== '' && file_exists($filePath)) {
+            $binaryVerdict = $this->probeBinaryContainerSignature($filePath, $title, $seriesTitle, $origLang);
+        }
 
-                // Strictly match long release tags case-insensitively, and short 4-char tags only in exact UPPERCASE/lowercase
-                // to prevent random mixed-case compressed bitstream entropy ('PdvD', 'hC', 'Hc') from false-triggering.
-                $camBinaryLongRegex = '/\b(camrip|cam-rip|hdcam|hd-cam|hqcam|hq-cam|newcam|telesync|telecine|dvdscr|dvd-scr|screener|bdscr|predvd|1xbet|melbet|linebet|mostbet|c1nem4|will187|slotlights)\b/i';
-                $camBinaryExactRegex = '/\b(HDTS|hdts|HD-TS|hd-ts|PDVD|pdvd|HDTC|hdtc|HD-TC|hd-tc)\b/';
-                $hcBinaryLongRegex = '/\b(korsub|kor-sub|chsub|zh-sub|chinesesub|hardcoded|hc-rip|hcrip|hdrip\.hc|web-?dl\.hc|webrip\.hc|egybest|cima4u|mycima|wecima|faselhd|arabseed|akoam|movs4u|shahid4u)\b/i';
-                $hcBinaryExactRegex = '/(?:[\.\-\_\[])(?:HC|hc)(?:[\.\-\_\]]|\b)/';
-
-                if (preg_match($camBinaryLongRegex, $cleanMeta, $hm) || preg_match($camBinaryExactRegex, $cleanMeta, $hm)) {
-                    $evidence[] = "Internal container metadata matches CAM/Telesync signature: '{$hm[0]}'";
-                    $category = 'cam_recorded';
-                    $badgeEn = 'CAM / Telesync';
-                    $badgeAr = 'تصوير سينما / Telesync';
-                    $severity = 'high';
-                } elseif (preg_match($hcBinaryLongRegex, $cleanMeta, $hm) || preg_match($hcBinaryExactRegex, $cleanMeta, $hm)) {
-                    $matchedTok = trim($hm[0], ". \t\n\r\0\x0B-_[]()");
-                    $evidence[] = "Internal container metadata matches Hardcoded Subtitles/Watermark: '{$matchedTok}'";
-                    if (! $category) {
-                        $category = 'hardcoded_subs';
-                        $badgeEn = 'Hardcoded Subtitles (HC)';
-                        $badgeAr = 'ترجمة مدمجة في الصورة (HC)';
-                        $severity = 'high';
-                    }
-                } elseif (preg_match('/[\x{4e00}-\x{9fa5}\x{ac00}-\x{d7af}]{3,}/u', $cleanMeta)) {
-                    $isNativeAsian = in_array($origLang, ['zh', 'chi', 'zho', 'ja', 'jpn', 'ko', 'kor'], true);
-                    if (! $isNativeAsian) {
-                        $evidence[] = 'Internal container contains Asian watermark/subtitle metadata tags';
-                        if (! $category) {
-                            $category = 'hardcoded_subs';
-                            $badgeEn = 'Hardcoded Foreign Subs / Watermark';
-                            $badgeAr = 'ترجمة آسيوية مدمجة / علامة مائية';
-                            $severity = 'high';
-                        }
-                    }
-                }
+        if ($binaryVerdict !== null) {
+            $evidence[] = $binaryVerdict['evidence'];
+            if ($binaryVerdict['category'] === 'cam_recorded') {
+                $category = 'cam_recorded';
+                $badgeEn = $binaryVerdict['badge_en'];
+                $badgeAr = $binaryVerdict['badge_ar'];
+                $severity = $binaryVerdict['severity'];
+            } elseif (! $category) {
+                $category = $binaryVerdict['category'];
+                $badgeEn = $binaryVerdict['badge_en'];
+                $badgeAr = $binaryVerdict['badge_ar'];
+                $severity = $binaryVerdict['severity'];
             }
         }
 
@@ -691,43 +744,102 @@ class QualityUpgradeAuditService
     }
 
     /**
+     * Probe the media container's head/tail bytes once for CAM, Telesync, or hardcoded-sub signatures.
+     *
+     * @return array{category: string, badge_en: string, badge_ar: string, severity: string, evidence: string}|null
+     */
+    protected function probeBinaryContainerSignature(
+        string $filePath,
+        string $title = '',
+        string $seriesTitle = '',
+        string $origLang = ''
+    ): ?array {
+        $printableMeta = $this->getFastHeaderChunk($filePath);
+        if ($printableMeta === '') {
+            return null;
+        }
+
+        $cleanMeta = $this->stripCleanTitleFromPath($printableMeta, $title, $seriesTitle);
+
+        // Strictly match long release tags case-insensitively, and short 4-char tags only in exact UPPERCASE/lowercase
+        // to prevent random mixed-case compressed bitstream entropy ('PdvD', 'hC', 'Hc') from false-triggering.
+        $camBinaryLongRegex = '/\b(camrip|cam-rip|hdcam|hd-cam|hqcam|hq-cam|newcam|telesync|telecine|dvdscr|dvd-scr|screener|bdscr|predvd|1xbet|melbet|linebet|mostbet|c1nem4|will187|slotlights)\b/i';
+        $camBinaryExactRegex = '/\b(HDTS|hdts|HD-TS|hd-ts|PDVD|pdvd|HDTC|hdtc|HD-TC|hd-tc)\b/';
+        $hcBinaryLongRegex = '/\b(korsub|kor-sub|chsub|zh-sub|chinesesub|hardcoded|hc-rip|hcrip|hdrip\.hc|web-?dl\.hc|webrip\.hc|egybest|cima4u|mycima|wecima|faselhd|arabseed|akoam|movs4u|shahid4u)\b/i';
+        $hcBinaryExactRegex = '/(?:[\.\-\_\[])(?:HC|hc)(?:[\.\-\_\]]|\b)/';
+
+        if (preg_match($camBinaryLongRegex, $cleanMeta, $hm) || preg_match($camBinaryExactRegex, $cleanMeta, $hm)) {
+            return [
+                'category' => 'cam_recorded',
+                'badge_en' => 'CAM / Telesync',
+                'badge_ar' => 'تصوير سينما / Telesync',
+                'severity' => 'high',
+                'evidence' => "Internal container metadata matches CAM/Telesync signature: '{$hm[0]}'",
+            ];
+        }
+
+        if (preg_match($hcBinaryLongRegex, $cleanMeta, $hm) || preg_match($hcBinaryExactRegex, $cleanMeta, $hm)) {
+            $matchedTok = trim($hm[0], ". \t\n\r\0\x0B-_[]()");
+
+            return [
+                'category' => 'hardcoded_subs',
+                'badge_en' => 'Hardcoded Subtitles (HC)',
+                'badge_ar' => 'ترجمة مدمجة في الصورة (HC)',
+                'severity' => 'high',
+                'evidence' => "Internal container metadata matches Hardcoded Subtitles/Watermark: '{$matchedTok}'",
+            ];
+        }
+
+        if (preg_match('/[\x{4e00}-\x{9fa5}\x{ac00}-\x{d7af}]{3,}/u', $cleanMeta)) {
+            $isNativeAsian = in_array($origLang, ['zh', 'chi', 'zho', 'ja', 'jpn', 'ko', 'kor'], true);
+            if (! $isNativeAsian) {
+                return [
+                    'category' => 'hardcoded_subs',
+                    'badge_en' => 'Hardcoded Foreign Subs / Watermark',
+                    'badge_ar' => 'ترجمة آسيوية مدمجة / علامة مائية',
+                    'severity' => 'high',
+                    'evidence' => 'Internal container contains Asian watermark/subtitle metadata tags',
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Extract printable ASCII strings (length >= 6) and multi-character CJK/Hangul sequences
-     * from the first 128KB and last 128KB of a media container.
+     * from the first 64KB and last 64KB of a media container.
      * Avoids matching random compressed video bitstream noise.
      */
     protected function getFastHeaderChunk(string $filePath): string
     {
-        $cacheKey = 'cmh_bin_hdr_v3_'.md5($filePath);
+        $h = @fopen($filePath, 'rb');
+        if (! $h) {
+            return '';
+        }
 
-        return Cache::remember($cacheKey, self::CACHE_TTL, function () use ($filePath) {
-            $h = @fopen($filePath, 'rb');
-            if (! $h) {
-                return '';
+        $raw = fread($h, 65536) ?: '';
+        $size = @filesize($filePath);
+        if ($size !== false && $size > 131072) {
+            if (@fseek($h, $size - 65536) === 0) {
+                $raw .= "\n".(fread($h, 65536) ?: '');
             }
+        }
+        fclose($h);
 
-            $raw = fread($h, 131072) ?: '';
-            $size = @filesize($filePath);
-            if ($size !== false && $size > 262144) {
-                if (@fseek($h, $size - 131072) === 0) {
-                    $raw .= "\n".(fread($h, 131072) ?: '');
-                }
-            }
-            fclose($h);
+        if ($raw === '') {
+            return '';
+        }
 
-            if ($raw === '') {
-                return '';
-            }
+        $tokens = [];
+        if (preg_match_all('/[\x20-\x7E]{6,}/', $raw, $ascii)) {
+            $tokens = array_merge($tokens, $ascii[0]);
+        }
+        if (preg_match_all('/[\x{4e00}-\x{9fa5}\x{ac00}-\x{d7af}]{3,}/u', $raw, $cjk)) {
+            $tokens = array_merge($tokens, $cjk[0]);
+        }
 
-            $tokens = [];
-            if (preg_match_all('/[\x20-\x7E]{6,}/', $raw, $ascii)) {
-                $tokens = array_merge($tokens, $ascii[0]);
-            }
-            if (preg_match_all('/[\x{4e00}-\x{9fa5}\x{ac00}-\x{d7af}]{3,}/u', $raw, $cjk)) {
-                $tokens = array_merge($tokens, $cjk[0]);
-            }
-
-            return implode(' ', $tokens);
-        });
+        return implode(' ', $tokens);
     }
 
     /**

@@ -2,11 +2,14 @@
 
 namespace App\Services\Downloader;
 
+use App\Http\Controllers\CollectionController;
 use App\Models\AppSetting;
 use App\Models\DownloadItem;
 use App\Services\Scanner\VirtualLibraryScannerService;
 use App\Services\Scout\LibraryAcquisitionService;
+use App\Services\Scout\LibraryGapService;
 use App\Support\LibraryPaths;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -20,6 +23,13 @@ class DownloadManagerService
     protected VirtualLibraryScannerService $scannerService;
 
     protected Aria2Service $aria2Service;
+
+    /**
+     * In-flight post-download workflow item IDs tracked for fatal-shutdown cleanup.
+     *
+     * @var array<int, bool>
+     */
+    protected array $activeWorkflowIds = [];
 
     public function __construct(
         BencodeParserService $bencodeParser,
@@ -475,6 +485,8 @@ class DownloadManagerService
      */
     public function processBatch(int $chunkBytes = 25000000): array
     {
+        $this->recoverStaleWorkflows();
+
         $maxConcurrent = (int) AppSetting::get('download_max_concurrent', 3);
         $activeDownloads = DownloadItem::whereIn('status', ['downloading', 'queued'])->limit($maxConcurrent)->get();
         $processed = 0;
@@ -880,44 +892,149 @@ class DownloadManagerService
     }
 
     /**
+     * Recover post-download workflows left frozen after a PHP timeout or crash
+     * when no active worker holds their lock.
+     */
+    protected function recoverStaleWorkflows(): void
+    {
+        $staleThreshold = now()->subMinutes(5);
+
+        $staleItems = DownloadItem::where('status', 'completed')
+            ->where(function ($query): void {
+                $query->whereIn('workflow_stage', ['verifying', 'organizing', 'scanning'])
+                    ->orWhere('organize_status', 'in_progress');
+            })
+            ->where('updated_at', '<', $staleThreshold)
+            ->get();
+
+        foreach ($staleItems as $stale) {
+            $lock = Cache::lock("download_workflow_{$stale->id}", 5);
+            if (! $lock->get()) {
+                continue;
+            }
+
+            try {
+                $stale->refresh();
+                if (! in_array($stale->workflow_stage, ['verifying', 'organizing', 'scanning'], true) && $stale->organize_status !== 'in_progress') {
+                    continue;
+                }
+
+                $stale->workflow_stage = 'failed';
+                if ($stale->organize_status === 'in_progress') {
+                    $stale->organize_status = 'failed';
+                }
+                $stale->error_details = 'Post-download organizing was interrupted before finishing. Click Organize & Scan to resume.';
+                $stale->save();
+                $this->addWorkflowLog($stale, 'error', $stale->error_details, 'error');
+            } finally {
+                $lock->release();
+            }
+        }
+    }
+
+    /**
      * Coordinate the 5-stage post-download pipeline:
      * downloading -> verifying -> organizing -> scanning -> ready (or failed)
      */
     public function executePostDownloadWorkflow(DownloadItem $item): void
     {
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(0);
+        }
+        if (function_exists('ignore_user_abort')) {
+            @ignore_user_abort(true);
+        }
+
+        $lock = Cache::lock("download_workflow_{$item->id}", 1800);
+        if (! $lock->get()) {
+            return;
+        }
+
+        $itemId = $item->id;
+        $this->activeWorkflowIds[$itemId] = true;
+
+        register_shutdown_function(function () use ($itemId, $lock): void {
+            if (! isset($this->activeWorkflowIds[$itemId])) {
+                return;
+            }
+
+            try {
+                $stuck = DownloadItem::find($itemId);
+                if ($stuck && (in_array($stuck->workflow_stage, ['verifying', 'organizing', 'scanning'], true) || $stuck->organize_status === 'in_progress')) {
+                    $error = error_get_last();
+                    $reason = $error['message'] ?? 'Post-download workflow terminated unexpectedly.';
+                    $stuck->workflow_stage = 'failed';
+                    if ($stuck->organize_status === 'in_progress') {
+                        $stuck->organize_status = 'failed';
+                    }
+                    $stuck->error_details = substr($reason, 0, 500);
+                    $stuck->status = 'completed';
+                    $stuck->save();
+                    $this->addWorkflowLog($stuck, 'error', "Workflow interrupted: {$stuck->error_details}", 'error');
+                }
+            } catch (\Throwable) {
+                // Never throw inside shutdown cleanup.
+            } finally {
+                try {
+                    $lock->release();
+                } catch (\Throwable) {
+                }
+            }
+        });
+
         try {
             // Stage 1: Verifying
             $item->workflow_stage = 'verifying';
+            $item->error_details = null;
             $item->save();
             $this->addWorkflowLog($item, 'verify', 'Download finished. Verifying file payload on disk.');
             $this->finalizeDownloadedFile($item);
             $this->addWorkflowLog($item, 'verify', 'Payload verification successful.', 'success');
 
-            // Stage 2: Organizing & Moving
+            // Stage 2: Organizing & Moving (checkpoint organized_path before scanning)
             $item->workflow_stage = 'organizing';
             $item->organize_status = 'in_progress';
             $item->save();
             $this->addWorkflowLog($item, 'organize', 'Applying canonical taxonomy & resolving destination.');
 
             $autoOrganize = ! empty($item->torrent_files['auto_organize']) || (bool) AppSetting::get('download_auto_index', true);
-            $organizedPath = null;
-            $indexedMediaId = null;
+            $organizedFiles = [];
 
             if ($autoOrganize) {
-                $acqResult = app(LibraryAcquisitionService::class)->handleCompletedDownload($item);
+                $acqResult = app(LibraryAcquisitionService::class)->handleCompletedDownload($item, false);
                 if (($acqResult['success'] ?? false) && ! empty($acqResult['files'])) {
-                    $firstFile = $acqResult['files'][0] ?? [];
-                    $organizedPath = $firstFile['destination_path'] ?? ($firstFile['target_path'] ?? null);
-                    $item->organized_path = $organizedPath;
-                    $item->organize_status = 'completed';
-                    if (! empty($firstFile['indexed_id'])) {
-                        $item->indexed_id = $firstFile['indexed_id'];
+                    foreach ($acqResult['files'] as $movedFile) {
+                        $path = $movedFile['destination_path'] ?? ($movedFile['target_path'] ?? null);
+                        if (! empty($path)) {
+                            $organizedFiles[] = [
+                                'path' => $path,
+                                'media_type' => $movedFile['media_type'] ?? $item->media_type,
+                                'indexed_id' => $movedFile['indexed_id'] ?? null,
+                            ];
+                        }
                     }
-                    $this->addWorkflowLog($item, 'organize', "Moved to: {$organizedPath}", 'success');
+
+                    $firstPath = $organizedFiles[0]['path'] ?? null;
+                    $item->organized_path = $firstPath;
+                    $item->organize_status = 'completed';
+                    if (! empty($organizedFiles[0]['indexed_id'])) {
+                        $item->indexed_id = $organizedFiles[0]['indexed_id'];
+                    }
+                    $item->save();
+
+                    $logMsg = ! empty($acqResult['recovered_from_destination'])
+                        ? "Recovered already-organized file at: {$firstPath}"
+                        : "Moved to: {$firstPath}";
+                    $this->addWorkflowLog($item, 'organize', $logMsg, 'success');
                 } else {
                     $item->organize_status = 'failed';
+                    $item->workflow_stage = 'failed';
                     $item->error_details = $acqResult['error'] ?? 'Auto-organize could not place media files';
+                    $item->status = 'completed';
+                    $item->save();
                     $this->addWorkflowLog($item, 'organize', "Organize failed: {$item->error_details}", 'error');
+
+                    return;
                 }
             } else {
                 $this->addWorkflowLog($item, 'organize', 'Auto-organize skipped as requested.', 'info');
@@ -928,16 +1045,36 @@ class DownloadManagerService
             $item->save();
 
             if (empty($item->indexed_id)) {
-                $scanTarget = $item->organized_path ?: $item->destination_path;
-                if ($scanTarget && File::exists($scanTarget)) {
-                    $this->addWorkflowLog($item, 'scan', 'Probing technical streams and matching TMDB metadata.');
-                    $media = $this->scannerService->processSingleFile($scanTarget, $item->media_type);
-                    if ($media) {
-                        $indexedMediaId = $media->id;
-                        $item->indexed_id = $indexedMediaId;
-                        $this->addWorkflowLog($item, 'scan', "Indexed into Virtual Library as MediaItem #{$indexedMediaId}.", 'success');
+                $targetsToScan = ! empty($organizedFiles)
+                    ? $organizedFiles
+                    : array_filter([
+                        [
+                            'path' => $item->organized_path ?: $item->destination_path,
+                            'media_type' => $item->media_type,
+                        ],
+                    ], fn (array $entry): bool => ! empty($entry['path']));
+
+                $this->addWorkflowLog($item, 'scan', 'Probing technical streams and matching TMDB metadata.');
+                $firstIndexedId = null;
+
+                foreach ($targetsToScan as $target) {
+                    if (! File::exists($target['path'])) {
+                        continue;
+                    }
+                    $media = $this->scannerService->processSingleFile($target['path'], $target['media_type']);
+                    if ($media && $firstIndexedId === null) {
+                        $firstIndexedId = $media->id;
                     }
                 }
+
+                if ($firstIndexedId !== null) {
+                    $item->indexed_id = $firstIndexedId;
+                    $item->save();
+                    $this->addWorkflowLog($item, 'scan', "Indexed into Virtual Library as MediaItem #{$firstIndexedId}.", 'success');
+                }
+
+                app(LibraryGapService::class)->clearCache();
+                CollectionController::clearCache();
             } else {
                 $this->addWorkflowLog($item, 'scan', "Indexed into Virtual Library as MediaItem #{$item->indexed_id}.", 'success');
             }
@@ -952,10 +1089,19 @@ class DownloadManagerService
         } catch (\Throwable $e) {
             Log::error("Workflow failed for {$item->title}: ".$e->getMessage());
             $item->workflow_stage = 'failed';
+            if ($item->organize_status === 'in_progress') {
+                $item->organize_status = 'failed';
+            }
             $item->error_details = $e->getMessage();
             $item->status = 'completed';
             $item->save();
             $this->addWorkflowLog($item, 'error', "Workflow encountered error: {$e->getMessage()}", 'error');
+        } finally {
+            unset($this->activeWorkflowIds[$itemId]);
+            try {
+                $lock->release();
+            } catch (\Throwable) {
+            }
         }
     }
 

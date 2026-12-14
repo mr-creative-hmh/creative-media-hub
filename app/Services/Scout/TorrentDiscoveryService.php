@@ -72,11 +72,13 @@ class TorrentDiscoveryService
                         ->get(self::TORRENTIO_URL."/stream/movie/{$cleanImdb}.json");
                 }
 
+                $ytsQuery = ! empty($cleanImdb) ? $cleanImdb : $searchTitle;
+
                 $requests['yts'] = $pool->as('yts')
                     ->timeout(4)
                     ->withOptions(['verify' => false])
                     ->get(self::YTS_URL, [
-                        'query_term' => $searchTitle,
+                        'query_term' => $ytsQuery,
                         'limit' => 5,
                     ]);
 
@@ -84,7 +86,7 @@ class TorrentDiscoveryService
                     ->timeout(4)
                     ->withOptions(['verify' => false])
                     ->get(self::YTS_BACKUP_URL, [
-                        'query_term' => $searchTitle,
+                        'query_term' => $ytsQuery,
                         'limit' => 5,
                     ]);
 
@@ -106,9 +108,9 @@ class TorrentDiscoveryService
                 $results = array_merge($results, $this->parseTorrentioResponse($responses['torrentio'], $title));
             }
 
-            $ytsResults = isset($responses['yts']) ? $this->parseYtsResponse($responses['yts'], $year) : [];
+            $ytsResults = isset($responses['yts']) ? $this->parseYtsResponse($responses['yts'], $year, $cleanImdb, $searchTitle) : [];
             if (empty($ytsResults) && isset($responses['yts_backup'])) {
-                $ytsResults = $this->parseYtsResponse($responses['yts_backup'], $year);
+                $ytsResults = $this->parseYtsResponse($responses['yts_backup'], $year, $cleanImdb, $searchTitle);
             }
             if (! empty($ytsResults)) {
                 $results = array_merge($results, $ytsResults);
@@ -560,11 +562,12 @@ class TorrentDiscoveryService
     }
 
     /**
-     * Parse YTS response.
+     * Parse YTS response, verifying IMDb ID or title similarity when available
+     * so unrelated movies sharing a single keyword are rejected.
      *
      * @return array<mixed>
      */
-    protected function parseYtsResponse(Response|\Throwable $res, ?int $year): array
+    protected function parseYtsResponse(Response|\Throwable $res, ?int $year, ?string $imdbId = null, ?string $expectedTitle = null): array
     {
         if (! ($res instanceof Response) || ! $res->successful() || $res->json('status') !== 'ok') {
             return [];
@@ -575,12 +578,25 @@ class TorrentDiscoveryService
             return [];
         }
 
+        $expectedImdb = ! empty($imdbId) ? strtolower(trim($imdbId)) : null;
         $results = [];
 
         foreach ($movies as $movie) {
-            $mYear = (int) ($movie['year'] ?? 0);
-            if ($year && abs($mYear - $year) > 1) {
-                continue;
+            $mImdb = ! empty($movie['imdb_code']) ? strtolower(trim((string) $movie['imdb_code'])) : null;
+            if ($expectedImdb !== null && $mImdb !== null) {
+                if ($mImdb !== $expectedImdb) {
+                    continue;
+                }
+            } else {
+                $mYear = (int) ($movie['year'] ?? 0);
+                if ($year && $mYear > 0 && abs($mYear - $year) > 1) {
+                    continue;
+                }
+
+                $candidateTitle = (string) ($movie['title'] ?? ($movie['title_english'] ?? ''));
+                if ($expectedTitle !== null && $candidateTitle !== '' && ! $this->movieTitleMatches($candidateTitle, $expectedTitle)) {
+                    continue;
+                }
             }
 
             foreach ($movie['torrents'] ?? [] as $t) {
@@ -612,6 +628,49 @@ class TorrentDiscoveryService
         }
 
         return $results;
+    }
+
+    /**
+     * Check whether a YTS movie title strongly matches the requested movie title.
+     */
+    protected function movieTitleMatches(string $candidateTitle, string $expectedTitle): bool
+    {
+        $normalize = static function (string $value): string {
+            $value = preg_replace('/\b(19\d{2}|20\d{2})\b/', ' ', strtolower($value)) ?? '';
+            $value = preg_replace('/[^a-z0-9]+/', ' ', $value) ?? '';
+
+            return trim($value);
+        };
+
+        $candNorm = $normalize($candidateTitle);
+        $expNorm = $normalize($expectedTitle);
+
+        if ($candNorm === '' || $expNorm === '') {
+            return true;
+        }
+
+        if ($candNorm === $expNorm) {
+            return true;
+        }
+
+        $stopWords = ['the', 'a', 'an', 'of', 'and', 'in', 'on', 'at', 'to', 'for'];
+        $tokenize = static function (string $norm) use ($stopWords): array {
+            $tokens = array_values(array_filter(
+                explode(' ', $norm),
+                static fn (string $t): bool => $t !== '' && ! in_array($t, $stopWords, true)
+            ));
+
+            return $tokens !== [] ? $tokens : explode(' ', $norm);
+        };
+
+        $candTokens = array_values(array_unique($tokenize($candNorm)));
+        $expTokens = array_values(array_unique($tokenize($expNorm)));
+
+        $matched = count(array_intersect($expTokens, $candTokens));
+        $recall = $matched / max(1, count($expTokens));
+        $precision = $matched / max(1, count($candTokens));
+
+        return $recall >= 0.8 && $precision >= 0.5;
     }
 
     /**

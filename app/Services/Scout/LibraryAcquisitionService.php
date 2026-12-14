@@ -41,7 +41,8 @@ class LibraryAcquisitionService
     public function organizeAndScanFile(
         string $sourceFilePath,
         string $mediaType = 'movie',
-        array $metadata = []
+        array $metadata = [],
+        bool $scanImmediately = true
     ): array {
         if (! File::exists($sourceFilePath)) {
             return [
@@ -81,12 +82,15 @@ class LibraryAcquisitionService
             // Move any matching subtitles if present
             $this->moveCompanionSubtitles($sourceFilePath, $destPath);
 
-            // Immediately scan and index the single file into the virtual library
-            $scannedModel = $this->scannerService->processSingleFile($destPath, $mediaType);
+            $scannedModel = null;
+            if ($scanImmediately) {
+                // Immediately scan and index the single file into the virtual library
+                $scannedModel = $this->scannerService->processSingleFile($destPath, $mediaType);
 
-            // Invalidate scout cache and collection cache so gaps and collections update immediately
-            $this->gapService->clearCache();
-            CollectionController::clearCache();
+                // Invalidate scout cache and collection cache so gaps and collections update immediately
+                $this->gapService->clearCache();
+                CollectionController::clearCache();
+            }
 
             return [
                 'success' => true,
@@ -110,18 +114,35 @@ class LibraryAcquisitionService
 
     /**
      * Process completed DownloadItem if marked for auto-organize.
-     */
-    /**
-     * Process completed DownloadItem if marked for auto-organize.
      * Supports single-file downloads and multi-file full season torrents.
      *
      * @return array<mixed>
      */
-    public function handleCompletedDownload(DownloadItem $item): array
+    public function handleCompletedDownload(DownloadItem $item, bool $scanImmediately = true): array
     {
         $validExts = ['mp4', 'mkv', 'avi', 'mov', 'webm', 'm4v', 'ts'];
         $mediaFiles = [];
         $sourceDir = null;
+
+        // If the file was already organized on a previous attempt, reuse it and clean up leftovers
+        if (! empty($item->organized_path) && File::isFile($item->organized_path)) {
+            $this->cleanupResidualSourceDir($item, $validExts);
+
+            return [
+                'success' => true,
+                'processed_count' => 1,
+                'already_organized' => true,
+                'files' => [
+                    [
+                        'success' => true,
+                        'source_path' => $item->destination_path,
+                        'destination_path' => str_replace('\\', '/', $item->organized_path),
+                        'media_type' => $item->media_type,
+                        'indexed_id' => $item->indexed_id,
+                    ],
+                ],
+            ];
+        }
 
         // 1. Gather all active downloading paths from other tasks to protect them
         $activeDownloadingPaths = DownloadItem::where('status', 'downloading')
@@ -185,6 +206,11 @@ class LibraryAcquisitionService
         }));
 
         if (empty($mediaFiles)) {
+            $recovered = $this->recoverAlreadyMovedDownload($item, $validExts);
+            if ($recovered !== null) {
+                return $recovered;
+            }
+
             return [
                 'success' => false,
                 'error' => 'No isolated media files found for completed download task',
@@ -212,7 +238,7 @@ class LibraryAcquisitionService
                 'release_year' => $parsed['year'] ?? ($item->torrent_files['release_year'] ?? null),
             ]);
 
-            $res = $this->organizeAndScanFile($filePath, $mediaType, $meta);
+            $res = $this->organizeAndScanFile($filePath, $mediaType, $meta, $scanImmediately);
             $results[] = $res;
             if (! ($res['success'] ?? false)) {
                 $hasErrors = true;
@@ -248,6 +274,91 @@ class LibraryAcquisitionService
     }
 
     /**
+     * Recover a completed download whose media file was already moved to its canonical destination
+     * before a previous request timed out or exited.
+     *
+     * @param  array<int, string>  $validExts
+     * @return array<mixed>|null
+     */
+    protected function recoverAlreadyMovedDownload(DownloadItem $item, array $validExts): ?array
+    {
+        $sourcePath = str_replace('\\', '/', (string) ($item->destination_path ?? ''));
+        if ($sourcePath === '') {
+            return null;
+        }
+
+        $parsed = $this->parserService->parse($sourcePath);
+        $fileType = $parsed['type'] ?? 'movie';
+        $isExplicitSeries = ($item->media_type === 'series' && (($item->torrent_files['season_number'] ?? null) !== null || ($parsed['season'] ?? null) !== null));
+        $mediaType = ($fileType === 'series' || $isExplicitSeries) ? 'series' : 'movie';
+
+        $targetRoot = $this->resolveTargetRoot($mediaType);
+        if (empty($targetRoot) || ! File::isDirectory($targetRoot)) {
+            return null;
+        }
+
+        $meta = array_merge($item->torrent_files ?? [], [
+            'movie_title' => $parsed['title'] ?? ($parsed['clean_title'] ?? null),
+            'series_title' => ! empty($parsed['series_title']) ? $parsed['series_title'] : ($item->torrent_files['series_title'] ?? $item->title),
+            'season_number' => $parsed['season'] ?? ($item->torrent_files['season_number'] ?? null),
+            'episode_number' => $parsed['episode'] ?? ($item->torrent_files['episode_number'] ?? null),
+            'episode_title' => $parsed['episode_title'] ?? null,
+            'resolution' => $parsed['resolution'] ?? ($item->torrent_files['resolution'] ?? null),
+            'release_year' => $parsed['year'] ?? ($item->torrent_files['release_year'] ?? null),
+        ]);
+
+        $expectedDest = $this->calculateCanonicalDestination($sourcePath, $targetRoot, $mediaType, $meta);
+        if (empty($expectedDest) || ! File::isFile($expectedDest)) {
+            return null;
+        }
+
+        $this->moveCompanionSubtitles($sourcePath, $expectedDest);
+        $this->cleanupResidualSourceDir($item, $validExts);
+
+        return [
+            'success' => true,
+            'processed_count' => 1,
+            'recovered_from_destination' => true,
+            'files' => [
+                [
+                    'success' => true,
+                    'source_path' => $sourcePath,
+                    'destination_path' => str_replace('\\', '/', $expectedDest),
+                    'media_type' => $mediaType,
+                    'indexed_id' => null,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Remove a dedicated torrent download subfolder when no media files remain in it.
+     *
+     * @param  array<int, string>  $validExts
+     */
+    protected function cleanupResidualSourceDir(DownloadItem $item, array $validExts): void
+    {
+        if (empty($item->destination_path)) {
+            return;
+        }
+
+        $firstDir = str_replace('\\', '/', dirname((string) $item->destination_path));
+        $destFolder = str_replace('\\', '/', $item->destination_folder ?: LibraryPaths::fallbackMovies());
+
+        if (! in_array($firstDir, ['.', '/'], true) && rtrim($firstDir, '/') !== rtrim($destFolder, '/') && File::isDirectory($firstDir)) {
+            $remaining = File::allFiles($firstDir);
+            $remainingMedia = array_filter($remaining, fn ($f) => in_array(strtolower($f->getExtension()), $validExts, true));
+            if (empty($remainingMedia)) {
+                try {
+                    File::deleteDirectory($firstDir);
+                } catch (\Throwable $e) {
+                    Log::warning("Could not clean up source download directory {$firstDir}: ".$e->getMessage());
+                }
+            }
+        }
+    }
+
+    /**
      * Calculate destination path matching H:\Entertainment naming standards.
      *
      * @param  array<mixed>  $metadata
@@ -271,12 +382,22 @@ class LibraryAcquisitionService
         if ($mediaType === 'series') {
             $parsed['type'] = 'series';
         }
+        $genres = [];
+        if (! empty($metadata['genres']) && is_array($metadata['genres'])) {
+            $genres = $metadata['genres'];
+        } elseif (! empty($metadata['genre'])) {
+            $genres = is_array($metadata['genre'])
+                ? $metadata['genre']
+                : array_values(array_filter(array_map('trim', explode(',', (string) $metadata['genre']))));
+        }
+
         $fileItem = [
             'path' => $sourcePath,
             'filename' => basename($sourcePath),
             'size' => file_exists($sourcePath) ? filesize($sourcePath) : 0,
             'parsed' => $parsed,
             'subtitles' => [],
+            'genres' => $genres,
             // A collection the caller already knows (e.g. from TMDb) wins over guessing it again.
             'collection_name' => $metadata['collection_name'] ?? null,
         ];
