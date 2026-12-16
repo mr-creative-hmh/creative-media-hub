@@ -1285,13 +1285,11 @@ class SubtitleHealthCheckService
 
                 $parentChanged = false;
                 $seenIds = [];
-                $matchedStreamIndices = [];
 
                 foreach ($detectedTracks as $track) {
-                    $streamIdx = (int) $track['index'];
-                    $codec = (string) ($track['codec'] ?? 'srt');
-                    $expectedPath = "{$streamIdx}:{$codec}";
-                    $matchedStreamIndices[$streamIdx] = true;
+                    $streamIdx = (int) ($track['stream_index'] ?? $track['index'] ?? 0);
+                    $codec = (string) ($track['codec'] ?? $track['format'] ?? 'srt');
+                    $expectedPath = "embedded:{$streamIdx}:{$resolvedVideo}";
 
                     // Locate matching DB row by stream index prefix or exact stream path
                     $matchingRow = null;
@@ -1525,7 +1523,11 @@ class SubtitleHealthCheckService
 
     protected function parseEmbeddedStreamIndex(string $filePath): ?int
     {
-        if (preg_match('/^(\d+)(?::[a-z0-9_]+)?$/i', trim($filePath), $m)) {
+        $trimmed = trim($filePath);
+        if (preg_match('/^embedded:(\d+):/i', $trimmed, $m)) {
+            return (int) $m[1];
+        }
+        if (preg_match('/^(\d+)(?::[a-z0-9_]+)?$/i', $trimmed, $m)) {
             return (int) $m[1];
         }
 

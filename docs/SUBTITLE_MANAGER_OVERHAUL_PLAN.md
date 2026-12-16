@@ -55,9 +55,9 @@ Audited across **748** movies and **5,041** episodes (`6,104` embedded + `2,115`
 
 ## Live Database Repair (After Phase 2)
 
-- [ ] **DB.1** Run `php artisan subtitles:repair-library --dry-run` on live DB and inspect report.
-- [ ] **DB.2** Run `php artisan subtitles:repair-library --fix` on live DB.
-- [ ] **DB.3** Verify Reacher S01E05 (`en(2), ro(1)`), Reacher S03/S04 (`ta`, `te`, `kn`, `ml` with `0` `Undetermined`), library-wide `und_name = 0`, `ext_missing_on_disk = 0`, and `title_collisions` repaired.
+- [x] **DB.1** Run `php artisan subtitles:repair-library --dry-run` on live DB and inspect report.
+- [x] **DB.2** Run `php artisan subtitles:repair-library --fix` on live DB.
+- [x] **DB.3** Verify Reacher S01E05 (`en(2), ro(1)`), Reacher S03/S04 (`ta`, `te`, `kn`, `ml` with `0` `Undetermined`), library-wide `und_name = 0`, `ext_missing_on_disk = 0`, and `title_collisions` repaired.
 
 ---
 

@@ -763,9 +763,9 @@ class SubtitleController extends Controller
 
                 $matchedIds = [];
                 foreach ($tracks as $track) {
-                    $idx = (int) $track['index'];
-                    $codec = (string) ($track['codec'] ?? 'srt');
-                    $expectedPath = "{$idx}:{$codec}";
+                    $idx = (int) ($track['stream_index'] ?? $track['index'] ?? 0);
+                    $codec = (string) ($track['codec'] ?? $track['format'] ?? 'srt');
+                    $expectedPath = "embedded:{$idx}:{$resolvedVideo}";
 
                     $row = $existingRows->first(
                         fn (Subtitle $r): bool => $this->parseEmbeddedIndex((string) ($r->file_path ?? '')) === $idx
@@ -1049,6 +1049,8 @@ class SubtitleController extends Controller
             : ($this->resolveExistingPath((string) ($sub->file_path ?? '')) !== null);
         $hasIssue = $this->subtitleRowHasIssue($sub, $existsOnDisk);
 
+        $embeddedIdx = $sub->is_embedded ? $this->parseEmbeddedIndex((string) ($sub->file_path ?? '')) : null;
+
         return [
             'id' => $sub->id,
             'subtitlable_type' => $sub->subtitlable_type,
@@ -1058,7 +1060,9 @@ class SubtitleController extends Controller
             'flag' => SubtitleLanguageRegistry::flag($code ?: 'und'),
             'format' => $sub->format,
             'file_path' => $sub->file_path,
-            'file_name' => $sub->is_embedded ? "Stream #{$sub->file_path}" : basename((string) ($sub->file_path ?? '')),
+            'file_name' => $sub->is_embedded
+                ? ($embeddedIdx !== null ? "Track #{$embeddedIdx}" : 'Embedded Track')
+                : basename((string) ($sub->file_path ?? '')),
             'is_embedded' => (bool) $sub->is_embedded,
             'is_default' => (bool) $sub->is_default,
             'exists_on_disk' => $existsOnDisk,
@@ -1097,7 +1101,11 @@ class SubtitleController extends Controller
 
     protected function parseEmbeddedIndex(string $filePath): ?int
     {
-        if (preg_match('/^(\d+)(?::[a-z0-9_]+)?$/i', trim($filePath), $m)) {
+        $trimmed = trim($filePath);
+        if (preg_match('/^embedded:(\d+):/i', $trimmed, $m)) {
+            return (int) $m[1];
+        }
+        if (preg_match('/^(\d+)(?::[a-z0-9_]+)?$/i', $trimmed, $m)) {
             return (int) $m[1];
         }
 

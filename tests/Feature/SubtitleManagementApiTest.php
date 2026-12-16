@@ -201,7 +201,7 @@ class SubtitleManagementApiTest extends TestCase
             'language' => 'no',
             'language_name' => 'Norwegian',
             'format' => 'subrip',
-            'file_path' => '2:subrip',
+            'file_path' => "embedded:0:{$videoPath}",
             'is_embedded' => true,
         ]);
         $emb3 = Subtitle::create([
@@ -210,29 +210,27 @@ class SubtitleManagementApiTest extends TestCase
             'language' => 'und',
             'language_name' => 'Undetermined',
             'format' => 'subrip',
-            'file_path' => '3:subrip',
+            'file_path' => "embedded:1:{$videoPath}",
             'is_embedded' => true,
         ]);
 
         $this->mock(EmbeddedSubtitleDetectorService::class, function ($mock): void {
             $mock->shouldReceive('detectEmbeddedSubtitles')->andReturn([
                 [
-                    'index' => 2,
+                    'stream_index' => 0,
                     'language' => 'en',
                     'language_name' => 'English',
                     'codec' => 'subrip',
-                    'title' => 'English',
+                    'is_embedded' => true,
                     'is_default' => true,
-                    'is_forced' => false,
                 ],
                 [
-                    'index' => 3,
+                    'stream_index' => 1,
                     'language' => 'ta',
                     'language_name' => 'Tamil',
                     'codec' => 'subrip',
-                    'title' => 'Tamil',
+                    'is_embedded' => true,
                     'is_default' => false,
-                    'is_forced' => false,
                 ],
             ]);
         });
@@ -398,7 +396,7 @@ class SubtitleManagementApiTest extends TestCase
             'language' => 'ar',
             'language_name' => 'Arabic',
             'format' => 'subrip',
-            'file_path' => '2:subrip',
+            'file_path' => "embedded:2:{$videoPath}",
             'is_embedded' => true,
         ]);
         $this->actingAs($admin)->postJson("/api/subtitles/{$embeddedSub->id}/shift", [
