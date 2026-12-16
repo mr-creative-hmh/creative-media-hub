@@ -546,6 +546,9 @@ class TmdbProvider implements MetadataProviderInterface
                     }
                 }
 
+                $origLang = $data['original_language'] ?? null;
+                $originCountry = self::resolvePrimaryCountry($data, $origLang);
+
                 return [
                     'provider' => 'TMDb',
                     'id' => (string) $data['id'],
@@ -555,6 +558,8 @@ class TmdbProvider implements MetadataProviderInterface
                     'title_ar' => $titleAr,
                     'overview' => $data['overview'] ?? '',
                     'overview_ar' => $overviewAr,
+                    'original_language' => $origLang,
+                    'origin_country' => $originCountry,
                     'release_year' => isset($data['first_air_date']) ? (int) substr($data['first_air_date'], 0, 4) : null,
                     'end_year' => (! empty($data['last_air_date']) && in_array($data['status'] ?? '', ['Ended', 'Canceled'])) ? (int) substr($data['last_air_date'], 0, 4) : null,
                     'rating' => round($data['vote_average'] ?? 0, 1),

@@ -95,10 +95,17 @@ class DiskOrganizerController extends Controller
         $files = [];
 
         $movies = MediaItem::query()
-            ->select(['id', 'title', 'release_year', 'resolution', 'video_codec', 'file_path', 'file_size_bytes', 'collection_name'])
+            ->select([
+                'id', 'title', 'original_title', 'original_language', 'origin_country',
+                'tmdb_id', 'imdb_id', 'release_year', 'resolution', 'video_codec',
+                'file_path', 'file_size_bytes', 'collection_name',
+            ])
             ->whereNotNull('file_path')
             ->where('file_path', '!=', '')
-            ->with('subtitles:id,subtitlable_type,subtitlable_id,language,file_path')
+            ->with([
+                'subtitles:id,subtitlable_type,subtitlable_id,language,file_path',
+                'genres:id,name_en',
+            ])
             ->lazy(500);
 
         foreach ($movies as $m) {
@@ -112,9 +119,15 @@ class DiskOrganizerController extends Controller
                 'size_bytes' => $m->file_size_bytes,
                 'size_formatted' => $m->file_size_bytes ? ByteFormatter::format($m->file_size_bytes) : '1.4 GB',
                 'collection_name' => $m->collection_name,
+                'genres' => $m->genres->pluck('name_en')->values()->all(),
+                'tmdb_id' => $m->tmdb_id,
+                'imdb_id' => $m->imdb_id,
                 'parsed' => [
                     'type' => 'movie',
                     'title' => $m->title,
+                    'original_title' => $m->original_title,
+                    'original_language' => $m->original_language,
+                    'origin_country' => $m->origin_country,
                     'clean_title' => $m->title,
                     'year' => $m->release_year,
                     'resolution' => $m->resolution ?? '1080p',
@@ -131,7 +144,8 @@ class DiskOrganizerController extends Controller
             ->where('file_path', '!=', '')
             ->with([
                 'season:id,series_id,season_number',
-                'season.series:id,title',
+                'season.series:id,title,original_title,original_language,origin_country,tmdb_id,imdb_id',
+                'season.series.genres:id,name_en',
                 'subtitles:id,subtitlable_type,subtitlable_id,language,file_path',
             ])
             ->lazy(500);
@@ -141,14 +155,22 @@ class DiskOrganizerController extends Controller
                 continue;
             }
 
+            $series = $ep->season?->series;
+
             $files[] = [
                 'path' => $ep->file_path,
                 'filename' => basename($ep->file_path),
                 'size_bytes' => $ep->file_size_bytes,
                 'size_formatted' => $ep->file_size_bytes ? ByteFormatter::format($ep->file_size_bytes, 1) : '450 MB',
+                'genres' => $series ? $series->genres->pluck('name_en')->values()->all() : [],
+                'tmdb_id' => $series?->tmdb_id,
+                'imdb_id' => $series?->imdb_id,
                 'parsed' => [
                     'type' => 'series',
-                    'series_title' => $ep->season?->series->title ?? 'TV Show',
+                    'series_title' => $series->title ?? 'TV Show',
+                    'original_title' => $series?->original_title,
+                    'original_language' => $series?->original_language,
+                    'origin_country' => $series?->origin_country,
                     'season' => $ep->season->season_number ?? 1,
                     'episode' => $ep->episode_number,
                     'resolution' => $ep->resolution ?? '1080p',

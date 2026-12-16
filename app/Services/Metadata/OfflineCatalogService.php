@@ -211,6 +211,10 @@ class OfflineCatalogService
         ?string $imdbId,
         ?string $filenameStem
     ): ?array {
+        if (! is_file($this->databasePath)) {
+            return null;
+        }
+
         $pdo = $this->connection();
         $slug = self::normalizeSlug($title);
         $stemSlug = $filenameStem !== null ? self::normalizeSlug($filenameStem) : '';

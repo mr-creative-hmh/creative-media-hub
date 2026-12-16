@@ -78,6 +78,7 @@ class PhysicalOrganizerService
         self::$movieCache = [];
         self::$onlineSeriesCache = [];
         self::$onlineSeasonCache = [];
+        OrganizerMetadataResolverService::resetRuntimeCache();
     }
 
     /**
@@ -199,19 +200,65 @@ class PhysicalOrganizerService
         return null;
     }
 
-    public function resolveCachedMovie(string $cleanTitle, string $filePath): ?MediaItem
+    public function resolveCachedMovie(string $cleanTitle, string $filePath, ?int $year = null): ?MediaItem
     {
-        $norm = strtolower(preg_replace('/[^a-z0-9]/i', '', $cleanTitle));
-        if (isset(self::$movieCache[$norm])) {
-            return self::$movieCache[$norm];
+        $norm = strtolower((string) preg_replace('/[^a-z0-9]/i', '', $cleanTitle));
+        $cacheKey = $norm.'_'.($year ?? '');
+        if (isset(self::$movieCache[$cacheKey])) {
+            return self::$movieCache[$cacheKey];
         }
 
-        $movie = MediaItem::where('title', 'like', "%{$cleanTitle}%")
-            ->orWhere('original_title', 'like', "%{$cleanTitle}%")
-            ->with('genres')
-            ->first();
+        $normPath = str_replace('\\', '/', $filePath);
+        if ($filePath !== '') {
+            $byPath = MediaItem::where('file_path', $filePath)
+                ->orWhere('file_path', $normPath)
+                ->with('genres')
+                ->first();
+            if ($byPath !== null) {
+                return self::$movieCache[$cacheKey] = $byPath;
+            }
+        }
 
-        return self::$movieCache[$norm] = $movie;
+        $trimmed = trim($cleanTitle);
+        if ($trimmed === '') {
+            return self::$movieCache[$cacheKey] = null;
+        }
+
+        $lower = strtolower($trimmed);
+        $exactQuery = MediaItem::query()
+            ->where(function ($q) use ($lower): void {
+                $q->whereRaw('LOWER(title) = ?', [$lower])
+                    ->orWhereRaw('LOWER(original_title) = ?', [$lower]);
+            })
+            ->with('genres');
+
+        if ($year !== null) {
+            $exactQuery->orderByRaw('CASE WHEN release_year = ? THEN 0 WHEN release_year BETWEEN ? AND ? THEN 1 ELSE 2 END', [$year, $year - 1, $year + 1]);
+        }
+
+        $movie = $exactQuery->first();
+
+        // Only allow partial LIKE matches for sufficiently long titles (>= 5 chars) whose length stays proportional
+        if ($movie === null && strlen($trimmed) >= 5) {
+            $candidates = MediaItem::where('title', 'like', "%{$trimmed}%")
+                ->orWhere('original_title', 'like', "%{$trimmed}%")
+                ->with('genres')
+                ->limit(8)
+                ->get();
+
+            $targetLen = max(1, strlen($norm));
+            foreach ($candidates as $cand) {
+                $candNorm = strtolower((string) preg_replace('/[^a-z0-9]/i', '', $cand->title));
+                if ($candNorm !== '' && (strlen($candNorm) / $targetLen) <= 1.6) {
+                    if ($year === null || $cand->release_year === null || abs($cand->release_year - $year) <= 1) {
+                        $movie = $cand;
+                        break;
+                    }
+                }
+            }
+        }
+
+        return self::$movieCache[$cacheKey] = $movie;
     }
 
     /**
@@ -561,10 +608,56 @@ class PhysicalOrganizerService
                 }
             }
         } else {
-            $dbMovie = $this->resolveCachedMovie($cleanTitle, $filePath);
+            $yearInt = ($year !== '' && is_numeric(substr($year, 0, 4))) ? (int) substr($year, 0, 4) : null;
+            $dbMovie = $this->resolveCachedMovie($cleanTitle, $filePath, $yearInt);
             if ($dbMovie && empty($year) && $dbMovie->release_year) {
                 $year = (string) $dbMovie->release_year;
             }
+        }
+
+        $yearIntForMeta = ($year !== '' && is_numeric(substr($year, 0, 4))) ? (int) substr($year, 0, 4) : null;
+        $resolver = app(OrganizerMetadataResolverService::class);
+        $resolvedMeta = $resolver->resolve(
+            $isSeries ? 'series' : 'movie',
+            $cleanTitle,
+            $yearIntForMeta,
+            $filePath,
+            $dbMovie,
+            $dbSeries,
+            [
+                'genres' => $file['genres'] ?? [],
+                'original_language' => $parsed['original_language'] ?? ($file['original_language'] ?? null),
+                'origin_country' => $parsed['origin_country'] ?? ($file['origin_country'] ?? null),
+                'original_title' => $parsed['original_title'] ?? ($file['original_title'] ?? null),
+                'tmdb_id' => $file['tmdb_id'] ?? ($parsed['tmdb_id'] ?? null),
+                'imdb_id' => $file['imdb_id'] ?? ($parsed['imdb_id'] ?? null),
+                'collection_name' => $file['collection_name'] ?? null,
+                'collection_id' => $file['collection_id'] ?? null,
+                'collection_poster' => $file['collection_poster'] ?? null,
+            ],
+            true
+        );
+
+        if ($year === '' && ! empty($resolvedMeta['release_year'])) {
+            $year = (string) $resolvedMeta['release_year'];
+        }
+        if (! empty($resolvedMeta['tmdb_id']) && empty($parsed['tmdb_id'])) {
+            $parsed['tmdb_id'] = (int) $resolvedMeta['tmdb_id'];
+        }
+        if (! empty($resolvedMeta['original_language']) && empty($parsed['original_language'])) {
+            $parsed['original_language'] = $resolvedMeta['original_language'];
+        }
+        if (! empty($resolvedMeta['origin_country']) && empty($parsed['origin_country'])) {
+            $parsed['origin_country'] = $resolvedMeta['origin_country'];
+        }
+        if (! empty($resolvedMeta['original_title']) && empty($parsed['original_title'])) {
+            $parsed['original_title'] = $resolvedMeta['original_title'];
+        }
+        if (! empty($resolvedMeta['parent_folder_genre'])) {
+            $parsed['parent_folder_genre'] = $resolvedMeta['parent_folder_genre'];
+        }
+        if (! empty($resolvedMeta['metadata_source'])) {
+            $parsed['metadata_source'] = $resolvedMeta['metadata_source'];
         }
 
         // Fast resolution detection:
@@ -598,9 +691,22 @@ class PhysicalOrganizerService
         $firstChar = mb_strtoupper(mb_substr($cleanTitle, 0, 1));
         $firstLetter = preg_match('/^[A-Z0-9]$/i', $firstChar) ? $firstChar : '#';
 
-        // Multi-tier Collection Resolution (Movies only)
-        $collData = ! $isSeries ? $this->resolveCollectionData($filePath, $parsed, $file['collection_name'] ?? null, true, $siblingBatchFiles) : null;
-        $collName = $collData['collection_name'] ?? null;
+        // Multi-tier Collection Resolution (Movies only) - reuse resolved collection when available
+        $collName = ! $isSeries ? ($resolvedMeta['collection_name'] ?? null) : null;
+        $collData = null;
+        if (! $isSeries) {
+            if (! empty($collName)) {
+                $collName = $this->formatCollectionName($collName);
+                $collData = [
+                    'collection_name' => $collName,
+                    'collection_id' => $resolvedMeta['collection_id'] ?? null,
+                    'collection_poster' => $resolvedMeta['collection_poster'] ?? null,
+                ];
+            } else {
+                $collData = $this->resolveCollectionData($filePath, $parsed, $file['collection_name'] ?? null, true, $siblingBatchFiles);
+                $collName = $collData['collection_name'] ?? null;
+            }
+        }
         if ($collName) {
             $parsed['collection_name'] = $collName;
             $file['collection_name'] = $collName;
@@ -608,8 +714,8 @@ class PhysicalOrganizerService
             $file['collection_poster'] = $collData['collection_poster'] ?? null;
         }
 
-        // Resolve genres for {Genre} and {Genres} tokens
-        $genresList = $file['genres'] ?? [];
+        // Resolve genres via Hybrid Metadata + Weighted Classifier for {Genre} and {Genres} tokens
+        $genresList = ! empty($resolvedMeta['genres']) ? $resolvedMeta['genres'] : ($file['genres'] ?? []);
         if (empty($genresList)) {
             if ($isSeries && $dbSeries && $dbSeries->genres->isNotEmpty()) {
                 $genresList = $dbSeries->genres->pluck('name_en')->toArray();
@@ -619,8 +725,11 @@ class PhysicalOrganizerService
         }
 
         $classifier = app(ZeroKeyGenreClassifierService::class);
-        $primaryGenre = $this->sanitizePathSegment($classifier->resolveDominantGenre($cleanTitle, $collName, $genresList, $parsed));
-        $joinedGenres = ! empty($genresList) ? $this->sanitizePathSegment(implode(' & ', array_slice($genresList, 0, 2))) : $primaryGenre;
+        $classification = $classifier->classify($cleanTitle, $collName, $genresList, $parsed);
+        $primaryGenre = $this->sanitizePathSegment($classification['primary']);
+        $joinedGenres = ! empty($classification['all'])
+            ? $this->sanitizePathSegment(implode(' & ', array_slice($classification['all'], 0, 2)))
+            : $primaryGenre;
         $cleanRes = $this->cleanResolutionTag($resTag);
 
         $tokens = [
@@ -727,6 +836,15 @@ class PhysicalOrganizerService
             'collection_id' => $collData['collection_id'] ?? null,
             'collection_poster' => $collData['collection_poster'] ?? null,
             'genre' => $primaryGenre,
+            'genres' => $classification['all'],
+            'genre_candidates' => $classification['genre_candidates'],
+            'classification_source' => $classification['source'],
+            'classification_confidence' => $classification['confidence'],
+            'needs_review' => $classification['needs_review'],
+            'classification_reason' => $classification['reason'],
+            'tmdb_id' => $resolvedMeta['tmdb_id'] ?? null,
+            'imdb_id' => $resolvedMeta['imdb_id'] ?? null,
+            'poster_path' => $resolvedMeta['poster_path'] ?? null,
             'type' => $parsed['type'] ?? ($isSeries ? 'series' : 'movie'),
             'year' => $year ?: ($parsed['year'] ?? null),
             'season' => $isSeries ? $seasonNum : null,
@@ -824,16 +942,22 @@ class PhysicalOrganizerService
         $files = $options['files'] ?? null;
         if ($files === null) {
             if ($sourceMode === 'virtual') {
-                $movies = MediaItem::with('subtitles')->get()->map(function ($m) {
+                $movies = MediaItem::with(['subtitles', 'genres:id,name_en'])->get()->map(function ($m) {
                     return [
                         'path' => $m->file_path,
                         'filename' => basename($m->file_path),
                         'size_bytes' => $m->file_size_bytes,
                         'size_formatted' => $m->file_size_bytes ? ByteFormatter::format($m->file_size_bytes) : '1.4 GB',
                         'collection_name' => $m->collection_name,
+                        'genres' => $m->genres->pluck('name_en')->values()->all(),
+                        'tmdb_id' => $m->tmdb_id,
+                        'imdb_id' => $m->imdb_id,
                         'parsed' => [
                             'type' => 'movie',
                             'title' => $m->title,
+                            'original_title' => $m->original_title,
+                            'original_language' => $m->original_language,
+                            'origin_country' => $m->origin_country,
                             'clean_title' => $m->title,
                             'year' => $m->release_year,
                             'resolution' => $m->resolution ?? '1080p',
@@ -844,15 +968,23 @@ class PhysicalOrganizerService
                     ];
                 });
 
-                $episodes = Episode::with(['season.series', 'subtitles'])->get()->map(function ($ep) {
+                $episodes = Episode::with(['season.series.genres:id,name_en', 'subtitles'])->get()->map(function ($ep) {
+                    $series = $ep->season?->series;
+
                     return [
                         'path' => $ep->file_path,
                         'filename' => basename($ep->file_path),
                         'size_bytes' => $ep->file_size_bytes,
                         'size_formatted' => $ep->file_size_bytes ? ByteFormatter::format($ep->file_size_bytes, 1) : '450 MB',
+                        'genres' => $series ? $series->genres->pluck('name_en')->values()->all() : [],
+                        'tmdb_id' => $series?->tmdb_id,
+                        'imdb_id' => $series?->imdb_id,
                         'parsed' => [
                             'type' => 'series',
-                            'series_title' => $ep->season?->series->title ?? 'TV Show',
+                            'series_title' => $series->title ?? 'TV Show',
+                            'original_title' => $series?->original_title,
+                            'original_language' => $series?->original_language,
+                            'origin_country' => $series?->origin_country,
                             'season' => $ep->season->season_number ?? 1,
                             'episode' => $ep->episode_number,
                             'resolution' => $ep->resolution ?? '1080p',

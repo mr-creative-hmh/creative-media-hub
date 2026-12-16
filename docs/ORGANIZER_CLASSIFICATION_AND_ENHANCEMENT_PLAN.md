@@ -196,18 +196,18 @@ When a tracked series previously had 1 season in `TV Shows/Show Name (2024)/Seas
 
 ### Phase 2 — Metadata-Backed Multi-Genre Classification Engine Overhaul
 
-- [ ] **2.1** Create `app/Services/Organizer/OrganizerMetadataResolverService.php`:
+- [x] **2.1** Create `app/Services/Organizer/OrganizerMetadataResolverService.php`:
     - Orchestrates the 5-tier Hybrid Waterfall (Owned DB → `OfflineCatalogService` → single shared cached `TMDb` → `OMDb/IMDb` → `Wikipedia` lookup with write-through to `offline_catalog.sqlite` → parent folder canonical genre hint).
     - Reuses resolved `belongs_to_collection` data with `MediaCollectionResolverService` so zero duplicate online API calls happen per movie.
-- [ ] **2.2** Overhaul `app/Services/Organizer/ZeroKeyGenreClassifierService.php`:
+- [x] **2.2** Overhaul `app/Services/Organizer/ZeroKeyGenreClassifierService.php`:
     - Add `classify(string $title, ?string $collection = null, array $existingGenres = [], array $parsed = []): array` returning:
       `['primary' => string, 'all' => string[], 'genre_candidates' => array, 'source' => string, 'confidence' => 'high'|'medium'|'low', 'needs_review' => bool, 'reason' => string]` (keeping `resolveDominantGenre()` backwards-compatible).
     - **Fix Regional & Animation Priority**: Rely on authoritative `original_language` / `origin_country` / Unicode Arabic script first; remove dangerous generic English words (`holiday`, `zero`, `fan`, `kick`, `goodnight`, `the suit`, `maryam`, `mariam`) from keyword lists, replace `str_starts_with` with exact normalized title equality, and evaluate `Animation` before franchise overrides.
     - **Implement Weighted Multi-Genre Scoring**: Exact `PositionWeight(i) + SpecificityBonus(g)` formula for both films and TV series (properly handling `Sci-Fi & Fantasy`, `Action & Adventure`, `War & Politics`, `TV Movie`, `Sport`), returning ranked `genre_candidates`.
     - **Eliminate Silent `'Action'` Fallback**: Route truly unmatched files to `organizer_default_fallback_genre` (`Uncategorized` by default), tagged `confidence: 'low'` & `needs_review: true`.
-- [ ] **2.3** Wire `OrganizerMetadataResolverService` into `PhysicalOrganizerService::generatePlanItem()`, fix `resolveCachedMovie()` loose `LIKE` matching (exact normalized title + release year priority before partial match), enrich `startPlanJob()` virtual mode & `DiskOrganizerController::loadFromVirtualLibrary()` with `genres`, `original_language`, `origin_country`, `original_title`, `tmdb_id`, and `imdb_id`.
-- [ ] **2.4** Add comprehensive tests (`tests/Unit/ZeroKeyGenreClassifierTest.php`, `tests/Feature/OrganizerClassificationTest.php`) covering offline SQLite classification, pinned manual-match precedence, TMDb + OMDb write-through, multi-genre weighted scoring for films & series, false-positive regressions (_The Holiday_, _Zero Dark Thirty_, _Kill Bill_, _Transformers One_, _A Simple Favor_, _Verity_, _UNABOMBER_, _Dead Poets Society_, _Heart of the Beast_), and honest `Uncategorized` fallback.
-- [ ] **2.5** Run full CI suite, commit & push Phase 2.
+- [x] **2.3** Wire `OrganizerMetadataResolverService` into `PhysicalOrganizerService::generatePlanItem()`, fix `resolveCachedMovie()` loose `LIKE` matching (exact normalized title + release year priority before partial match), enrich `startPlanJob()` virtual mode & `DiskOrganizerController::loadFromVirtualLibrary()` with `genres`, `original_language`, `origin_country`, `original_title`, `tmdb_id`, and `imdb_id`.
+- [x] **2.4** Add comprehensive tests (`tests/Unit/ZeroKeyGenreClassifierTest.php`, `tests/Feature/OrganizerClassificationTest.php`) covering offline SQLite classification, pinned manual-match precedence, TMDb + OMDb write-through, multi-genre weighted scoring for films & series, false-positive regressions (_The Holiday_, _Zero Dark Thirty_, _Kill Bill_, _Transformers One_, _A Simple Favor_, _Verity_, _UNABOMBER_, _Dead Poets Society_, _Heart of the Beast_), and honest `Uncategorized` fallback.
+- [x] **2.5** Run full CI suite, commit & push Phase 2.
 
 ---
 

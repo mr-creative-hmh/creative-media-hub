@@ -2,8 +2,12 @@
 
 namespace App\Services\Organizer;
 
+use App\Models\AppSetting;
+
 class ZeroKeyGenreClassifierService
 {
+    public const FALLBACK_GENRE = 'Uncategorized';
+
     /**
      * Official Canonical TMDB & Regional Genres.
      */
@@ -297,15 +301,12 @@ class ZeroKeyGenreClassifierService
         'captain hema' => 'Arabic',
         'captain hima' => 'Arabic',
         'el badla' => 'Arabic',
-        'the suit' => 'Arabic',
         'omar and salma' => 'Arabic',
         'nour einy' => 'Arabic',
         'light of my eyes' => 'Arabic',
         'sayed el atefy' => 'Arabic',
         'romantic sayed' => 'Arabic',
-        'taj' => 'Arabic',
         'tesbah ala kheir' => 'Arabic',
-        'goodnight' => 'Arabic',
         'west beirut' => 'Arabic',
         'al fussool al arbaa' => 'Arabic',
         'bab al-hara' => 'Arabic',
@@ -317,10 +318,7 @@ class ZeroKeyGenreClassifierService
         'dungeon halab' => 'Arabic',
         'fanya wa tatabadad' => 'Arabic',
         'decaying and vanishing' => 'Arabic',
-        'syrians' => 'Arabic',
         'habbit loulou' => 'Arabic',
-        'maryam' => 'Arabic',
-        'mariam' => 'Arabic',
 
         // Indian
         '3 idiots' => 'Indian',
@@ -339,7 +337,6 @@ class ZeroKeyGenreClassifierService
         'rrr' => 'Indian',
         'baahubali' => 'Indian',
         '102 not out' => 'Indian',
-        'holiday' => 'Indian',
         'holiday a soldier is never off duty' => 'Indian',
     ];
 
@@ -493,8 +490,208 @@ class ZeroKeyGenreClassifierService
     ];
 
     /**
+     * Resolve detailed multi-genre classification with scoring, source provenance, and review flag.
+     *
+     * @param  array<mixed>  $existingGenres
+     * @param  array<string, mixed>  $parsed
+     * @param  array<string, mixed>  $options
+     * @return array{
+     *     primary: string,
+     *     joined: string,
+     *     all: list<string>,
+     *     genre_candidates: list<array{genre: string, score: int}>,
+     *     source: string,
+     *     confidence: 'high'|'medium'|'low',
+     *     needs_review: bool,
+     *     reason: string
+     * }
+     */
+    public function classify(
+        string $title,
+        ?string $collection = null,
+        array $existingGenres = [],
+        array $parsed = [],
+        array $options = []
+    ): array {
+        $priorityArabic = $options['priority_arabic'] ?? $this->readBooleanSetting('organizer_priority_arabic', true);
+        $priorityIndian = $options['priority_indian'] ?? $this->readBooleanSetting('organizer_priority_indian', true);
+        $priorityAnimation = $options['priority_animation'] ?? $this->readBooleanSetting('organizer_priority_animation', true);
+        $fallbackGenre = $this->resolveConfiguredFallbackGenre(isset($options['fallback_genre']) ? (string) $options['fallback_genre'] : null);
+        $metadataSource = trim((string) ($parsed['metadata_source'] ?? ($options['metadata_source'] ?? '')));
+
+        $candidates = $this->scoreGenres($existingGenres, $title);
+        $allScored = array_map(fn (array $item): string => $item['genre'], $candidates);
+        $hasAuthoritativeMetadata = $candidates !== [];
+
+        // Step 1A: Regional Dominance - Arabic
+        if ($priorityArabic && $this->isArabic($title, $existingGenres, $parsed)) {
+            $all = array_values(array_unique(array_merge(['Arabic'], $allScored)));
+            $source = $metadataSource !== '' && $metadataSource !== 'none' ? $metadataSource : 'regional_arabic';
+
+            return $this->buildClassificationResult(
+                'Arabic',
+                $all,
+                $candidates !== [] ? $candidates : [['genre' => 'Arabic', 'score' => 150]],
+                $source,
+                'high',
+                false,
+                'Matched Arabic language, country of origin, or Unicode script.'
+            );
+        }
+
+        // Step 1B: Regional Dominance - Indian
+        if ($priorityIndian && $this->isIndian($title, $existingGenres, $parsed)) {
+            $all = array_values(array_unique(array_merge(['Indian'], $allScored)));
+            $source = $metadataSource !== '' && $metadataSource !== 'none' ? $metadataSource : 'regional_indian';
+
+            return $this->buildClassificationResult(
+                'Indian',
+                $all,
+                $candidates !== [] ? $candidates : [['genre' => 'Indian', 'score' => 150]],
+                $source,
+                'high',
+                false,
+                'Matched Indian language or country of origin.'
+            );
+        }
+
+        // Step 1C: Format Dominance - Animation (checked BEFORE franchise inheritance so e.g. Transformers One -> Animation)
+        if ($priorityAnimation && $this->isAnimation($title, $collection, $existingGenres, $parsed)) {
+            $all = array_values(array_unique(array_merge(['Animation'], $allScored)));
+            $source = $hasAuthoritativeMetadata
+                ? ($metadataSource !== '' && $metadataSource !== 'none' ? $metadataSource : 'metadata')
+                : 'curated_animation';
+
+            return $this->buildClassificationResult(
+                'Animation',
+                $all,
+                $candidates !== [] ? $candidates : [['genre' => 'Animation', 'score' => 140]],
+                $source,
+                $hasAuthoritativeMetadata ? 'high' : 'medium',
+                false,
+                'Matched Animation format priority.'
+            );
+        }
+
+        // Step 2: Weighted Multi-Genre Scoring from Authoritative Metadata (DB / Offline Catalog / TMDb / OMDb)
+        if ($candidates !== []) {
+            $primary = $candidates[0]['genre'];
+            $source = ($metadataSource !== '' && $metadataSource !== 'none') ? $metadataSource : 'metadata';
+
+            return $this->buildClassificationResult(
+                $primary,
+                $allScored,
+                $candidates,
+                $source,
+                'high',
+                false,
+                'Ranked using official genre billing order and specificity weight.'
+            );
+        }
+
+        // Step 3: Parent Folder Canonical Genre Hint
+        $folderHint = isset($parsed['parent_folder_genre']) ? trim((string) $parsed['parent_folder_genre']) : '';
+        if ($folderHint !== '') {
+            $canonHint = $this->normalizeToCanonicalNullable($folderHint);
+            if ($canonHint !== null) {
+                return $this->buildClassificationResult(
+                    $canonHint,
+                    [$canonHint],
+                    [['genre' => $canonHint, 'score' => 90]],
+                    'folder_hint',
+                    'medium',
+                    false,
+                    "Inferred from parent folder '{$folderHint}'."
+                );
+            }
+        }
+
+        // Step 4: Known Franchise Inheritance (only when no authoritative metadata genres exist)
+        if ($collection !== null && trim($collection) !== '') {
+            $normColl = $this->cleanFranchiseName($collection);
+            foreach ($this->franchiseGenreMap as $fName => $genre) {
+                if (strcasecmp($normColl, $this->cleanFranchiseName($fName)) === 0) {
+                    $canon = $this->normalizeToCanonicalNullable($genre) ?? $fallbackGenre;
+
+                    return $this->buildClassificationResult(
+                        $canon,
+                        [$canon],
+                        [['genre' => $canon, 'score' => 85]],
+                        'franchise',
+                        'medium',
+                        false,
+                        "Inherited from franchise collection '{$collection}'."
+                    );
+                }
+            }
+        }
+
+        // Step 5: Exact Curated Offline Title Map (strict equality, plus multi-word franchise boundary >= 10 chars)
+        $cleanTitle = strtolower(trim((string) preg_replace('/[^a-z0-9\s\.\-\'&]/i', ' ', $title)));
+        $cleanTitle = trim((string) preg_replace('/\s+/', ' ', $cleanTitle));
+        $alphaTitle = strtolower(trim((string) preg_replace('/[^a-z0-9\s]/i', '', $title)));
+
+        foreach ($this->offlineTitleDb as $key => $genre) {
+            $normKey = strtolower(trim((string) preg_replace('/[^a-z0-9\s]/i', '', $key)));
+            if ($cleanTitle === $key || ($alphaTitle !== '' && $alphaTitle === $normKey)) {
+                $canon = $this->normalizeToCanonicalNullable($genre) ?? $fallbackGenre;
+
+                return $this->buildClassificationResult(
+                    $canon,
+                    [$canon],
+                    [['genre' => $canon, 'score' => 80]],
+                    'curated_map',
+                    'medium',
+                    false,
+                    'Matched exact curated offline title entry.'
+                );
+            }
+
+            if (strlen($normKey) >= 10 && str_contains($normKey, ' ') && str_starts_with($alphaTitle, $normKey.' ')) {
+                $canon = $this->normalizeToCanonicalNullable($genre) ?? $fallbackGenre;
+
+                return $this->buildClassificationResult(
+                    $canon,
+                    [$canon],
+                    [['genre' => $canon, 'score' => 75]],
+                    'curated_map',
+                    'medium',
+                    false,
+                    "Matched multi-word curated franchise prefix '{$key}'."
+                );
+            }
+        }
+
+        // Step 6: Conservative Whole-Word Keyword Heuristics (high-signal keywords only)
+        $heuristic = $this->classifyByKeywords($alphaTitle);
+        if ($heuristic !== '') {
+            $canon = $this->normalizeToCanonicalNullable($heuristic) ?? $fallbackGenre;
+
+            return $this->buildClassificationResult(
+                $canon,
+                [$canon],
+                [['genre' => $canon, 'score' => 60]],
+                'keyword',
+                'medium',
+                false,
+                'Matched unambiguous title keyword heuristic.'
+            );
+        }
+
+        // Step 7: Honest Configurable Fallback (defaults to 'Uncategorized', flagged for review)
+        return $this->buildClassificationResult(
+            $fallbackGenre,
+            [$fallbackGenre],
+            [],
+            'fallback',
+            'low',
+            true,
+            'No genre metadata found offline or online; routed to fallback for review.'
+        );
+    }
+
+    /**
      * Resolve the dominant physical genre for disk directory placement.
-     * Priority: Arabic > Indian > Animation > Canonical TMDB Genre
      *
      * @param  array<mixed>  $existingGenres
      * @param  array<mixed>  $parsed
@@ -505,110 +702,212 @@ class ZeroKeyGenreClassifierService
         array $existingGenres = [],
         array $parsed = []
     ): string {
-        // Priority 1: Arabic
-        if ($this->isArabic($title, $existingGenres, $parsed)) {
-            return 'Arabic';
-        }
-
-        // Priority 2: Indian
-        if ($this->isIndian($title, $existingGenres, $parsed)) {
-            return 'Indian';
-        }
-
-        // Priority 3: Animation (Takes precedence over Action, Adventure, Family, Comedy)
-        if ($this->isAnimation($title, $collection, $existingGenres, $parsed)) {
-            return 'Animation';
-        }
-
-        // Priority 4: Franchise inheritance if known
-        if ($collection) {
-            $normColl = $this->cleanFranchiseName($collection);
-            foreach ($this->franchiseGenreMap as $fName => $genre) {
-                if (strcasecmp($normColl, $this->cleanFranchiseName($fName)) === 0) {
-                    return $this->normalizeToCanonical($genre);
-                }
-            }
-        }
-
-        // Priority 5: Curated Offline Title DB lookup
-        $cleanTitle = strtolower(trim(preg_replace('/[^a-z0-9\s]/i', '', $title)));
-        $shortKeys = ['up', 'fan', 'ted', 'saw', 'cars', 'sing', 'soul', 'wish', 'flow', 'luca', 'dune', '1917', '300', 'x', 'pk', 'rrr'];
-        foreach ($this->offlineTitleDb as $key => $genre) {
-            if ($cleanTitle === $key) {
-                return $this->normalizeToCanonical($genre);
-            }
-            if (! in_array($key, $shortKeys) && strlen($key) > 3 && str_starts_with($cleanTitle, $key)) {
-                return $this->normalizeToCanonical($genre);
-            }
-        }
-
-        // Priority 6: Evaluate existing genre list according to canonical specificity
-        if (! empty($existingGenres)) {
-            // Check if any genre in the list is Animation
-            foreach ($existingGenres as $g) {
-                if ($this->isAnimationGenreName($g)) {
-                    return 'Animation';
-                }
-            }
-
-            // Otherwise, pick the most specific canonical genre (avoiding overly generic Drama/Action if possible)
-            foreach ($existingGenres as $g) {
-                $canon = $this->normalizeToCanonical($g);
-                if (! in_array($canon, ['Drama', 'Action'])) {
-                    return $canon;
-                }
-            }
-
-            return $this->normalizeToCanonical($existingGenres[0]);
-        }
-
-        // Priority 7: Secondary offline title matching (contains with word boundaries)
-        foreach ($this->offlineTitleDb as $key => $genre) {
-            if (! in_array($key, $shortKeys) && strlen($key) > 4 && preg_match('/\b'.preg_quote($key, '/').'\b/i', $cleanTitle)) {
-                return $this->normalizeToCanonical($genre);
-            }
-        }
-
-        // Priority 8: Keyword heuristics
-        $heuristic = $this->classifyByKeywords($cleanTitle);
-        if ($heuristic) {
-            return $this->normalizeToCanonical($heuristic);
-        }
-
-        return 'Action';
+        return $this->classify($title, $collection, $existingGenres, $parsed)['primary'];
     }
 
     /**
      * Resolve genres with detailed breakdown for plans and UI.
      *
      * @param  array<mixed>  $existing
-     * @return array<mixed>
+     * @param  array<string, mixed>  $parsed
+     * @return array<string, mixed>
      */
-    public function resolveGenres(string $title, ?string $collection = null, array $existing = []): array
+    public function resolveGenres(string $title, ?string $collection = null, array $existing = [], array $parsed = []): array
     {
-        $dominant = $this->resolveDominantGenre($title, $collection, $existing);
-        $canonicalList = array_map([$this, 'normalizeToCanonical'], $existing);
-
-        if (! in_array($dominant, $canonicalList)) {
-            array_unshift($canonicalList, $dominant);
-        }
-
-        $allUnique = array_values(array_unique($canonicalList));
-        $joined = count($allUnique) > 1 ? "{$allUnique[0]} & {$allUnique[1]}" : $allUnique[0];
-
-        return [
-            'primary' => $dominant,
-            'joined' => $joined,
-            'all' => $allUnique,
-        ];
+        return $this->classify($title, $collection, $existing, $parsed);
     }
 
     /**
-     * Map any genre string to official canonical TMDB / Media Hub genre.
+     * Score canonical genres using official billing order plus specificity weights.
+     *
+     * @param  array<mixed>  $rawGenres
+     * @return list<array{genre: string, score: int}>
+     */
+    public function scoreGenres(array $rawGenres, string $title = ''): array
+    {
+        $expanded = $this->expandCompoundGenres($rawGenres, $title);
+        if ($expanded === []) {
+            return [];
+        }
+
+        $positionWeights = [100, 70, 45];
+        $highSpecificity = [
+            'Horror', 'Science Fiction', 'Fantasy', 'Documentary', 'Western', 'War',
+            'History', 'Music', 'Crime', 'Mystery', 'Comedy', 'Romance', 'Family',
+        ];
+        $mediumSpecificity = ['Thriller', 'Adventure', 'Action'];
+
+        /** @var array<string, array{genre: string, score: int, first_idx: int}> $scored */
+        $scored = [];
+
+        foreach ($expanded as $idx => $raw) {
+            $canon = $this->normalizeToCanonicalNullable($raw);
+            if ($canon === null || $canon === self::FALLBACK_GENRE) {
+                continue;
+            }
+
+            $posWeight = $positionWeights[$idx] ?? 20;
+            $specBonus = match (true) {
+                in_array($canon, $highSpecificity, true) => 35,
+                in_array($canon, $mediumSpecificity, true) => 15,
+                default => 0,
+            };
+            $score = $posWeight + $specBonus;
+
+            if (! isset($scored[$canon]) || $score > $scored[$canon]['score']) {
+                $scored[$canon] = [
+                    'genre' => $canon,
+                    'score' => $score,
+                    'first_idx' => $scored[$canon]['first_idx'] ?? $idx,
+                ];
+            }
+        }
+
+        $list = array_values($scored);
+        usort($list, static function (array $a, array $b): int {
+            if ($a['score'] !== $b['score']) {
+                return $b['score'] <=> $a['score'];
+            }
+
+            return $a['first_idx'] <=> $b['first_idx'];
+        });
+
+        return array_map(
+            static fn (array $item): array => ['genre' => $item['genre'], 'score' => $item['score']],
+            $list
+        );
+    }
+
+    /**
+     * Expand TV Series compound genres (e.g. "Sci-Fi & Fantasy", "Action & Adventure", "War & Politics")
+     * into individual canonical genres in primary-first order.
+     *
+     * @param  array<mixed>  $rawGenres
+     * @return list<string>
+     */
+    public function expandCompoundGenres(array $rawGenres, string $title = ''): array
+    {
+        $titleLower = strtolower($title);
+        $hasFantasyCue = (bool) preg_match('/\b(wizard|witch|dragon|magic|sorcer|throne|ring|elf|elves|narnia|fairy|curse|fantasy)\b/i', $titleLower);
+        $hasPoliticsCue = (bool) preg_match('/\b(house|west wing|president|parliament|senate|politics|diplomat|crown)\b/i', $titleLower);
+
+        $out = [];
+        foreach ($rawGenres as $item) {
+            $val = trim((string) $item);
+            if ($val === '' || strtoupper($val) === 'N/A') {
+                continue;
+            }
+
+            $lower = strtolower($val);
+            if ($lower === 'sci-fi & fantasy' || $lower === 'science fiction & fantasy') {
+                $out[] = $hasFantasyCue ? 'Fantasy' : 'Science Fiction';
+                $out[] = $hasFantasyCue ? 'Science Fiction' : 'Fantasy';
+            } elseif ($lower === 'action & adventure') {
+                $out[] = 'Action';
+                $out[] = 'Adventure';
+            } elseif ($lower === 'war & politics') {
+                $out[] = $hasPoliticsCue ? 'Drama' : 'War';
+                $out[] = $hasPoliticsCue ? 'War' : 'Drama';
+            } else {
+                $out[] = $val;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<string>  $all
+     * @param  list<array{genre: string, score: int}>  $candidates
+     * @param  'high'|'medium'|'low'  $confidence
+     * @return array{
+     *     primary: string,
+     *     joined: string,
+     *     all: list<string>,
+     *     genre_candidates: list<array{genre: string, score: int}>,
+     *     source: string,
+     *     confidence: 'high'|'medium'|'low',
+     *     needs_review: bool,
+     *     reason: string
+     * }
+     */
+    protected function buildClassificationResult(
+        string $primary,
+        array $all,
+        array $candidates,
+        string $source,
+        string $confidence,
+        bool $needsReview,
+        string $reason
+    ): array {
+        $all = array_values(array_unique($all));
+        $joined = count($all) > 1 ? "{$all[0]} & {$all[1]}" : ($all[0] ?? $primary);
+
+        return [
+            'primary' => $primary,
+            'joined' => $joined,
+            'all' => $all,
+            'genre_candidates' => $candidates,
+            'source' => $source,
+            'confidence' => $confidence,
+            'needs_review' => $needsReview,
+            'reason' => $reason,
+        ];
+    }
+
+    protected function resolveConfiguredFallbackGenre(?string $override = null): string
+    {
+        if ($override !== null && trim($override) !== '') {
+            $canon = $this->normalizeToCanonicalNullable($override);
+
+            return $canon ?? self::FALLBACK_GENRE;
+        }
+
+        try {
+            $configured = AppSetting::get('organizer_default_fallback_genre', self::FALLBACK_GENRE);
+            if (is_string($configured) && trim($configured) !== '') {
+                $canon = $this->normalizeToCanonicalNullable($configured);
+
+                return $canon ?? self::FALLBACK_GENRE;
+            }
+        } catch (\Throwable) {
+            // Fall back cleanly in isolated contexts without DB settings table
+        }
+
+        return self::FALLBACK_GENRE;
+    }
+
+    protected function readBooleanSetting(string $key, bool $default): bool
+    {
+        try {
+            $val = AppSetting::get($key, $default ? '1' : '0');
+
+            return ! in_array($val, ['0', 0, false, 'false', 'off'], true);
+        } catch (\Throwable) {
+            return $default;
+        }
+    }
+
+    /**
+     * Map any genre string to official canonical TMDB / Media Hub genre, or Uncategorized when unknown.
      */
     public function normalizeToCanonical(string $rawGenre): string
     {
+        return $this->normalizeToCanonicalNullable($rawGenre) ?? self::FALLBACK_GENRE;
+    }
+
+    /**
+     * Map a raw genre string to an official canonical genre, or null when unrecognized.
+     */
+    public function normalizeToCanonicalNullable(string $rawGenre): ?string
+    {
         $g = strtolower(trim($rawGenre));
+        if ($g === '' || $g === 'n/a') {
+            return null;
+        }
+        if ($g === 'uncategorized') {
+            return self::FALLBACK_GENRE;
+        }
 
         if (str_contains($g, 'arab')) {
             return 'Arabic';
@@ -622,19 +921,19 @@ class ZeroKeyGenreClassifierService
         if (str_contains($g, 'comed') || str_contains($g, 'funny')) {
             return 'Comedy';
         }
-        if (str_contains($g, 'dram')) {
+        if (str_contains($g, 'tv movie') || str_contains($g, 'sport') || str_contains($g, 'soap') || str_contains($g, 'dram')) {
             return 'Drama';
-        }
-        if (str_contains($g, 'fantas')) {
-            return 'Fantasy';
         }
         if (str_contains($g, 'sci') || str_contains($g, 'science')) {
             return 'Science Fiction';
         }
+        if (str_contains($g, 'fantas')) {
+            return 'Fantasy';
+        }
         if (str_contains($g, 'myster')) {
             return 'Mystery';
         }
-        if (str_contains($g, 'crime') || str_contains($g, 'gangster') || str_contains($g, 'detective')) {
+        if (str_contains($g, 'crime') || str_contains($g, 'film-noir') || str_contains($g, 'gangster') || str_contains($g, 'detective')) {
             return 'Crime';
         }
         if (str_contains($g, 'horror') || str_contains($g, 'spooky')) {
@@ -643,38 +942,35 @@ class ZeroKeyGenreClassifierService
         if (str_contains($g, 'thrill') || str_contains($g, 'suspense')) {
             return 'Thriller';
         }
-        if (str_contains($g, 'biograph')) {
-            return 'History';
-        }
-        if (str_contains($g, 'hist')) {
+        if (str_contains($g, 'biograph') || str_contains($g, 'hist')) {
             return 'History';
         }
         if (str_contains($g, 'war')) {
             return 'War';
         }
-        if (str_contains($g, 'roman') || str_contains($g, 'love')) {
+        if (str_contains($g, 'roman')) {
             return 'Romance';
         }
-        if (str_contains($g, 'docu')) {
+        if (str_contains($g, 'docu') || str_contains($g, 'news') || str_contains($g, 'talk') || str_contains($g, 'reality')) {
             return 'Documentary';
         }
         if (str_contains($g, 'family') || str_contains($g, 'kids')) {
             return 'Family';
         }
-        if (str_contains($g, 'music') || str_contains($g, 'musical')) {
+        if (str_contains($g, 'music')) {
             return 'Music';
         }
         if (str_contains($g, 'western')) {
             return 'Western';
         }
-        if (str_contains($g, 'adventur')) {
-            return 'Adventure';
-        }
         if (str_contains($g, 'action')) {
             return 'Action';
         }
+        if (str_contains($g, 'adventur')) {
+            return 'Adventure';
+        }
 
-        return 'Action';
+        return null;
     }
 
     /**
@@ -689,7 +985,7 @@ class ZeroKeyGenreClassifierService
             return true;
         }
 
-        $lang = strtolower($parsed['original_language'] ?? ($parsed['language'] ?? ''));
+        $lang = strtolower((string) ($parsed['original_language'] ?? ($parsed['language'] ?? '')));
         if ($lang === 'ar' || $lang === 'arabic') {
             return true;
         }
@@ -699,23 +995,23 @@ class ZeroKeyGenreClassifierService
         }
 
         $country = strtoupper((string) ($parsed['origin_country'] ?? ''));
-        if ($country && preg_match('/\b(EG|SA|SY|LB|AE|JO|IQ|KW|QA|OM|BH|YE|PS|SD|LY|TN|DZ|MA)\b/', $country) && $lang !== 'en') {
+        if ($country !== '' && preg_match('/\b(EG|SA|SY|LB|AE|JO|IQ|KW|QA|OM|BH|YE|PS|SD|LY|TN|DZ|MA)\b/', $country) && $lang !== 'en') {
             return true;
         }
 
         foreach ($genres as $g) {
-            if (stripos($g, 'arab') !== false) {
+            if (stripos((string) $g, 'arab') !== false) {
                 return true;
             }
         }
 
         $lowerTitle = str_replace('&', 'and', strtolower($title));
         $arabicKeywords = [
-            'bahebek', 'captain hema', 'captain hima', 'el badla', 'the suit', 'omar and salma',
-            'omar & salma', 'nour einy', 'light of my eyes', 'sayed el atefy', 'romantic sayed',
-            'taj', 'tesbah ala kheir', 'goodnight', 'west beirut', 'al fussool al arbaa', 'bab al-hara',
+            'bahebek', 'captain hema', 'captain hima', 'el badla', 'omar and salma',
+            'omar & salma', 'nour einy', 'sayed el atefy', 'romantic sayed',
+            'tesbah ala kheir', 'west beirut', 'al fussool al arbaa', 'bab al-hara',
             'al hayba', 'maraya', 'al ikhtiyar', 'rashash', 'kira wal jin', 'dungeon halab',
-            'fanya wa tatabadad', 'decaying and vanishing', 'syrians', 'habbit loulou', 'maryam', 'mariam',
+            'fanya wa tatabadad', 'habbit loulou',
         ];
 
         foreach ($arabicKeywords as $kw) {
@@ -735,32 +1031,32 @@ class ZeroKeyGenreClassifierService
      */
     public function isIndian(string $title, array $genres = [], array $parsed = []): bool
     {
-        $lang = strtolower($parsed['original_language'] ?? ($parsed['language'] ?? ''));
-        if (in_array($lang, ['hi', 'hindi', 'ta', 'tamil', 'te', 'telugu', 'ml', 'malayalam', 'kn', 'kannada', 'bn', 'bengali', 'pa', 'punjabi', 'mr', 'marathi', 'gu', 'gujarati'])) {
+        $lang = strtolower((string) ($parsed['original_language'] ?? ($parsed['language'] ?? '')));
+        if (in_array($lang, ['hi', 'hindi', 'ta', 'tamil', 'te', 'telugu', 'ml', 'malayalam', 'kn', 'kannada', 'bn', 'bengali', 'pa', 'punjabi', 'mr', 'marathi', 'gu', 'gujarati'], true)) {
             return true;
         }
 
         $country = strtoupper((string) ($parsed['origin_country'] ?? ''));
-        if ($country && str_contains($country, 'IN') && ! in_array($lang, ['en', 'es', 'ar'])) {
+        if ($country !== '' && preg_match('/\bIN\b/', $country) && ! in_array($lang, ['en', 'es', 'ar'], true)) {
             return true;
         }
 
         foreach ($genres as $g) {
-            if (stripos($g, 'india') !== false || stripos($g, 'bolly') !== false) {
+            if (stripos((string) $g, 'india') !== false || stripos((string) $g, 'bolly') !== false) {
                 return true;
             }
         }
 
         $lowerTitle = strtolower($title);
         $indianKeywords = [
-            '3 idiots', 'dhoom', 'pk', 'bajrangi bhaijaan', 'dangal', 'housefull', 'mardaani',
+            '3 idiots', 'dhoom', 'bajrangi bhaijaan', 'dangal', 'housefull', 'mardaani',
             'ra one', 'ra.one', 'dilwale', 'chennai express', 'pathaan', 'jawan', 'rrr', 'baahubali',
             'aashiqui', 'ae dil hai mushkil', 'bang bang', 'bbuddah', 'bhooth bangla', 'dabangg',
-            'dunki', 'fan', 'gabbar', 'ghajini', 'goodachari', 'happy new year', 'hichki',
-            'holiday a soldier', 'holiday', '102 not out', 'jab harry met sejal', 'jab tak hai jaan', 'kick', 'mission mangal',
+            'dunki', 'gabbar', 'ghajini', 'goodachari', 'hichki',
+            'holiday a soldier', '102 not out', 'jab harry met sejal', 'jab tak hai jaan', 'mission mangal',
             'naam shabana', 'pyaar impossible', 'rab ne bana di jodi', 'race 3', 'raid 2',
             'secret superstar', 'sitaare zameen par', 'student of the year', 'super 30', 'the white tiger',
-            'the zoya factor', 'tiger zinda hai', 'tu yaa main', 'zero',
+            'the zoya factor', 'tiger zinda hai', 'tu yaa main',
         ];
 
         foreach ($indianKeywords as $kw) {
@@ -879,29 +1175,23 @@ class ZeroKeyGenreClassifierService
         if (preg_match('/\b(animation|animated|anime|cartoon|pokemon|naruto|one piece|dragon ball|pixar|disney)\b/i', $clean)) {
             return 'Animation';
         }
-        if (preg_match('/\b(zombie|ghost|demon|evil|dead|haunted|blood|slasher|paranormal|creep|kill|dracula|vampire)\b/i', $clean)) {
+        if (preg_match('/\b(zombie|ghost|demon|haunted|slasher|paranormal|dracula|vampire)\b/i', $clean)) {
             return 'Horror';
         }
-        if (preg_match('/\b(space|alien|galaxy|robot|cyber|future|matrix|time travel|apocalypse|star wars|planet)\b/i', $clean)) {
+        if (preg_match('/\b(space|alien|galaxy|cyberpunk|apocalypse|star wars|time travel)\b/i', $clean)) {
             return 'Science Fiction';
         }
-        if (preg_match('/\b(wizard|magic|dragon|quest|lord|sword|kingdom|witch|elf|sorcerer)\b/i', $clean)) {
+        if (preg_match('/\b(wizard|dragon|witch|sorcerer|sorceress)\b/i', $clean)) {
             return 'Fantasy';
         }
-        if (preg_match('/\b(murder|detective|cop|police|heist|gangster|mafia|fbi|cia|mystery|investigation)\b/i', $clean)) {
+        if (preg_match('/\b(murder|detective|heist|gangster|mafia|investigation)\b/i', $clean)) {
             return 'Crime';
         }
-        if (preg_match('/\b(comedy|funny|laugh|joke|parody|spoof)\b/i', $clean)) {
+        if (preg_match('/\b(comedy|parody|spoof)\b/i', $clean)) {
             return 'Comedy';
         }
-        if (preg_match('/\b(war|soldier|battle|military|combat|frontline)\b/i', $clean)) {
-            return 'War';
-        }
-        if (preg_match('/\b(biography|biopic|true story)\b/i', $clean)) {
+        if (preg_match('/\b(biography|biopic|true story|documentary)\b/i', $clean)) {
             return 'History';
-        }
-        if (preg_match('/\b(love|romance|valentine|wedding|kiss|heart)\b/i', $clean)) {
-            return 'Romance';
         }
 
         return '';

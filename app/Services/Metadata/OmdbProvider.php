@@ -30,7 +30,7 @@ class OmdbProvider implements MetadataProviderInterface
 
     public function isConfigured(): bool
     {
-        return ! empty($this->getApiKey());
+        return ! empty($this->apiKey ?: AppSetting::get('omdb_api_key', config('services.omdb.key')));
     }
 
     /**
