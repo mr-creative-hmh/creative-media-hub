@@ -29,6 +29,10 @@ export interface SubtitleJobSummary {
     renamed_count: number;
     already_standard_count: number;
     encoding_fixed_count: number;
+    deduplicated_count?: number;
+    unmatched_count?: number;
+    orphans_pruned?: number;
+    embedded_repaired?: number;
     language_breakdown: Record<
         string,
         {
@@ -78,6 +82,10 @@ const subtitleStatus = ref<SubtitleJobStatus>({
         renamed_count: 0,
         already_standard_count: 0,
         encoding_fixed_count: 0,
+        deduplicated_count: 0,
+        unmatched_count: 0,
+        orphans_pruned: 0,
+        embedded_repaired: 0,
         language_breakdown: {},
     },
     items: [],
@@ -164,6 +172,9 @@ export function useSubtitleJob() {
             dry_run?: boolean;
             delete_invalid?: boolean;
             auto_rename?: boolean;
+            deduplicate?: boolean;
+            prune_orphans?: boolean;
+            repair_embedded?: boolean;
             target_path?: string | null;
         } = {},
     ) => {

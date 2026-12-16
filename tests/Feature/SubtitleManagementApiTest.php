@@ -500,4 +500,21 @@ class SubtitleManagementApiTest extends TestCase
             'language' => 'ar',
         ]);
     }
+
+    public function test_subtitles_studio_page_renders_with_deferred_props(): void
+    {
+        $admin = User::factory()->admin()->create();
+        MediaItem::create(['title' => 'Deferred Test Movie', 'file_path' => $this->tempDir.'/Deferred.mkv']);
+
+        $response = $this->actingAs($admin)->get('/subtitles');
+
+        $response->assertStatus(200)
+            ->assertInertia(fn ($page) => $page
+                ->component('Subtitles/Index')
+                ->loadDeferredProps(fn ($reload) => $reload
+                    ->has('missingSubtitles', 1)
+                    ->where('initialStats.movies_total', 1)
+                )
+            );
+    }
 }

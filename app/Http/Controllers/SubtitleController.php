@@ -48,11 +48,9 @@ class SubtitleController extends Controller
 
     public function index(): Response
     {
-        $missing = $this->manager->findMissingSubtitles();
-
         return Inertia::render('Subtitles/Index', [
-            'missingSubtitles' => $missing,
-            'initialStats' => $this->computeLibraryStats(),
+            'missingSubtitles' => Inertia::defer(fn (): array => $this->manager->findMissingSubtitles()),
+            'initialStats' => Inertia::defer(fn (): array => $this->computeLibraryStats()),
         ]);
     }
 

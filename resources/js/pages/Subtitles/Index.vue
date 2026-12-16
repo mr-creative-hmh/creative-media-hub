@@ -1,78 +1,124 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, defineAsyncComponent } from 'vue';
-import { useSubtitleJob } from '@/composables/useSubtitleJob';
-import { Head } from '@inertiajs/vue3';
-import { useI18n } from '@/i18n/useI18n';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { Head, router } from '@inertiajs/vue3';
 import PageBanner from '@/components/common/PageBanner.vue';
-import ActionButton from '@/components/common/ActionButton.vue';
 import { Button } from '@/components/ui/button';
-import ClientPagination from '@/components/common/ClientPagination.vue';
-import DataTableCard from '@/components/common/DataTableCard.vue';
-import SubtitleHealthStatusBadge from '@/components/subtitles/SubtitleHealthStatusBadge.vue';
-import SubtitleHealthAction from '@/components/subtitles/SubtitleHealthAction.vue';
+import SubtitleCloudSearchPanel from '@/components/subtitles/SubtitleCloudSearchPanel.vue';
+import SubtitleHealthPanel from '@/components/subtitles/SubtitleHealthPanel.vue';
+import SubtitleInspectorDrawer from '@/components/subtitles/SubtitleInspectorDrawer.vue';
+import SubtitleLibraryExplorer from '@/components/subtitles/SubtitleLibraryExplorer.vue';
+import SubtitleMissingPanel from '@/components/subtitles/SubtitleMissingPanel.vue';
+import { useSubtitleBatchAcquire } from '@/composables/useSubtitleBatchAcquire';
 import { useToast } from '@/composables/useToast';
-import { formatBytes } from '@/lib/formatters';
-import { api, isHttpError } from '@/lib/http';
+import { useI18n } from '@/i18n/useI18n';
+import { api } from '@/lib/http';
+import { stats as statsRoute } from '@/routes/api/subtitles';
+import type {
+    MissingSubtitleItem,
+    SubtitleInspectorTarget,
+    SubtitleStats,
+    SubtitleTrackRow,
+} from '@/types/subtitles';
 import {
-    search as searchSubtitlesRoute,
-    download as downloadSubtitleRoute,
-    generateArabic as generateArabicRoute,
-} from '@/routes/api/subtitles';
-import {
-    Subtitles,
-    Download,
-    Check,
-    Sparkles,
-    Search,
-    Globe,
-    FileText,
-    CheckCheck,
-    ChevronLeft,
-    ChevronRight,
-    ShieldCheck,
-    Play,
     AlertTriangle,
+    FolderSearch,
+    Globe,
+    Library,
+    RefreshCw,
+    ShieldCheck,
+    Subtitles,
 } from '@lucide/vue';
 
 const SubtitlePickerModal = defineAsyncComponent(
     () => import('@/components/subtitles/SubtitlePickerModal.vue'),
 );
 
-interface MissingSubtitleItem {
-    id: number;
-    type: 'movie' | 'episode';
-    title: string;
-    title_ar?: string | null;
-    year?: number | null;
-    release_year?: number | null;
-    series_title?: string | null;
-    season_info?: string;
-    season_number?: number;
-    episode_number?: number;
-    file_path: string | null;
-    missing_ar: boolean;
-    missing_en: boolean;
-    imdb_id?: string | null;
-}
-
-interface CloudSubtitleResult {
-    id?: string | number;
-    file_name?: string;
-    release?: string;
-    provider?: string;
-    rating?: number | string;
-    downloads?: number;
-    [key: string]: unknown;
-}
-
 const props = defineProps<{
-    missingSubtitles: MissingSubtitleItem[];
+    missingSubtitles?: MissingSubtitleItem[];
+    initialStats?: SubtitleStats;
 }>();
 
-const { t, isRTL } = useI18n();
+const { t } = useI18n();
 const toast = useToast();
+const { startBatchAcquire } = useSubtitleBatchAcquire();
 
-// Subtitle Picker Modal State
+const activeTab = ref<'explorer' | 'health' | 'missing' | 'cloud'>('explorer');
+const explorerRef = ref<InstanceType<typeof SubtitleLibraryExplorer> | null>(
+    null,
+);
+
+const statsData = ref<SubtitleStats | null>(props.initialStats ?? null);
+const isRefreshingStats = ref(false);
+
+watch(
+    () => props.initialStats,
+    (val) => {
+        if (val) {
+            statsData.value = val;
+        }
+    },
+);
+
+const refreshStats = async () => {
+    isRefreshingStats.value = true;
+    try {
+        statsData.value = await api.get<SubtitleStats>(statsRoute());
+    } finally {
+        isRefreshingStats.value = false;
+    }
+};
+
+const refreshAll = async () => {
+    await Promise.all([
+        refreshStats(),
+        explorerRef.value?.refreshExplorer() ?? Promise.resolve(),
+    ]);
+    router.reload({ only: ['missingSubtitles', 'initialStats'] });
+};
+
+// Inspector Drawer
+const isInspectorOpen = ref(false);
+const inspectorTarget = ref<SubtitleInspectorTarget | null>(null);
+
+const openInspector = (target: SubtitleInspectorTarget) => {
+    inspectorTarget.value = target;
+    isInspectorOpen.value = true;
+};
+
+const onInspectorUpdated = async (payload: {
+    kind: 'movie' | 'episode';
+    id: number;
+    subtitles?: SubtitleTrackRow[];
+}) => {
+    if (inspectorTarget.value && payload.subtitles) {
+        inspectorTarget.value = {
+            ...inspectorTarget.value,
+            subtitles: payload.subtitles,
+        };
+    }
+    await refreshStats();
+    await explorerRef.value?.refreshExplorer();
+};
+
+const handleBatchAcquireSeries = async (
+    seriesId: number,
+    seasonNumber?: number,
+) => {
+    try {
+        await startBatchAcquire({
+            mode: 'auto',
+            target_lang: 'ar',
+            series_id: seriesId,
+            season_number: seasonNumber ?? null,
+        });
+        activeTab.value = 'missing';
+        toast.info(t('subtitles_view.batch_acquire_started'));
+    } catch {
+        toast.error(t('subtitles.error'));
+    }
+};
+
+// Subtitle Picker Modal (from Missing Panel)
 const isPickerOpen = ref(false);
 const selectedMediaForPicker = ref<MissingSubtitleItem | null>(null);
 const pickerLanguage = ref<'ar' | 'en'>('ar');
@@ -91,1374 +137,255 @@ const onSubtitleDownloaded = () => {
             selectedMediaForPicker.value.missing_en = false;
         }
     }
+    void refreshAll();
 };
 
-// Main Tab State
-const activeMainTab = ref<'checker' | 'missing' | 'cloud'>('checker');
-
-// ================= SUBTITLE CHECKER STATE =================
-const {
-    subtitleStatus,
-    isSubtitleRunning,
-    startHealthJob,
-    fetchSubtitleStatus,
-} = useSubtitleJob();
-const healthResults = ref<any | null>(null);
-const checkerDryRun = ref(true);
-const checkerDeleteInvalid = ref(true);
-const checkerAutoRename = ref(true);
-const checkerCustomPath = ref('');
-type CheckerFilter =
-    | 'all'
-    | 'invalid'
-    | 'renamed'
-    | 'already_standard'
-    | 'valid';
-
-const checkerFilter = ref<CheckerFilter>('all');
-const checkerFilters: { id: CheckerFilter; labelKey: string }[] = [
-    { id: 'all', labelKey: 'subtitles.checker_filter_all' },
-    { id: 'invalid', labelKey: 'subtitles.checker_filter_invalid' },
-    { id: 'renamed', labelKey: 'subtitles.checker_filter_renamed' },
-    { id: 'already_standard', labelKey: 'subtitles.checker_filter_standard' },
-    { id: 'valid', labelKey: 'subtitles.checker_filter_valid' },
-];
-const checkerSearchText = ref('');
-const checkerCurrentPage = ref(1);
-const checkerPerPage = ref(15);
-
-const runHealthCheck = async () => {
-    await startHealthJob({
-        dry_run: checkerDryRun.value,
-        delete_invalid: checkerDeleteInvalid.value,
-        auto_rename: checkerAutoRename.value,
-        target_path: checkerCustomPath.value.trim() || undefined,
-    });
-};
-
-watch(
-    () => subtitleStatus.value.items,
-    (newItems) => {
-        if (newItems && newItems.length > 0) {
-            healthResults.value = {
-                ...subtitleStatus.value.summary,
-                summary: subtitleStatus.value.summary,
-                items: newItems,
-            };
-        }
-    },
-    { deep: true, immediate: true },
-);
-
-const filteredCheckerItems = computed(() => {
-    if (!healthResults.value || !healthResults.value.items) return [];
-    return healthResults.value.items.filter((item: any) => {
-        if (checkerFilter.value === 'invalid' && item.is_valid) return false;
-        if (checkerFilter.value === 'valid' && !item.is_valid) return false;
-        if (
-            checkerFilter.value === 'renamed' &&
-            item.action !== 'renamed' &&
-            item.action !== 'would_rename'
-        )
-            return false;
-        if (
-            checkerFilter.value === 'already_standard' &&
-            item.action !== 'already_standard'
-        )
-            return false;
-
-        if (checkerSearchText.value.trim()) {
-            const q = checkerSearchText.value.toLowerCase().trim();
-            const fn = (item.file_name || '').toLowerCase();
-            const target = (item.target_filename || '').toLowerCase();
-            const lang = (item.detected_language || '').toLowerCase();
-            return fn.includes(q) || target.includes(q) || lang.includes(q);
-        }
-
-        return true;
-    });
-});
-
-const totalCheckerPages = computed(() =>
-    Math.max(
-        1,
-        Math.ceil(filteredCheckerItems.value.length / checkerPerPage.value),
-    ),
-);
-
-watch([checkerFilter, checkerSearchText, checkerPerPage], () => {
-    checkerCurrentPage.value = 1;
-});
-
-/** Formats a 0..1 language-detection confidence for both the table and card views. */
-const confidenceLabel = (confidence: number): string =>
-    t('subtitles.confidence_percent', {
-        percent: Math.round(confidence * 100),
-    });
-
-const paginatedCheckerItems = computed(() => {
-    const start = (checkerCurrentPage.value - 1) * checkerPerPage.value;
-    return filteredCheckerItems.value.slice(
-        start,
-        start + checkerPerPage.value,
+const moviesCoveragePct = computed(() => {
+    if (!statsData.value || statsData.value.movies_total === 0) {
+        return 0;
+    }
+    return Math.round(
+        (statsData.value.movies_with_arabic / statsData.value.movies_total) *
+            100,
     );
 });
 
-// ================= CLOUD SEARCH & MISSING STATE =================
-const downloadingId = ref<string | null>(null);
-const searchQuery = ref('Inception');
-const searchLang = ref('ar');
-const isSearching = ref(false);
-const searchResults = ref<CloudSubtitleResult[] | null>(null);
-const cloudCurrentPage = ref(1);
-const cloudPerPage = ref(15);
-
-watch(cloudPerPage, () => {
-    cloudCurrentPage.value = 1;
-});
-
-const paginatedCloudResults = computed(() => {
-    if (!searchResults.value) return [];
-    const start = (cloudCurrentPage.value - 1) * cloudPerPage.value;
-    return searchResults.value.slice(start, start + cloudPerPage.value);
-});
-
-// Missing subtitles filter & pagination
-const filterText = ref('');
-const filterType = ref<'all' | 'movie' | 'episode'>('all');
-const filterStatus = ref<'all' | 'missing_ar' | 'missing_en'>('all');
-const currentPage = ref(1);
-const perPage = ref(12);
-
-watch([filterText, filterType, filterStatus, perPage], () => {
-    currentPage.value = 1;
-});
-
-const filteredItems = computed(() => {
-    return (props.missingSubtitles || []).filter((item) => {
-        if (filterType.value === 'movie' && item.type !== 'movie') return false;
-        if (filterType.value === 'episode' && item.type !== 'episode')
-            return false;
-        if (filterStatus.value === 'missing_ar' && !item.missing_ar)
-            return false;
-        if (filterStatus.value === 'missing_en' && !item.missing_en)
-            return false;
-
-        if (filterText.value.trim()) {
-            const q = filterText.value.toLowerCase().trim();
-            const title = (item.title || '').toLowerCase();
-            const seriesTitle = (item.series_title || '').toLowerCase();
-            const path = (item.file_path || '').toLowerCase();
-            return (
-                title.includes(q) || seriesTitle.includes(q) || path.includes(q)
-            );
-        }
-
-        return true;
-    });
-});
-
-const totalPages = computed(() =>
-    Math.max(1, Math.ceil(filteredItems.value.length / perPage.value)),
-);
-
-const paginatedItems = computed(() => {
-    const start = (currentPage.value - 1) * perPage.value;
-    return filteredItems.value.slice(start, start + perPage.value);
-});
-
-const setPage = (p: number) => {
-    if (p >= 1 && p <= totalPages.value) {
-        currentPage.value = p;
-        window.scrollTo({ top: 400, behavior: 'smooth' });
+const episodesCoveragePct = computed(() => {
+    if (!statsData.value || statsData.value.episodes_total === 0) {
+        return 0;
     }
-};
-
-const performSearch = async () => {
-    if (!searchQuery.value.trim()) return;
-    cloudCurrentPage.value = 1;
-    isSearching.value = true;
-    try {
-        const data = await api.get<{ results?: CloudSubtitleResult[] }>(
-            searchSubtitlesRoute({
-                query: {
-                    query: searchQuery.value.trim(),
-                    language: searchLang.value,
-                },
-            }),
-        );
-        searchResults.value = data.results || [];
-    } catch {
-        // Keep the previous results when the search request fails.
-    } finally {
-        isSearching.value = false;
-    }
-};
-
-const downloadSub = async (item: MissingSubtitleItem, lang: string) => {
-    downloadingId.value = `${item.id}-${lang}`;
-    try {
-        await api.post(downloadSubtitleRoute(), {
-            media_id: item.id,
-            media_type: item.type,
-            language: lang,
-            title: item.title,
-            release_year: item.release_year,
-            season: item.season_number,
-            episode: item.episode_number,
-        });
-
-        if (lang === 'ar') item.missing_ar = false;
-        if (lang === 'en') item.missing_en = false;
-        toast.success(
-            t(
-                lang === 'ar'
-                    ? 'subtitles.downloaded_subtitle_ar'
-                    : 'subtitles.downloaded_subtitle_en',
-            ),
-            t('subtitles.subtitle_ready'),
-        );
-    } catch (e) {
-        if (isHttpError(e)) {
-            toast.error(
-                t('subtitles.no_online_subtitle_matched_this_media'),
-                t('subtitles.subtitle_not_found'),
-            );
-        } else {
-            toast.error(
-                t('subtitles.failed_to_download_subtitle'),
-                t('subtitles.download_error'),
-            );
-        }
-    } finally {
-        downloadingId.value = null;
-    }
-};
-
-const downloadAllMissing = async (lang: string) => {
-    const targets = (props.missingSubtitles || []).filter((item) =>
-        lang === 'ar' ? item.missing_ar : item.missing_en,
+    return Math.round(
+        (statsData.value.episodes_with_arabic /
+            statsData.value.episodes_total) *
+            100,
     );
-    for (const item of targets.slice(0, 10)) {
-        await downloadSub(item, lang);
-    }
-};
-
-const isGeneratingArabicId = ref<number | null>(null);
-
-const generateArabicFromEnglish = async (item: MissingSubtitleItem) => {
-    isGeneratingArabicId.value = item.id;
-    try {
-        const data = await api
-            .post<{ status?: string; message?: string }>(
-                generateArabicRoute(),
-                {
-                    media_id: item.id,
-                    media_type: item.type,
-                },
-            )
-            .catch((e: unknown) => {
-                if (isHttpError(e)) {
-                    return (e.data ?? {}) as {
-                        status?: string;
-                        message?: string;
-                    };
-                }
-                throw e;
-            });
-        if (data.status === 'success') {
-            item.missing_ar = false;
-            toast.success(
-                t(
-                    'subtitles.arabic_subtitle_successfully_translated_from_english',
-                ),
-                t('subtitles.translation_ready'),
-            );
-        } else {
-            toast.error(
-                data.message ||
-                    t('subtitles.failed_to_generate_arabic_translation_ensure'),
-                t('subtitles.generation_failed'),
-            );
-        }
-    } catch (e) {
-        toast.error(
-            (e instanceof Error && e.message) ||
-                t('subtitles.translation_service_error'),
-            t('subtitles.error'),
-        );
-    } finally {
-        isGeneratingArabicId.value = null;
-    }
-};
-
-onMounted(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const tabParam = urlParams.get('tab');
-    if (tabParam === 'missing') {
-        activeMainTab.value = 'missing';
-    } else if (tabParam === 'cloud') {
-        activeMainTab.value = 'cloud';
-    } else {
-        activeMainTab.value = 'checker';
-    }
-    fetchSubtitleStatus();
 });
 </script>
 
 <template>
-    <div>
-        <Head :title="t('subtitles.subtitle_studio_and_health_normalizer')" />
+    <div class="space-y-6 pb-10">
+        <Head :title="t('subtitles_view.title')" />
 
-        <!-- Header PageBanner -->
         <PageBanner
-            class="mb-6"
+            :title="t('subtitles_view.title')"
+            :description="t('subtitles_view.subtitle')"
             :icon="Subtitles"
-            :title="t('subtitles.subtitle_studio_and_health_normalizer')"
-            :description="
-                t('subtitles.inspect_library_subtitles_prune_corrupt_stub')
-            "
-            :badge="`${props.missingSubtitles?.length || 0} ${t('subtitles.missing')}`"
         >
-            <template v-if="activeMainTab === 'missing'" #actions>
-                <ActionButton
-                    action="download"
-                    :label="t('subtitles.download_all_arabic')"
-                    @click="() => downloadAllMissing('ar')"
-                />
-                <ActionButton
+            <template #actions>
+                <Button
+                    size="sm"
                     variant="outline"
-                    action="download"
-                    :label="t('subtitles.download_all_english')"
-                    @click="() => downloadAllMissing('en')"
-                />
+                    :disabled="isRefreshingStats"
+                    @click="refreshAll"
+                >
+                    <RefreshCw
+                        class="me-1.5 h-3.5 w-3.5"
+                        :class="{ 'animate-spin': isRefreshingStats }"
+                    />
+                    {{ t('common.refresh') }}
+                </Button>
             </template>
         </PageBanner>
 
-        <!-- Studio Mode Selector Navigation Tabs -->
+        <!-- Coverage & Health Telemetry Bar -->
         <div
-            class="cf-glass border-border/80 mb-8 flex items-center gap-2 overflow-x-auto rounded-2xl border p-1.5"
+            v-if="!statsData"
+            class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
         >
-            <button
-                type="button"
-                @click="activeMainTab = 'checker'"
-                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition active:scale-95"
-                :class="
-                    activeMainTab === 'checker'
-                        ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                "
-            >
-                <ShieldCheck class="h-4 w-4" />
-                <span>{{ t('subtitles.subtitle_health_and_normalizer') }}</span>
-            </button>
-
-            <button
-                type="button"
-                @click="activeMainTab = 'missing'"
-                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold tabular-nums transition active:scale-95"
-                :class="
-                    activeMainTab === 'missing'
-                        ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                "
-            >
-                <FileText class="h-4 w-4" />
-                <span
-                    >{{ t('subtitles.missing_subtitles_ingestor') }} ({{
-                        props.missingSubtitles?.length || 0
-                    }})</span
-                >
-            </button>
-
-            <button
-                type="button"
-                @click="activeMainTab = 'cloud'"
-                class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold transition active:scale-95"
-                :class="
-                    activeMainTab === 'cloud'
-                        ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                "
-            >
-                <Globe class="h-4 w-4" />
-                <span>{{ t('subtitles.live_cloud_search') }}</span>
-            </button>
+            <div
+                v-for="n in 4"
+                :key="n"
+                class="cf-glass border-border/70 h-24 animate-pulse rounded-2xl border p-4"
+            />
         </div>
 
-        <!-- ================= TAB 1: SUBTITLE CHECKER & NORMALIZER ================= -->
-        <div v-if="activeMainTab === 'checker'" class="space-y-6">
-            <!-- Checker Control & Execution Panel -->
-            <div
-                class="cf-glass-elevated border-border/80 space-y-6 rounded-3xl border p-6 shadow-2xl sm:p-8"
-            >
+        <div
+            v-else
+            class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        >
+            <div class="cf-glass border-border/70 rounded-2xl border p-4">
                 <div
-                    class="border-border/70 flex flex-col justify-between gap-4 border-b pb-5 lg:flex-row lg:items-center"
+                    class="text-muted-foreground text-[11px] font-bold uppercase"
                 >
-                    <div>
-                        <h3
-                            class="text-foreground flex items-center gap-2.5 text-base font-black sm:text-lg"
-                        >
-                            <ShieldCheck class="text-primary h-5 w-5" />
-                            <span>{{
-                                t(
-                                    'subtitles.automated_subtitle_health_and_normalizer',
-                                )
-                            }}</span>
-                        </h3>
-                        <p
-                            class="text-muted-foreground mt-1 max-w-2xl text-xs leading-relaxed"
-                        >
-                            {{
-                                t(
-                                    'subtitles.inspects_all_subtitle_files_across_film',
-                                )
-                            }}
-                        </p>
-                    </div>
-
-                    <!-- Primary Execution Button -->
-                    <ActionButton
-                        variant="gradient"
-                        size="lg"
-                        :loading="isSubtitleRunning"
-                        :label="
-                            checkerDryRun
-                                ? t('subtitles.run_preview_scan_dry_run')
-                                : t('subtitles.execute_health_clean_and_rename')
-                        "
-                        @click="runHealthCheck"
-                    >
-                        <template #icon>
-                            <Play class="size-4 fill-current" />
-                        </template>
-                    </ActionButton>
+                    {{ t('subtitles_view.stat_movies_ar') }}
                 </div>
-
-                <!-- Settings & Toggles Grid -->
-                <div class="grid grid-cols-1 gap-4 pt-2 md:grid-cols-3">
-                    <!-- Dry-Run Toggle -->
-                    <div
-                        @click="checkerDryRun = !checkerDryRun"
-                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition"
-                        :class="
-                            checkerDryRun
-                                ? 'border-primary/45 bg-primary/10 text-foreground'
-                                : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/30'
-                        "
+                <div class="mt-1 flex items-baseline justify-between">
+                    <span class="text-2xl font-black"
+                        >{{ moviesCoveragePct }}%</span
                     >
-                        <div
-                            class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border"
-                            :class="
-                                checkerDryRun
-                                    ? 'border-primary bg-primary text-primary-foreground'
-                                    : 'border-border'
-                            "
-                        >
-                            <Check v-if="checkerDryRun" class="h-3.5 w-3.5" />
-                        </div>
-                        <div>
-                            <span
-                                class="text-foreground block text-xs font-bold"
-                                >{{ t('subtitles.dry_run_preview_only') }}</span
-                            >
-                            <span
-                                class="text-muted-foreground mt-0.5 block text-xs"
-                                >{{
-                                    t(
-                                        'subtitles.simulate_checks_and_report_without_touching',
-                                    )
-                                }}</span
-                            >
-                        </div>
-                    </div>
-
-                    <!-- Delete Invalid Subtitles Toggle -->
-                    <div
-                        @click="checkerDeleteInvalid = !checkerDeleteInvalid"
-                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition"
-                        :class="
-                            checkerDeleteInvalid
-                                ? 'border-destructive/45 bg-destructive/10 text-foreground'
-                                : 'cf-glass border-border/70 text-muted-foreground hover:border-destructive/30'
-                        "
-                    >
-                        <div
-                            class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border"
-                            :class="
-                                checkerDeleteInvalid
-                                    ? 'border-destructive bg-destructive text-destructive-foreground'
-                                    : 'border-border'
-                            "
-                        >
-                            <Check
-                                v-if="checkerDeleteInvalid"
-                                class="h-3.5 w-3.5"
-                            />
-                        </div>
-                        <div>
-                            <span
-                                class="text-foreground block text-xs font-bold"
-                                >{{
-                                    t('subtitles.delete_corrupt_and_stub_files')
-                                }}</span
-                            >
-                            <span
-                                class="text-muted-foreground mt-0.5 block text-xs"
-                                >{{
-                                    t(
-                                        'subtitles.purges_files_with_5_cues_broken',
-                                    )
-                                }}</span
-                            >
-                        </div>
-                    </div>
-
-                    <!-- Auto-Rename Extension Toggle -->
-                    <div
-                        @click="checkerAutoRename = !checkerAutoRename"
-                        class="flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition"
-                        :class="
-                            checkerAutoRename
-                                ? 'border-primary/45 bg-primary/10 text-foreground'
-                                : 'cf-glass border-border/70 text-muted-foreground hover:border-primary/30'
-                        "
-                    >
-                        <div
-                            class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border"
-                            :class="
-                                checkerAutoRename
-                                    ? 'border-primary bg-primary text-primary-foreground'
-                                    : 'border-border'
-                            "
-                        >
-                            <Check
-                                v-if="checkerAutoRename"
-                                class="h-3.5 w-3.5"
-                            />
-                        </div>
-                        <div>
-                            <span
-                                class="text-foreground block text-xs font-bold"
-                                >{{
-                                    t(
-                                        'subtitles.standardize_language_extension',
-                                    )
-                                }}</span
-                            >
-                            <span
-                                class="text-muted-foreground mt-0.5 block text-xs"
-                                >{{
-                                    t('subtitles.renames_to_detected_language')
-                                }}</span
-                            >
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Optional Folder Path Input -->
-                <div class="pt-2">
-                    <label
-                        class="text-muted-foreground mb-1.5 block text-xs font-bold"
-                    >
-                        {{
-                            t(
-                                'subtitles.specific_target_folder_optional_leave_blank',
-                            )
+                    <span class="text-muted-foreground text-xs">
+                        {{ statsData.movies_with_arabic }}/{{
+                            statsData.movies_total
                         }}
-                    </label>
-                    <input
-                        type="text"
-                        v-model="checkerCustomPath"
-                        :placeholder="t('subtitles.target_folder_placeholder')"
-                        class="cf-field text-primary w-full px-4 font-mono text-xs"
-                    />
-                </div>
-            </div>
-
-            <!-- Health Summary Metrics -->
-            <div
-                v-if="healthResults"
-                class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
-            >
-                <div
-                    class="cf-glass border-border/80 rounded-2xl border p-4 text-center"
-                >
-                    <span
-                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
-                        >{{ t('subtitles.total_scanned') }}</span
-                    >
-                    <span
-                        class="text-foreground mt-1 block font-mono text-2xl font-black tabular-nums"
-                        >{{
-                            healthResults.total_scanned ??
-                            healthResults.summary?.total_scanned ??
-                            0
-                        }}</span
-                    >
-                </div>
-
-                <div
-                    class="cf-glass border-success-500/30 bg-success-500/5 rounded-2xl border p-4 text-center"
-                >
-                    <span
-                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
-                        >{{ t('subtitles.valid_subtitles') }}</span
-                    >
-                    <span
-                        class="text-success-400 mt-1 block font-mono text-2xl font-black tabular-nums"
-                        >{{
-                            healthResults.valid_count ??
-                            healthResults.summary?.valid_count ??
-                            0
-                        }}</span
-                    >
-                </div>
-
-                <div
-                    class="cf-glass border-destructive/30 bg-destructive/5 rounded-2xl border p-4 text-center"
-                >
-                    <span
-                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
-                        >{{ t('subtitles.corrupt_stubs') }}</span
-                    >
-                    <span
-                        class="text-destructive mt-1 block font-mono text-2xl font-black tabular-nums"
-                        >{{
-                            healthResults.invalid_count ??
-                            healthResults.summary?.invalid_count ??
-                            0
-                        }}</span
-                    >
-                </div>
-
-                <div
-                    class="cf-glass border-primary/30 bg-primary/5 rounded-2xl border p-4 text-center"
-                >
-                    <span
-                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
-                        >{{ t('subtitles.renamed_standard_2') }}</span
-                    >
-                    <span
-                        class="text-primary mt-1 block font-mono text-2xl font-black tabular-nums"
-                        >{{
-                            healthResults.renamed_count ??
-                            healthResults.summary?.renamed_count ??
-                            0
-                        }}</span
-                    >
-                </div>
-
-                <div
-                    class="cf-glass border-accent-500/30 bg-accent-500/5 rounded-2xl border p-4 text-center"
-                >
-                    <span
-                        class="text-muted-foreground block text-xs font-bold tracking-wider uppercase"
-                        >{{ t('subtitles.already_standard') }}</span
-                    >
-                    <span
-                        class="text-accent-400 mt-1 block font-mono text-2xl font-black tabular-nums"
-                        >{{
-                            healthResults.already_standard_count ??
-                            healthResults.summary?.already_standard_count ??
-                            0
-                        }}</span
-                    >
-                </div>
-            </div>
-
-            <!-- Language Breakdown Badges -->
-            <div
-                v-if="
-                    healthResults &&
-                    healthResults.language_breakdown &&
-                    Object.keys(healthResults.language_breakdown).length > 0
-                "
-                class="cf-glass border-border/80 flex flex-wrap items-center gap-3 rounded-2xl border p-4"
-            >
-                <span class="text-muted-foreground text-xs font-bold">{{
-                    t('subtitles.detected_languages')
-                }}</span>
-                <div
-                    v-for="lang in healthResults.language_breakdown"
-                    :key="lang.code"
-                    class="cf-glass border-border/70 flex items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-bold"
-                >
-                    <span>{{ lang.flag }}</span>
-                    <span class="text-foreground"
-                        >{{ lang.name_en }} ({{ lang.code }}):</span
-                    >
-                    <span class="text-primary font-mono tabular-nums">{{
-                        lang.count
-                    }}</span>
-                </div>
-            </div>
-
-            <!-- Subtitle Items Table -->
-            <div v-if="healthResults" class="space-y-4">
-                <!-- Table Filter & Search Bar -->
-                <div
-                    class="cf-glass border-border/80 flex flex-col items-stretch justify-between gap-3 rounded-2xl border p-3 sm:flex-row sm:items-center"
-                >
-                    <div
-                        class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0"
-                    >
-                        <button
-                            v-for="f in checkerFilters"
-                            :key="f.id"
-                            type="button"
-                            @click="
-                                checkerFilter = f.id;
-                                checkerCurrentPage = 1;
-                            "
-                            class="min-h-9 shrink-0 cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-bold transition active:scale-95"
-                            :class="
-                                checkerFilter === f.id
-                                    ? 'bg-primary text-primary-foreground shadow-primary/25 font-black shadow-sm'
-                                    : 'cf-glass border-border/70 text-muted-foreground hover:text-foreground border'
-                            "
-                        >
-                            {{ t(f.labelKey) }}
-                        </button>
-                    </div>
-
-                    <div class="relative min-w-[240px]">
-                        <Search
-                            class="text-muted-foreground pointer-events-none absolute start-3 top-2.5 h-4 w-4"
-                        />
-                        <input
-                            v-model="checkerSearchText"
-                            type="text"
-                            :placeholder="
-                                t('subtitles.filter_files_or_language')
-                            "
-                            class="cf-field w-full ps-9 pe-3 text-xs font-semibold"
-                        />
-                    </div>
-                </div>
-
-                <!-- Table Card Container -->
-                <div
-                    class="cf-table-wrapper cf-glass border-border/80 overflow-hidden rounded-3xl border shadow-xl"
-                >
-                    <div class="hidden overflow-x-auto sm:block">
-                        <table
-                            class="cf-table w-full border-collapse text-start text-xs"
-                        >
-                            <thead>
-                                <tr
-                                    class="border-border/70 bg-muted/30 text-muted-foreground text-2xs border-b font-mono tracking-wider uppercase"
-                                >
-                                    <th class="px-4 py-3 text-start font-bold">
-                                        {{ t('subtitles.file_name') }}
-                                    </th>
-                                    <th class="px-4 py-3 text-start font-bold">
-                                        {{ t('common.status') }}
-                                    </th>
-                                    <th class="px-4 py-3 text-start font-bold">
-                                        {{ t('subtitles.detected_language') }}
-                                    </th>
-                                    <th class="px-4 py-3 text-start font-bold">
-                                        {{ t('subtitles.cues') }}
-                                    </th>
-                                    <th class="px-4 py-3 text-start font-bold">
-                                        {{ t('subtitles.action_target_name') }}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-border/50 divide-y">
-                                <tr
-                                    v-for="(item, idx) in paginatedCheckerItems"
-                                    :key="idx"
-                                    class="transition-colors hover:bg-white/[0.03]"
-                                >
-                                    <!-- File Name & Path -->
-                                    <td class="max-w-xs px-4 py-3 sm:max-w-md">
-                                        <div
-                                            class="text-foreground truncate font-bold"
-                                            :title="item.file_name"
-                                        >
-                                            {{ item.file_name }}
-                                        </div>
-                                        <div
-                                            class="text-muted-foreground text-2xs mt-0.5 truncate"
-                                            :title="item.original_path"
-                                        >
-                                            {{ item.original_path }}
-                                        </div>
-                                        <div
-                                            v-if="
-                                                item.issues &&
-                                                item.issues.length > 0
-                                            "
-                                            class="text-destructive text-2xs mt-1 flex items-center gap-1.5 font-bold"
-                                        >
-                                            <AlertTriangle
-                                                class="h-3 w-3 shrink-0"
-                                            />
-                                            <span>{{
-                                                item.issues.join(', ')
-                                            }}</span>
-                                        </div>
-                                    </td>
-
-                                    <!-- Status -->
-                                    <td class="px-4 py-3 whitespace-nowrap">
-                                        <SubtitleHealthStatusBadge
-                                            :is-valid="!!item.is_valid"
-                                        />
-                                    </td>
-
-                                    <!-- Detected Language -->
-                                    <td class="px-4 py-3 whitespace-nowrap">
-                                        <div class="flex items-center gap-2">
-                                            <span class="text-base">{{
-                                                item.flag
-                                            }}</span>
-                                            <div>
-                                                <span
-                                                    class="text-foreground block font-bold"
-                                                    >{{
-                                                        item.language_name
-                                                    }}</span
-                                                >
-                                                <span
-                                                    v-if="item.confidence"
-                                                    class="text-muted-foreground text-2xs font-mono tabular-nums"
-                                                    >{{
-                                                        confidenceLabel(
-                                                            item.confidence,
-                                                        )
-                                                    }}</span
-                                                >
-                                            </div>
-                                        </div>
-                                    </td>
-
-                                    <!-- Cues & Size -->
-                                    <td
-                                        class="text-muted-foreground px-4 py-3 font-mono whitespace-nowrap tabular-nums"
-                                    >
-                                        <div>
-                                            {{
-                                                t('subtitles.cue_count', {
-                                                    count: item.cue_count,
-                                                })
-                                            }}
-                                        </div>
-                                        <div
-                                            class="text-muted-foreground/75 text-2xs"
-                                        >
-                                            {{ formatBytes(item.file_size) }}
-                                        </div>
-                                    </td>
-
-                                    <!-- Action / Target Filename -->
-                                    <td class="px-4 py-3">
-                                        <SubtitleHealthAction
-                                            :action="item.action"
-                                            :target-filename="
-                                                item.target_filename
-                                            "
-                                        />
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <!-- Stacked cards (phones) -->
-                    <ul class="space-y-3 p-3 sm:hidden">
-                        <li
-                            v-for="(item, idx) in paginatedCheckerItems"
-                            :key="idx"
-                        >
-                            <DataTableCard
-                                class="gap-3 p-4"
-                                :title="item.file_name"
-                                :subtitle="item.original_path"
-                            >
-                                <template #badge>
-                                    <SubtitleHealthStatusBadge
-                                        :is-valid="!!item.is_valid"
-                                    />
-                                </template>
-                                <div
-                                    v-if="item.issues && item.issues.length > 0"
-                                    class="text-destructive text-2xs flex items-center gap-1.5 font-bold"
-                                >
-                                    <AlertTriangle class="h-3 w-3 shrink-0" />
-                                    <span>{{ item.issues.join(', ') }}</span>
-                                </div>
-                                <dl class="grid grid-cols-2 gap-3 text-xs">
-                                    <div class="min-w-0">
-                                        <dt
-                                            class="text-muted-foreground text-2xs font-mono tracking-wider uppercase"
-                                        >
-                                            {{
-                                                t('subtitles.detected_language')
-                                            }}
-                                        </dt>
-                                        <dd class="flex items-center gap-1.5">
-                                            <span>{{ item.flag }}</span>
-                                            <span
-                                                class="text-foreground truncate font-bold"
-                                                >{{ item.language_name }}</span
-                                            >
-                                        </dd>
-                                        <dd
-                                            v-if="item.confidence"
-                                            class="text-muted-foreground text-2xs font-mono tabular-nums"
-                                        >
-                                            {{
-                                                confidenceLabel(item.confidence)
-                                            }}
-                                        </dd>
-                                    </div>
-                                    <div class="min-w-0">
-                                        <dt
-                                            class="text-muted-foreground text-2xs font-mono tracking-wider uppercase"
-                                        >
-                                            {{ t('subtitles.cues') }}
-                                        </dt>
-                                        <dd
-                                            class="text-muted-foreground font-mono tabular-nums"
-                                        >
-                                            {{
-                                                t('subtitles.cue_count', {
-                                                    count: item.cue_count,
-                                                })
-                                            }}
-                                            ·
-                                            {{ formatBytes(item.file_size) }}
-                                        </dd>
-                                    </div>
-                                    <div class="col-span-2 min-w-0">
-                                        <dt
-                                            class="text-muted-foreground text-2xs font-mono tracking-wider uppercase"
-                                        >
-                                            {{
-                                                t(
-                                                    'subtitles.action_target_name',
-                                                )
-                                            }}
-                                        </dt>
-                                        <dd>
-                                            <SubtitleHealthAction
-                                                :action="item.action"
-                                                :target-filename="
-                                                    item.target_filename
-                                                "
-                                            />
-                                        </dd>
-                                    </div>
-                                </dl>
-                            </DataTableCard>
-                        </li>
-                    </ul>
-
-                    <!-- Pagination -->
-                    <div
-                        v-if="filteredCheckerItems.length > 0"
-                        class="border-border/70 border-t p-4"
-                    >
-                        <ClientPagination
-                            :current-page="checkerCurrentPage"
-                            :total-items="filteredCheckerItems.length"
-                            :per-page="checkerPerPage"
-                            :per-page-options="[15, 30, 50]"
-                            @update:current-page="checkerCurrentPage = $event"
-                            @update:per-page="checkerPerPage = $event"
-                        />
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ================= TAB 2: MISSING SUBTITLES INGESTOR ================= -->
-        <div v-if="activeMainTab === 'missing'" class="space-y-6">
-            <!-- Filter Bar -->
-            <div
-                class="cf-glass border-border/80 flex flex-col justify-between gap-4 rounded-2xl border p-4 lg:flex-row lg:items-center"
-            >
-                <!-- Search text -->
-                <div class="relative flex-1">
-                    <Search
-                        class="text-muted-foreground pointer-events-none absolute start-3 top-2.5 h-4 w-4"
-                    />
-                    <input
-                        v-model="filterText"
-                        type="text"
-                        :placeholder="t('subtitles.filter_media_items')"
-                        class="cf-field w-full ps-9 pe-3 text-xs font-semibold"
-                    />
-                </div>
-
-                <!-- Filters -->
-                <div class="flex flex-wrap items-center gap-2">
-                    <!-- Type Filter -->
-                    <select
-                        v-model="filterType"
-                        class="cf-glass border-border/80 bg-card text-foreground focus:border-primary h-10 rounded-xl border px-3 text-xs font-bold focus:outline-none"
-                    >
-                        <option value="all" class="bg-card text-foreground">
-                            {{ t('subtitles.all_media_types') }}
-                        </option>
-                        <option value="movie" class="bg-card text-foreground">
-                            {{ t('subtitles.movies_only') }}
-                        </option>
-                        <option value="episode" class="bg-card text-foreground">
-                            {{ t('subtitles.series_episodes') }}
-                        </option>
-                    </select>
-
-                    <!-- Status Filter -->
-                    <select
-                        v-model="filterStatus"
-                        class="cf-glass border-border/80 bg-card text-foreground focus:border-primary h-10 rounded-xl border px-3 text-xs font-bold focus:outline-none"
-                    >
-                        <option value="all" class="bg-card text-foreground">
-                            {{ t('subtitles.all_status') }}
-                        </option>
-                        <option
-                            value="missing_ar"
-                            class="bg-card text-foreground"
-                        >
-                            {{ t('subtitles.missing_arabic') }}
-                        </option>
-                        <option
-                            value="missing_en"
-                            class="bg-card text-foreground"
-                        >
-                            {{ t('subtitles.missing_english') }}
-                        </option>
-                    </select>
-
-                    <!-- Per page -->
-                    <select
-                        v-model="perPage"
-                        class="cf-glass border-border/80 bg-card text-foreground focus:border-primary h-10 rounded-xl border px-3 text-xs font-bold tabular-nums focus:outline-none"
-                    >
-                        <option :value="12" class="bg-card text-foreground">
-                            12 / page
-                        </option>
-                        <option :value="24" class="bg-card text-foreground">
-                            24 / page
-                        </option>
-                        <option :value="48" class="bg-card text-foreground">
-                            48 / page
-                        </option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Items Counter -->
-            <div
-                class="text-muted-foreground flex items-center justify-between px-1 text-xs font-bold tabular-nums"
-            >
-                <span>
-                    {{ t('subtitles.total_items') }}
-                    <strong class="text-primary">{{
-                        filteredItems.length
-                    }}</strong>
-                </span>
-                <span v-if="totalPages > 1">
-                    {{ t('common.page') }} {{ currentPage }} /
-                    {{ totalPages }}
-                </span>
-            </div>
-
-            <!-- Grid of Missing Media Items -->
-            <div
-                v-if="paginatedItems.length > 0"
-                class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
-            >
-                <div
-                    v-for="item in paginatedItems"
-                    :key="`${item.type}-${item.id}`"
-                    class="cf-glass border-border/80 hover:border-primary/45 flex flex-col justify-between rounded-2xl border p-4 shadow-sm transition"
-                >
-                    <div>
-                        <div
-                            class="mb-2 flex items-center justify-between gap-2"
-                        >
-                            <span
-                                class="cinema-badge text-2xs font-bold"
-                                :class="
-                                    item.type === 'movie'
-                                        ? 'border-primary/30 bg-primary/15 text-primary border'
-                                        : 'border-accent-500/30 bg-accent-500/15 text-accent-300 border'
-                                "
-                            >
-                                {{
-                                    item.type === 'movie'
-                                        ? t('subtitles.movie')
-                                        : t('subtitles.episode')
-                                }}
-                            </span>
-                            <span
-                                class="text-muted-foreground text-2xs font-mono tabular-nums"
-                            >
-                                {{ item.year || item.season_info || '' }}
-                            </span>
-                        </div>
-
-                        <h4
-                            class="text-foreground line-clamp-1 text-sm font-extrabold"
-                        >
-                            {{
-                                isRTL && item.title_ar
-                                    ? item.title_ar
-                                    : item.title
-                            }}
-                        </h4>
-                        <p
-                            v-if="item.series_title"
-                            class="text-muted-foreground mt-0.5 line-clamp-1 text-xs"
-                        >
-                            {{ item.series_title }}
-                        </p>
-                    </div>
-
-                    <!-- Action Buttons -->
-                    <div class="border-border/60 mt-4 space-y-2 border-t pt-3">
-                        <div class="flex items-center gap-2">
-                            <!-- Arabic Subtitle Action -->
-                            <Button
-                                :variant="
-                                    item.missing_ar ? 'default' : 'outline'
-                                "
-                                size="sm"
-                                class="flex-1"
-                                :class="
-                                    !item.missing_ar &&
-                                    'border-success-500/25 bg-success-500/10 text-success-400 disabled:opacity-100'
-                                "
-                                :disabled="!item.missing_ar"
-                                @click="openPickerModal(item, 'ar')"
-                            >
-                                <Check
-                                    v-if="!item.missing_ar"
-                                    class="size-3.5"
-                                />
-                                <Download v-else class="size-3.5" />
-                                <span>{{
-                                    !item.missing_ar
-                                        ? t('subtitles.arabic_ready')
-                                        : t('subtitles.get_arabic')
-                                }}</span>
-                            </Button>
-
-                            <!-- English Subtitle Action -->
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                class="flex-1"
-                                :class="
-                                    !item.missing_en &&
-                                    'border-success-500/25 bg-success-500/10 text-success-400 disabled:opacity-100'
-                                "
-                                :disabled="!item.missing_en"
-                                @click="openPickerModal(item, 'en')"
-                            >
-                                <Check
-                                    v-if="!item.missing_en"
-                                    class="size-3.5"
-                                />
-                                <Download v-else class="size-3.5" />
-                                <span>{{
-                                    !item.missing_en
-                                        ? t('subtitles.english_ready')
-                                        : t('subtitles.get_english')
-                                }}</span>
-                            </Button>
-                        </div>
-
-                        <!-- 1-Click Arabic Translation from English -->
-                        <ActionButton
-                            v-if="item.missing_ar"
-                            variant="outline"
-                            size="sm"
-                            class="text-primary hover:text-primary w-full"
-                            :loading="isGeneratingArabicId === item.id"
-                            :loading-text="
-                                t('subtitles.translating_from_english')
-                            "
-                            :label="
-                                t('subtitles.translate_arabic_from_english')
-                            "
-                            @click="generateArabicFromEnglish(item)"
-                        >
-                            <template #icon>
-                                <Sparkles class="text-primary size-3.5" />
-                            </template>
-                        </ActionButton>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Empty State -->
-            <div
-                v-else
-                class="cf-glass border-border/80 text-muted-foreground rounded-3xl border p-12 text-center"
-            >
-                <CheckCheck class="text-success-400 mx-auto mb-3 h-12 w-12" />
-                <h3 class="text-foreground text-base font-bold">
-                    {{ t('subtitles.all_media_subtitles_synchronized') }}
-                </h3>
-                <p class="text-muted-foreground mt-1 text-xs">
-                    {{ t('subtitles.no_items_match_your_filter_criteria') }}
-                </p>
-            </div>
-
-            <!-- Pagination Bar -->
-            <div v-if="filteredItems.length > 0" class="pt-4">
-                <ClientPagination
-                    :current-page="currentPage"
-                    :total-items="filteredItems.length"
-                    :per-page="perPage"
-                    :per-page-options="[12, 24, 48]"
-                    :scroll-to-top="true"
-                    @update:current-page="currentPage = $event"
-                    @update:per-page="perPage = $event"
-                />
-            </div>
-        </div>
-
-        <!-- ================= TAB 3: LIVE CLOUD SEARCH ENGINE ================= -->
-        <div
-            v-if="activeMainTab === 'cloud'"
-            class="cf-glass-elevated border-border/80 mb-10 rounded-3xl border p-6 shadow-xl sm:p-8"
-        >
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-2">
-                    <Sparkles class="text-primary h-5 w-5" />
-                    <h3 class="text-foreground text-base font-extrabold">
-                        {{ t('subtitles.live_cloud_subtitle_search_engine') }}
-                    </h3>
-                </div>
-                <div
-                    class="text-success-400 flex items-center gap-2 font-mono text-xs font-bold"
-                >
-                    <span
-                        class="bg-success-400 h-2 w-2 animate-pulse rounded-full"
-                    ></span>
-                    <span>{{ t('subtitles.providers_live_active') }}</span>
-                </div>
-            </div>
-
-            <div class="flex flex-col gap-3 sm:flex-row">
-                <div class="relative flex-1">
-                    <Search
-                        class="text-muted-foreground pointer-events-none absolute start-3.5 top-3.5 h-4 w-4"
-                    />
-                    <input
-                        v-model="searchQuery"
-                        @keyup.enter="performSearch"
-                        type="text"
-                        :placeholder="
-                            t('subtitles.search_movie_or_series_title')
-                        "
-                        class="cf-field w-full ps-10 pe-4 text-sm font-semibold"
-                    />
-                </div>
-
-                <select
-                    v-model="searchLang"
-                    class="cf-glass border-border/80 bg-card text-foreground focus:border-primary h-11 rounded-2xl border px-4 text-sm font-bold focus:outline-none"
-                >
-                    <option value="ar" class="bg-card text-foreground">
-                        🇸🇦 العربية (Arabic)
-                    </option>
-                    <option value="en" class="bg-card text-foreground">
-                        🇬🇧 English
-                    </option>
-                    <option value="es" class="bg-card text-foreground">
-                        🇪🇸 Español
-                    </option>
-                    <option value="fr" class="bg-card text-foreground">
-                        🇫🇷 Français
-                    </option>
-                    <option value="de" class="bg-card text-foreground">
-                        🇩🇪 Deutsch
-                    </option>
-                    <option value="tr" class="bg-card text-foreground">
-                        🇹🇷 Türkçe
-                    </option>
-                </select>
-
-                <ActionButton
-                    size="lg"
-                    :icon="Search"
-                    :loading="isSearching"
-                    :label="t('subtitles.search_cloud')"
-                    @click="performSearch"
-                />
-            </div>
-
-            <!-- Search Results Display -->
-            <div
-                v-if="searchResults && searchResults.length > 0"
-                class="border-border/60 mt-6 space-y-2.5 border-t pt-4"
-            >
-                <div
-                    class="text-muted-foreground mb-2 text-xs font-bold tracking-wider uppercase tabular-nums"
-                >
-                    {{ t('subtitles.cloud_subtitle_matches') }}
-                    ({{ searchResults.length }})
-                </div>
-                <div
-                    v-for="(sub, idx) in paginatedCloudResults"
-                    :key="idx"
-                    class="cf-glass border-border/70 flex items-center justify-between gap-4 rounded-2xl border p-3.5"
-                >
-                    <div class="flex items-center gap-3 truncate">
-                        <FileText class="text-primary h-5 w-5 shrink-0" />
-                        <div class="truncate">
-                            <div
-                                class="text-foreground truncate text-xs font-bold"
-                            >
-                                {{ sub.release || sub.file_name }}
-                            </div>
-                            <div
-                                class="text-muted-foreground mt-0.5 flex items-center gap-2 text-xs tabular-nums"
-                            >
-                                <span
-                                    class="cinema-badge border-primary/30 bg-primary/10 text-primary text-2xs border"
-                                    >{{ sub.provider }}</span
-                                >
-                                <span
-                                    >Rating: {{ sub.rating || '9.5' }}/10</span
-                                >
-                                <span
-                                    >{{ sub.downloads || 450 }} downloads</span
-                                >
-                            </div>
-                        </div>
-                    </div>
-                    <span
-                        class="cinema-badge border-success-500/30 bg-success-500/20 text-success-400 shrink-0 border text-xs font-bold"
-                    >
-                        {{ t('subtitles.100_synced') }}
                     </span>
                 </div>
-
-                <div class="pt-3">
-                    <ClientPagination
-                        :current-page="cloudCurrentPage"
-                        :total-items="searchResults.length"
-                        :per-page="cloudPerPage"
-                        :per-page-options="[15, 30, 50]"
-                        @update:current-page="cloudCurrentPage = $event"
-                        @update:per-page="cloudPerPage = $event"
+                <div class="bg-muted mt-2 h-1.5 overflow-hidden rounded-full">
+                    <div
+                        class="bg-success-400 h-full transition-all"
+                        :style="{ width: `${moviesCoveragePct}%` }"
                     />
                 </div>
             </div>
+
+            <div class="cf-glass border-border/70 rounded-2xl border p-4">
+                <div
+                    class="text-muted-foreground text-[11px] font-bold uppercase"
+                >
+                    {{ t('subtitles_view.stat_episodes_ar') }}
+                </div>
+                <div class="mt-1 flex items-baseline justify-between">
+                    <span class="text-2xl font-black"
+                        >{{ episodesCoveragePct }}%</span
+                    >
+                    <span class="text-muted-foreground text-xs">
+                        {{ statsData.episodes_with_arabic }}/{{
+                            statsData.episodes_total
+                        }}
+                    </span>
+                </div>
+                <div class="bg-muted mt-2 h-1.5 overflow-hidden rounded-full">
+                    <div
+                        class="bg-primary h-full transition-all"
+                        :style="{ width: `${episodesCoveragePct}%` }"
+                    />
+                </div>
+            </div>
+
+            <div class="cf-glass border-border/70 rounded-2xl border p-4">
+                <div
+                    class="text-muted-foreground text-[11px] font-bold uppercase"
+                >
+                    {{ t('subtitles_view.stat_total_tracks') }}
+                </div>
+                <div class="mt-1 text-2xl font-black">
+                    {{ statsData.total_subtitles }}
+                </div>
+                <div class="text-muted-foreground mt-1 text-xs">
+                    {{ statsData.external_count }}
+                    {{ t('subtitles_view.external_short') }} ·
+                    {{ statsData.embedded_count }}
+                    {{ t('subtitles_view.embedded_short') }}
+                </div>
+            </div>
+
+            <button
+                type="button"
+                class="cf-glass border-border/70 hover:border-warning-400/50 rounded-2xl border p-4 text-start transition"
+                @click="activeTab = 'health'"
+            >
+                <div
+                    class="text-muted-foreground flex items-center justify-between text-[11px] font-bold uppercase"
+                >
+                    <span>{{ t('subtitles_view.stat_health_issues') }}</span>
+                    <AlertTriangle
+                        v-if="statsData.health_issues.total > 0"
+                        class="text-warning-400 h-4 w-4"
+                    />
+                </div>
+                <div
+                    class="mt-1 text-2xl font-black"
+                    :class="
+                        statsData.health_issues.total > 0
+                            ? 'text-warning-400'
+                            : 'text-success-400'
+                    "
+                >
+                    {{ statsData.health_issues.total }}
+                </div>
+                <div class="text-muted-foreground mt-1 text-[11px]">
+                    {{
+                        t('subtitles_view.health_breakdown_short', {
+                            und: statsData.health_issues.undetermined_count,
+                            orphans:
+                                statsData.health_issues.missing_on_disk_count,
+                        })
+                    }}
+                </div>
+            </button>
         </div>
 
-        <!-- Interactive Subtitle Search & Selection Modal -->
+        <!-- 4-Tab Studio Workspace Navigation -->
+        <div
+            class="cf-glass border-border/70 flex flex-wrap items-center gap-2 rounded-2xl border p-2"
+        >
+            <Button
+                size="sm"
+                :variant="activeTab === 'explorer' ? 'default' : 'ghost'"
+                @click="activeTab = 'explorer'"
+            >
+                <Library class="me-1.5 h-4 w-4" />
+                {{ t('subtitles_view.tab_explorer') }}
+            </Button>
+
+            <Button
+                size="sm"
+                :variant="activeTab === 'health' ? 'default' : 'ghost'"
+                @click="activeTab = 'health'"
+            >
+                <ShieldCheck class="me-1.5 h-4 w-4" />
+                {{ t('subtitles.subtitle_health_and_normalizer') }}
+            </Button>
+
+            <Button
+                size="sm"
+                :variant="activeTab === 'missing' ? 'default' : 'ghost'"
+                @click="activeTab = 'missing'"
+            >
+                <FolderSearch class="me-1.5 h-4 w-4" />
+                {{ t('subtitles.missing_subtitles_ingestor') }}
+                <span
+                    v-if="missingSubtitles && missingSubtitles.length > 0"
+                    class="bg-background/30 ms-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold"
+                >
+                    {{ missingSubtitles.length }}
+                </span>
+            </Button>
+
+            <Button
+                size="sm"
+                :variant="activeTab === 'cloud' ? 'default' : 'ghost'"
+                @click="activeTab = 'cloud'"
+            >
+                <Globe class="me-1.5 h-4 w-4" />
+                {{ t('subtitles.live_cloud_search') }}
+            </Button>
+        </div>
+
+        <!-- Active Tab View -->
+        <SubtitleLibraryExplorer
+            v-if="activeTab === 'explorer'"
+            ref="explorerRef"
+            @inspect="openInspector"
+            @batch-acquire-series="handleBatchAcquireSeries"
+        />
+
+        <SubtitleHealthPanel
+            v-else-if="activeTab === 'health'"
+            @repaired="refreshAll"
+        />
+
+        <SubtitleMissingPanel
+            v-else-if="activeTab === 'missing'"
+            :items="missingSubtitles"
+            @open-picker="openPickerModal"
+            @updated="refreshAll"
+        />
+
+        <SubtitleCloudSearchPanel
+            v-else-if="activeTab === 'cloud'"
+            @attached="refreshAll"
+        />
+
+        <!-- Track Inspector Drawer -->
+        <SubtitleInspectorDrawer
+            :open="isInspectorOpen"
+            :target="inspectorTarget"
+            @close="isInspectorOpen = false"
+            @updated="onInspectorUpdated"
+        />
+
+        <!-- Manual Cloud Picker Modal -->
         <SubtitlePickerModal
-            v-if="isPickerOpen"
             :is-open="isPickerOpen"
             :media="selectedMediaForPicker"
             :initial-language="pickerLanguage"

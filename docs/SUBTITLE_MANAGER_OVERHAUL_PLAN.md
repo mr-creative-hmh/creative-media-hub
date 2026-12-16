@@ -63,14 +63,14 @@ Audited across **748** movies and **5,041** episodes (`6,104` embedded + `2,115`
 
 ## Phase 3 — Subtitle Manager Studio UI/UX (`Subtitles/Index.vue` Overhaul)
 
-- [ ] **3.1** Defer initial `/subtitles` stats & missing payloads for instant page render + top Coverage & Health Alert Telemetry Bar.
-- [ ] **3.2** Build modular components:
+- [x] **3.1** Defer initial `/subtitles` stats & missing payloads for instant page render + top Coverage & Health Alert Telemetry Bar.
+- [x] **3.2** Build modular components:
     - `SubtitleLibraryExplorer.vue` (Movies + expandable Series → Season → Episode browser)
     - `SubtitleInspectorDrawer.vue` (track inspection, cue preview, language override, default toggle, timing shift, embedded extract/reprobe, upload, delete)
     - `SubtitleHealthPanel.vue` (unified repair toggles including orphan prune & embedded repair, folder browser, issue-first table with cue preview)
     - `SubtitleMissingPanel.vue` (Movies + grouped Series/Season completion bars + background batch acquire/translate)
     - `SubtitleCloudSearchPanel.vue` (empty query, attach-to-media target picker, real ratings/downloads, working Attach action)
-- [ ] **3.3** Complete EN & AR (`en.ts` / `ar.ts`) translations & RTL/LTR checks, tests, CI, commit, push.
+- [x] **3.3** Complete EN & AR (`en.ts` / `ar.ts`) translations & RTL/LTR checks, tests, CI, commit, push.
 
 ---
 
