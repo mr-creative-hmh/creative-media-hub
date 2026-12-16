@@ -44,12 +44,12 @@ Audited across **748** movies and **5,041** episodes (`6,104` embedded + `2,115`
 
 ## Phase 2 — Unified Health Engine, Embedded Repair CLI & Management APIs
 
-- [ ] **2.1** Unify `SubtitleHealthCheckService::checkAndNormalize()` onto `processSingleSubtitleFile()`, preserve `.srt`/`.vtt`/`.ass`/`.ssa` extensions, eliminate unsafe `$videoFiles[0]` multi-video fallback, deduplicate target collisions by quality, and keep all actionable items beyond 500 `already_standard` rows.
-- [ ] **2.2** Add `SubtitleHealthCheckService::repairLibrarySubtitles()` + `app/Console/Commands/RepairLibrarySubtitlesCommand.php` (`php artisan subtitles:repair-library`) to prune ghost external DB rows, normalize legacy codes, and re-probe/repair suspect & `"Undetermined"` embedded tracks.
-- [ ] **2.3** Create `SubtitleBatchAcquireService` and Form Requests (`UpdateSubtitleRequest`, `UploadSubtitleRequest`, update `SubtitleHealthCheckRequest` & `ShiftSubtitleTimingRequest`).
-- [ ] **2.4** Implement Subtitle Manager APIs in `SubtitleController` & `routes/web.php`: `GET /api/subtitles/library`, `GET /api/subtitles/series/{series}`, `GET /api/subtitles/stats`, `GET /api/subtitles/{subtitle}/preview`, `PATCH /api/subtitles/{subtitle}`, `DELETE /api/subtitles/{subtitle}`, `POST /api/subtitles/upload`, `POST /api/subtitles/{subtitle}/shift` (SRT `,` vs VTT `.`), `POST /api/subtitles/{subtitle}/extract`, `POST /api/subtitles/reprobe-embedded`, and `POST /api/subtitles/batch-acquire/*`.
-- [ ] **2.5** Add comprehensive feature tests (`tests/Feature/SubtitleManagementApiTest.php`).
-- [ ] **2.6** Run Pint, PHPStan, `npm run check`, `npm run types:check`, full `php artisan test --compact`, `npm run build`, commit Phase 2, and push to `origin/main`.
+- [x] **2.1** Unify `SubtitleHealthCheckService::checkAndNormalize()` onto `processSingleSubtitleFile()`, preserve `.srt`/`.vtt`/`.ass`/`.ssa` extensions, eliminate unsafe `$videoFiles[0]` multi-video fallback, deduplicate target collisions by quality, and keep all actionable items beyond 500 `already_standard` rows.
+- [x] **2.2** Add `SubtitleHealthCheckService::repairLibrarySubtitles()` + `app/Console/Commands/RepairLibrarySubtitlesCommand.php` (`php artisan subtitles:repair-library`) to prune ghost external DB rows, normalize legacy codes, and re-probe/repair suspect & `"Undetermined"` embedded tracks.
+- [x] **2.3** Create `SubtitleBatchAcquireService` and Form Requests (`UpdateSubtitleRequest`, `UploadSubtitleRequest`, update `SubtitleHealthCheckRequest` & `ShiftSubtitleTimingRequest`).
+- [x] **2.4** Implement Subtitle Manager APIs in `SubtitleController` & `routes/web.php`: `GET /api/subtitles/library`, `GET /api/subtitles/series/{series}`, `GET /api/subtitles/stats`, `GET /api/subtitles/{subtitle}/preview`, `PATCH /api/subtitles/{subtitle}`, `DELETE /api/subtitles/{subtitle}`, `POST /api/subtitles/upload`, `POST /api/subtitles/{subtitle}/shift` (SRT `,` vs VTT `.`), `POST /api/subtitles/{subtitle}/extract`, `POST /api/subtitles/reprobe-embedded`, and `POST /api/subtitles/batch-acquire/*`.
+- [x] **2.5** Add comprehensive feature tests (`tests/Feature/SubtitleManagementApiTest.php`).
+- [x] **2.6** Run Pint, PHPStan, `npm run check`, `npm run types:check`, full `php artisan test --compact`, `npm run build`, commit Phase 2, and push to `origin/main`.
 
 ---
 

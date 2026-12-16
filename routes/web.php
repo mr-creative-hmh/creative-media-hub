@@ -273,6 +273,21 @@ Route::middleware(['auth', 'admin', 'jobs.worker'])->group(function (): void {
     Route::post('/api/subtitles/health-check/pause', [SubtitleController::class, 'pauseHealthJob'])->name('api.subtitles.health-pause');
     Route::post('/api/subtitles/health-check/resume', [SubtitleController::class, 'resumeHealthJob'])->name('api.subtitles.health-resume');
     Route::post('/api/subtitles/health-check/cancel', [SubtitleController::class, 'cancelHealthJob'])->name('api.subtitles.health-cancel');
+    Route::get('/api/subtitles/stats', [SubtitleController::class, 'stats'])->name('api.subtitles.stats');
+    Route::get('/api/subtitles/library', [SubtitleController::class, 'library'])->name('api.subtitles.library');
+    Route::get('/api/subtitles/series/{series}', [SubtitleController::class, 'seriesDetails'])->whereNumber('series')->name('api.subtitles.series');
+    Route::post('/api/subtitles/upload', [SubtitleController::class, 'upload'])->name('api.subtitles.upload');
+    Route::post('/api/subtitles/reprobe-embedded', [SubtitleController::class, 'reprobeEmbedded'])->name('api.subtitles.reprobe-embedded');
+    Route::post('/api/subtitles/auto-sync', [SubtitleController::class, 'autoSync'])->name('api.subtitles.auto-sync');
+    Route::post('/api/subtitles/batch-acquire/start', [SubtitleController::class, 'batchAcquireStart'])->name('api.subtitles.batch-acquire-start');
+    Route::post('/api/subtitles/batch-acquire/batch', [SubtitleController::class, 'batchAcquireProcess'])->name('api.subtitles.batch-acquire-batch');
+    Route::get('/api/subtitles/batch-acquire/status', [SubtitleController::class, 'batchAcquireStatus'])->name('api.subtitles.batch-acquire-status');
+    Route::post('/api/subtitles/batch-acquire/cancel', [SubtitleController::class, 'batchAcquireCancel'])->name('api.subtitles.batch-acquire-cancel');
+    Route::get('/api/subtitles/{subtitle}/preview', [SubtitleController::class, 'preview'])->whereNumber('subtitle')->name('api.subtitles.preview');
+    Route::patch('/api/subtitles/{subtitle}', [SubtitleController::class, 'update'])->whereNumber('subtitle')->name('api.subtitles.update');
+    Route::delete('/api/subtitles/{subtitle}', [SubtitleController::class, 'destroy'])->whereNumber('subtitle')->name('api.subtitles.destroy');
+    Route::post('/api/subtitles/{subtitle}/shift', [SubtitleController::class, 'autoSync'])->whereNumber('subtitle')->name('api.subtitles.shift');
+    Route::post('/api/subtitles/{subtitle}/extract', [SubtitleController::class, 'extractEmbedded'])->whereNumber('subtitle')->name('api.subtitles.extract');
 
     // 8. Storage Analytics
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');

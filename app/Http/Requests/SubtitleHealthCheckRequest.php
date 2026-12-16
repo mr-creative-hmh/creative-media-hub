@@ -26,6 +26,9 @@ class SubtitleHealthCheckRequest extends FormRequest
             'dry_run' => 'nullable|boolean',
             'delete_invalid' => 'nullable|boolean',
             'auto_rename' => 'nullable|boolean',
+            'deduplicate' => 'nullable|boolean',
+            'prune_orphans' => 'nullable|boolean',
+            'repair_embedded' => 'nullable|boolean',
             'target_path' => 'nullable|string',
         ];
     }

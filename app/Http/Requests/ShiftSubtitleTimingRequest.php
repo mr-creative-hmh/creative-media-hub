@@ -23,8 +23,8 @@ class ShiftSubtitleTimingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'subtitle_id' => 'required|exists:subtitles,id',
-            'offset_seconds' => 'required|numeric',
+            'subtitle_id' => $this->route('subtitle') ? 'nullable|exists:subtitles,id' : 'required|exists:subtitles,id',
+            'offset_seconds' => 'required|numeric|between:-3600,3600',
         ];
     }
 }
