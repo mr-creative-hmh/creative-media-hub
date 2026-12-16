@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\AppSetting;
 use App\Models\Episode;
 use App\Models\MediaItem;
+use App\Services\Metadata\OfflineCatalogService;
+use App\Services\Metadata\OmdbProvider;
+use App\Services\Metadata\TmdbProvider;
 use App\Services\Organizer\FilesystemScannerService;
 use App\Services\Organizer\OrganizerWatcherService;
 use App\Services\Organizer\PhysicalOrganizerService;
@@ -391,5 +394,87 @@ class DiskOrganizerController extends Controller
     public function cancelPlan(): JsonResponse
     {
         return response()->json($this->organizer->cancelPlanJob());
+    }
+
+    public function getOfflineCatalogStatus(
+        OfflineCatalogService $catalog,
+        TmdbProvider $tmdb,
+        OmdbProvider $omdb
+    ): JsonResponse {
+        return response()->json([
+            'success' => true,
+            'stats' => $catalog->getStats(),
+            'providers' => [
+                'tmdb_configured' => $tmdb->isConfigured(),
+                'omdb_configured' => $omdb->isConfigured(),
+            ],
+        ]);
+    }
+
+    public function syncOfflineCatalog(
+        Request $request,
+        OfflineCatalogService $catalog,
+        TmdbProvider $tmdb,
+        OmdbProvider $omdb
+    ): JsonResponse {
+        $validated = $request->validate([
+            'source' => 'nullable|string|in:all,imdb,tmdb,omdb,local',
+            'min_votes' => 'nullable|integer|min:0|max:50000',
+            'tmdb_pages' => 'nullable|integer|min:1|max:50',
+            'omdb_limit' => 'nullable|integer|min:1|max:100',
+            'backfill_db' => 'nullable|boolean',
+        ]);
+
+        $source = $validated['source'] ?? 'local';
+        $minVotes = (int) ($validated['min_votes'] ?? 200);
+        $tmdbPages = (int) ($validated['tmdb_pages'] ?? 5);
+        $omdbLimit = (int) ($validated['omdb_limit'] ?? 30);
+        $backfillDb = (bool) ($validated['backfill_db'] ?? false);
+
+        /** @var array<string, mixed> $results */
+        $results = [];
+
+        if ($source === 'local' || $source === 'all') {
+            $results['local'] = $catalog->syncLocalLibrary(false);
+        }
+
+        if ($source === 'imdb' || $source === 'all') {
+            try {
+                $results['imdb'] = $catalog->syncImdbFromRemote($minVotes);
+            } catch (\Throwable $e) {
+                $results['imdb'] = ['error' => $e->getMessage()];
+                if ($source === 'imdb') {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $e->getMessage(),
+                        'results' => $results,
+                        'stats' => $catalog->getStats(),
+                    ], 502);
+                }
+            }
+        }
+
+        if ($source === 'tmdb' || $source === 'all') {
+            $results['tmdb'] = $catalog->syncTmdbPack($tmdb, $tmdbPages);
+        }
+
+        if ($source === 'omdb' || $source === 'all') {
+            $results['omdb'] = $catalog->enrichMissingWithOmdb($omdb, $omdbLimit);
+        }
+
+        if ($backfillDb) {
+            $results['backfill'] = $catalog->syncLocalLibrary(true);
+        }
+
+        return response()->json([
+            'success' => true,
+            'source' => $source,
+            'results' => $results,
+            'stats' => $catalog->getStats(),
+            'providers' => [
+                'tmdb_configured' => $tmdb->isConfigured(),
+                'omdb_configured' => $omdb->isConfigured(),
+            ],
+        ]);
     }
 }

@@ -28,6 +28,11 @@ class OmdbProvider implements MetadataProviderInterface
         return 'OMDb / IMDb API';
     }
 
+    public function isConfigured(): bool
+    {
+        return ! empty($this->getApiKey());
+    }
+
     /**
      * @return array<mixed>
      */
@@ -121,18 +126,30 @@ class OmdbProvider implements MetadataProviderInterface
 
             if ($response->successful() && ($response['Response'] ?? '') === 'True') {
                 $data = $response->json();
+                $rawYear = (string) ($data['Year'] ?? '');
+                $endYear = null;
+                if (preg_match('/^(\d{4})\s*[\x{2013}\x{2014}-]\s*(\d{4})/u', $rawYear, $yearMatch)) {
+                    $endYear = (int) $yearMatch[2];
+                }
+
+                $rawGenres = isset($data['Genre']) && $data['Genre'] !== 'N/A'
+                    ? array_values(array_filter(array_map('trim', explode(',', (string) $data['Genre'])), fn (string $g): bool => $g !== '' && strtoupper($g) !== 'N/A'))
+                    : [];
 
                 return [
                     'provider' => 'OMDb',
                     'imdb_id' => $data['imdbID'] ?? null,
                     'title' => $data['Title'] ?? '',
-                    'release_year' => isset($data['Year']) ? (int) substr($data['Year'], 0, 4) : null,
+                    'release_year' => $rawYear !== '' ? (int) substr($rawYear, 0, 4) : null,
+                    'end_year' => $endYear,
+                    'original_language' => $this->mapLanguageNameToIso($data['Language'] ?? null),
+                    'origin_country' => $this->mapCountryNameToIso($data['Country'] ?? null),
                     'rating' => isset($data['imdbRating']) && is_numeric($data['imdbRating']) ? (float) $data['imdbRating'] : 7.0,
                     'vote_count' => isset($data['imdbVotes']) ? (int) str_replace(',', '', $data['imdbVotes']) : 0,
                     'runtime_minutes' => isset($data['Runtime']) ? (int) filter_var($data['Runtime'], FILTER_SANITIZE_NUMBER_INT) : null,
                     'overview' => ($data['Plot'] ?? 'N/A') !== 'N/A' ? $data['Plot'] : '',
                     'poster_path' => ($data['Poster'] ?? 'N/A') !== 'N/A' ? $data['Poster'] : null,
-                    'genres' => isset($data['Genre']) ? array_map('trim', explode(',', $data['Genre'])) : [],
+                    'genres' => $rawGenres,
                     'director' => ($data['Director'] ?? 'N/A') !== 'N/A' ? $data['Director'] : null,
                     'actors' => isset($data['Actors']) ? array_map('trim', explode(',', $data['Actors'])) : [],
                 ];
@@ -184,5 +201,97 @@ class OmdbProvider implements MetadataProviderInterface
         }
 
         return [];
+    }
+
+    protected function mapLanguageNameToIso(?string $languages): ?string
+    {
+        if (empty($languages) || strtoupper(trim($languages)) === 'N/A') {
+            return null;
+        }
+
+        $primary = strtolower(trim(explode(',', $languages)[0]));
+
+        $map = [
+            'arabic' => 'ar',
+            'hindi' => 'hi',
+            'tamil' => 'ta',
+            'telugu' => 'te',
+            'malayalam' => 'ml',
+            'kannada' => 'kn',
+            'bengali' => 'bn',
+            'marathi' => 'mr',
+            'gujarati' => 'gu',
+            'punjabi' => 'pa',
+            'urdu' => 'ur',
+            'english' => 'en',
+            'french' => 'fr',
+            'spanish' => 'es',
+            'japanese' => 'ja',
+            'korean' => 'ko',
+            'german' => 'de',
+            'italian' => 'it',
+            'turkish' => 'tr',
+            'chinese' => 'zh',
+            'mandarin' => 'zh',
+            'cantonese' => 'zh',
+            'russian' => 'ru',
+            'portuguese' => 'pt',
+            'persian' => 'fa',
+            'farsi' => 'fa',
+            'dutch' => 'nl',
+            'swedish' => 'sv',
+            'norwegian' => 'no',
+            'danish' => 'da',
+            'polish' => 'pl',
+        ];
+
+        return $map[$primary] ?? null;
+    }
+
+    protected function mapCountryNameToIso(?string $countries): ?string
+    {
+        if (empty($countries) || strtoupper(trim($countries)) === 'N/A') {
+            return null;
+        }
+
+        $primary = trim(explode(',', $countries)[0]);
+        if (strlen($primary) === 2 && ctype_alpha($primary)) {
+            return strtoupper($primary);
+        }
+
+        $map = [
+            'egypt' => 'EG',
+            'saudi arabia' => 'SA',
+            'lebanon' => 'LB',
+            'syria' => 'SY',
+            'united arab emirates' => 'AE',
+            'uae' => 'AE',
+            'kuwait' => 'KW',
+            'jordan' => 'JO',
+            'morocco' => 'MA',
+            'tunisia' => 'TN',
+            'algeria' => 'DZ',
+            'iraq' => 'IQ',
+            'india' => 'IN',
+            'united states' => 'US',
+            'usa' => 'US',
+            'united kingdom' => 'GB',
+            'uk' => 'GB',
+            'canada' => 'CA',
+            'australia' => 'AU',
+            'japan' => 'JP',
+            'south korea' => 'KR',
+            'france' => 'FR',
+            'germany' => 'DE',
+            'spain' => 'ES',
+            'italy' => 'IT',
+            'turkey' => 'TR',
+            'china' => 'CN',
+            'russia' => 'RU',
+            'brazil' => 'BR',
+            'mexico' => 'MX',
+        ];
+
+        return $map[strtolower($primary)] ?? null;
     }
 }
