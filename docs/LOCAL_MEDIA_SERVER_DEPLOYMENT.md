@@ -79,13 +79,54 @@ APP_URL=http://192.168.1.50:8088
 # Database (SQLite is portable and fast)
 DB_CONNECTION=sqlite
 
-# Session & Cache
+# Session & Cache (Isolated Dual-SQLite WAL + 30-day persistent sessions)
 SESSION_DRIVER=database
+SESSION_CONNECTION=sqlite_cache
+SESSION_LIFETIME=43200
 CACHE_STORE=database
+DB_CACHE_CONNECTION=sqlite_cache
+DB_CACHE_LOCK_CONNECTION=sqlite_cache
 QUEUE_CONNECTION=database
+DB_QUEUE_CONNECTION=sqlite_cache
 ```
 
 > **Note**: Replace `192.168.1.50` with your actual server IP from Step 1.
+
+---
+
+## Step 3.5: Choose Your Windows Runtime (Herd Dev vs PHP vs Native FrankenPHP)
+
+| Runtime Option                      | Idle RAM     | Concurrency & Speed                                                            | Setup Command                                   |
+| :---------------------------------- | :----------- | :----------------------------------------------------------------------------- | :---------------------------------------------- |
+| **Native FrankenPHP (Recommended)** | ~60–100 MB   | Multi-threaded PHP-ZTS + Caddy zstd/gzip + OPcache JIT                         | `powershell -File scripts\setup-frankenphp.ps1` |
+| **`php artisan serve` Fallback**    | ~80–120 MB   | Single-threaded PHP built-in server + OPcache INI                              | Bundled in `Start-CreativeMediaHub.bat`         |
+| **Laravel Herd + Vite Dev**         | ~500 MB–2 GB | Heavy Nginx + `php-cgi` + Node dev workers (best only for active code editing) | `composer run dev`                              |
+
+To switch to **Native Windows FrankenPHP** and enable 1-click **Standalone App Window Mode** (borderless Edge/Chrome app window with 30-day persistent profile sessions and zero browser clutter):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-frankenphp.ps1
+```
+
+This downloads the official `frankenphp-windows-x86_64.zip` into `bin/frankenphp/`, tunes your `.env` for Dual-SQLite (`sqlite_cache`), 30-day persistent logins (`SESSION_LIFETIME=43200`), and opt-in post-scan processing, builds production assets, and runs `php artisan optimize`.
+
+---
+
+## Step 3.5: Choose Your Windows Runtime (Herd Dev vs PHP vs Native FrankenPHP)
+
+| Runtime Option                  | Idle RAM     | Concurrency & Speed | Setup Command                                       |
+| :------------------------------ | :----------- | :------------------ | :-------------------------------------------------- |
+| **Native FrankenPHP (Recommended)** | ~60–100 MB   | Multi-threaded PHP-ZTS + Caddy zstd/gzip + OPcache JIT | `powershell -File scripts\setup-frankenphp.ps1` |
+| **`php artisan serve` Fallback** | ~80–120 MB  | Single-threaded PHP built-in server + OPcache INI | Bundled in `Start-CreativeMediaHub.bat`             |
+| **Laravel Herd + Vite Dev**     | ~500 MB–2 GB | Heavy Nginx + `php-cgi` + Node dev workers (best only for active code editing) | `composer run dev` |
+
+To switch to **Native Windows FrankenPHP** and enable 1-click **Standalone App Window Mode** (borderless Edge/Chrome app window with 30-day persistent profile sessions and zero browser clutter):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-frankenphp.ps1
+```
+
+This downloads the official `frankenphp-windows-x86_64.zip` into `bin/frankenphp/`, tunes your `.env` for Dual-SQLite (`sqlite_cache`), 30-day persistent logins (`SESSION_LIFETIME=43200`), and opt-in post-scan processing, builds production assets, and runs `php artisan optimize`.
 
 ---
 
@@ -100,23 +141,20 @@ npm run build
 
 ---
 
-## Step 5: Launch Creative Media Hub for LAN Access
+## Step 5: Launch Creative Media Hub (Standalone Desktop App or LAN Mode)
 
-The project includes `Start-CreativeMediaHub.bat` configured to bind to `0.0.0.0:8088`:
+`Start-CreativeMediaHub.bat` automatically prefers **Native Windows FrankenPHP** (`bin\frankenphp\frankenphp.exe` with [Caddyfile](../Caddyfile) and [config/php-production.ini](../config/php-production.ini)) and falls back cleanly to `php artisan serve`:
 
-```cmd
-set "PORT=8088"
-set "HOST=0.0.0.0"
-php artisan serve --host=0.0.0.0 --port=8088
-```
+- **Standalone App Window (Recommended for daily use)**: Double-click **`Launch-CreativeMediaHub-App.vbs`** (zero console window flash; you can pin a shortcut to your Desktop or Start Menu) or run `Start-CreativeMediaHub.bat --app`.
+- **LAN Access for Phones, Tablets & Smart TVs**: Run `Start-CreativeMediaHub.bat --lan` to bind port `8088` across your home Wi-Fi (`SERVER_NAME=:8088`), or `--lan --app` for both.
+- **Standard Browser Tab**: Run `Start-CreativeMediaHub.bat --browser`.
+- **Stop Server**: Double-click **`Stop-CreativeMediaHub.bat`**.
 
-Simply double-click `Start-CreativeMediaHub.bat` on the server machine.
-You will see:
+Once running, `Start-CreativeMediaHub.bat` boots locally without spawning any `node.exe` processes:
 
 ```text
-[*] Starting Creative Media Hub for Local Network on port 8088 ...
-[*] Access locally at: http://localhost:8088
-[*] Access from phone/tablet/TV at: http://<your-lan-ip>:8088
+[*] Runtime: Native Windows FrankenPHP (Caddyfile + OPcache/JIT)
+[*] Opening http://127.0.0.1:8088 (bind: 127.0.0.1:8088)
 ```
 
 ---

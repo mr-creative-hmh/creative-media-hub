@@ -1,6 +1,6 @@
 # Embedded Subtitle Playback & Lightweight High-Performance Runtime Plan
 
-**Status:** Draft — Pending User Review  
+**Status:** Completed (Phases 1, 2 & 3 Verified & Pushed)  
 **Scope:** Forensic root-cause analysis & 3-phase remediation plan for:
 
 1. Embedded subtitles failing to display during playback (investigated live on _Bad Day (2026)_).

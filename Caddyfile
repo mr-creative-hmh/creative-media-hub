@@ -1,0 +1,34 @@
+{
+	auto_https off
+	admin off
+
+	frankenphp {
+		# Classic PHP-ZTS request isolation guarantees zero shared static state
+		# and keeps StreamedResponse byte-ranges and FFmpeg proc_open pipes safe.
+	}
+}
+
+{$SERVER_NAME::8088} {
+	root * public
+
+	encode zstd gzip
+
+	# Unbuffered byte-range and subtitle streaming
+	@streaming {
+		path /stream/*
+		path /api/stream/*
+	}
+
+	header @streaming X-Accel-Buffering "no"
+
+	# Long-lived immutable caching for fingerprinted Vite assets
+	@build_assets {
+		path /build/*
+	}
+
+	header @build_assets Cache-Control "public, max-age=31536000, immutable"
+
+	php_server {
+		try_files {path} {path}/ /index.php?{query}
+	}
+}
