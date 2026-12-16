@@ -4,8 +4,8 @@ namespace App\Services\Organizer;
 
 use App\Services\Media\FfmpegLocatorService;
 use App\Services\Metadata\MediaCollectionResolverService;
-use App\Services\Subtitles\EmbeddedSubtitleDetectorService;
 use App\Services\Subtitles\SubtitleLanguageDetectorService;
+use App\Services\Subtitles\SubtitleLanguageRegistry;
 use App\Support\ByteFormatter;
 use App\Support\LibraryPaths;
 use Illuminate\Support\Facades\Process;
@@ -178,6 +178,12 @@ class FilesystemScannerService
             $subtitlesByDir[strtolower(pathinfo($sub['path'], PATHINFO_DIRNAME))][$index] = $sub;
         }
 
+        $videoCountByDir = [];
+        foreach ($videoFiles as $vf) {
+            $dirKey = strtolower(pathinfo($vf['path'], PATHINFO_DIRNAME));
+            $videoCountByDir[$dirKey] = ($videoCountByDir[$dirKey] ?? 0) + 1;
+        }
+
         // Pair subtitles & local artwork with adjacent video files
         foreach ($videoFiles as &$v) {
             $videoBase = pathinfo($v['filename'], PATHINFO_FILENAME);
@@ -198,6 +204,8 @@ class FilesystemScannerService
             }
             ksort($nearbySubtitles);
 
+            $isSingleVideoFolder = ($videoCountByDir[$videoDirKey] ?? 0) === 1;
+
             foreach ($nearbySubtitles as $sub) {
                 $subDir = pathinfo($sub['path'], PATHINFO_DIRNAME);
                 $subParent = pathinfo($subDir, PATHINFO_DIRNAME);
@@ -213,7 +221,7 @@ class FilesystemScannerService
                     $vBaseClean = strtolower(preg_replace('/[^a-z0-9]/i', '', $videoBase));
                     $sBaseClean = strtolower(preg_replace('/[^a-z0-9]/i', '', $subBase));
 
-                    if (str_starts_with($sBaseClean, $vBaseClean) || str_starts_with($vBaseClean, $sBaseClean)) {
+                    if ($vBaseClean !== '' && $sBaseClean !== '' && (str_starts_with($sBaseClean, $vBaseClean) || str_starts_with($vBaseClean, $sBaseClean))) {
                         $matches = true;
                     }
                     // 2. Series Episode match (e.g. S01E02 or 1x02 in subtitle name)
@@ -223,8 +231,8 @@ class FilesystemScannerService
                             $matches = true;
                         }
                     }
-                    // 3. SubFolder numbered / generic language match (e.g. Subs/1_English.srt or Subs/Arabic.srt)
-                    elseif ($isSubFolder) {
+                    // 3. SubFolder numbered / generic language match (only safe when the parent folder holds a single video)
+                    elseif ($isSubFolder && $isSingleVideoFolder) {
                         $matches = true;
                     }
 
@@ -315,11 +323,11 @@ class FilesystemScannerService
         $clean = ' '.trim($clean).' ';
 
         $isForced = (bool) preg_match('/\b(forced|force)\b/i', $clean);
-        $isSDH = (bool) preg_match('/\b(sdh|cc|hi)\b/i', $clean);
+        $isSDH = (bool) preg_match('/(?:^|[._\-\[\(\s])(?:sdh|cc)(?:[._\-\]\)\s]|$)|[\.\[\(]hi[\.\]\)]/i', $filename);
         $isCommentary = (bool) preg_match('/\b(commentary|director)\b/i', $clean);
 
-        $detector = app(EmbeddedSubtitleDetectorService::class);
-        $lang = $detector->resolveLanguageFromContext('und', '', $filePath ?: $filename);
+        // Strict trailing-suffix extraction first; if untagged, inspect actual subtitle dialogue content.
+        $lang = SubtitleLanguageRegistry::extractFromSubtitleFilename($filename);
 
         if ($lang === 'und' && $filePath && file_exists($filePath)) {
             $det = app(SubtitleLanguageDetectorService::class)->detectLanguage($filePath, $filename);
@@ -328,11 +336,7 @@ class FilesystemScannerService
             }
         }
 
-        $langName = $detector->getLanguageName($lang);
-
-        if ($lang === 'und') {
-            $langName = 'Track';
-        }
+        $langName = $lang === 'und' ? 'Track' : SubtitleLanguageRegistry::nameEn($lang);
 
         return [
             'language' => $lang,

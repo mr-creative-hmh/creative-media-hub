@@ -45,4 +45,23 @@ class SubtitlePairingTest extends TestCase
         );
         $this->assertSame([], $videos['Heat.1995.1080p.mkv']['subtitles']);
     }
+
+    public function test_multi_episode_season_folder_does_not_cross_pair_generic_subs_files(): void
+    {
+        $seasonDir = "{$this->sandbox}/Reacher/Season 1";
+        File::makeDirectory("{$seasonDir}/Subs", 0755, true);
+
+        File::put("{$seasonDir}/Reacher.S01E01.720p.mkv", 'video');
+        File::put("{$seasonDir}/Reacher.S01E02.720p.mkv", 'video');
+        File::put("{$seasonDir}/Subs/Reacher.S01E01.ar.srt", 'sub1');
+        File::put("{$seasonDir}/Subs/2_English.srt", 'generic_unmatched');
+
+        $videos = collect(app(FilesystemScannerService::class)->scanDirectory($this->sandbox))->keyBy('filename');
+
+        $this->assertSame(
+            ['Reacher.S01E01.ar.srt'],
+            array_column($videos['Reacher.S01E01.720p.mkv']['subtitles'], 'filename'),
+        );
+        $this->assertSame([], $videos['Reacher.S01E02.720p.mkv']['subtitles']);
+    }
 }

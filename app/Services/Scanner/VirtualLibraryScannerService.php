@@ -18,6 +18,7 @@ use App\Services\Organizer\FilesystemScannerService;
 use App\Services\Organizer\SceneNameParserService;
 use App\Services\Subtitles\EmbeddedSubtitleDetectorService;
 use App\Services\Subtitles\SubtitleLanguageDetectorService;
+use App\Services\Subtitles\SubtitleLanguageRegistry;
 use App\Support\BackgroundArtisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -1202,18 +1203,26 @@ class VirtualLibraryScannerService
             ->where('file_path', 'NOT LIKE', "%:{$normalizedVideoPath}")
             ->delete();
 
-        // Get existing normalized subtitle paths
+        // Get existing normalized subtitle paths and prune ghost external files missing on disk
         $existingSubs = Subtitle::where('subtitlable_type', get_class($model))
             ->where('subtitlable_id', $model->id)
             ->get();
 
         $existingPathsMap = [];
+        $survivingSubs = collect();
         foreach ($existingSubs as $es) {
-            $existingPathsMap[str_replace('\\', '/', $es->file_path)] = $es;
+            $normExisting = str_replace('\\', '/', (string) $es->file_path);
+            if (! $es->is_embedded && ($normExisting === '' || ! file_exists($normExisting))) {
+                $es->delete();
+
+                continue;
+            }
+            $existingPathsMap[$normExisting] = $es;
+            $survivingSubs->push($es);
         }
 
-        $hasDefault = $existingSubs->contains('is_default', true);
-        $hasArabic = $existingSubs->contains('language', 'ar');
+        $hasDefault = $survivingSubs->contains('is_default', true);
+        $hasArabic = $survivingSubs->contains('language', 'ar');
 
         // 1. External Subtitle Files matching video
         if (! empty($file['subtitles'])) {
@@ -1223,20 +1232,14 @@ class VirtualLibraryScannerService
                     continue;
                 }
 
-                $lang = is_string($sub['language'] ?? null) ? $sub['language'] : 'und';
-                $langName = $sub['language_name'] ?? 'Unknown';
+                $lang = SubtitleLanguageRegistry::normalize((string) ($sub['language'] ?? 'und'));
+                $langName = $lang === 'und' ? ($sub['language_name'] ?? 'Track') : SubtitleLanguageRegistry::nameEn($lang);
 
-                if ($lang === 'und' || empty($lang)) {
+                if ($lang === 'und') {
                     $detection = app(SubtitleLanguageDetectorService::class)->detectLanguage($subPath, basename($subPath));
                     if ($detection['language'] !== 'und') {
                         $lang = $detection['language'];
                         $langName = $detection['name_en'];
-                    } else {
-                        $detected = $this->embeddedSubDetector->resolveLanguageFromContext($lang, '', $subPath, 0);
-                        if ($detected !== 'und') {
-                            $lang = $detected;
-                            $langName = $this->embeddedSubDetector->getLanguageName($lang);
-                        }
                     }
                 }
 

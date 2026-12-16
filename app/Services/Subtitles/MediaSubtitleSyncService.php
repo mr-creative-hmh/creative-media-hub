@@ -14,7 +14,14 @@ use Illuminate\Support\Facades\File;
  */
 class MediaSubtitleSyncService
 {
-    public function __construct(protected EmbeddedSubtitleDetectorService $detector) {}
+    protected SubtitleLanguageDetectorService $languageDetector;
+
+    public function __construct(
+        protected EmbeddedSubtitleDetectorService $detector,
+        ?SubtitleLanguageDetectorService $languageDetector = null
+    ) {
+        $this->languageDetector = $languageDetector ?? app(SubtitleLanguageDetectorService::class);
+    }
 
     /**
      * Sync embedded + sidecar subtitles, then return them Arabic first, English second, others last.
@@ -81,20 +88,37 @@ class MediaSubtitleSyncService
         $existingEmbedded = Subtitle::where('subtitlable_id', $model->id)
             ->where('subtitlable_type', get_class($model))
             ->where('is_embedded', true)
-            ->count();
+            ->get();
 
-        if ($existingEmbedded > 0) {
+        $needsReprobe = $existingEmbedded->isEmpty() || $existingEmbedded->contains(function (Subtitle $sub): bool {
+            $lang = (string) $sub->language;
+            $name = (string) $sub->language_name;
+
+            return $lang === 'und'
+                || strlen($lang) > 2
+                || str_contains($name, 'Undetermined');
+        });
+
+        if (! $needsReprobe) {
             return;
         }
 
-        foreach ($this->detector->detectEmbeddedSubtitles($model->file_path) as $track) {
+        $detectedTracks = $this->detector->detectEmbeddedSubtitles($model->file_path);
+        if ($existingEmbedded->isNotEmpty() && empty($detectedTracks)) {
+            return;
+        }
+
+        $activePaths = [];
+        foreach ($detectedTracks as $track) {
             $streamIdx = $track['stream_index'] ?? 0;
+            $fileKey = "embedded:{$streamIdx}:{$normPath}";
+            $activePaths[] = $fileKey;
 
             Subtitle::updateOrCreate(
                 [
                     'subtitlable_id' => $model->id,
                     'subtitlable_type' => get_class($model),
-                    'file_path' => "embedded:{$streamIdx}:{$normPath}",
+                    'file_path' => $fileKey,
                 ],
                 [
                     'language' => $track['language'] ?? 'und',
@@ -104,6 +128,14 @@ class MediaSubtitleSyncService
                     'is_default' => $track['is_default'] ?? false,
                 ]
             );
+        }
+
+        if ($existingEmbedded->isNotEmpty() && ! empty($activePaths)) {
+            Subtitle::where('subtitlable_id', $model->id)
+                ->where('subtitlable_type', get_class($model))
+                ->where('is_embedded', true)
+                ->whereNotIn('file_path', $activePaths)
+                ->delete();
         }
     }
 
@@ -125,6 +157,7 @@ class MediaSubtitleSyncService
             ->where('is_embedded', false)
             ->get();
 
+        $survivingByPath = [];
         foreach ($existingExternal as $sub) {
             if ($sub->file_path && ! File::exists($sub->file_path)) {
                 $subName = basename($sub->file_path);
@@ -132,15 +165,19 @@ class MediaSubtitleSyncService
                 $altPath = "{$videoDir}/{$cleanedName}";
 
                 if (File::exists($altPath)) {
-                    $sub->update(['file_path' => $altPath]);
+                    $sub->update(['file_path' => str_replace('\\', '/', $altPath)]);
+                    $survivingByPath[strtolower(str_replace('\\', '/', $altPath))] = $sub;
                 } else {
                     $langPath = "{$videoDir}/{$videoBase}.{$sub->language}.srt";
                     if (File::exists($langPath)) {
-                        $sub->update(['file_path' => $langPath]);
+                        $sub->update(['file_path' => str_replace('\\', '/', $langPath)]);
+                        $survivingByPath[strtolower(str_replace('\\', '/', $langPath))] = $sub;
                     } else {
                         $sub->delete();
                     }
                 }
+            } elseif ($sub->file_path) {
+                $survivingByPath[strtolower(str_replace('\\', '/', $sub->file_path))] = $sub;
             }
         }
 
@@ -167,18 +204,28 @@ class MediaSubtitleSyncService
                         continue;
                     }
 
-                    $langCode = 'en';
-                    $langName = 'English';
-                    if (preg_match('/\b(ar|ara|arabic)\b/i', $fn)) {
-                        $langCode = 'ar';
-                        $langName = 'Arabic';
+                    $realPath = str_replace('\\', '/', $file->getRealPath() ?: $file->getPathname());
+                    $existingSub = $survivingByPath[strtolower($realPath)] ?? null;
+
+                    // Never clobber an already valid detected/user-assigned language on playback sync.
+                    if ($existingSub && ! empty($existingSub->language) && $existingSub->language !== 'und' && strlen($existingSub->language) === 2) {
+                        continue;
                     }
+
+                    $langCode = SubtitleLanguageRegistry::extractFromSubtitleFilename($fn);
+                    if ($langCode === 'und') {
+                        $detected = $this->languageDetector->detectLanguage($realPath, $fn);
+                        $langCode = $detected['language'];
+                    }
+
+                    $langCode = SubtitleLanguageRegistry::normalize($langCode);
+                    $langName = $langCode === 'und' ? 'Track' : SubtitleLanguageRegistry::nameEn($langCode);
 
                     Subtitle::updateOrCreate(
                         [
                             'subtitlable_id' => $model->id,
                             'subtitlable_type' => get_class($model),
-                            'file_path' => str_replace('\\', '/', $file->getRealPath()),
+                            'file_path' => $realPath,
                         ],
                         [
                             'language' => $langCode,

@@ -398,4 +398,31 @@ HTML;
         $this->assertEquals('ar', $subs[0]['language']);
         $this->assertEquals($arSrt, $subs[0]['file_path']);
     }
+
+    public function test_for_media_sync_preserves_french_and_spanish_subtitles_instead_of_clobbering_to_english(): void
+    {
+        $movieFile = "{$this->testDir}/Amelie (2001).mkv";
+        File::put($movieFile, 'DUMMY_VIDEO');
+
+        $movie = MediaItem::create([
+            'title' => 'Amelie',
+            'release_year' => 2001,
+            'file_path' => $movieFile,
+        ]);
+
+        $frSrt = "{$this->testDir}/Amelie (2001).fr.srt";
+        File::put($frSrt, "1\n00:00:01,000 --> 00:00:03,000\nBonjour tout le monde, comment allez-vous aujourd'hui?\n");
+
+        $esSrt = "{$this->testDir}/Amelie (2001).es.srt";
+        File::put($esSrt, "1\n00:00:01,000 --> 00:00:03,000\nHola amigos, ¿cómo están ustedes hoy en la casa?\n");
+
+        $response = $this->getJson("/api/subtitles/for-media?type=movie&id={$movie->id}");
+        $response->assertStatus(200);
+
+        $subs = collect($response->json('subtitles'))->keyBy('language');
+        $this->assertTrue($subs->has('fr'), 'French external subtitle must stay classified as fr on playback sync');
+        $this->assertTrue($subs->has('es'), 'Spanish external subtitle must stay classified as es on playback sync');
+        $this->assertSame('French', $subs->get('fr')['language_name']);
+        $this->assertSame('Spanish', $subs->get('es')['language_name']);
+    }
 }

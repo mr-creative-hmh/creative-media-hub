@@ -26,6 +26,10 @@ class EmbeddedSubtitleDetectorService
         'ko' => ['name' => 'Korean', 'ar' => 'الكورية', 'flag' => '🇰🇷'],
         'zh' => ['name' => 'Chinese', 'ar' => 'الصينية', 'flag' => '🇨🇳'],
         'hi' => ['name' => 'Hindi', 'ar' => 'الهندية', 'flag' => '🇮🇳'],
+        'ta' => ['name' => 'Tamil', 'ar' => 'التاميلية', 'flag' => '🇮🇳'],
+        'te' => ['name' => 'Telugu', 'ar' => 'التيلوغوية', 'flag' => '🇮🇳'],
+        'kn' => ['name' => 'Kannada', 'ar' => 'الكانادا', 'flag' => '🇮🇳'],
+        'ml' => ['name' => 'Malayalam', 'ar' => 'الماليالامية', 'flag' => '🇮🇳'],
         'hr' => ['name' => 'Croatian', 'ar' => 'الكرواتية', 'flag' => '🇭🇷'],
         'cs' => ['name' => 'Czech', 'ar' => 'التشيكية', 'flag' => '🇨🇿'],
         'da' => ['name' => 'Danish', 'ar' => 'الدانماركية', 'flag' => '🇩🇰'],
@@ -85,6 +89,10 @@ class EmbeddedSubtitleDetectorService
         'ja' => ['ja', 'jpn', 'japanese', '日本語'],
         'ko' => ['ko', 'kor', 'korean', '한국어'],
         'hi' => ['hi', 'hin', 'hindi', 'हिन्दी'],
+        'ta' => ['ta', 'tam', 'tamil', 'தமிழ்'],
+        'te' => ['te', 'tel', 'telugu', 'తెలుగు'],
+        'kn' => ['kn', 'kan', 'kannada', 'ಕನ್ನಡ'],
+        'ml' => ['ml', 'mal', 'malayalam', 'മലയാളം'],
         'hr' => ['hr', 'hrv', 'croatian', 'hrvatski'],
         'cs' => ['cs', 'cze', 'ces', 'czech', 'cesky', 'česky'],
         'da' => ['da', 'dan', 'danish', 'dansk'],
@@ -402,7 +410,7 @@ class EmbeddedSubtitleDetectorService
     }
 
     /**
-     * Inspect file contents on disk to accurately classify language (Arabic, English, etc.)
+     * Inspect file contents on disk to accurately classify language (Arabic, English, etc.).
      */
     public function detectLanguageFromFileContent(string $filePath): string
     {
@@ -410,120 +418,54 @@ class EmbeddedSubtitleDetectorService
             return 'und';
         }
 
-        $filename = strtolower(basename($filePath));
-
-        // 1. Explicit extension check takes highest precedence (e.g., .en.srt, .ar.srt, .en-US.srt, .en.forced.srt)
-        $baseNameWithoutExt = preg_replace('/\.(?:srt|vtt|ass|ssa|sub)$/i', '', $filename);
-        $tokens = preg_split('/[\._\-\s]+/', $baseNameWithoutExt) ?: [];
-        foreach (array_reverse($tokens) as $tok) {
-            $tok = trim($tok);
-            if (in_array($tok, ['forced', 'sdh', 'cc', 'default', 'sub', 'subs'], true)) {
-                continue;
-            }
-            if (str_contains($tok, '-')) {
-                $subtoks = explode('-', $tok);
-                $tok = $subtoks[0];
-            }
-            foreach (self::$langDefinitions as $code => $names) {
-                if ($tok === $code || in_array($tok, $names, true)) {
-                    return $code;
-                }
-            }
+        $filename = basename($filePath);
+        $suffixLang = SubtitleLanguageRegistry::extractFromSubtitleFilename($filename);
+        if ($suffixLang !== 'und') {
+            return $suffixLang;
         }
 
-        // 2. Statistical content analysis for untagged files (.srt, .vtt)
-        $raw = @file_get_contents($filePath, false, null, 0, 8192);
-        if (! $raw) {
-            return 'und';
-        }
+        $detection = app(SubtitleLanguageDetectorService::class)->detectLanguage($filePath, $filename);
 
-        // Detect and normalize encoding
-        try {
-            $raw = app(SubtitleLanguageDetectorService::class)->sanitizeToUtf8($raw);
-        } catch (\Throwable $e) {
-        }
-
-        // Clean subtitle headers, timestamps, and formatting markup
-        $clean = preg_replace('/\d{2}:\d{2}:\d{2}[,\.]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[,\.]\d{3}/', ' ', $raw);
-        $clean = preg_replace('/<[^>]+>|\{[^\}]+\}/', ' ', $clean);
-        $clean = preg_replace('/[0-9]+/', ' ', $clean);
-
-        // Count Arabic vs Latin letters
-        preg_match_all('/[\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', $clean, $arMatches);
-        $arabicCount = count($arMatches[0]);
-
-        preg_match_all('/[a-zA-Z]/', $clean, $latinMatches);
-        $latinCount = count($latinMatches[0]);
-
-        if ($arabicCount > 25 && $arabicCount > ($latinCount * 0.35)) {
-            return 'ar';
-        }
-
-        if ($latinCount > 40) {
-            return 'en';
-        }
-
-        return 'und';
+        return $detection['language'] !== 'und' ? $detection['language'] : 'und';
     }
 
+    /**
+     * Resolve language for either an embedded stream inside a video file or an external subtitle file.
+     * Container tracks NEVER read language tokens from the video filename (avoiding title words like "No" or "Is").
+     */
     public function resolveLanguageFromContext(string $rawLang, string $title = '', string $filePath = '', int $trackIndex = 0): string
     {
-        $filename = ! empty($filePath) ? strtolower(basename($filePath)) : '';
+        $ext = $filePath !== '' ? strtolower(pathinfo($filePath, PATHINFO_EXTENSION)) : '';
+        $isSubtitleFile = in_array($ext, ['srt', 'vtt', 'ass', 'ssa', 'sub', 'idx', 'smi'], true);
 
-        // 1. Explicit filename extension pattern takes priority
-        if (! empty($filename)) {
-            $baseNameWithoutExt = preg_replace('/\.(?:srt|vtt|ass|ssa|sub)$/i', '', $filename);
-            $tokens = preg_split('/[\._\-\s]+/', $baseNameWithoutExt) ?: [];
-            foreach (array_reverse($tokens) as $tok) {
-                $tok = trim($tok);
-                if (in_array($tok, ['forced', 'sdh', 'cc', 'default', 'sub', 'subs'], true)) {
-                    continue;
-                }
-                if (str_contains($tok, '-')) {
-                    $subtoks = explode('-', $tok);
-                    $tok = $subtoks[0];
-                }
-                foreach (self::$langDefinitions as $code => $names) {
-                    if ($tok === $code || in_array($tok, $names, true)) {
-                        return $code;
-                    }
-                }
+        if (! $isSubtitleFile) {
+            $normalizedRaw = SubtitleLanguageRegistry::normalize($rawLang);
+            if ($normalizedRaw !== 'und') {
+                return $normalizedRaw;
+            }
+
+            return SubtitleLanguageRegistry::matchTrackTitle($title);
+        }
+
+        $filename = basename($filePath);
+        $suffixLang = SubtitleLanguageRegistry::extractFromSubtitleFilename($filename);
+        if ($suffixLang !== 'und') {
+            return $suffixLang;
+        }
+
+        $normalizedRaw = SubtitleLanguageRegistry::normalize($rawLang);
+        if ($normalizedRaw !== 'und') {
+            return $normalizedRaw;
+        }
+
+        if (file_exists($filePath)) {
+            $detection = app(SubtitleLanguageDetectorService::class)->detectLanguage($filePath, $filename);
+            if ($detection['language'] !== 'und') {
+                return $detection['language'];
             }
         }
 
-        // 2. Direct language code matching from container track metadata
-        $lang = strtolower(trim($rawLang));
-        if (! empty($lang) && $lang !== 'und') {
-            foreach (self::$langDefinitions as $code => $names) {
-                if ($lang === $code || in_array($lang, $names, true)) {
-                    return $code;
-                }
-            }
-        }
-
-        // 3. Inspect file contents on disk if available (ONLY for subtitle text files, NEVER video files)
-        if (! empty($filePath) && file_exists($filePath)) {
-            $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
-            if (in_array($ext, ['srt', 'vtt', 'ass', 'ssa', 'sub'], true)) {
-                $contentLang = $this->detectLanguageFromFileContent($filePath);
-                if ($contentLang !== 'und') {
-                    return $contentLang;
-                }
-            }
-        }
-
-        $haystack = strtolower("{$title} {$filename}");
-        $haystack = preg_replace('/[._\-\[\]\(\)]+/', ' ', $haystack);
-
-        foreach (self::$langDefinitions as $code => $names) {
-            foreach ($names as $name) {
-                if (preg_match('/\b'.preg_quote($name, '/').'\b/i', $haystack)) {
-                    return $code;
-                }
-            }
-        }
-
-        return ! empty($rawLang) ? $rawLang : 'und';
+        return SubtitleLanguageRegistry::matchTrackTitle($title);
     }
 
     protected function buildHumanTrackLabel(string $langCode, string $langName, string $title, int $idx, string $codec): string
@@ -547,27 +489,28 @@ class EmbeddedSubtitleDetectorService
 
     public function normalizeLanguageCode(string $code): string
     {
-        $code = strtolower(trim($code));
-        foreach (self::$langDefinitions as $canonical => $keywords) {
-            if (in_array($code, $keywords, true)) {
-                return $canonical;
-            }
-        }
-
-        return strlen($code) === 2 ? $code : 'und';
+        return SubtitleLanguageRegistry::normalize($code);
     }
 
     public function getLanguageName(string $code): string
     {
         $normalized = $this->normalizeLanguageCode($code);
 
-        return self::$languageMap[$normalized]['name'] ?? 'Track';
+        if ($normalized === 'und') {
+            return 'Track';
+        }
+
+        return SubtitleLanguageRegistry::nameEn($normalized);
     }
 
     public function getLanguageArabicName(string $code): string
     {
         $normalized = $this->normalizeLanguageCode($code);
 
-        return self::$languageMap[$normalized]['ar'] ?? 'ترجمة';
+        if ($normalized === 'und') {
+            return 'ترجمة';
+        }
+
+        return SubtitleLanguageRegistry::nameAr($normalized);
     }
 }

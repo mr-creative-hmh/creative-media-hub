@@ -122,8 +122,8 @@ class SubtitleLanguageDetectorService
 
         if (@file_exists($filePathOrContent)) {
             $filename = $filenameHint ?: basename($filePathOrContent);
-            // Read up to first 64KB for robust analysis
-            $raw = (string) @file_get_contents($filePathOrContent, false, null, 0, 65536);
+            // Read up to first 128KB so ASS files with large style/font headers include dialogue cues.
+            $raw = (string) @file_get_contents($filePathOrContent, false, null, 0, 131072);
         } else {
             $raw = $filePathOrContent;
         }
@@ -135,14 +135,14 @@ class SubtitleLanguageDetectorService
         // 1. Sanitize encoding to standard UTF-8
         $cleanUtf8 = $this->sanitizeToUtf8($raw);
 
-        // 2. Extract dialogue text by stripping timestamps, numbers, and markup tags
+        // 2. Extract dialogue text by stripping timestamps, headers, and markup tags
         $dialogue = $this->extractDialogueText($cleanUtf8);
         if (empty(trim($dialogue))) {
             return $this->buildResult('und', 0.0, 'no_dialogue');
         }
 
         // 3. Script / Unicode block analysis
-        // A. Arabic script check (Highest accuracy for Arabic media)
+        // A. Arabic / Persian script check
         preg_match_all('/[\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{08A0}-\x{08FF}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', $dialogue, $arChars);
         $arCharCount = count($arChars[0]);
 
@@ -152,6 +152,11 @@ class SubtitleLanguageDetectorService
         $arRatio = $arCharCount / $totalLetterCount;
 
         if ($arRatio > 0.15 || $arCharCount > 30) {
+            preg_match_all('/[\x{067E}\x{0686}\x{0698}\x{06AF}]/u', $dialogue, $persianUnique);
+            if (count($persianUnique[0]) >= 2) {
+                return $this->buildResult('fa', min(0.99, 0.80 + ($arRatio * 0.15)), 'persian_script');
+            }
+
             // Count Arabic stop words for double validation
             $arStopHits = $this->countStopWords($dialogue, 'ar');
             $confidence = min(0.99, max(0.75, 0.70 + ($arRatio * 0.25) + ($arStopHits * 0.02)));
@@ -163,26 +168,58 @@ class SubtitleLanguageDetectorService
         preg_match_all('/[\x{0400}-\x{04FF}]/u', $dialogue, $cyrillicChars);
         $cyrillicCount = count($cyrillicChars[0]);
         if (($cyrillicCount / $totalLetterCount) > 0.20) {
+            preg_match_all('/[їєіґЇЄІҐ]/u', $dialogue, $ukChars);
+            if (count($ukChars[0]) >= 2) {
+                return $this->buildResult('uk', 0.95, 'ukrainian_cyrillic');
+            }
+
             return $this->buildResult('ru', 0.95, 'cyrillic_script');
         }
 
-        // C. East Asian scripts check (Japanese / Korean / Chinese)
-        // Japanese Hiragana & Katakana
+        // C. East Asian, Indic & Southeast Asian scripts
         preg_match_all('/[\x{3040}-\x{309F}\x{30A0}-\x{30FF}]/u', $dialogue, $jaChars);
         if (count($jaChars[0]) > 20) {
             return $this->buildResult('ja', 0.95, 'japanese_kana');
         }
 
-        // Korean Hangul
         preg_match_all('/[\x{AC00}-\x{D7AF}\x{1100}-\x{11FF}]/u', $dialogue, $koChars);
         if (count($koChars[0]) > 20) {
             return $this->buildResult('ko', 0.95, 'korean_hangul');
         }
 
-        // Chinese CJK Han
         preg_match_all('/[\x{4E00}-\x{9FFF}]/u', $dialogue, $cjkChars);
         if (count($cjkChars[0]) > 30) {
             return $this->buildResult('zh', 0.92, 'chinese_cjk');
+        }
+
+        preg_match_all('/[\x{0B80}-\x{0BFF}]/u', $dialogue, $taChars);
+        if (count($taChars[0]) > 15) {
+            return $this->buildResult('ta', 0.95, 'tamil_script');
+        }
+
+        preg_match_all('/[\x{0C00}-\x{0C7F}]/u', $dialogue, $teChars);
+        if (count($teChars[0]) > 15) {
+            return $this->buildResult('te', 0.95, 'telugu_script');
+        }
+
+        preg_match_all('/[\x{0C80}-\x{0CFF}]/u', $dialogue, $knChars);
+        if (count($knChars[0]) > 15) {
+            return $this->buildResult('kn', 0.95, 'kannada_script');
+        }
+
+        preg_match_all('/[\x{0D00}-\x{0D7F}]/u', $dialogue, $mlChars);
+        if (count($mlChars[0]) > 15) {
+            return $this->buildResult('ml', 0.95, 'malayalam_script');
+        }
+
+        preg_match_all('/[\x{0900}-\x{097F}]/u', $dialogue, $hiChars);
+        if (count($hiChars[0]) > 15) {
+            return $this->buildResult('hi', 0.94, 'devanagari_script');
+        }
+
+        preg_match_all('/[\x{0E00}-\x{0E7F}]/u', $dialogue, $thChars);
+        if (count($thChars[0]) > 15) {
+            return $this->buildResult('th', 0.95, 'thai_script');
         }
 
         // D. Hebrew
@@ -197,7 +234,7 @@ class SubtitleLanguageDetectorService
             return $this->buildResult('el', 0.95, 'greek_script');
         }
 
-        // 4. Latin Script Disambiguation via Stop-Words & Diacritics
+        // 4. Latin Script Disambiguation via Stop-Words & Proportional Diacritics
         $latinScores = [];
         $words = preg_split('/[^\p{L}\']+/u', mb_strtolower($dialogue, 'UTF-8')) ?: [];
         $words = array_filter($words, fn ($w) => mb_strlen($w, 'UTF-8') > 1);
@@ -217,21 +254,23 @@ class SubtitleLanguageDetectorService
             $latinScores[$langCode] = $score;
         }
 
-        // Character heuristics
-        if (preg_match('/[¿¡ñáéíóú]/iu', $dialogue)) {
-            $latinScores['es'] = ($latinScores['es'] ?? 0) + 15;
+        // Proportional diacritic heuristics so occasional English loanwords ("café", "cliché") do not misclassify.
+        if (preg_match_all('/[¿¡ñ]/iu', $dialogue, $esUnique)) {
+            $latinScores['es'] = ($latinScores['es'] ?? 0) + min(12, count($esUnique[0]) * 4);
         }
-        if (preg_match('/[çàèùéêëîïôû]/iu', $dialogue)) {
-            $latinScores['fr'] = ($latinScores['fr'] ?? 0) + 15;
+        if (preg_match_all('/[çàèùêëîïôû]/iu', $dialogue, $frChars) && count($frChars[0]) >= 3) {
+            $latinScores['fr'] = ($latinScores['fr'] ?? 0) + min(12, count($frChars[0]) * 2);
         }
-        if (preg_match('/[äöüß]/iu', $dialogue)) {
-            $latinScores['de'] = ($latinScores['de'] ?? 0) + 15;
+        if (preg_match_all('/ß/u', $dialogue, $deUnique)) {
+            $latinScores['de'] = ($latinScores['de'] ?? 0) + min(12, count($deUnique[0]) * 4);
+        } elseif (preg_match_all('/[äöü]/iu', $dialogue, $deUmlauts) && count($deUmlauts[0]) >= 3) {
+            $latinScores['de'] = ($latinScores['de'] ?? 0) + min(10, count($deUmlauts[0]) * 2);
         }
-        if (preg_match('/[ğışçöü]/iu', $dialogue)) {
-            $latinScores['tr'] = ($latinScores['tr'] ?? 0) + 15;
+        if (preg_match_all('/[ğış]/iu', $dialogue, $trUnique) && count($trUnique[0]) >= 2) {
+            $latinScores['tr'] = ($latinScores['tr'] ?? 0) + min(14, count($trUnique[0]) * 4);
         }
-        if (preg_match('/[ãõçáéíóú]/iu', $dialogue)) {
-            $latinScores['pt'] = ($latinScores['pt'] ?? 0) + 15;
+        if (preg_match_all('/[ãõ]/iu', $dialogue, $ptUnique) && count($ptUnique[0]) >= 2) {
+            $latinScores['pt'] = ($latinScores['pt'] ?? 0) + min(14, count($ptUnique[0]) * 4);
         }
 
         arsort($latinScores);
@@ -245,7 +284,7 @@ class SubtitleLanguageDetectorService
             return $this->buildResult($topLang, $confidence, 'stopword_frequency');
         }
 
-        // 5. Filename Tag Fallback if content is ambiguous (e.g. sound effects only [music playing])
+        // 5. Strict trailing filename suffix fallback when dialogue sample is ambiguous (e.g. sound effects only)
         if (! empty($filename)) {
             $fnLang = $this->extractLanguageFromFilename($filename);
             if ($fnLang !== 'und') {
@@ -266,22 +305,32 @@ class SubtitleLanguageDetectorService
      */
     public function extractDialogueText(string $subtitleContent): string
     {
-        // 1. Remove standard timecode lines (SRT / VTT)
+        $text = str_replace(["\r\n", "\r"], "\n", $subtitleContent);
+
+        // 1. Remove WebVTT header / NOTE / STYLE / REGION blocks
+        $text = preg_replace('/^WEBVTT[^\n]*(?:\n|$)/i', "\n", $text) ?? $text;
+        $text = preg_replace('/(?:^|\n)(?:NOTE|STYLE|REGION)\b.*?(?=\n\s*\n|\z)/si', "\n", $text) ?? $text;
+
+        // 2. Strip ASS / SSA metadata sections ([Script Info], [Aegisub ...], [V4+ Styles], [Fonts], [Graphics])
+        $text = preg_replace('/\[(?:Script Info|Aegisub Project Garbage|V4\+ Styles|V4 Styles|Fonts|Graphics)\][^\[]*/is', ' ', $text) ?? $text;
+        $text = preg_replace('/^(?:Format|Style|Comment):[^\n]*$/im', ' ', $text) ?? $text;
+
+        // 3. Remove standard timecode lines (SRT / VTT)
         // e.g. 00:01:20,123 --> 00:01:23,456
-        $text = preg_replace('/\d{1,2}:\d{2}:\d{2}[,\.]\d{3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[,\.]\d{3}[^\r\n]*/', ' ', $subtitleContent);
+        $text = preg_replace('/(?:\d{1,2}:)?\d{2}:\d{2}[,\.]\d{2,3}\s*-->\s*(?:\d{1,2}:)?\d{2}:\d{2}[,\.]\d{2,3}[^\n]*/', ' ', $text) ?? $text;
 
-        // 2. Remove ASS / SSA dialogue headers (e.g. Dialogue: 0,0:00:00.00,0:00:05.00,Default,,0,0,0,,)
-        $text = preg_replace('/Dialogue:\s*[^,]+,[^,]+,[^,]+,[^,]+,[^,]+,[^,]+,[^,]+,[^,]+,[^,]*,/i', ' ', $text);
+        // 4. Remove ASS / SSA dialogue prefixes (e.g. Dialogue: 0,0:00:00.00,0:00:05.00,Default,,0,0,0,,)
+        $text = preg_replace('/Dialogue:\s*[^,]+,[^,]+,[^,]+,[^,]+,[^,]+,[^,]+,[^,]+,[^,]+,[^,]*,/i', ' ', $text) ?? $text;
 
-        // 3. Remove formatting tags (HTML tags like <i>, <b>, <font>, and ASS overrides {\an8}, {\pos(x,y)})
-        $text = preg_replace('/<[^>]+>/', ' ', $text);
-        $text = preg_replace('/\{[^}]+\}/', ' ', $text);
+        // 5. Remove formatting tags (HTML tags like <i>, <b>, <font>, and ASS overrides {\an8}, {\pos(x,y)})
+        $text = preg_replace('/<[^>]+>/', ' ', $text) ?? $text;
+        $text = preg_replace('/\{[^}]+\}/', ' ', $text) ?? $text;
 
-        // 4. Remove standalone cue numbering lines (e.g. \n1\n or \n42\n)
-        $text = preg_replace('/(?:\r?\n)\s*\d+\s*(?:\r?\n)/', ' ', $text);
+        // 6. Remove standalone cue numbering lines (e.g. \n1\n or \n42\n)
+        $text = preg_replace('/(?:^|\n)\s*\d+\s*(?:\n|$)/', ' ', $text) ?? $text;
 
-        // 5. Collapse excessive whitespaces
-        return trim(preg_replace('/\s+/', ' ', $text));
+        // 7. Collapse excessive whitespaces
+        return trim(preg_replace('/\s+/', ' ', $text) ?? '');
     }
 
     /**
@@ -362,37 +411,11 @@ class SubtitleLanguageDetectorService
     }
 
     /**
-     * Extract language token from filename (e.g. movie.ar.srt -> ar, movie.Arabic.srt -> ar).
+     * Extract language token strictly from trailing subtitle filename suffixes.
      */
     public function extractLanguageFromFilename(string $filename): string
     {
-        $base = strtolower(pathinfo($filename, PATHINFO_FILENAME));
-        $tokens = preg_split('/[\._\-\s\[\]\(\)]+/', $base) ?: [];
-
-        $lookup = [
-            'ar' => 'ar', 'ara' => 'ar', 'arabic' => 'ar', 'عربي' => 'ar',
-            'en' => 'en', 'eng' => 'en', 'english' => 'en',
-            'fr' => 'fr', 'fra' => 'fr', 'fre' => 'fr', 'french' => 'fr',
-            'es' => 'es', 'spa' => 'es', 'spanish' => 'es',
-            'de' => 'de', 'ger' => 'de', 'deu' => 'de', 'german' => 'de',
-            'it' => 'it', 'ita' => 'it', 'italian' => 'it',
-            'pt' => 'pt', 'por' => 'pt', 'portuguese' => 'pt',
-            'ru' => 'ru', 'rus' => 'ru', 'russian' => 'ru',
-            'tr' => 'tr', 'tur' => 'tr', 'turkish' => 'tr',
-            'ja' => 'ja', 'jpn' => 'ja', 'japanese' => 'ja',
-            'ko' => 'ko', 'kor' => 'ko', 'korean' => 'ko',
-            'zh' => 'zh', 'chi' => 'zh', 'zho' => 'zh', 'chinese' => 'zh',
-            'nl' => 'nl', 'dut' => 'nl', 'nld' => 'nl', 'dutch' => 'nl',
-        ];
-
-        foreach (array_reverse($tokens) as $tok) {
-            $tok = trim($tok);
-            if (isset($lookup[$tok])) {
-                return $lookup[$tok];
-            }
-        }
-
-        return 'und';
+        return SubtitleLanguageRegistry::extractFromSubtitleFilename($filename);
     }
 
     /**
@@ -400,7 +423,7 @@ class SubtitleLanguageDetectorService
      */
     protected function buildResult(string $code, float $confidence, string $method): array
     {
-        $info = self::$languageInfo[$code] ?? self::$languageInfo['und'];
+        $info = SubtitleLanguageRegistry::info($code);
 
         return [
             'language' => $info['code'],
