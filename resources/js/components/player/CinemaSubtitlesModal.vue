@@ -211,6 +211,12 @@ const selectedTrackIsExternal = computed(() => {
                         >
                             {{ sub.format }}
                         </span>
+                        <span
+                            v-if="sub.is_bitmap"
+                            class="border-warning-500/30 bg-warning-500/15 text-warning-300 text-2xs shrink-0 rounded border px-1.5 py-0.5"
+                        >
+                            {{ t('player.bitmap_badge') }}
+                        </span>
                     </div>
                     <Check
                         v-if="String(selectedId) === String(sub.id)"

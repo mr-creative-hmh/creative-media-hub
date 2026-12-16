@@ -129,7 +129,6 @@
         "view_table": "Table",
         "view_cards": "Cards",
         "items_per_page": "Items per page",
-        "loading": "Loading…",
         "no_matches_title": "Nothing matches these filters",
         "no_matches_desc": "Try another search or clear the filters to see everything again.",
         "home": "Home",
@@ -1234,7 +1233,11 @@
         "subtitle_size_toast": "Subtitle size: {size}",
         "resumed_at": "Resumed at {time}",
         "start_over": "Start over",
-        "keyboard_shortcuts": "Keyboard shortcuts (?)"
+        "keyboard_shortcuts": "Keyboard shortcuts (?)",
+        "loading_subtitles": "Loading subtitles...",
+        "subtitle_load_failed": "Could not load this subtitle track.",
+        "subtitle_bitmap_unsupported": "This track uses image-based subtitles (PGS/DVD). Use Online Search or AI Translate instead.",
+        "bitmap_badge": "Image"
     },
     "filters": {
         "search_placeholder_detailed": "Search by title, cast, director, or release year...",

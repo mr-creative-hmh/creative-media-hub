@@ -129,7 +129,6 @@
         "view_table": "جدول",
         "view_cards": "بطاقات",
         "items_per_page": "عدد العناصر في الصفحة",
-        "loading": "جارٍ التحميل…",
         "no_matches_title": "لا توجد نتائج مطابقة لهذه الفلاتر",
         "no_matches_desc": "جرّب بحثاً آخر أو امسح الفلاتر لعرض كل شيء مرة أخرى.",
         "home": "الرئيسية",
@@ -1234,7 +1233,11 @@
         "subtitle_size_toast": "حجم الترجمة: {size}",
         "resumed_at": "تم الاستئناف من {time}",
         "start_over": "من البداية",
-        "keyboard_shortcuts": "اختصارات لوحة المفاتيح (?)"
+        "keyboard_shortcuts": "اختصارات لوحة المفاتيح (?)",
+        "loading_subtitles": "جاري تحميل الترجمة...",
+        "subtitle_load_failed": "تعذر تحميل مسار الترجمة هذا.",
+        "subtitle_bitmap_unsupported": "هذا المسار عبارة عن ترجمة صورية (PGS/DVD). استخدم البحث أونلاين أو الترجمة الفورية بدلاً من ذلك.",
+        "bitmap_badge": "صورية"
     },
     "filters": {
         "search_placeholder_detailed": "ابحث بالاسم، الممثل، المخرج أو سنة الإنتاج...",

@@ -30,21 +30,40 @@ class MediaSubtitleSyncService
      */
     public function subtitlesFor(MediaItem|Episode $model): Collection
     {
-        if ($model->file_path && File::exists($model->file_path)) {
+        $videoExists = $model->file_path && File::exists($model->file_path);
+        if ($videoExists) {
             $this->syncEmbeddedSubtitles($model);
         }
 
         $this->syncDiskSubtitles($model);
+        $normalizedModelVideo = $videoExists ? str_replace('\\', '/', (string) $model->file_path) : '';
 
         return Subtitle::where('subtitlable_id', $model->id)
             ->where('subtitlable_type', get_class($model))
             ->get()
-            ->map(function (Subtitle $sub): Subtitle {
+            ->map(function (Subtitle $sub) use ($normalizedModelVideo): Subtitle {
                 $pathLower = strtolower((string) $sub->file_path);
                 $sourceType = $sub->is_embedded
                     ? 'embedded'
                     : (str_contains($pathLower, '.ai_ar.') || str_contains($pathLower, 'ai_translated') ? 'ai_translated' : 'external');
                 $sub->setAttribute('source_type', $sourceType);
+
+                $isBitmap = $sub->is_embedded && EmbeddedSubtitleDetectorService::isBitmapCodec((string) $sub->format);
+                $sub->setAttribute('is_bitmap', $isBitmap);
+
+                if ($sub->is_embedded) {
+                    $isCached = false;
+                    if (! $isBitmap && preg_match('/^embedded:(\d+):(.*)$/i', (string) $sub->file_path, $m)) {
+                        $streamIdx = (int) $m[1];
+                        $trackVideo = $m[2] !== '' ? $m[2] : $normalizedModelVideo;
+                        if ($trackVideo !== '' && File::exists($trackVideo)) {
+                            $isCached = $this->detector->hasValidCachedWebVtt($trackVideo, $streamIdx);
+                        }
+                    }
+                    $sub->setAttribute('is_cached', $isCached);
+                } else {
+                    $sub->setAttribute('is_cached', true);
+                }
 
                 return $sub;
             })
@@ -52,6 +71,12 @@ class MediaSubtitleSyncService
                 $cmp = $this->languageRank($a) <=> $this->languageRank($b);
                 if ($cmp !== 0) {
                     return $cmp;
+                }
+
+                // Avoid picking image-based PGS/DVD tracks ahead of text tracks for the same language.
+                $bmpCmp = ((int) (bool) $a->getAttribute('is_bitmap')) <=> ((int) (bool) $b->getAttribute('is_bitmap'));
+                if ($bmpCmp !== 0) {
+                    return $bmpCmp;
                 }
 
                 // Prefer external/downloaded tracks first within the same language, then default tracks

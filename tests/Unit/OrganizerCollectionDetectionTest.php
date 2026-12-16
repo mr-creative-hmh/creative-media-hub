@@ -6,14 +6,18 @@ use App\Models\Episode;
 use App\Models\MediaItem;
 use App\Models\Season;
 use App\Models\Series;
+use App\Services\Metadata\OfflineCatalogService;
 use App\Services\Organizer\FilesystemScannerService;
 use App\Services\Organizer\PhysicalOrganizerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class OrganizerCollectionDetectionTest extends TestCase
 {
     use RefreshDatabase;
+
+    private string $sandbox;
 
     protected PhysicalOrganizerService $organizerService;
 
@@ -22,8 +26,22 @@ class OrganizerCollectionDetectionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->sandbox = str_replace('\\', '/', sys_get_temp_dir().'/cmh_org_'.uniqid());
+        File::makeDirectory($this->sandbox.'/storage/app', 0755, true);
+        $this->app->forgetInstance(OfflineCatalogService::class);
+        $this->app->useStoragePath($this->sandbox.'/storage');
         $this->organizerService = app(PhysicalOrganizerService::class);
         $this->scannerService = app(FilesystemScannerService::class);
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->app->bound(OfflineCatalogService::class)) {
+            $this->app->make(OfflineCatalogService::class)->close();
+        }
+        File::deleteDirectory($this->sandbox);
+
+        parent::tearDown();
     }
 
     public function test_detects_collection_from_parent_directory_name(): void

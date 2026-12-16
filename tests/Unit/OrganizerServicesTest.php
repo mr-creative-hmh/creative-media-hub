@@ -2,15 +2,38 @@
 
 namespace Tests\Unit;
 
+use App\Services\Metadata\OfflineCatalogService;
 use App\Services\Organizer\FilesystemScannerService;
 use App\Services\Organizer\PhysicalOrganizerService;
 use App\Services\Organizer\SceneNameParserService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class OrganizerServicesTest extends TestCase
 {
     use RefreshDatabase;
+
+    private string $sandbox;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->sandbox = str_replace('\\', '/', sys_get_temp_dir().'/cmh_org_'.uniqid());
+        File::makeDirectory($this->sandbox.'/storage/app', 0755, true);
+        $this->app->forgetInstance(OfflineCatalogService::class);
+        $this->app->useStoragePath($this->sandbox.'/storage');
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->app->bound(OfflineCatalogService::class)) {
+            $this->app->make(OfflineCatalogService::class)->close();
+        }
+        File::deleteDirectory($this->sandbox);
+
+        parent::tearDown();
+    }
 
     public function test_scene_parser_handles_movies_with_resolutions_and_codecs(): void
     {

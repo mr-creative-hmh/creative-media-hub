@@ -474,10 +474,15 @@ class SubtitleController extends Controller
         SubtitleLanguageDetectorService $languageDetector,
         EmbeddedSubtitleDetectorService $embeddedDetector,
     ): JsonResponse {
+        @set_time_limit(0);
+
         $rawContent = null;
         $format = strtolower((string) ($subtitle->format ?: 'srt'));
 
         if ($subtitle->is_embedded) {
+            if (EmbeddedSubtitleDetectorService::isBitmapCodec((string) $subtitle->format)) {
+                return response()->json(['message' => 'Image-based bitmap subtitles (PGS/DVD) cannot be previewed as text without OCR.'], 422);
+            }
             $parent = $subtitle->subtitlable;
             $videoPath = ($parent instanceof MediaItem || $parent instanceof Episode) ? (string) ($parent->file_path ?? '') : '';
             $resolvedVideo = $this->resolveExistingPath($videoPath);
@@ -666,9 +671,17 @@ class SubtitleController extends Controller
         EmbeddedSubtitleDetectorService $embeddedDetector,
         SubtitleTranslatorService $translator,
     ): JsonResponse {
+        @set_time_limit(0);
+
         if (! $subtitle->is_embedded) {
             return response()->json([
                 'message' => 'Only embedded subtitle tracks can be extracted.',
+            ], 422);
+        }
+
+        if (EmbeddedSubtitleDetectorService::isBitmapCodec((string) $subtitle->format)) {
+            return response()->json([
+                'message' => 'Image-based bitmap subtitles (PGS/DVD) cannot be extracted as text without OCR.',
             ], 422);
         }
 

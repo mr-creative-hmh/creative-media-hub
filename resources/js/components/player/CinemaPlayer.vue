@@ -8,6 +8,7 @@ import {
     nextTick,
 } from 'vue';
 import { usePage } from '@inertiajs/vue3';
+import { Loader2 } from '@lucide/vue';
 import { useI18n } from '@/i18n/useI18n';
 import { playerItemTitle } from '@/lib/mediaTitle';
 import { useToast } from '@/composables/useToast';
@@ -185,6 +186,7 @@ const audioPipeline = useCinemaAudioPipeline({
 // Subtitles Composable
 const subtitles = useCinemaSubtitles({
     onToast: (msg) => toast.info(msg),
+    getCurrentTime: () => playback.currentTime.value,
     onAssScript: (script) =>
         script === null
             ? assRenderer.hide().then(() => false)
@@ -306,6 +308,7 @@ const changeActiveMedia = (newItem: any) => {
     playback.engineMode.value = nextMode;
     playback.isRemuxStream.value = nextMode !== 'direct';
 
+    subtitles.cleanup();
     subtitles.selectedSubtitleId.value = 'off';
     void assRenderer.hide();
     subtitles.parsedCues.value = [];
@@ -571,6 +574,7 @@ onBeforeUnmount(() => {
     clearTimeout(touchFeedbackTimer);
     clearTimeout(centerPlayTimer);
     resumeBannerCountdown.cancel();
+    subtitles.cleanup();
     window.removeEventListener('keydown', showControlsTemporarily);
     playback.savePlaybackProgress();
 });
@@ -761,6 +765,18 @@ onBeforeUnmount(() => {
                 </button>
             </div>
         </div>
+
+        <!-- Subtitle Loading Indicator -->
+        <Transition name="fade">
+            <div
+                v-if="subtitles.isFetchingSubtitle.value"
+                role="status"
+                class="pointer-events-none absolute top-20 right-6 z-30 flex items-center gap-2 rounded-full border border-white/15 bg-black/70 px-3.5 py-1.5 text-xs font-semibold text-white/90 shadow-lg backdrop-blur-md"
+            >
+                <Loader2 class="h-3.5 w-3.5 animate-spin" />
+                <span>{{ t('player.loading_subtitles') }}</span>
+            </div>
+        </Transition>
 
         <!-- Subtitle Overlay -->
         <CinemaSubtitleOverlay

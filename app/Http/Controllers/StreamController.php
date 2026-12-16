@@ -105,6 +105,8 @@ class StreamController extends Controller
      */
     public function streamSubtitle(Subtitle $subtitle, Request $request): SymfonyResponse
     {
+        @set_time_limit(0);
+
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
@@ -117,6 +119,8 @@ class StreamController extends Controller
      */
     public function streamSubtitleAss(Subtitle $subtitle): SymfonyResponse
     {
+        @set_time_limit(0);
+
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }

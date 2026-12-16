@@ -5,8 +5,10 @@ namespace App\Services\Streaming;
 use App\Models\Subtitle;
 use App\Services\Subtitles\EmbeddedSubtitleDetectorService;
 use App\Services\Subtitles\SubtitleLanguageDetectorService;
+use App\Support\BackgroundArtisan;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 
 class SubtitleStreamService
@@ -26,6 +28,16 @@ class SubtitleStreamService
 
         // Check if subtitle is embedded inside video container
         if ($subtitle->is_embedded || str_starts_with($path ?? '', 'embedded:')) {
+            if (EmbeddedSubtitleDetectorService::isBitmapCodec($subtitle->format)) {
+                return response('', 422, [
+                    'Content-Type' => 'text/plain; charset=utf-8',
+                    'Access-Control-Allow-Origin' => '*',
+                    'Access-Control-Expose-Headers' => 'X-Subtitle-Reason',
+                    'X-Subtitle-Reason' => 'bitmap_unsupported',
+                    'Cache-Control' => 'private, max-age=300',
+                ]);
+            }
+
             $parts = explode(':', $path ?? '', 3);
             $streamIndex = isset($parts[1]) ? (int) $parts[1] : 0;
             $videoPath = $parts[2] ?? '';
@@ -39,13 +51,84 @@ class SubtitleStreamService
             }
 
             if ($videoPath && File::exists($videoPath)) {
+                $exposedHeaders = 'X-Subtitle-Partial, X-Subtitle-Cached, X-Subtitle-Window-Start, X-Subtitle-Window-End, X-Subtitle-Reason';
+                $isCached = $this->embeddedSubDetector->hasValidCachedWebVtt($videoPath, $streamIndex);
+
+                if ($isCached) {
+                    $rawVtt = $this->embeddedSubDetector->extractToWebVtt($videoPath, $streamIndex, $subtitle->format ?? 'srt');
+                    $vtt = $this->convertToCleanWebVTT($rawVtt, $subtitle->format ?? 'srt', $startSeconds);
+
+                    return response($vtt, 200, [
+                        'Content-Type' => 'text/vtt; charset=utf-8',
+                        'Access-Control-Allow-Origin' => '*',
+                        'Access-Control-Expose-Headers' => $exposedHeaders,
+                        'Cache-Control' => 'private, max-age=300',
+                        'ETag' => '"'.sha1($vtt).'"',
+                        'X-Subtitle-Partial' => '0',
+                        'X-Subtitle-Cached' => '1',
+                    ]);
+                }
+
+                if ($request->boolean('only_if_cached')) {
+                    return response('', 204, [
+                        'Content-Type' => 'text/plain; charset=utf-8',
+                        'Access-Control-Allow-Origin' => '*',
+                        'Access-Control-Expose-Headers' => $exposedHeaders,
+                        'Cache-Control' => 'no-cache, no-store, must-revalidate',
+                        'X-Subtitle-Partial' => '1',
+                        'X-Subtitle-Cached' => '0',
+                    ]);
+                }
+
+                if ($request->boolean('window')) {
+                    $atSeconds = max(0.0, (float) $request->query('at', 0));
+                    $windowDuration = 420;
+                    $windowStart = max(0.0, floor($atSeconds) - 10.0);
+                    $windowEnd = $windowStart + $windowDuration;
+
+                    if (config('media.background_worker', true) && ! app()->runningUnitTests() && Cache::add("sub_bg_extract_{$subtitle->id}", true, 120)) {
+                        app(BackgroundArtisan::class)->run('subtitles:extract-embedded', [
+                            'subtitle' => (string) $subtitle->id,
+                            '--siblings' => true,
+                        ]);
+                    }
+
+                    $rawVtt = $this->embeddedSubDetector->extractWindowToWebVtt($videoPath, $streamIndex, $atSeconds, $windowDuration);
+                    $vtt = $rawVtt !== '' ? $this->convertToCleanWebVTT($rawVtt, $subtitle->format ?? 'srt', $startSeconds) : "WEBVTT\n\n";
+
+                    return response($vtt, 200, [
+                        'Content-Type' => 'text/vtt; charset=utf-8',
+                        'Access-Control-Allow-Origin' => '*',
+                        'Access-Control-Expose-Headers' => $exposedHeaders,
+                        'Cache-Control' => 'no-cache, no-store, must-revalidate',
+                        'X-Subtitle-Partial' => '1',
+                        'X-Subtitle-Cached' => '0',
+                        'X-Subtitle-Window-Start' => (string) $windowStart,
+                        'X-Subtitle-Window-End' => (string) $windowEnd,
+                    ]);
+                }
+
                 $rawVtt = $this->embeddedSubDetector->extractToWebVtt($videoPath, $streamIndex, $subtitle->format ?? 'srt');
+                if ($rawVtt === '') {
+                    return response('', 422, [
+                        'Content-Type' => 'text/plain; charset=utf-8',
+                        'Access-Control-Allow-Origin' => '*',
+                        'Access-Control-Expose-Headers' => $exposedHeaders,
+                        'X-Subtitle-Reason' => 'extraction_failed',
+                        'Cache-Control' => 'no-cache, no-store, must-revalidate',
+                    ]);
+                }
+
                 $vtt = $this->convertToCleanWebVTT($rawVtt, $subtitle->format ?? 'srt', $startSeconds);
 
                 return response($vtt, 200, [
                     'Content-Type' => 'text/vtt; charset=utf-8',
                     'Access-Control-Allow-Origin' => '*',
-                    'Cache-Control' => 'no-cache, no-store, must-revalidate',
+                    'Access-Control-Expose-Headers' => $exposedHeaders,
+                    'Cache-Control' => 'private, max-age=300',
+                    'ETag' => '"'.sha1($vtt).'"',
+                    'X-Subtitle-Partial' => '0',
+                    'X-Subtitle-Cached' => '1',
                 ]);
             }
         }
@@ -100,6 +183,12 @@ class SubtitleStreamService
      */
     public function streamAssSubtitle(Subtitle $subtitle): Response
     {
+        abort_if(
+            $subtitle->is_embedded && EmbeddedSubtitleDetectorService::isBitmapCodec($subtitle->format),
+            404,
+            'Not an ASS subtitle.',
+        );
+
         $path = (string) $subtitle->file_path;
         $script = null;
 

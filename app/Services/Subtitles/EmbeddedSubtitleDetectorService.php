@@ -3,11 +3,47 @@
 namespace App\Services\Subtitles;
 
 use App\Services\Media\FfmpegLocatorService;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 
 class EmbeddedSubtitleDetectorService
 {
+    /**
+     * Image-based subtitle codecs that cannot be transcoded to WebVTT text by FFmpeg without OCR.
+     *
+     * @var list<string>
+     */
+    public const BITMAP_CODECS = [
+        'hdmv_pgs_subtitle',
+        'pgs',
+        'dvd_subtitle',
+        'dvb_subtitle',
+        'xsub',
+        'vobsub',
+    ];
+
+    public static function isBitmapCodec(?string $codec): bool
+    {
+        $normalized = strtolower(trim((string) $codec));
+        if ($normalized === '') {
+            return false;
+        }
+
+        if (in_array($normalized, self::BITMAP_CODECS, true)) {
+            return true;
+        }
+
+        foreach (['pgs', 'dvd_subtitle', 'dvb_subtitle', 'vobsub', 'xsub'] as $token) {
+            if (str_contains($normalized, $token)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * @var array<mixed>
      */
@@ -160,35 +196,262 @@ class EmbeddedSubtitleDetectorService
         return [];
     }
 
-    public function extractToWebVtt(string $videoPath, int $streamIndex, string $format = 'srt'): string
+    public function webVttCachePath(string $videoPath, int $streamIndex): string
     {
         $cacheDir = storage_path('app/subtitles/cache');
+        $mtime = @filemtime($videoPath) ?: 0;
+        $cacheKey = md5($videoPath.'_'.$streamIndex.'_'.$mtime);
+
+        return "{$cacheDir}/{$cacheKey}.vtt";
+    }
+
+    public function isValidWebVttContent(string $vtt): bool
+    {
+        $trimmed = ltrim($vtt, "\xEF\xBB\xBF \t\r\n");
+
+        return str_starts_with($trimmed, 'WEBVTT') && str_contains($vtt, '-->');
+    }
+
+    public function hasValidCachedWebVtt(string $videoPath, int $streamIndex): bool
+    {
+        $cacheFile = $this->webVttCachePath($videoPath, $streamIndex);
+        if (! File::exists($cacheFile) || File::size($cacheFile) <= 20) {
+            return false;
+        }
+
+        $sample = @file_get_contents($cacheFile, false, null, 0, 8192);
+        if ($sample === false) {
+            return false;
+        }
+
+        if ($this->isValidWebVttContent($sample)) {
+            return true;
+        }
+
+        $full = @file_get_contents($cacheFile);
+
+        return is_string($full) && $this->isValidWebVttContent($full);
+    }
+
+    protected function writeCacheAtomically(string $cacheFile, string $content): void
+    {
+        $cacheDir = dirname($cacheFile);
         if (! File::isDirectory($cacheDir)) {
             File::makeDirectory($cacheDir, 0755, true, true);
         }
 
-        $cacheKey = md5($videoPath.'_'.$streamIndex.'_'.filemtime($videoPath));
-        $cacheFile = "{$cacheDir}/{$cacheKey}.vtt";
+        $tmpFile = $cacheFile.'.tmp.'.bin2hex(random_bytes(4));
+        if (@file_put_contents($tmpFile, $content) !== false) {
+            if (@rename($tmpFile, $cacheFile)) {
+                return;
+            }
+            @unlink($tmpFile);
+        }
 
-        if (File::exists($cacheFile) && filesize($cacheFile) > 20) {
+        File::put($cacheFile, $content);
+    }
+
+    public function extractToWebVtt(string $videoPath, int $streamIndex, string $format = 'srt'): string
+    {
+        if (self::isBitmapCodec($format) || ! File::exists($videoPath)) {
+            return '';
+        }
+
+        $cacheFile = $this->webVttCachePath($videoPath, $streamIndex);
+
+        if ($this->hasValidCachedWebVtt($videoPath, $streamIndex)) {
+            return File::get($cacheFile);
+        }
+
+        $lock = Cache::lock('sub_extract_'.md5($videoPath.'_'.$streamIndex), 300);
+
+        try {
+            $lock->block(120);
+
+            return $this->performLockedWebVttExtraction($videoPath, $streamIndex, $cacheFile);
+        } catch (LockTimeoutException) {
+            return '';
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Run WebVTT extraction under a per-track lock, re-checking the disk cache first so concurrent
+     * requests reuse what the previous lock holder just wrote.
+     */
+    protected function performLockedWebVttExtraction(string $videoPath, int $streamIndex, string $cacheFile): string
+    {
+        if ($this->hasValidCachedWebVtt($videoPath, $streamIndex)) {
             return File::get($cacheFile);
         }
 
         $vtt = $this->extractViaFfmpeg($videoPath, $streamIndex);
 
-        if (empty($vtt) || ! str_starts_with(trim($vtt), 'WEBVTT')) {
+        if (! is_string($vtt) || ! $this->isValidWebVttContent($vtt)) {
             $vtt = $this->extractMatroskaBlocksToVtt($videoPath, $streamIndex);
         }
 
-        if (empty($vtt)) {
-            $vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:05.000\n[Embedded Subtitle Track Active]\n\n";
+        $vtt = app(SubtitleLanguageDetectorService::class)->sanitizeToUtf8((string) $vtt);
+
+        if (! $this->isValidWebVttContent($vtt)) {
+            // Clean any legacy empty/poison cache artifact so it does not shadow future extraction.
+            if (File::exists($cacheFile) && File::size($cacheFile) <= 20) {
+                @File::delete($cacheFile);
+            }
+
+            return '';
+        }
+
+        $this->writeCacheAtomically($cacheFile, $vtt);
+
+        return $vtt;
+    }
+
+    /**
+     * Extract a short time-windowed WebVTT slice around $atSeconds (keeping original container timestamps
+     * via -copyts so playback and seeks remain 100% synced while the full cache builds in background).
+     */
+    public function extractWindowToWebVtt(string $videoPath, int $streamIndex, float $atSeconds = 0.0, int $durationSeconds = 420): string
+    {
+        if (! File::exists($videoPath)) {
+            return '';
+        }
+
+        $ffmpegBin = FfmpegLocatorService::getFfmpegPath();
+        if (! $ffmpegBin) {
+            return '';
+        }
+
+        $seekStart = max(0.0, floor($atSeconds) - 10.0);
+        $cmd = $seekStart > 0
+            ? [
+                $ffmpegBin, '-nostats', '-loglevel', 'error', '-hide_banner',
+                '-ss', (string) $seekStart, '-t', (string) $durationSeconds, '-copyts',
+                '-i', $videoPath, '-vn', '-an', '-dn', '-map', "0:s:{$streamIndex}", '-f', 'webvtt', '-',
+            ]
+            : [
+                $ffmpegBin, '-nostats', '-loglevel', 'error', '-hide_banner',
+                '-i', $videoPath, '-t', (string) $durationSeconds,
+                '-vn', '-an', '-dn', '-map', "0:s:{$streamIndex}", '-f', 'webvtt', '-',
+            ];
+
+        $extract = Process::timeout(60)->run($cmd);
+        $vtt = $extract->successful() ? $extract->output() : '';
+        if ($vtt === '') {
+            return '';
         }
 
         $vtt = app(SubtitleLanguageDetectorService::class)->sanitizeToUtf8($vtt);
 
-        File::put($cacheFile, $vtt);
+        return $this->isValidWebVttContent($vtt) ? $vtt : '';
+    }
 
-        return $vtt;
+    /**
+     * Extract multiple subtitle streams from a video to WebVTT cache in a single FFmpeg sequential pass.
+     *
+     * @param  list<int>  $streamIndexes
+     */
+    public function extractMultipleToWebVttCache(string $videoPath, array $streamIndexes): int
+    {
+        if (! File::exists($videoPath)) {
+            return 0;
+        }
+
+        $ffmpegBin = FfmpegLocatorService::getFfmpegPath();
+        if (! $ffmpegBin) {
+            return 0;
+        }
+
+        $pending = [];
+        foreach (array_values(array_unique(array_map('intval', $streamIndexes))) as $idx) {
+            if ($idx >= 0 && ! $this->hasValidCachedWebVtt($videoPath, $idx)) {
+                $pending[] = $idx;
+            }
+        }
+
+        if ($pending === []) {
+            return 0;
+        }
+
+        $lock = Cache::lock('sub_extract_video_'.md5($videoPath), 600);
+        if (! $lock->get()) {
+            return 0;
+        }
+
+        $tempTargets = [];
+        try {
+            $cacheDir = storage_path('app/subtitles/cache');
+            if (! File::isDirectory($cacheDir)) {
+                File::makeDirectory($cacheDir, 0755, true, true);
+            }
+
+            $cmd = [$ffmpegBin, '-nostats', '-loglevel', 'error', '-hide_banner', '-i', $videoPath, '-vn', '-an', '-dn'];
+
+            foreach ($pending as $idx) {
+                if ($this->hasValidCachedWebVtt($videoPath, $idx)) {
+                    continue;
+                }
+                $targetFile = $this->webVttCachePath($videoPath, $idx);
+                $tmpFile = $targetFile.'.tmp.'.bin2hex(random_bytes(4));
+                $tempTargets[$idx] = ['target' => $targetFile, 'tmp' => $tmpFile];
+                $cmd[] = '-map';
+                $cmd[] = "0:s:{$idx}";
+                $cmd[] = '-f';
+                $cmd[] = 'webvtt';
+                $cmd[] = '-y';
+                $cmd[] = $tmpFile;
+            }
+
+            if ($tempTargets === []) {
+                return 0;
+            }
+
+            Process::timeout(600)->run($cmd);
+
+            $sanitizer = app(SubtitleLanguageDetectorService::class);
+            $extractedCount = 0;
+
+            foreach ($tempTargets as $paths) {
+                $tmpFile = $paths['tmp'];
+                $targetFile = $paths['target'];
+
+                if (! File::exists($tmpFile) || File::size($tmpFile) <= 20) {
+                    @File::delete($tmpFile);
+
+                    continue;
+                }
+
+                $raw = File::get($tmpFile);
+                $clean = $sanitizer->sanitizeToUtf8($raw);
+                if (! $this->isValidWebVttContent($clean)) {
+                    @File::delete($tmpFile);
+
+                    continue;
+                }
+
+                if ($clean !== $raw) {
+                    File::put($tmpFile, $clean);
+                }
+
+                if (@rename($tmpFile, $targetFile)) {
+                    $extractedCount++;
+                } else {
+                    $this->writeCacheAtomically($targetFile, $clean);
+                    @File::delete($tmpFile);
+                    $extractedCount++;
+                }
+            }
+
+            return $extractedCount;
+        } finally {
+            foreach ($tempTargets as $paths) {
+                if (File::exists($paths['tmp'])) {
+                    @File::delete($paths['tmp']);
+                }
+            }
+            $lock->release();
+        }
     }
 
     /**
@@ -258,7 +521,7 @@ class EmbeddedSubtitleDetectorService
 
         $extract = Process::timeout(300)->run([
             $ffmpegBin, '-nostats', '-loglevel', 'error', '-hide_banner',
-            '-i', $videoPath, '-map', "0:s:{$streamIndex}", '-c:s', 'copy', '-f', 'ass', '-',
+            '-i', $videoPath, '-vn', '-an', '-dn', '-map', "0:s:{$streamIndex}", '-c:s', 'copy', '-f', 'ass', '-',
         ]);
         $script = $extract->successful() ? $extract->output() : '';
 
@@ -267,7 +530,7 @@ class EmbeddedSubtitleDetectorService
         }
 
         $script = app(SubtitleLanguageDetectorService::class)->sanitizeToUtf8($script);
-        File::put($cacheFile, $script);
+        $this->writeCacheAtomically($cacheFile, $script);
 
         return $script;
     }
@@ -279,7 +542,10 @@ class EmbeddedSubtitleDetectorService
             return null;
         }
 
-        $extract = Process::timeout(300)->run([$ffmpegBin, '-nostats', '-loglevel', 'error', '-hide_banner', '-i', $videoPath, '-map', "0:s:{$streamIndex}", '-f', 'webvtt', '-']);
+        $extract = Process::timeout(300)->run([
+            $ffmpegBin, '-nostats', '-loglevel', 'error', '-hide_banner',
+            '-i', $videoPath, '-vn', '-an', '-dn', '-map', "0:s:{$streamIndex}", '-f', 'webvtt', '-',
+        ]);
         $vtt = $extract->successful() ? $extract->output() : null;
 
         return $vtt ?: null;

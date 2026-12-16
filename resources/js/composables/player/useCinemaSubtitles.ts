@@ -14,6 +14,8 @@ export interface SubtitleItem {
     language_name: string;
     format: string;
     is_embedded?: boolean;
+    is_bitmap?: boolean;
+    is_cached?: boolean;
     file_path?: string;
     is_default?: boolean | number;
     source_type?: 'external' | 'ai_translated' | 'embedded';
@@ -28,6 +30,7 @@ export interface CueItem {
 
 export interface UseCinemaSubtitlesOptions {
     onToast?: (message: string) => void;
+    getCurrentTime?: () => number;
     /**
      * Styled (ASS/SSA) script for the selected track, or null to stop styled rendering.
      * Resolves true when the script is being rendered; false falls back to plain text.
@@ -82,6 +85,34 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
     const isTranslatingSubtitle = ref<boolean>(false);
     const isSavingSubtitleDelay = ref<boolean>(false);
     let lastKnownTime = 0;
+    let activeController: AbortController | null = null;
+    let loadGeneration = 0;
+    let partialUpgradeTimer: ReturnType<typeof setTimeout> | undefined;
+    let seekWindowDebounceTimer: ReturnType<typeof setTimeout> | undefined;
+    let partialState: {
+        subId: number | string;
+        start: number;
+        end: number;
+    } | null = null;
+
+    const clearAsyncTimers = (): void => {
+        if (partialUpgradeTimer) {
+            clearTimeout(partialUpgradeTimer);
+            partialUpgradeTimer = undefined;
+        }
+        if (seekWindowDebounceTimer) {
+            clearTimeout(seekWindowDebounceTimer);
+            seekWindowDebounceTimer = undefined;
+        }
+    };
+
+    const cleanup = (): void => {
+        loadGeneration++;
+        activeController?.abort();
+        activeController = null;
+        partialState = null;
+        clearAsyncTimers();
+    };
 
     const subtitleFontSize = ref<SubtitleFontSize>(
         (localStorage.getItem('cinema_subtitle_size') as SubtitleFontSize) ||
@@ -198,20 +229,119 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
 
         // Subtitle delay is applied to the time search
         const adjustedTime = timeSec + subtitleDelay.value;
-        const active = parsedCues.value.find(
+        const activeCues = parsedCues.value.filter(
             (c) => adjustedTime >= c.start && adjustedTime <= c.end,
         );
-        activeCueText.value = active ? active.text : '';
+        activeCueText.value = activeCues
+            .map((c) => c.text)
+            .filter(Boolean)
+            .join('<br>');
+
+        // If viewing a temporary windowed slice before full background extraction completes,
+        // automatically fetch a centered window when the user seeks outside the buffered range.
+        if (
+            partialState &&
+            String(partialState.subId) === String(selectedSubtitleId.value) &&
+            (timeSec < partialState.start + 2 ||
+                timeSec > partialState.end - 15)
+        ) {
+            const targetSubId = partialState.subId;
+            if (!seekWindowDebounceTimer) {
+                seekWindowDebounceTimer = setTimeout(() => {
+                    seekWindowDebounceTimer = undefined;
+                    if (
+                        String(selectedSubtitleId.value) === String(targetSubId)
+                    ) {
+                        void loadSubtitleTrack(targetSubId, false, {
+                            silent: true,
+                            atSeconds: lastKnownTime,
+                        });
+                    }
+                }, 350);
+            }
+        }
+    };
+
+    const schedulePartialUpgradePoll = (
+        subId: number | string,
+        gen: number,
+        attempt: number = 0,
+    ): void => {
+        if (
+            attempt >= 30 ||
+            gen !== loadGeneration ||
+            String(selectedSubtitleId.value) !== String(subId)
+        ) {
+            return;
+        }
+
+        partialUpgradeTimer = setTimeout(async () => {
+            if (
+                gen !== loadGeneration ||
+                String(selectedSubtitleId.value) !== String(subId)
+            ) {
+                return;
+            }
+
+            try {
+                const res = await fetch(
+                    `/stream/subtitles/${subId}?only_if_cached=1`,
+                    { signal: activeController?.signal },
+                );
+                if (
+                    gen !== loadGeneration ||
+                    String(selectedSubtitleId.value) !== String(subId)
+                ) {
+                    return;
+                }
+
+                if (
+                    res.status === 200 &&
+                    res.headers.get('X-Subtitle-Partial') === '0'
+                ) {
+                    const content = await res.text();
+                    if (gen !== loadGeneration) {
+                        return;
+                    }
+                    parsedCues.value = parseWebVTTContent(content);
+                    partialState = null;
+                    const track = availableSubtitles.value.find(
+                        (s) => String(s.id) === String(subId),
+                    );
+                    if (track) {
+                        track.is_cached = true;
+                    }
+                    updateActiveCue(
+                        options?.getCurrentTime?.() ?? lastKnownTime,
+                    );
+                    return;
+                }
+            } catch (e) {
+                if ((e as { name?: string })?.name === 'AbortError') {
+                    return;
+                }
+            }
+
+            schedulePartialUpgradePoll(subId, gen, attempt + 1);
+        }, 4000);
     };
 
     const loadSubtitleTrack = async (
         subId: number | string,
         isManualSelection: boolean = true,
+        loadOpts?: { silent?: boolean; atSeconds?: number },
     ) => {
+        const silent = Boolean(loadOpts?.silent);
+        const gen = ++loadGeneration;
+        activeController?.abort();
+        activeController = null;
+        clearAsyncTimers();
+
         if (subId === 'off') {
             selectedSubtitleId.value = 'off';
             parsedCues.value = [];
             activeCueText.value = '';
+            partialState = null;
             void options?.onAssScript?.(null);
             if (isManualSelection) {
                 try {
@@ -221,27 +351,53 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
             return;
         }
 
+        const track = availableSubtitles.value.find(
+            (s) => String(s.id) === String(subId),
+        );
+
+        if (track?.is_bitmap) {
+            parsedCues.value = [];
+            activeCueText.value = '';
+            partialState = null;
+            void options?.onAssScript?.(null);
+            if (!silent) {
+                options?.onToast?.(t('player.subtitle_bitmap_unsupported'));
+            }
+            return;
+        }
+
+        const controller = new AbortController();
+        activeController = controller;
+
         selectedSubtitleId.value = subId;
-        isFetchingSubtitle.value = true;
+        if (!silent) {
+            isFetchingSubtitle.value = true;
+        }
+
         try {
             // Styled tracks keep their colours, fonts and positions when the renderer can run.
-            const track = availableSubtitles.value.find(
-                (s) => String(s.id) === String(subId),
-            );
             if (
                 options?.onAssScript &&
                 STYLED_FORMATS.includes(String(track?.format).toLowerCase())
             ) {
                 const assRes = await fetch(`/stream/subtitles/${subId}/ass`, {
                     cache: 'no-cache',
+                    signal: controller.signal,
                 });
+                if (gen !== loadGeneration || controller.signal.aborted) {
+                    return;
+                }
                 const script = assRes.ok ? await assRes.text() : '';
                 if (
                     hasRichAssStyling(script) &&
                     (await options.onAssScript(script))
                 ) {
+                    if (gen !== loadGeneration) {
+                        return;
+                    }
                     parsedCues.value = [];
                     activeCueText.value = '';
+                    partialState = null;
                     if (isManualSelection) {
                         try {
                             localStorage.setItem(
@@ -255,10 +411,61 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
             }
             void options?.onAssScript?.(null);
 
-            const res = await fetch(`/stream/subtitles/${subId}`);
+            const useWindow = Boolean(track?.is_embedded && !track?.is_cached);
+            const atSeconds =
+                loadOpts?.atSeconds ??
+                options?.getCurrentTime?.() ??
+                lastKnownTime;
+            const url = useWindow
+                ? `/stream/subtitles/${subId}?window=1&at=${Math.max(0, Math.floor(atSeconds))}`
+                : `/stream/subtitles/${subId}`;
+
+            const res = await fetch(url, { signal: controller.signal });
+            if (gen !== loadGeneration || controller.signal.aborted) {
+                return;
+            }
+
+            if (!res.ok) {
+                const reason = res.headers.get('X-Subtitle-Reason');
+                parsedCues.value = [];
+                activeCueText.value = '';
+                partialState = null;
+                if (!silent) {
+                    options?.onToast?.(
+                        reason === 'bitmap_unsupported'
+                            ? t('player.subtitle_bitmap_unsupported')
+                            : t('player.subtitle_load_failed'),
+                    );
+                }
+                return;
+            }
+
             const content = await res.text();
+            if (gen !== loadGeneration || controller.signal.aborted) {
+                return;
+            }
+
             parsedCues.value = parseWebVTTContent(content);
-            updateActiveCue(lastKnownTime);
+            updateActiveCue(options?.getCurrentTime?.() ?? lastKnownTime);
+
+            if (res.headers.get('X-Subtitle-Partial') === '1') {
+                partialState = {
+                    subId,
+                    start: Number(
+                        res.headers.get('X-Subtitle-Window-Start') ?? 0,
+                    ),
+                    end: Number(
+                        res.headers.get('X-Subtitle-Window-End') ?? 420,
+                    ),
+                };
+                schedulePartialUpgradePoll(subId, gen);
+            } else {
+                partialState = null;
+                if (track) {
+                    track.is_cached = true;
+                }
+            }
+
             // Clear explicit 'off' preference only on manual selection; never pollute with English fallback
             if (isManualSelection) {
                 try {
@@ -266,9 +473,17 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
                 } catch {}
             }
         } catch (e) {
+            if ((e as { name?: string })?.name === 'AbortError') {
+                return;
+            }
             console.error('Failed to load subtitle track:', e);
+            if (!silent) {
+                options?.onToast?.(t('player.subtitle_load_failed'));
+            }
         } finally {
-            isFetchingSubtitle.value = false;
+            if (gen === loadGeneration) {
+                isFetchingSubtitle.value = false;
+            }
         }
     };
 
@@ -320,29 +535,34 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
             return null;
         }
 
+        const playableTracks = tracks.filter((s) => !s.is_bitmap);
+        if (playableTracks.length === 0) {
+            return null;
+        }
+
         // 1. Strict Arabic priority (prefer external/downloaded or AI-translated Arabic first)
-        const arabicExternal = tracks.find(
+        const arabicExternal = playableTracks.find(
             (s) => isArabicSubtitle(s) && !s.is_embedded,
         );
         if (arabicExternal) return arabicExternal;
 
-        const arabicTrack = tracks.find((s) => isArabicSubtitle(s));
+        const arabicTrack = playableTracks.find((s) => isArabicSubtitle(s));
         if (arabicTrack) return arabicTrack;
 
         // 2. English fallback priority when Arabic is unavailable
-        const englishExternal = tracks.find(
+        const englishExternal = playableTracks.find(
             (s) => isEnglishSubtitle(s) && !s.is_embedded,
         );
         if (englishExternal) return englishExternal;
 
-        const englishTrack = tracks.find((s) => isEnglishSubtitle(s));
+        const englishTrack = playableTracks.find((s) => isEnglishSubtitle(s));
         if (englishTrack) return englishTrack;
 
-        // 3. Default flag or first track
-        const defaultTrack = tracks.find((s) => s.is_default);
+        // 3. Default flag or first playable track
+        const defaultTrack = playableTracks.find((s) => s.is_default);
         if (defaultTrack) return defaultTrack;
 
-        return tracks[0];
+        return playableTracks[0];
     };
 
     const autoSelectAndLoadSubtitle = async (tracks: SubtitleItem[]) => {
@@ -543,5 +763,6 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
         fetchSubtitlesForMedia,
         translateSubtitleToArabic,
         saveSubtitleDelayToFile,
+        cleanup,
     };
 }
