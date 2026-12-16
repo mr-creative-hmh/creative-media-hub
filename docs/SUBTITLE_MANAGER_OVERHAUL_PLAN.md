@@ -78,4 +78,4 @@ Audited across **748** movies and **5,041** episodes (`6,104` embedded + `2,115`
 
 - [x] **4.1** Upgrade `CinemaSubtitlesModal.vue` & `useCinemaSubtitles.ts`: pin Arabic/English/active tracks at top, collapse remaining languages into `"Other Languages (N)"` (for 38-track shows like Reacher), add `"Save Delay to File"` for external tracks.
 - [x] **4.2** Player & E2E verification, full CI suite (`composer ci:check`), `npm run build`, commit & push.
-- [ ] **4.3** Build final delta update package ZIP in `dist/` containing all updated files, `public/build/`, PWA files, and an automated `Apply-Update.bat` / `Apply-Update.ps1` script that clears caches, runs migrations (if any), and executes `php artisan subtitles:repair-library --fix` on the other copy of the application safely.
+- [x] **4.3** Build final delta update package ZIP in `dist/` containing all updated files, `public/build/`, PWA files, and an automated `Apply-Update.bat` / `Apply-Update.ps1` script that clears caches, runs migrations (if any), and executes `php artisan subtitles:repair-library --fix` on the other copy of the application safely.
