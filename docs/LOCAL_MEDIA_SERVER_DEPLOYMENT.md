@@ -114,11 +114,11 @@ This downloads the official `frankenphp-windows-x86_64.zip` into `bin/frankenphp
 
 ## Step 3.5: Choose Your Windows Runtime (Herd Dev vs PHP vs Native FrankenPHP)
 
-| Runtime Option                  | Idle RAM     | Concurrency & Speed | Setup Command                                       |
-| :------------------------------ | :----------- | :------------------ | :-------------------------------------------------- |
-| **Native FrankenPHP (Recommended)** | ~60–100 MB   | Multi-threaded PHP-ZTS + Caddy zstd/gzip + OPcache JIT | `powershell -File scripts\setup-frankenphp.ps1` |
-| **`php artisan serve` Fallback** | ~80–120 MB  | Single-threaded PHP built-in server + OPcache INI | Bundled in `Start-CreativeMediaHub.bat`             |
-| **Laravel Herd + Vite Dev**     | ~500 MB–2 GB | Heavy Nginx + `php-cgi` + Node dev workers (best only for active code editing) | `composer run dev` |
+| Runtime Option                      | Idle RAM     | Concurrency & Speed                                                            | Setup Command                                   |
+| :---------------------------------- | :----------- | :----------------------------------------------------------------------------- | :---------------------------------------------- |
+| **Native FrankenPHP (Recommended)** | ~60–100 MB   | Multi-threaded PHP-ZTS + Caddy zstd/gzip + OPcache JIT                         | `powershell -File scripts\setup-frankenphp.ps1` |
+| **`php artisan serve` Fallback**    | ~80–120 MB   | Single-threaded PHP built-in server + OPcache INI                              | Bundled in `Start-CreativeMediaHub.bat`         |
+| **Laravel Herd + Vite Dev**         | ~500 MB–2 GB | Heavy Nginx + `php-cgi` + Node dev workers (best only for active code editing) | `composer run dev`                              |
 
 To switch to **Native Windows FrankenPHP** and enable 1-click **Standalone App Window Mode** (borderless Edge/Chrome app window with 30-day persistent profile sessions and zero browser clutter):
 

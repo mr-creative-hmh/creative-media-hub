@@ -19,8 +19,10 @@ class RuntimeConfigurationTest extends TestCase
 
         $caddyContent = File::get($caddyfile);
         $this->assertStringContainsString('auto_https off', $caddyContent);
+        $this->assertStringContainsString('{$SERVER_NAME:http://:8088}', $caddyContent);
         $this->assertStringContainsString('encode zstd gzip', $caddyContent);
         $this->assertStringContainsString('php_server', $caddyContent);
+        $this->assertStringNotContainsString('try_files {path}', $caddyContent);
         $this->assertStringContainsString('X-Accel-Buffering "no"', $caddyContent);
 
         $iniContent = File::get($phpIni);
@@ -45,8 +47,14 @@ class RuntimeConfigurationTest extends TestCase
         $startContent = File::get($startBat);
         $this->assertStringContainsString('frankenphp.exe', $startContent);
         $this->assertStringContainsString('Caddyfile', $startContent);
-        $this->assertStringContainsString('--app=', $startContent);
+        $this->assertStringContainsString('http://127.0.0.1:%PORT%', $startContent);
+        $this->assertStringContainsString('PHPRC', $startContent);
+        $this->assertStringContainsString('--app=%URL%', $startContent);
         $this->assertStringContainsString('--lan', $startContent);
+
+        $setupContent = File::get($setupPs1);
+        $this->assertStringContainsString('extension=pdo_sqlite', $setupContent);
+        $this->assertStringContainsString('extension=mbstring', $setupContent);
 
         $vbsContent = File::get($vbs);
         $this->assertStringContainsString('--app --silent', $vbsContent);

@@ -8,7 +8,7 @@
 	}
 }
 
-{$SERVER_NAME::8088} {
+{$SERVER_NAME:http://:8088} {
 	root * public
 
 	encode zstd gzip
@@ -28,7 +28,5 @@
 
 	header @build_assets Cache-Control "public, max-age=31536000, immutable"
 
-	php_server {
-		try_files {path} {path}/ /index.php?{query}
-	}
+	php_server
 }

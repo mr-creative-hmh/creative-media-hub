@@ -8,14 +8,14 @@ set "HOST=127.0.0.1"
 set "LAN_MODE=0"
 set "APP_MODE=1"
 set "SILENT_MODE=0"
-set "SERVER_NAME=127.0.0.1:%PORT%"
+set "SERVER_NAME=http://127.0.0.1:%PORT%"
 
 :parse_args
 if "%~1"=="" goto done_args
 if /i "%~1"=="--lan" (
     set "LAN_MODE=1"
     set "HOST=0.0.0.0"
-    set "SERVER_NAME=:%PORT%"
+    set "SERVER_NAME=http://:%PORT%"
 )
 if /i "%~1"=="--browser" set "APP_MODE=0"
 if /i "%~1"=="--app" set "APP_MODE=1"
@@ -66,6 +66,16 @@ if "%RUNTIME_MODE%"=="" (
     set "RUNTIME_BIN=%PHP_BIN%"
 )
 
+:: Configure bundled FrankenPHP extensions INI and DLL search path
+if "%RUNTIME_MODE%"=="frankenphp" (
+    if exist "%~dp0bin\frankenphp" (
+        set "PATH=%~dp0bin\frankenphp;%PATH%"
+    )
+    if exist "%~dp0bin\frankenphp\php.ini" (
+        set "PHPRC=%~dp0bin\frankenphp"
+    )
+)
+
 :: Ensure .env and SQLite databases exist
 if not exist ".env" (
     if "%SILENT_MODE%"=="0" echo [*] Creating .env from .env.example...
@@ -91,7 +101,7 @@ if not exist "database\cache.sqlite" (
     type nul > "database\cache.sqlite"
 )
 
-:: Stop any lingering server instance before starting fresh
+:: Stop any lingering FrankenPHP server before starting fresh
 if "%RUNTIME_MODE%"=="frankenphp" (
     taskkill /F /IM frankenphp.exe >nul 2>&1
 )
@@ -104,9 +114,7 @@ if "%RUNTIME_MODE%"=="frankenphp" (
         echo [*] Runtime: Native Windows FrankenPHP ^(Caddyfile + OPcache/JIT^)
         echo [*] Opening %URL% ^(bind: %SERVER_NAME%^)
         if "%LAN_MODE%"=="1" echo [*] LAN Access enabled on port %PORT%
-    )
-    if exist "%~dp0config\php-production.ini" (
-        set "PHP_INI_SCAN_DIR=%~dp0config"
+        echo [*] Stop server anytime with Stop-CreativeMediaHub.bat or Ctrl+C.
     )
     "%RUNTIME_BIN%" run --config "%~dp0Caddyfile"
 ) else (
@@ -127,7 +135,7 @@ exit /b 0
 
 :launch_window
 if "%APP_MODE%"=="0" (
-    start "" cmd /c "timeout /t 2 /nobreak >nul & start %URL%"
+    start "" /B powershell -NoProfile -WindowStyle Hidden -Command "Start-Sleep -Seconds 2; Start-Process '%URL%'"
     exit /b 0
 )
 
@@ -138,8 +146,8 @@ if "%APP_BROWSER%"=="" if exist "%ProgramFiles%\Google\Chrome\Application\chrome
 if "%APP_BROWSER%"=="" if exist "%LocalAppData%\Google\Chrome\Application\chrome.exe" set "APP_BROWSER=%LocalAppData%\Google\Chrome\Application\chrome.exe"
 
 if "%APP_BROWSER%"=="" (
-    start "" cmd /c "timeout /t 2 /nobreak >nul & start %URL%"
+    start "" /B powershell -NoProfile -WindowStyle Hidden -Command "Start-Sleep -Seconds 2; Start-Process '%URL%'"
 ) else (
-    start "" cmd /c "timeout /t 2 /nobreak >nul & start "" "%APP_BROWSER%" --app=%URL%"
+    start "" /B powershell -NoProfile -WindowStyle Hidden -Command "Start-Sleep -Seconds 2; Start-Process -FilePath '%APP_BROWSER%' -ArgumentList '--app=%URL%'"
 )
 exit /b 0
