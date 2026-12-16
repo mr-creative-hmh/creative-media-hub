@@ -197,6 +197,10 @@ Route::middleware(['auth', 'admin', 'jobs.worker'])->group(function (): void {
     Route::post('/api/organizer/watcher/run-now', [DiskOrganizerController::class, 'runWatcherNow'])->name('api.organizer.watcher.run-now');
     Route::get('/api/organizer/offline-catalog/status', [DiskOrganizerController::class, 'getOfflineCatalogStatus'])->name('api.organizer.offline-catalog.status');
     Route::post('/api/organizer/offline-catalog/sync', [DiskOrganizerController::class, 'syncOfflineCatalog'])->name('api.organizer.offline-catalog.sync');
+    Route::get('/api/organizer/history', [DiskOrganizerController::class, 'getExecutionHistory'])->name('api.organizer.history');
+    Route::post('/api/organizer/runs/{runId}/undo', [DiskOrganizerController::class, 'undoExecutionRun'])->name('api.organizer.runs.undo');
+    Route::get('/api/organizer/audit-library', [DiskOrganizerController::class, 'auditLibrary'])->name('api.organizer.audit-library');
+    Route::post('/api/organizer/audit-library/merge-series', [DiskOrganizerController::class, 'mergeSplitSeries'])->name('api.organizer.audit-library.merge-series');
 
     // 4. Metadata Studio & Match Corrections
     Route::get('/metadata', [MetadataManagementController::class, 'index'])->name('metadata.index');

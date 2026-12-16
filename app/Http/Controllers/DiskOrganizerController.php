@@ -9,6 +9,8 @@ use App\Services\Metadata\OfflineCatalogService;
 use App\Services\Metadata\OmdbProvider;
 use App\Services\Metadata\TmdbProvider;
 use App\Services\Organizer\FilesystemScannerService;
+use App\Services\Organizer\OrganizerLibraryAuditService;
+use App\Services\Organizer\OrganizerRunHistoryService;
 use App\Services\Organizer\OrganizerWatcherService;
 use App\Services\Organizer\PhysicalOrganizerService;
 use App\Services\Scanner\OrganizedFilesScanService;
@@ -240,12 +242,14 @@ class DiskOrganizerController extends Controller
             'plan' => 'required|array',
             'mode' => 'required|in:move,copy',
             'cleanup_empty_folders' => 'nullable|boolean',
+            'conflict_strategy' => 'nullable|string|in:skip,rename,overwrite,keep_higher_quality',
         ]);
 
         $state = $this->organizer->initExecution(
             $validated['plan'],
             $validated['mode'],
-            $validated['cleanup_empty_folders'] ?? true
+            $validated['cleanup_empty_folders'] ?? true,
+            $validated['conflict_strategy'] ?? 'rename'
         );
 
         return response()->json([
@@ -295,9 +299,15 @@ class DiskOrganizerController extends Controller
         $validated = $request->validate([
             'plan' => 'required|array',
             'mode' => 'required|in:move,copy',
+            'conflict_strategy' => 'nullable|string|in:skip,rename,overwrite,keep_higher_quality',
         ]);
 
-        $result = $this->organizer->execute($validated['plan'], $validated['mode']);
+        $result = $this->organizer->execute(
+            $validated['plan'],
+            $validated['mode'],
+            true,
+            $validated['conflict_strategy'] ?? 'rename'
+        );
 
         return response()->json($result);
     }
@@ -497,6 +507,76 @@ class DiskOrganizerController extends Controller
                 'tmdb_configured' => $tmdb->isConfigured(),
                 'omdb_configured' => $omdb->isConfigured(),
             ],
+        ]);
+    }
+
+    public function getExecutionHistory(OrganizerRunHistoryService $history): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'runs' => $history->listRuns(),
+        ]);
+    }
+
+    public function undoExecutionRun(string $runId, OrganizerRunHistoryService $history): JsonResponse
+    {
+        $result = $history->undoRun($runId);
+        if (! empty($result['not_found'])) {
+            return response()->json($result, 404);
+        }
+        if (! empty($result['already_undone'])) {
+            return response()->json($result, 422);
+        }
+
+        return response()->json($result, $result['success'] ? 200 : 207);
+    }
+
+    public function auditLibrary(Request $request, OrganizerLibraryAuditService $auditService): JsonResponse
+    {
+        $validated = $request->validate([
+            'library_root' => 'nullable|string',
+            'include_online' => 'nullable|boolean',
+        ]);
+
+        $root = ! empty($validated['library_root'])
+            ? (string) $validated['library_root']
+            : LibraryPaths::root();
+
+        if ($root === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Library root directory is not configured.',
+            ], 422);
+        }
+
+        return response()->json(array_merge(
+            ['success' => true],
+            $auditService->audit($root, (bool) ($validated['include_online'] ?? false))
+        ));
+    }
+
+    public function mergeSplitSeries(Request $request, OrganizerLibraryAuditService $auditService): JsonResponse
+    {
+        $validated = $request->validate([
+            'library_root' => 'nullable|string',
+            'groups' => 'nullable|array',
+        ]);
+
+        $groups = $validated['groups'] ?? null;
+        if (! is_array($groups)) {
+            $root = ! empty($validated['library_root'])
+                ? (string) $validated['library_root']
+                : LibraryPaths::root();
+            $audit = $auditService->audit($root, false);
+            $groups = $audit['split_series_folders'];
+        }
+
+        $merged = $auditService->mergeSplitSeriesFolders(array_values($groups));
+
+        return response()->json([
+            'success' => true,
+            'merged_count' => count($merged),
+            'results' => $merged,
         ]);
     }
 }

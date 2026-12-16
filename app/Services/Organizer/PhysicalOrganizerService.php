@@ -469,6 +469,7 @@ class PhysicalOrganizerService
         }
 
         $year = ! empty($parsed['year']) ? (string) $parsed['year'] : '';
+        $incomingSeriesYear = ($year !== '' && is_numeric(substr($year, 0, 4))) ? (int) substr($year, 0, 4) : null;
         $seasonNum = isset($parsed['season']) ? (int) $parsed['season'] : 1;
         $episodeNum = isset($parsed['episode']) ? (int) $parsed['episode'] : null;
 
@@ -640,6 +641,18 @@ class PhysicalOrganizerService
 
         if ($year === '' && ! empty($resolvedMeta['release_year'])) {
             $year = (string) $resolvedMeta['release_year'];
+        }
+        $effectiveMaxSeriesYear = null;
+        if ($isSeries) {
+            $range = app(SeriesFolderEvolutionService::class)->resolveEffectiveYearRange(
+                $dbSeries,
+                $incomingSeriesYear,
+                isset($resolvedMeta['end_year']) && is_numeric($resolvedMeta['end_year']) ? (int) $resolvedMeta['end_year'] : null
+            );
+            if ($range['label'] !== '') {
+                $year = $range['label'];
+            }
+            $effectiveMaxSeriesYear = $range['max_year'];
         }
         if (! empty($resolvedMeta['tmdb_id']) && empty($parsed['tmdb_id'])) {
             $parsed['tmdb_id'] = (int) $resolvedMeta['tmdb_id'];
@@ -826,12 +839,22 @@ class PhysicalOrganizerService
             $status = 'collision_exists';
         }
 
+        $seriesMigration = null;
+        if ($isSeries) {
+            $evolutionService = app(SeriesFolderEvolutionService::class);
+            $targetSeriesRoot = $evolutionService->extractSeriesRootFromDestination($destination);
+            if ($targetSeriesRoot !== null) {
+                $seriesMigration = $evolutionService->detectMigration($cleanTitle, $targetSeriesRoot, $dbSeries, $effectiveMaxSeriesYear);
+            }
+        }
+
         $item = [
             'id' => uniqid('plan_'),
             'source_path' => $source,
             'destination_path' => $destination,
             'filename' => $file['filename'] ?? basename($filePath),
             'clean_title' => $cleanTitle,
+            'series_folder_migration' => $seriesMigration,
             'collection_name' => $collName ?: null,
             'collection_id' => $collData['collection_id'] ?? null,
             'collection_poster' => $collData['collection_poster'] ?? null,
@@ -1404,11 +1427,19 @@ class PhysicalOrganizerService
      * @param  array<mixed>  $plan
      * @return array<mixed>
      */
-    public function initExecution(array $plan, string $mode = 'move', bool $cleanupEmptyFolders = true): array
-    {
+    public function initExecution(
+        array $plan,
+        string $mode = 'move',
+        bool $cleanupEmptyFolders = true,
+        string $conflictStrategy = 'rename'
+    ): array {
         $selected = array_values(array_filter($plan, function ($item) {
             return ! empty($item['selected']) && ($item['status'] ?? 'ready') !== 'identical';
         }));
+
+        if (! in_array($conflictStrategy, ['skip', 'rename', 'overwrite', 'keep_higher_quality'], true)) {
+            $conflictStrategy = 'rename';
+        }
 
         // Sanitize destination paths and validate against directory traversal
         foreach ($selected as &$item) {
@@ -1433,18 +1464,22 @@ class PhysicalOrganizerService
         unset($item);
 
         $totalBytes = array_sum(array_column($selected, 'size_bytes'));
+        $runId = 'run_'.now()->format('Ymd_His').'_'.substr(uniqid(), -6);
 
         $state = [
+            'run_id' => $runId,
             'is_active' => count($selected) > 0,
             'is_completed' => count($selected) === 0,
             'is_cancelled' => false,
             'mode' => $mode,
+            'conflict_strategy' => $conflictStrategy,
             'cleanup_empty_folders' => $cleanupEmptyFolders,
             'total_items' => count($selected),
             'total_bytes' => $totalBytes,
             'total_bytes_formatted' => ByteFormatter::format((int) $totalBytes),
             'processed_count' => 0,
             'successful_count' => 0,
+            'skipped_count' => 0,
             'failed_count' => 0,
             'cleaned_folders_count' => 0,
             'current_file' => '',
@@ -1456,11 +1491,14 @@ class PhysicalOrganizerService
                 [
                     'time' => date('H:i:s'),
                     'type' => 'info',
-                    'message' => "Initialized {$mode} queue with ".count($selected).' files ('.ByteFormatter::format((int) $totalBytes).')'.($cleanupEmptyFolders ? ' [Auto-Cleanup Enabled]' : ''),
+                    'message' => "Initialized {$mode} queue with ".count($selected).' files ('.ByteFormatter::format((int) $totalBytes).") [conflict={$conflictStrategy}]".($cleanupEmptyFolders ? ' [Auto-Cleanup Enabled]' : ''),
                 ],
             ],
             'queue' => $selected,
             'source_dirs_to_clean' => [],
+            'migrated_series_folders' => [],
+            'recorded_migrations' => [],
+            'recorded_items' => [],
             'errors' => [],
             'completed_items' => [],
         ];
@@ -1537,6 +1575,8 @@ class PhysicalOrganizerService
         $queue = $state['queue'];
         $batch = array_splice($queue, 0, $batchSize);
         $mode = $state['mode'] ?? 'move';
+        $conflictStrategy = (string) ($state['conflict_strategy'] ?? 'rename');
+        $evolutionService = app(SeriesFolderEvolutionService::class);
 
         foreach ($batch as $item) {
             $source = $item['source_path'];
@@ -1548,6 +1588,30 @@ class PhysicalOrganizerService
             $state['current_action'] = ucfirst($mode)."ing {$filename}...";
 
             try {
+                // Evolve main Series year-range folder atomically before moving new season episodes
+                if ($mode === 'move' && ! empty($item['series_folder_migration']) && is_array($item['series_folder_migration'])) {
+                    $mig = $item['series_folder_migration'];
+                    $oldFolder = (string) ($mig['old_folder'] ?? '');
+                    $newFolder = (string) ($mig['new_folder'] ?? '');
+                    $migKey = strtolower($oldFolder.'->'.$newFolder);
+                    if ($oldFolder !== '' && $newFolder !== '' && ! in_array($migKey, $state['migrated_series_folders'] ?? [], true)) {
+                        $migResult = $evolutionService->evolveSeriesFolder(
+                            $oldFolder,
+                            $newFolder,
+                            isset($mig['series_id']) && is_numeric($mig['series_id']) ? (int) $mig['series_id'] : null,
+                            isset($mig['new_end_year']) && is_numeric($mig['new_end_year']) ? (int) $mig['new_end_year'] : null
+                        );
+                        $state['migrated_series_folders'][] = $migKey;
+                        $state['recorded_migrations'][] = $migResult;
+                        self::resetStaticCaches();
+                        $state['logs'][] = [
+                            'time' => date('H:i:s'),
+                            'type' => 'info',
+                            'message' => '[SERIES EVOLUTION] '.basename($oldFolder).' -> '.basename($newFolder)." (relinked {$migResult['episodes_updated']} episodes, {$migResult['subtitles_updated']} subtitles).",
+                        ];
+                    }
+                }
+
                 // If source doesn't exist, check if it was already moved in a previous attempt
                 if (! File::exists($source)) {
                     if (File::exists($dest) && File::size($dest) > 0) {
@@ -1591,14 +1655,28 @@ class PhysicalOrganizerService
                     $state['source_dirs_to_clean'][] = $sourceDir;
                 }
 
-                // Execute safe cross-drive move or copy with timeout immunity
-                $dest = $this->moveOrCopyFile($source, $dest, $mode);
+                // Execute transfer according to selected conflict_strategy
+                $transfer = $this->transferWithConflictStrategy($source, $dest, $mode, $conflictStrategy);
+                if ($transfer['skipped']) {
+                    $state['skipped_count'] = ($state['skipped_count'] ?? 0) + 1;
+                    $state['logs'][] = [
+                        'time' => date('H:i:s'),
+                        'type' => 'info',
+                        'message' => "[{$transfer['log_tag']}] {$filename} -> ".$transfer['reason'],
+                    ];
+                    $state['processed_count']++;
+
+                    continue;
+                }
+
+                $dest = $transfer['destination'];
                 if ($mode === 'move' || $mode === 'hardlink') {
                     $this->updateDatabasePath($source, $dest, $item['collection_name'] ?? null);
                 }
 
                 // Handle Companion Subtitles
                 $subsCount = 0;
+                $recordedSubs = [];
                 if (! empty($item['subtitles'])) {
                     foreach ($item['subtitles'] as $sub) {
                         $subSource = $sub['source'] ?? ($sub['source_path'] ?? '');
@@ -1615,14 +1693,22 @@ class PhysicalOrganizerService
                                 $state['source_dirs_to_clean'][] = $subSourceDir;
                             }
 
-                            $subDest = $this->moveOrCopyFile($subSource, $subDest, $mode);
-                            if ($mode === 'move' || $mode === 'hardlink') {
-                                try {
-                                    Subtitle::where('file_path', $subSource)->update(['file_path' => $subDest]);
-                                } catch (\Throwable $te) {
+                            $subStrategy = $conflictStrategy === 'keep_higher_quality' ? 'overwrite' : $conflictStrategy;
+                            $subTransfer = $this->transferWithConflictStrategy($subSource, $subDest, $mode, $subStrategy);
+                            if (! $subTransfer['skipped']) {
+                                $finalSubDest = $subTransfer['destination'];
+                                if ($mode === 'move' || $mode === 'hardlink') {
+                                    try {
+                                        Subtitle::where('file_path', $subSource)->update(['file_path' => $finalSubDest]);
+                                    } catch (\Throwable $te) {
+                                    }
                                 }
+                                $recordedSubs[] = [
+                                    'source' => $subSource,
+                                    'destination' => $finalSubDest,
+                                ];
+                                $subsCount++;
                             }
-                            $subsCount++;
                         }
                     }
                 }
@@ -1638,6 +1724,12 @@ class PhysicalOrganizerService
                     'destination' => $dest,
                     'title' => $item['clean_title'] ?? $filename,
                     'size_formatted' => $item['size_formatted'] ?? '',
+                ];
+                $state['recorded_items'][] = [
+                    'source' => $source,
+                    'destination' => $dest,
+                    'title' => $item['clean_title'] ?? $filename,
+                    'subtitles' => $recordedSubs,
                 ];
             } catch (\Throwable $e) {
                 $state['failed_count']++;
@@ -1672,6 +1764,20 @@ class PhysicalOrganizerService
                 }
             }
 
+            if (! empty($state['recorded_items']) || ! empty($state['recorded_migrations'])) {
+                try {
+                    app(OrganizerRunHistoryService::class)->recordRun([
+                        'run_id' => $state['run_id'] ?? null,
+                        'mode' => $mode,
+                        'conflict_strategy' => $conflictStrategy,
+                        'items' => $state['recorded_items'] ?? [],
+                        'folder_migrations' => $state['recorded_migrations'] ?? [],
+                    ]);
+                } catch (\Throwable $he) {
+                    Log::warning('Could not write Organizer run history: '.$he->getMessage());
+                }
+            }
+
             $state['is_active'] = false;
             $state['is_completed'] = true;
             $state['progress_percent'] = 100;
@@ -1689,6 +1795,110 @@ class PhysicalOrganizerService
             'has_more' => ! empty($queue),
             'status' => $state,
         ];
+    }
+
+    /**
+     * Execute move/copy/hardlink respecting conflict_strategy (skip, rename, overwrite, keep_higher_quality).
+     *
+     * @return array{skipped: bool, destination: string, log_tag: string, reason: string}
+     */
+    protected function transferWithConflictStrategy(
+        string $source,
+        string $dest,
+        string $mode,
+        string $conflictStrategy
+    ): array {
+        if (realpath($source) === realpath($dest) && realpath($source) !== false) {
+            return ['skipped' => true, 'destination' => $dest, 'log_tag' => 'IDENTICAL', 'reason' => 'Source and destination are identical.'];
+        }
+
+        if (file_exists($dest)) {
+            if ($conflictStrategy === 'skip') {
+                return ['skipped' => true, 'destination' => $dest, 'log_tag' => 'SKIPPED', 'reason' => 'Destination already exists (conflict_strategy=skip).'];
+            }
+
+            if ($conflictStrategy === 'keep_higher_quality') {
+                $srcRank = $this->qualityRankFromPath($source);
+                $dstRank = $this->qualityRankFromPath($dest);
+                $srcSize = @filesize($source) ?: 0;
+                $dstSize = @filesize($dest) ?: 0;
+
+                $sourceIsBetter = ($srcRank > $dstRank) || ($srcRank === $dstRank && $srcSize > $dstSize);
+                if (! $sourceIsBetter) {
+                    return ['skipped' => true, 'destination' => $dest, 'log_tag' => 'KEPT HIGHER QUALITY', 'reason' => 'Existing destination is equal or higher quality.'];
+                }
+
+                $conflictStrategy = 'overwrite';
+            }
+
+            if ($conflictStrategy === 'overwrite') {
+                $finalDest = $this->overwriteFileSafely($source, $dest, $mode);
+
+                return ['skipped' => false, 'destination' => $finalDest, 'log_tag' => 'OVERWRITE', 'reason' => 'Replaced existing file safely.'];
+            }
+        }
+
+        $finalDest = $this->moveOrCopyFile($source, $dest, $mode);
+
+        return ['skipped' => false, 'destination' => $finalDest, 'log_tag' => 'OK', 'reason' => 'Transferred successfully.'];
+    }
+
+    protected function overwriteFileSafely(string $source, string $dest, string $mode): string
+    {
+        $destDir = pathinfo($dest, PATHINFO_DIRNAME);
+        if (! File::isDirectory($destDir)) {
+            File::makeDirectory($destDir, 0755, true, true);
+        }
+
+        $tmpDest = "{$dest}.cmh_tmp_".uniqid();
+        $transferred = false;
+
+        if ($mode === 'move') {
+            $transferred = $this->streamCopy($source, $tmpDest);
+            if ($transferred) {
+                @unlink($dest);
+                if (@rename($tmpDest, $dest)) {
+                    @unlink($source);
+
+                    return $dest;
+                }
+            }
+        } else {
+            $transferred = $this->streamCopy($source, $tmpDest);
+            if ($transferred) {
+                @unlink($dest);
+                if (@rename($tmpDest, $dest)) {
+                    return $dest;
+                }
+            }
+        }
+
+        @unlink($tmpDest);
+        throw new \RuntimeException("Failed staged overwrite from [{$source}] to [{$dest}].");
+    }
+
+    protected function qualityRankFromPath(string $path): int
+    {
+        $parsed = $this->parser->parse(basename($path));
+        $res = strtolower((string) ($parsed['resolution'] ?? $path));
+
+        if (str_contains($res, '4k') || str_contains($res, '2160')) {
+            return 5;
+        }
+        if (str_contains($res, '1440') || str_contains($res, '2k')) {
+            return 4;
+        }
+        if (str_contains($res, '1080')) {
+            return 3;
+        }
+        if (str_contains($res, '720')) {
+            return 2;
+        }
+        if (str_contains($res, '576') || str_contains($res, '480')) {
+            return 1;
+        }
+
+        return 0;
     }
 
     /**
@@ -2015,6 +2225,7 @@ class PhysicalOrganizerService
                 'total_items' => 0,
                 'processed_count' => 0,
                 'successful_count' => 0,
+                'skipped_count' => 0,
                 'failed_count' => 0,
                 'cleaned_folders_count' => 0,
                 'progress_percent' => 0,
@@ -2104,9 +2315,9 @@ class PhysicalOrganizerService
      * @param  array<mixed>  $plan
      * @return array<mixed>
      */
-    public function execute(array $plan, string $mode = 'move', bool $cleanup = true): array
+    public function execute(array $plan, string $mode = 'move', bool $cleanup = true, string $conflictStrategy = 'rename'): array
     {
-        $this->initExecution($plan, $mode, $cleanup);
+        $this->initExecution($plan, $mode, $cleanup, $conflictStrategy);
         while (true) {
             $res = $this->processNextBatch(5);
             if (! $res['has_more']) {
@@ -2117,11 +2328,18 @@ class PhysicalOrganizerService
 
         return [
             'success' => $status['failed_count'] === 0,
+            'run_id' => $status['run_id'] ?? null,
             'processed' => $status['processed_count'],
+            'skipped' => $status['skipped_count'] ?? 0,
             'failed' => $status['failed_count'],
             'cleaned_folders' => $status['cleaned_folders_count'] ?? 0,
             'errors' => $status['errors'],
         ];
+    }
+
+    public function restoreDatabasePath(string $currentPath, string $originalPath, ?string $collectionName = null): void
+    {
+        $this->updateDatabasePath($currentPath, $originalPath, $collectionName);
     }
 
     protected function updateDatabasePath(string $oldPath, string $newPath, ?string $collectionName = null): void

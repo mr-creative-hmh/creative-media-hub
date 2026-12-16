@@ -213,16 +213,16 @@ When a tracked series previously had 1 season in `TV Shows/Show Name (2024)/Seas
 
 ### Phase 3 — Series Year-Range Evolution, Conflict Resolution, Undo Journal & Unified Library Audit
 
-- [ ] **3.1** Create `app/Services/Organizer/SeriesFolderEvolutionService.php` and wire into Dry-Run & Execution + Scanner:
+- [x] **3.1** Create `app/Services/Organizer/SeriesFolderEvolutionService.php` and wire into Dry-Run & Execution + Scanner:
     - Detect existing series folder on disk (`Show (2024)` or `Show (2024 - 2025)`) vs new target year-range (`Show (2024 - 2026)`), emit `series_folder_migration` metadata in Dry-Run, atomically rename/merge main series folder before moving new episodes, and rewrite `series.folder_path`, `series.end_year`, all `episodes.file_path`, and all external & `embedded:` `subtitles.file_path` in one DB transaction.
-    - Fix `VirtualLibraryScannerService::syncSeriesEpisode()` so `end_year` advances whenever `$endYear > (int) $series->end_year` and automatically relinks old episode/subtitle paths if a series folder was renamed externally.
-- [ ] **3.2** Wire `conflict_strategy` (`skip`, `rename`, `overwrite`, `keep_higher_quality`) end-to-end from `DiskOrganizerController::startExecution()` → `PhysicalOrganizerService::startExecutionJob()` → `runExecutionBatch()` → `moveOrCopyFile()`.
-- [ ] **3.3** Add **Execution Undo / Rollback Journal** (`OrganizerRunHistoryService` storing last 10 run manifests in `storage/app/organizer-runs/`, recording both moved media/subtitle paths AND series main-folder renames):
+    - Fix `VirtualLibraryScannerService::syncSeriesEpisode()` (in `indexSeriesEpisode`) so `end_year` advances whenever `$endYear > (int) $series->end_year` and automatically relinks old episode/subtitle paths if a series folder was renamed externally.
+- [x] **3.2** Wire `conflict_strategy` (`skip`, `rename`, `overwrite`, `keep_higher_quality`) end-to-end from `DiskOrganizerController::initExecution()` / `execute()` → `PhysicalOrganizerService::initExecution()` → `runNextExecutionBatch()` → `transferWithConflictStrategy()`.
+- [x] **3.3** Add **Execution Undo / Rollback Journal** (`OrganizerRunHistoryService` storing last 10 run manifests in `storage/app/organizer-runs/`, recording both moved media/subtitle paths AND series main-folder renames):
     - Expose `GET /api/organizer/history` and `POST /api/organizer/runs/{runId}/undo` to safely reverse moves & folder renames and restore DB paths.
-- [ ] **3.4** Add **Unified Existing Library Audit** (`php artisan organizer:audit-library` + `GET /api/organizer/audit-library`):
+- [x] **3.4** Add **Unified Existing Library Audit** (`php artisan organizer:audit-library` + `GET /api/organizer/audit-library` + `POST /api/organizer/audit-library/merge-series`):
     - **Misclassified Movie Genre Audit**: Flags indexed movies whose disk genre folder disagrees with their authoritative multi-genre classification (e.g. non-Action films inside `Movies/Action/`) and builds a 1-click Dry-Run Plan to reorganize them.
     - **Already-Split Series Folder Audit**: Detects duplicate sibling series folders (`Show (2024)` + `Show (2024 - 2026)`) on disk and generates/executes a safe folder merge + DB relink plan.
-- [ ] **3.5** Add tests (`tests/Feature/SeriesFolderEvolutionTest.php`, `tests/Feature/OrganizerConflictAndUndoTest.php`), run full CI suite, commit & push Phase 3.
+- [x] **3.5** Add tests (`tests/Feature/SeriesFolderEvolutionTest.php`, `tests/Feature/OrganizerConflictAndUndoTest.php`), run full CI suite, commit & push Phase 3.
 
 ---
 

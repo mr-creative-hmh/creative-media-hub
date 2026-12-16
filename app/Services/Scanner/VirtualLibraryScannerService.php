@@ -16,6 +16,7 @@ use App\Services\Metadata\TmdbProvider;
 use App\Services\Metadata\WebArtworkSearchService;
 use App\Services\Organizer\FilesystemScannerService;
 use App\Services\Organizer\SceneNameParserService;
+use App\Services\Organizer\SeriesFolderEvolutionService;
 use App\Services\Subtitles\EmbeddedSubtitleDetectorService;
 use App\Services\Subtitles\SubtitleLanguageDetectorService;
 use App\Services\Subtitles\SubtitleLanguageRegistry;
@@ -854,8 +855,9 @@ class VirtualLibraryScannerService
             }
         }
 
-        // If existing series was found, update missing year, end_year, or folder_path if moved
+        // If existing series was found, update missing year, advancing end_year, or renamed folder_path
         if ($series) {
+            $previousFolder = $series->folder_path;
             $updates = [];
             if ($series->folder_path !== $seriesFolderNorm && is_dir($seriesFolderNorm)) {
                 $updates['folder_path'] = $seriesFolderNorm;
@@ -863,11 +865,24 @@ class VirtualLibraryScannerService
             if (empty($series->release_year) && $year) {
                 $updates['release_year'] = $year;
             }
-            if (empty($series->end_year) && $endYear) {
-                $updates['end_year'] = $endYear;
+            if ($endYear && (empty($series->end_year) || (int) $endYear > (int) $series->end_year)) {
+                $updates['end_year'] = (int) $endYear;
             }
             if (! empty($updates)) {
                 $series->update($updates);
+            }
+
+            // Self-heal old seasons/episodes/subtitles if main series folder was renamed on disk (e.g. (2024) -> (2024 - 2026))
+            if (! empty($previousFolder)
+                && strtolower(str_replace('\\', '/', $previousFolder)) !== strtolower($seriesFolderNorm)
+                && ! is_dir($previousFolder)
+                && is_dir($seriesFolderNorm)) {
+                app(SeriesFolderEvolutionService::class)->relinkDatabasePaths(
+                    $previousFolder,
+                    $seriesFolderNorm,
+                    $series->id,
+                    $endYear ? (int) $endYear : null
+                );
             }
         } else {
             // Before creating a new series, query TMDB metadata to check if TMDb ID already exists
