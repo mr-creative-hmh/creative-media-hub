@@ -1,7 +1,11 @@
 import { ref, computed } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { api, isHttpError } from '@/lib/http';
-import { forMedia, translateArabic } from '@/routes/api/subtitles';
+import {
+    forMedia,
+    shift as shiftSubtitleRoute,
+    translateArabic,
+} from '@/routes/api/subtitles';
 import { sanitizeCueLine } from '@/lib/player/subtitleText';
 
 export interface SubtitleItem {
@@ -76,6 +80,7 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
     const activeCueText = ref<string>('');
     const isFetchingSubtitle = ref<boolean>(false);
     const isTranslatingSubtitle = ref<boolean>(false);
+    const isSavingSubtitleDelay = ref<boolean>(false);
     let lastKnownTime = 0;
 
     const subtitleFontSize = ref<SubtitleFontSize>(
@@ -473,6 +478,49 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
         }
     };
 
+    const saveSubtitleDelayToFile = async (): Promise<boolean> => {
+        if (
+            selectedSubtitleId.value === 'off' ||
+            subtitleDelay.value === 0 ||
+            isSavingSubtitleDelay.value
+        ) {
+            return false;
+        }
+
+        const sub = availableSubtitles.value.find(
+            (s) => String(s.id) === String(selectedSubtitleId.value),
+        );
+        if (
+            !sub ||
+            sub.is_embedded ||
+            sub.source_type === 'embedded' ||
+            !Number.isFinite(Number(sub.id))
+        ) {
+            return false;
+        }
+
+        isSavingSubtitleDelay.value = true;
+        try {
+            await api.post(shiftSubtitleRoute(Number(sub.id)), {
+                offset_seconds: subtitleDelay.value,
+            });
+            subtitleDelay.value = 0;
+            await loadSubtitleTrack(sub.id, false);
+            options?.onToast?.(t('player.delay_saved_to_file'));
+
+            return true;
+        } catch (e) {
+            const msg =
+                (isHttpError(e) && e.data?.message) ||
+                t('player.delay_save_failed');
+            options?.onToast?.(msg);
+
+            return false;
+        } finally {
+            isSavingSubtitleDelay.value = false;
+        }
+    };
+
     return {
         availableSubtitles,
         selectedSubtitleId,
@@ -481,6 +529,7 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
         activeCueText,
         isFetchingSubtitle,
         isTranslatingSubtitle,
+        isSavingSubtitleDelay,
         subtitleFontSize,
         subtitleFont,
         subtitleFontFamily,
@@ -493,5 +542,6 @@ export function useCinemaSubtitles(options?: UseCinemaSubtitlesOptions) {
         autoSelectAndLoadSubtitle,
         fetchSubtitlesForMedia,
         translateSubtitleToArabic,
+        saveSubtitleDelayToFile,
     };
 }

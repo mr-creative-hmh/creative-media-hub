@@ -7,6 +7,7 @@ import {
     watch,
     nextTick,
 } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import { useI18n } from '@/i18n/useI18n';
 import { playerItemTitle } from '@/lib/mediaTitle';
 import { useToast } from '@/composables/useToast';
@@ -58,6 +59,13 @@ const emit = defineEmits<{
 
 const { isRTL, t } = useI18n();
 const toast = useToast();
+const page = usePage();
+const isAdminUser = computed(() =>
+    Boolean(
+        (page.props.auth as { user?: { is_admin?: boolean } } | undefined)?.user
+            ?.is_admin,
+    ),
+);
 
 // Modal visibility flags
 const showSubtitlesModal = ref(false);
@@ -872,10 +880,13 @@ onBeforeUnmount(() => {
             :font="subtitles.subtitleFont.value"
             :font-size="subtitles.subtitleFontSize.value"
             :is-translating="subtitles.isTranslatingSubtitle.value"
+            :can-save-delay="isAdminUser"
+            :is-saving-delay="subtitles.isSavingSubtitleDelay.value"
             @close="showSubtitlesModal = false"
             @select="subtitles.loadSubtitleTrack"
             @adjust-delay="subtitles.adjustSubtitleDelay"
             @reset-delay="subtitles.resetSubtitleDelay"
+            @save-delay="subtitles.saveSubtitleDelayToFile"
             @set-font="subtitles.setSubtitleFont"
             @set-size="subtitles.setSubtitleFontSize"
             @open-search="

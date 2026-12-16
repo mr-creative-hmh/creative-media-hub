@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue';
 import PlayerPanel from '@/components/player/PlayerPanel.vue';
 import {
     X,
     Check,
+    ChevronDown,
+    ChevronRight,
     Search,
     Type,
     Clock,
     RotateCcw,
+    Save,
     Sparkles,
     Loader2,
     Volume2,
@@ -22,6 +26,8 @@ const props = defineProps<{
     font: 'cairo' | 'jakarta' | 'system';
     fontSize: 'sm' | 'md' | 'lg' | 'xl';
     isTranslating?: boolean;
+    canSaveDelay?: boolean;
+    isSavingDelay?: boolean;
     audioTracks?: Array<{
         id: number | string;
         name: string;
@@ -35,6 +41,7 @@ const emit = defineEmits<{
     (e: 'select', id: number | string): void;
     (e: 'adjust-delay', delta: number): void;
     (e: 'reset-delay'): void;
+    (e: 'save-delay'): void;
     (e: 'set-font', font: 'cairo' | 'jakarta' | 'system'): void;
     (e: 'set-size', size: 'sm' | 'md' | 'lg' | 'xl'): void;
     (e: 'open-search'): void;
@@ -43,6 +50,54 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+
+const showOtherLanguages = ref(false);
+const otherFilter = ref('');
+
+const isPrimaryLang = (lang?: string): boolean => {
+    const code = (lang || '').toLowerCase();
+    return ['ar', 'ara', 'arabic', 'en', 'eng', 'english'].includes(code);
+};
+
+const pinnedSubtitles = computed(() =>
+    props.subtitles.filter(
+        (sub) =>
+            String(props.selectedId) === String(sub.id) ||
+            isPrimaryLang(sub.language),
+    ),
+);
+
+const otherSubtitles = computed(() =>
+    props.subtitles.filter(
+        (sub) =>
+            String(props.selectedId) !== String(sub.id) &&
+            !isPrimaryLang(sub.language),
+    ),
+);
+
+const filteredOtherSubtitles = computed(() => {
+    const q = otherFilter.value.trim().toLowerCase();
+    if (q === '') {
+        return otherSubtitles.value;
+    }
+    return otherSubtitles.value.filter(
+        (sub) =>
+            (sub.language_name || '').toLowerCase().includes(q) ||
+            (sub.language || '').toLowerCase().includes(q),
+    );
+});
+
+const selectedTrackIsExternal = computed(() => {
+    if (props.selectedId === 'off') {
+        return false;
+    }
+    const active = props.subtitles.find(
+        (s) => String(s.id) === String(props.selectedId),
+    );
+    return Boolean(
+        active && !active.is_embedded && active.source_type !== 'embedded',
+    );
+});
 </script>
 
 <template>
@@ -99,9 +154,9 @@ const { t } = useI18n();
                     />
                 </button>
 
-                <!-- Available Tracks -->
+                <!-- Pinned Tracks (Active, Arabic, English) -->
                 <button
-                    v-for="sub in subtitles"
+                    v-for="sub in pinnedSubtitles"
                     :key="sub.id"
                     @click="emit('select', sub.id)"
                     class="flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-start text-xs font-bold transition"
@@ -162,6 +217,62 @@ const { t } = useI18n();
                         class="text-accent-400 h-4 w-4 shrink-0"
                     />
                 </button>
+
+                <!-- Collapsible Other Languages Group -->
+                <div v-if="otherSubtitles.length > 0" class="space-y-1.5 pt-1">
+                    <button
+                        type="button"
+                        @click="showOtherLanguages = !showOtherLanguages"
+                        class="text-muted-foreground flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-start text-xs font-bold transition hover:bg-white/10 hover:text-white"
+                    >
+                        <span dir="auto">{{
+                            t('player.other_languages', {
+                                count: otherSubtitles.length,
+                            })
+                        }}</span>
+                        <ChevronDown
+                            v-if="showOtherLanguages"
+                            class="h-4 w-4 shrink-0"
+                        />
+                        <ChevronRight v-else class="h-4 w-4 shrink-0" />
+                    </button>
+
+                    <div v-if="showOtherLanguages" class="space-y-1.5 ps-1">
+                        <input
+                            v-if="otherSubtitles.length > 8"
+                            v-model="otherFilter"
+                            type="text"
+                            :placeholder="t('player.filter_languages')"
+                            class="w-full rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 text-xs text-white placeholder:text-white/40"
+                        />
+
+                        <button
+                            v-for="sub in filteredOtherSubtitles"
+                            :key="sub.id"
+                            @click="emit('select', sub.id)"
+                            class="text-ink-soft flex w-full items-center justify-between rounded-xl border border-white/5 bg-white/5 px-3.5 py-2 text-start text-xs font-bold transition hover:bg-white/10"
+                        >
+                            <div class="flex items-center gap-2 truncate">
+                                <span
+                                    class="text-2xs border-info-500/30 bg-info-500/20 text-info-300 shrink-0 rounded border px-1.5 py-0.5 font-bold uppercase"
+                                >
+                                    {{ sub.language || 'sub' }}
+                                </span>
+                                <span dir="auto" class="truncate">{{
+                                    sub.language_name ||
+                                    sub.language ||
+                                    t('player.subtitle_fallback_name')
+                                }}</span>
+                                <span
+                                    v-if="sub.format"
+                                    class="text-ink-soft text-2xs shrink-0 rounded bg-white/10 px-1.5 py-0.5 uppercase"
+                                >
+                                    {{ sub.format }}
+                                </span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -218,6 +329,20 @@ const { t } = useI18n();
                     +0.5s
                 </button>
             </div>
+            <button
+                v-if="canSaveDelay && delay !== 0 && selectedTrackIsExternal"
+                type="button"
+                :disabled="isSavingDelay"
+                @click="emit('save-delay')"
+                class="border-accent-500/40 bg-accent-500/15 text-accent-300 hover:bg-accent-500/25 flex w-full items-center justify-center gap-1.5 rounded-xl border py-1.5 text-xs font-bold transition disabled:opacity-50"
+            >
+                <Loader2
+                    v-if="isSavingDelay"
+                    class="h-3.5 w-3.5 animate-spin"
+                />
+                <Save v-else class="h-3.5 w-3.5" />
+                <span>{{ t('player.save_delay_to_file') }}</span>
+            </button>
         </div>
 
         <!-- Typography & Sizing -->
