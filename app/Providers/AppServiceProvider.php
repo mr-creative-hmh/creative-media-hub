@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Database\WindowsResilientSQLiteConnection;
+use App\Support\CacheDatabaseBootstrapper;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +24,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        if (! $this->app->runningUnitTests() && config('database.connections.sqlite_cache') !== null) {
+            CacheDatabaseBootstrapper::ensureReady('sqlite_cache');
+        }
 
         $this->configureDefaults();
     }

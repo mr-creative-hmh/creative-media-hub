@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $id
@@ -20,44 +21,33 @@ class AppSetting extends Model
     /** @use HasFactory<Factory<self>> */
     use HasFactory;
 
-    protected $guarded = [];
+    private const CACHE_KEY = 'app_settings.all';
 
-    /**
-     * Request-level memoized settings cache (`key => ['value' => ?string, 'type' => string]|null`).
-     *
-     * @var array<string, array{value: ?string, type: string}|null>
-     */
-    protected static array $memo = [];
+    private const CACHE_TTL_SECONDS = 300;
+
+    protected $guarded = [];
 
     protected static function booted(): void
     {
-        static::saved(function (self $setting): void {
-            static::$memo[$setting->key] = [
-                'value' => $setting->value,
-                'type' => (string) ($setting->type ?: 'string'),
-            ];
+        static::saved(function (): void {
+            static::flushMemo();
         });
 
-        static::deleted(function (self $setting): void {
-            unset(static::$memo[$setting->key]);
+        static::deleted(function (): void {
+            static::flushMemo();
         });
     }
 
     public static function flushMemo(): void
     {
-        static::$memo = [];
+        Cache::memo()->forget(self::CACHE_KEY);
     }
 
     public static function get(string $key, mixed $default = null): mixed
     {
-        if (! array_key_exists($key, static::$memo)) {
-            $setting = static::where('key', $key)->first(['value', 'type']);
-            static::$memo[$key] = $setting
-                ? ['value' => $setting->value, 'type' => (string) ($setting->type ?: 'string')]
-                : null;
-        }
+        $all = static::allSettings();
+        $cached = $all[$key] ?? null;
 
-        $cached = static::$memo[$key];
         if ($cached === null) {
             return $default;
         }
@@ -77,10 +67,30 @@ class AppSetting extends Model
             ['key' => $key],
             ['value' => $storedValue, 'type' => $type]
         );
-        static::$memo[$key] = [
-            'value' => (string) $storedValue,
-            'type' => $type,
-        ];
+        static::flushMemo();
+    }
+
+    /**
+     * Batch-load all application settings into the request memo cache + underlying cache store.
+     *
+     * @return array<string, array{value: ?string, type: string}>
+     */
+    protected static function allSettings(): array
+    {
+        /** @var array<string, array{value: ?string, type: string}> $settings */
+        $settings = Cache::memo()->remember(self::CACHE_KEY, self::CACHE_TTL_SECONDS, function (): array {
+            $map = [];
+            foreach (static::query()->get(['key', 'value', 'type']) as $row) {
+                $map[$row->key] = [
+                    'value' => $row->value,
+                    'type' => (string) ($row->type ?: 'string'),
+                ];
+            }
+
+            return $map;
+        });
+
+        return $settings;
     }
 
     /**

@@ -26,3 +26,4 @@ Artisan::command('organizer:watch {--dry-run : Only simulate organizing files}',
 })->purpose('Monitor watched folders and auto-organize completed downloads');
 
 Schedule::command('organizer:watch')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('media:optimize-storage --keep-legacy-previews')->dailyAt('04:00')->withoutOverlapping();

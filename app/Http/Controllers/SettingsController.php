@@ -7,6 +7,7 @@ use App\Services\Database\DatabaseBackupService;
 use App\Services\Metadata\AniListProvider;
 use App\Services\Metadata\TvMazeProvider;
 use App\Services\Metadata\WikipediaProvider;
+use App\Services\Storage\StorageMaintenanceService;
 use App\Services\Subtitles\OpenSubtitlesService;
 use App\Services\Subtitles\SubDlService;
 use App\Support\ByteFormatter;
@@ -23,34 +24,23 @@ class SettingsController extends Controller
         protected DatabaseBackupService $backupService
     ) {}
 
-    public function index(): Response
+    public function index(StorageMaintenanceService $storageMaintenance): Response
     {
-        $keys = [
-            'tmdb_api_key',
-            'omdb_api_key',
-            'opensubtitles_api_key',
-            'ffmpeg_path',
-            'default_language',
-            'auto_fetch_metadata',
-            'auto_fetch_subtitles',
-            'preferred_providers',
-        ];
-        $stored = AppSetting::whereIn('key', $keys)->pluck('value', 'key');
-
         $settings = [
-            'tmdb_api_key' => $stored->get('tmdb_api_key') ?? '',
-            'omdb_api_key' => $stored->get('omdb_api_key') ?? '',
-            'opensubtitles_api_key' => $stored->get('opensubtitles_api_key') ?? '',
-            'ffmpeg_path' => $stored->get('ffmpeg_path') ?? 'ffmpeg',
-            'default_language' => $stored->get('default_language') ?? 'ar',
-            'auto_fetch_metadata' => (bool) ($stored->get('auto_fetch_metadata') ?? true),
-            'auto_fetch_subtitles' => (bool) ($stored->get('auto_fetch_subtitles') ?? true),
-            'preferred_providers' => json_decode($stored->get('preferred_providers') ?? '["tvmaze","anilist","wikipedia","local_nfo","tmdb","omdb"]', true),
+            'tmdb_api_key' => (string) AppSetting::get('tmdb_api_key', ''),
+            'omdb_api_key' => (string) AppSetting::get('omdb_api_key', ''),
+            'opensubtitles_api_key' => (string) AppSetting::get('opensubtitles_api_key', ''),
+            'ffmpeg_path' => (string) AppSetting::get('ffmpeg_path', 'ffmpeg'),
+            'default_language' => (string) AppSetting::get('default_language', 'ar'),
+            'auto_fetch_metadata' => (bool) AppSetting::get('auto_fetch_metadata', true),
+            'auto_fetch_subtitles' => (bool) AppSetting::get('auto_fetch_subtitles', true),
+            'preferred_providers' => AppSetting::get('preferred_providers', ['tvmaze', 'anilist', 'wikipedia', 'local_nfo', 'tmdb', 'omdb']),
         ];
 
         return Inertia::render('Settings/Index', [
             'settings' => $settings,
             'media_cache' => $this->calculateCacheStats(),
+            'storage_health' => $storageMaintenance->healthStats(),
             'initial_backups' => $this->backupService->listLocalBackups(),
             'database_stats' => [
                 'media_items' => DB::table('media_items')->count(),
@@ -173,9 +163,40 @@ class SettingsController extends Controller
         }
     }
 
-    public function getMediaCacheStats(): JsonResponse
+    public function getMediaCacheStats(StorageMaintenanceService $storageMaintenance): JsonResponse
     {
-        return response()->json($this->calculateCacheStats());
+        return response()->json([
+            ...$this->calculateCacheStats(),
+            'storage_health' => $storageMaintenance->healthStats(),
+        ]);
+    }
+
+    public function optimizeStorage(Request $request, StorageMaintenanceService $storageMaintenance): JsonResponse
+    {
+        @set_time_limit(0);
+
+        $validated = $request->validate([
+            'clean_legacy_previews' => 'sometimes|boolean',
+            'vacuum_full' => 'sometimes|boolean',
+            'prune_logs' => 'sometimes|boolean',
+        ]);
+
+        $result = $storageMaintenance->optimize(
+            (bool) ($validated['clean_legacy_previews'] ?? true),
+            (bool) ($validated['vacuum_full'] ?? false),
+            (bool) ($validated['prune_logs'] ?? true),
+        );
+
+        return response()->json([
+            'success' => true,
+            'freed_bytes' => $result['freed_bytes'],
+            'freed_formatted' => $result['freed_formatted'],
+            'expired_cache_deleted' => $result['expired_cache_deleted'],
+            'expired_sessions_deleted' => $result['expired_sessions_deleted'],
+            'legacy_folders_deleted' => $result['legacy_folders_deleted'],
+            'storage_health' => $result['storage_health'],
+            'stats' => $this->calculateCacheStats(),
+        ]);
     }
 
     public function clearMediaCache(): JsonResponse

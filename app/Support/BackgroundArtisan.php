@@ -20,7 +20,34 @@ class BackgroundArtisan
      */
     public function run(string $command, array $options = []): bool
     {
-        $arguments = [$this->phpBinary(), base_path('artisan'), $command];
+        return $this->execute($command, $options, false);
+    }
+
+    /**
+     * Launch a background Artisan command at lower OS scheduling priority so playback stays smooth.
+     *
+     * @param  array<string, scalar|bool>  $options  e.g. ['--path' => 'D:/Movies/Film.mkv']
+     */
+    public function runLowPriority(string $command, array $options = []): bool
+    {
+        return $this->execute($command, $options, true);
+    }
+
+    /**
+     * @param  array<string, scalar|bool>  $options
+     */
+    protected function execute(string $command, array $options, bool $lowPriority): bool
+    {
+        $binary = $this->phpBinary();
+        $arguments = [$binary];
+
+        if (str_contains(strtolower(basename($binary)), 'frankenphp')) {
+            $arguments[] = 'php-cli';
+        }
+
+        $arguments[] = base_path('artisan');
+        $arguments[] = $command;
+
         foreach ($options as $name => $value) {
             if ($value === true) {
                 $arguments[] = $name;
@@ -33,13 +60,15 @@ class BackgroundArtisan
 
         try {
             if (PHP_OS_FAMILY === 'Windows') {
-                $handle = popen('start "" /B '.$commandLine.' > NUL 2>&1', 'r');
+                $prefix = $lowPriority ? 'start "" /B /BELOWNORMAL ' : 'start "" /B ';
+                $handle = popen($prefix.$commandLine.' > NUL 2>&1', 'r');
                 if ($handle === false) {
                     throw new \RuntimeException('popen() failed');
                 }
                 pclose($handle);
             } else {
-                exec($commandLine.' > /dev/null 2>&1 &');
+                $prefix = $lowPriority ? 'nice -n 10 ' : '';
+                exec($prefix.$commandLine.' > /dev/null 2>&1 &');
             }
 
             return true;

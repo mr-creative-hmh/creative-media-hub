@@ -17,12 +17,21 @@ import PageTransitionLoader from '@/components/common/PageTransitionLoader.vue';
 import GlobalToaster from '@/components/common/GlobalToaster.vue';
 import MotionPage from '@/components/motion/MotionPage.vue';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { useScanner } from '@/composables/useScanner';
-import { useDownloader } from '@/composables/useDownloader';
+import {
+    useScanner,
+    type ScanJobStatus,
+    type LibraryStats,
+} from '@/composables/useScanner';
+import { useDownloader, type DownloadItem } from '@/composables/useDownloader';
 import { useActivityCenter } from '@/composables/useActivityCenter';
 import { useOrganizerExecution } from '@/composables/useOrganizerExecution';
 import { usePlayer } from '@/composables/usePlayer';
-import { useSegmentDetectionJob } from '@/composables/useSegmentDetectionJob';
+import {
+    useSegmentDetectionJob,
+    type IntroDetection,
+} from '@/composables/useSegmentDetectionJob';
+import { api } from '@/lib/http';
+import { summary as activitySummaryRoute } from '@/routes/api/activity';
 
 const BandersnatchPlayer = defineAsyncComponent(
     () => import('@/components/player/BandersnatchPlayer.vue'),
@@ -33,10 +42,10 @@ const UnifiedJobCenterModal = defineAsyncComponent(
 
 const page = usePage();
 const { t, isRTL } = useI18n();
-const { fetchStatus } = useScanner();
-const { startBackgroundWorker } = useDownloader();
+const { seedScanStatus } = useScanner();
+const { startBackgroundWorker, seedDownloads } = useDownloader();
 const { isActivityCenterOpen } = useActivityCenter();
-const { resumeIfActive: resumeOrganizerRun } = useOrganizerExecution();
+const { seedExecutionStatus } = useOrganizerExecution();
 
 const {
     activeBandersnatchEpisode,
@@ -45,7 +54,37 @@ const {
     closeBandersnatch,
 } = usePlayer();
 
-const { refreshSegmentJob } = useSegmentDetectionJob();
+const { seedSegmentJob } = useSegmentDetectionJob();
+
+interface ActivitySummaryResponse {
+    scanner?: ScanJobStatus & { stats?: LibraryStats };
+    organizer?: Record<string, unknown>;
+    downloads?: DownloadItem[];
+    segments?: IntroDetection;
+}
+
+const initAdminActivity = async (): Promise<void> => {
+    try {
+        const data = await api.get<ActivitySummaryResponse>(
+            activitySummaryRoute(),
+        );
+        if (data.scanner) {
+            seedScanStatus(data.scanner);
+        }
+        if (data.organizer) {
+            seedExecutionStatus(data.organizer);
+        }
+        if (Array.isArray(data.downloads)) {
+            seedDownloads(data.downloads);
+        }
+        if (data.segments) {
+            seedSegmentJob(data.segments);
+        }
+        startBackgroundWorker({ skipInitialFetch: true });
+    } catch {
+        startBackgroundWorker();
+    }
+};
 
 // Persisted Sidebar collapsed state
 const isSidebarCollapsed = ref(
@@ -84,23 +123,14 @@ onMounted(() => {
     // Listen for global custom event to trigger Bandersnatch Interactive Experience
     window.addEventListener('play-bandersnatch', onPlayBandersnatchEvent);
 
-    // Initialize global background scanner worker
-    fetchStatus();
-
-    // Pick up an organizer run (moving files) still active on the server
-    void resumeOrganizerRun();
-
-    // Initialize global background downloader worker
-    startBackgroundWorker();
-
-    // Pick up an intro / credits run still going on the server (admins only can see it)
+    // Boot background activity pollers once via consolidated summary (admins only).
     const user = (
         page.props as {
             auth?: { user?: { is_admin?: boolean; role?: string } };
         }
     ).auth?.user;
     if (user?.is_admin || user?.role === 'admin') {
-        void refreshSegmentJob();
+        void initAdminActivity();
     }
 });
 

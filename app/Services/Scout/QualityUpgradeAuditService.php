@@ -67,6 +67,12 @@ class QualityUpgradeAuditService
 
             // 1. Movies below 720p (by DB column or explicit filename resolution tag)
             $movies = MediaItem::query()
+                ->select([
+                    'id', 'title', 'title_ar', 'original_title', 'release_year',
+                    'tmdb_id', 'imdb_id', 'poster_path', 'backdrop_path', 'resolution',
+                    'video_codec', 'audio_codec', 'audio_channels', 'file_path',
+                    'file_size_bytes', 'collection_name',
+                ])
                 ->whereNotNull('file_path')
                 ->where(function ($q) use ($lowResValues, $lowResTokens) {
                     $q->whereIn('resolution', $lowResValues)
@@ -115,7 +121,15 @@ class QualityUpgradeAuditService
 
             // 2. Episodes below 720p (by DB column or explicit filename resolution tag)
             $episodes = Episode::query()
-                ->with(['series', 'season'])
+                ->select([
+                    'id', 'series_id', 'season_id', 'title', 'title_ar', 'prefers_english_title',
+                    'episode_number', 'still_path', 'resolution', 'video_codec', 'audio_codec',
+                    'audio_channels', 'file_path', 'file_size_bytes',
+                ])
+                ->with([
+                    'series:id,title,title_ar,release_year,tmdb_id,imdb_id,poster_path',
+                    'season:id,season_number',
+                ])
                 ->whereNotNull('file_path')
                 ->where(function ($q) use ($lowResValues, $lowResTokens) {
                     $q->whereIn('resolution', $lowResValues)
@@ -306,6 +320,14 @@ class QualityUpgradeAuditService
 
         // 1. Audit all MediaItems (Movies)
         $movies = MediaItem::query()
+            ->select([
+                'id', 'title', 'title_ar', 'original_title', 'release_year',
+                'tmdb_id', 'imdb_id', 'poster_path', 'backdrop_path',
+                'audio_channels', 'audio_codec', 'audio_bitrate', 'video_codec',
+                'video_profile', 'framerate', 'original_language', 'origin_country',
+                'resolution', 'video_bitrate', 'total_bitrate', 'file_path',
+                'file_size_bytes', 'duration_seconds', 'runtime_minutes',
+            ])
             ->whereNotNull('file_path')
             ->get();
 
@@ -385,7 +407,16 @@ class QualityUpgradeAuditService
 
         // 2. Audit ALL TV Series Episodes (no restrictive SQL pre-filter that misses renamed files)
         $episodes = Episode::query()
-            ->with(['series', 'season'])
+            ->select([
+                'id', 'series_id', 'season_id', 'title', 'title_ar', 'prefers_english_title',
+                'episode_number', 'still_path', 'audio_channels', 'audio_codec', 'video_codec',
+                'framerate', 'resolution', 'video_bitrate', 'total_bitrate', 'file_path',
+                'file_size_bytes', 'duration_seconds',
+            ])
+            ->with([
+                'series:id,title,title_ar,release_year,tmdb_id,imdb_id,poster_path,original_language,origin_country',
+                'season:id,season_number',
+            ])
             ->whereNotNull('file_path')
             ->get();
 

@@ -51,7 +51,9 @@ class DashboardController extends Controller
 
     private const SUBTITLES_RELATION = 'subtitles:id,subtitlable_type,subtitlable_id,language';
 
-    private const VIBES_CACHE_SECONDS = 300;
+    private const VIBES_CACHE_FRESH_SECONDS = 180;
+
+    private const VIBES_CACHE_STALE_SECONDS = 600;
 
     public function index(Request $request): Response
     {
@@ -125,10 +127,10 @@ class DashboardController extends Controller
             ->limit(8)
             ->get();
 
-        // 5. Quick Stats (Cached for 60 seconds)
+        // 5. Quick Stats (stale-while-revalidate: 30s fresh, 120s max stale)
         // Counts respect the profile's parental scope, so cache one copy per tier.
         $statsKey = 'dashboard.quick_stats.'.app(ParentalControlService::class)->cacheScopeKey($request->user());
-        $stats = Cache::remember($statsKey, 60, function () {
+        $stats = Cache::flexible($statsKey, [30, 120], function (): array {
             $totalBytes = (int) MediaItem::sum('file_size_bytes') + (int) Episode::sum('file_size_bytes');
             $missingSubsCount = MediaItem::whereDoesntHave('subtitles', fn ($q) => $q->where('language', 'ar'))->count();
             $activeDownloadsCount = DownloadItem::whereIn('status', ['downloading', 'queued', 'extracting'])->count();
@@ -192,11 +194,11 @@ class DashboardController extends Controller
             ],
         ];
 
-        // Vibe rows are cached briefly per parental-control tier so kids profiles never see admin results.
+        // Vibe rows use stale-while-revalidate per parental-control tier so reads stay instant.
         $scopeKey = app(ParentalControlService::class)->cacheScopeKey($request->user());
-        $vibes = Cache::remember(
+        $vibes = Cache::flexible(
             "dashboard.vibes.{$scopeKey}",
-            self::VIBES_CACHE_SECONDS,
+            [self::VIBES_CACHE_FRESH_SECONDS, self::VIBES_CACHE_STALE_SECONDS],
             fn (): array => $this->attachVibeMatches($vibesList),
         );
 

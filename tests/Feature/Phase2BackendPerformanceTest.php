@@ -149,7 +149,7 @@ class Phase2BackendPerformanceTest extends TestCase
             $this->assertSame('default_missing', AppSetting::get('nonexistent_perf_key', 'default_missing'));
         }
 
-        $this->assertCount(2, DB::getQueryLog());
+        $this->assertCount(1, DB::getQueryLog());
         DB::disableQueryLog();
 
         AppSetting::set('perf_test_key', 'updated_via_set');

@@ -17,6 +17,7 @@ import type {
     DatabaseStats,
     MediaCacheStats,
     ProviderTestResult,
+    StorageHealthSummary,
 } from '@/components/settings/types';
 import { api, isHttpError } from '@/lib/http';
 import { update as updateSettings, testProvider } from '@/routes/api/settings';
@@ -39,6 +40,7 @@ const props = defineProps<{
         preferred_providers: string[];
     };
     media_cache?: MediaCacheStats;
+    storage_health?: StorageHealthSummary;
     initial_backups?: BackupSnapshot[];
     database_stats?: DatabaseStats;
 }>();
@@ -180,7 +182,10 @@ const saveSettings = async () => {
             />
 
             <!-- 4. Media Cache & Storage Management -->
-            <MediaCacheSection :initial-stats="media_cache" />
+            <MediaCacheSection
+                :initial-stats="media_cache"
+                :initial-health="storage_health"
+            />
 
             <!-- 5. Database Backup & Disaster Recovery -->
             <BackupSection

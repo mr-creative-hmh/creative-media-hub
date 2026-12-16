@@ -221,14 +221,23 @@ class VirtualLibraryScannerService
     }
 
     /**
-     * After a scan, fill in seek bar previews and intro / credits for new files in detached
-     * processes. Each command only works on what it has not done yet, and runs one at a time.
+     * After a scan, optionally fill in seek bar previews and intro / credits when explicitly
+     * enabled. Both launch at low OS priority so playback and UI stay responsive.
      */
     protected function startSeekPreviewGeneration(): void
     {
-        if (config('media.background_worker', true)) {
-            app(BackgroundArtisan::class)->run('media:generate-seek-previews');
-            app(BackgroundArtisan::class)->run('media:detect-segments', ['--all' => true]);
+        if (! config('media.background_worker', true)) {
+            return;
+        }
+
+        $artisan = app(BackgroundArtisan::class);
+
+        if (config('media.auto_generate_seek_previews', false)) {
+            $artisan->runLowPriority('media:generate-seek-previews');
+        }
+
+        if (config('media.auto_detect_segments', false)) {
+            $artisan->runLowPriority('media:detect-segments', ['--all' => true]);
         }
     }
 

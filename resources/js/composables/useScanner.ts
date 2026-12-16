@@ -80,28 +80,36 @@ const scanStatus = ref<ScanJobStatus>({
     logs: [],
 });
 
+const applyScanStatus = (data: ScanStatusResponse): void => {
+    if (!data || typeof data !== 'object' || !data.status) {
+        return;
+    }
+
+    if (scanJob.isCancelled.value) {
+        data.status = 'cancelled';
+    } else if (scanJob.isPaused.value) {
+        data.status = 'paused';
+    }
+
+    scanStatus.value = data;
+    if (data.stats) {
+        liveStats.value = data.stats;
+    }
+
+    if (
+        data.status === 'scanning' &&
+        !scanJob.isRunning.value &&
+        !scanJob.isPaused.value &&
+        !scanJob.isCancelled.value
+    ) {
+        void scanJob.run();
+    }
+};
+
 const fetchStatus = async (): Promise<void> => {
     try {
         const data = await api.get<ScanStatusResponse>(statusRoute());
-        if (data && typeof data === 'object' && data.status) {
-            if (scanJob.isCancelled.value) {
-                data.status = 'cancelled';
-            } else if (scanJob.isPaused.value) {
-                data.status = 'paused';
-            }
-            scanStatus.value = data;
-            if (data.stats) {
-                liveStats.value = data.stats;
-            }
-            if (
-                data.status === 'scanning' &&
-                !scanJob.isRunning.value &&
-                !scanJob.isPaused.value &&
-                !scanJob.isCancelled.value
-            ) {
-                void scanJob.run();
-            }
-        }
+        applyScanStatus(data);
     } catch {}
 };
 
@@ -281,6 +289,7 @@ export function useScanner() {
         openScanModal,
         closeScanModal,
         fetchStatus,
+        seedScanStatus: applyScanStatus,
         startFullScan,
         rescanFresh,
         scanFolder,

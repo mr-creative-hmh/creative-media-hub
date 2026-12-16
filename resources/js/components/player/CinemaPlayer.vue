@@ -15,6 +15,7 @@ import { useToast } from '@/composables/useToast';
 import CinemaLoader from '@/components/player/CinemaLoader.vue';
 import CinemaHeader from '@/components/player/CinemaHeader.vue';
 import CinemaScrubber from '@/components/player/CinemaScrubber.vue';
+import type { SeekSpriteManifest } from '@/lib/player/seekSprite';
 import CinemaControlsBar from '@/components/player/CinemaControlsBar.vue';
 import CinemaSubtitleOverlay from '@/components/player/CinemaSubtitleOverlay.vue';
 import CinemaSubtitlesModal from '@/components/player/CinemaSubtitlesModal.vue';
@@ -29,6 +30,14 @@ import {
     episode as previewEpisodeFrame,
     movie as previewMovieFrame,
 } from '@/routes/stream/preview';
+import {
+    sprite as previewMovieSpriteImage,
+    spriteManifest as previewMovieSpriteManifest,
+} from '@/routes/stream/preview/movie';
+import {
+    sprite as previewEpisodeSpriteImage,
+    spriteManifest as previewEpisodeSpriteManifest,
+} from '@/routes/stream/preview/episode';
 
 import { useCinemaPlayback } from '@/composables/player/useCinemaPlayback';
 import { useSkipIntro } from '@/composables/player/useSkipIntro';
@@ -313,6 +322,10 @@ const changeActiveMedia = (newItem: any) => {
     void assRenderer.hide();
     subtitles.parsedCues.value = [];
     subtitles.activeCueText.value = '';
+    void loadSpriteManifest(
+        playback.isEpisode.value ? 'episode' : 'movie',
+        Number(newItem?.watchable_id || newItem?.id),
+    );
 
     setTimeout(() => {
         const type = playback.isEpisode.value ? 'episode' : 'movie';
@@ -329,8 +342,79 @@ const changeActiveMedia = (newItem: any) => {
     }, 50);
 };
 
-// Seek bar preview frames (one per 10 s, so nearby positions reuse the cached image).
+// Seek bar preview frames (one per 10 s, with one sprite sheet preferred when ready).
 const PREVIEW_BUCKET_SECONDS = 10;
+const spriteManifest = ref<SeekSpriteManifest | null>(null);
+let spriteAbortController: AbortController | null = null;
+let spriteRefreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+const clearSpriteLoader = () => {
+    clearTimeout(spriteRefreshTimer);
+    spriteAbortController?.abort();
+    spriteAbortController = null;
+};
+
+const loadSpriteManifest = async (
+    type: 'movie' | 'episode',
+    id: number,
+    allowRetry = true,
+) => {
+    clearSpriteLoader();
+    spriteManifest.value = null;
+    if (!id) {
+        return;
+    }
+
+    const controller = new AbortController();
+    spriteAbortController = controller;
+    const manifestUrl =
+        type === 'episode'
+            ? previewEpisodeSpriteManifest.url(id)
+            : previewMovieSpriteManifest.url(id);
+    const imageUrl =
+        type === 'episode'
+            ? previewEpisodeSpriteImage.url(id)
+            : previewMovieSpriteImage.url(id);
+
+    try {
+        const res = await fetch(manifestUrl, {
+            signal: controller.signal,
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+        });
+        if (!res.ok || controller.signal.aborted) {
+            return;
+        }
+
+        const data = (await res.json()) as Partial<SeekSpriteManifest>;
+        if (controller.signal.aborted) {
+            return;
+        }
+
+        if (data.ready && (data.count ?? 0) > 0) {
+            spriteManifest.value = {
+                ready: true,
+                interval: Number(data.interval) || PREVIEW_BUCKET_SECONDS,
+                width: Number(data.width) || 160,
+                height: Number(data.height) || 90,
+                columns: Number(data.columns) || 10,
+                rows: Number(data.rows) || 1,
+                count: Number(data.count),
+                sprite_width: Number(data.sprite_width) || 1600,
+                sprite_height: Number(data.sprite_height) || 90,
+                image_url: imageUrl,
+            };
+        } else if (allowRetry) {
+            // Re-check once after background FFmpeg build has had a chance to finish.
+            spriteRefreshTimer = setTimeout(() => {
+                void loadSpriteManifest(type, id, false);
+            }, 8000);
+        }
+    } catch {
+        // Silent: single-frame fallback remains active.
+    }
+};
+
 const previewUrl = (seconds: number): string | null => {
     const item = playback.activeItem.value;
     const id = Number(item?.watchable_id || item?.id);
@@ -538,6 +622,7 @@ onMounted(() => {
         playback.activeItem.value?.id;
     if (id) {
         subtitles.fetchSubtitlesForMedia(type, id);
+        void loadSpriteManifest(type, Number(id));
     }
 
     if (playback.itemKey.value) {
@@ -573,6 +658,7 @@ onBeforeUnmount(() => {
     clearTimeout(negativeDelayTimer);
     clearTimeout(touchFeedbackTimer);
     clearTimeout(centerPlayTimer);
+    clearSpriteLoader();
     resumeBannerCountdown.cancel();
     subtitles.cleanup();
     window.removeEventListener('keydown', showControlsTemporarily);
@@ -818,6 +904,7 @@ onBeforeUnmount(() => {
                 :progress-percent="playback.progressPercent.value"
                 :format-time="playback.formatTime"
                 :preview-url="previewUrl"
+                :sprite-manifest="spriteManifest"
                 @seek="handleSeek"
                 @seek-relative="handleSeekRelative"
             />

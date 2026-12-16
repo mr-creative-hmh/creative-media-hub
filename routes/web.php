@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ActivitySummaryController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CollectionController;
@@ -77,7 +78,11 @@ Route::withoutMiddleware($statelessMiddleware)->middleware('stream.access')->gro
     Route::get('/stream/mse/movie/{mediaItem}', [StreamController::class, 'streamMseMovie'])->name('stream.mse.movie');
     Route::get('/stream/mse/episode/{episode}', [StreamController::class, 'streamMseEpisode'])->name('stream.mse.episode');
     Route::get('/stream/preview/movie/{mediaItem}', [StreamController::class, 'previewMovie'])->name('stream.preview.movie');
+    Route::get('/stream/preview/movie/{mediaItem}/sprite.json', [StreamController::class, 'previewMovieSpriteManifest'])->name('stream.preview.movie.sprite-manifest');
+    Route::get('/stream/preview/movie/{mediaItem}/sprite', [StreamController::class, 'previewMovieSpriteImage'])->name('stream.preview.movie.sprite');
     Route::get('/stream/preview/episode/{episode}', [StreamController::class, 'previewEpisode'])->name('stream.preview.episode');
+    Route::get('/stream/preview/episode/{episode}/sprite.json', [StreamController::class, 'previewEpisodeSpriteManifest'])->name('stream.preview.episode.sprite-manifest');
+    Route::get('/stream/preview/episode/{episode}/sprite', [StreamController::class, 'previewEpisodeSpriteImage'])->name('stream.preview.episode.sprite');
 });
 
 /*
@@ -144,6 +149,8 @@ Route::middleware('auth')->group(function (): void {
 | Completely hidden and inaccessible to regular viewer profiles.
 */
 Route::middleware(['auth', 'admin', 'jobs.worker'])->group(function (): void {
+    Route::get('/api/activity/summary', ActivitySummaryController::class)->name('api.activity.summary');
+
     // 1. User Management Studio
     Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
     Route::get('/api/users', [UserManagementController::class, 'index'])->name('api.users.index');
@@ -311,6 +318,7 @@ Route::middleware(['auth', 'admin', 'jobs.worker'])->group(function (): void {
     Route::post('/api/settings/test-provider', [SettingsController::class, 'testProvider'])->name('api.settings.test-provider');
     Route::get('/api/settings/media-cache-stats', [SettingsController::class, 'getMediaCacheStats'])->name('api.settings.media-cache-stats');
     Route::post('/api/settings/clear-media-cache', [SettingsController::class, 'clearMediaCache'])->name('api.settings.clear-media-cache');
+    Route::post('/api/settings/optimize-storage', [SettingsController::class, 'optimizeStorage'])->name('api.settings.optimize-storage');
 
     // 11. Database Backup & Disaster Recovery
     Route::get('/api/database/backups', [DatabaseBackupController::class, 'listBackups'])->name('api.database.backups.list');

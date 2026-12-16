@@ -199,6 +199,30 @@ const executionJob = useBatchJob<ExecutionResponse>({
 });
 
 /**
+ * Apply an organizer execution status payload and resume background polling if active.
+ */
+const seedExecutionStatus = (status: ServerExecutionStatus): void => {
+    if (
+        !status ||
+        !status.is_active ||
+        status.is_completed ||
+        status.is_cancelled
+    ) {
+        return;
+    }
+
+    applyStatus(status);
+    if (status.is_paused) {
+        executionStatus.value = 'paused';
+        return;
+    }
+
+    executionStatus.value = 'running';
+    executionJob.reset();
+    void executionJob.run();
+};
+
+/**
  * Pick up a run that is still active on the server (after a reload, or from another device).
  */
 const resumeIfActive = async (): Promise<void> => {
@@ -208,19 +232,7 @@ const resumeIfActive = async (): Promise<void> => {
 
     try {
         const status = await api.get<ServerExecutionStatus>(executeStatus());
-        if (!status.is_active || status.is_completed || status.is_cancelled) {
-            return;
-        }
-
-        applyStatus(status);
-        if (status.is_paused) {
-            executionStatus.value = 'paused';
-            return;
-        }
-
-        executionStatus.value = 'running';
-        executionJob.reset();
-        void executionJob.run();
+        seedExecutionStatus(status);
     } catch {}
 };
 
@@ -347,6 +359,7 @@ export function useOrganizerExecution() {
         cancel,
         reset,
         resumeIfActive,
+        seedExecutionStatus,
         setAutoScanLibrary,
         scanOrganizedIntoLibrary,
     };

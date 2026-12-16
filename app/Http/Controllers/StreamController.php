@@ -81,6 +81,76 @@ class StreamController extends Controller
         return $this->previewFrame($episode->file_path, $request, $previews);
     }
 
+    /**
+     * Seek sprite sheet JSON manifest for a movie (triggers background build if not cached yet).
+     */
+    public function previewMovieSpriteManifest(MediaItem $mediaItem, SeekPreviewService $previews): JsonResponse
+    {
+        return $this->spriteManifestResponse($mediaItem->file_path, $previews);
+    }
+
+    /**
+     * Seek sprite sheet image for a movie.
+     */
+    public function previewMovieSpriteImage(MediaItem $mediaItem, SeekPreviewService $previews): BinaryFileResponse
+    {
+        return $this->spriteImageResponse($mediaItem->file_path, $previews);
+    }
+
+    /**
+     * Seek sprite sheet JSON manifest for an episode (triggers background build if not cached yet).
+     */
+    public function previewEpisodeSpriteManifest(Episode $episode, SeekPreviewService $previews): JsonResponse
+    {
+        return $this->spriteManifestResponse($episode->file_path, $previews);
+    }
+
+    /**
+     * Seek sprite sheet image for an episode.
+     */
+    public function previewEpisodeSpriteImage(Episode $episode, SeekPreviewService $previews): BinaryFileResponse
+    {
+        return $this->spriteImageResponse($episode->file_path, $previews);
+    }
+
+    protected function spriteManifestResponse(?string $filePath, SeekPreviewService $previews): JsonResponse
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        abort_unless($filePath && File::exists($filePath), 404, 'Media file not found on disk.');
+
+        $manifest = $previews->spriteManifest($filePath);
+        if ($manifest === null) {
+            $previews->dispatchBackgroundSpriteBuild($filePath);
+
+            return response()->json(['ready' => false]);
+        }
+
+        return response()->json(['ready' => true] + $manifest, 200, [
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
+    }
+
+    protected function spriteImageResponse(?string $filePath, SeekPreviewService $previews): BinaryFileResponse
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        abort_unless(
+            $filePath && File::exists($filePath) && $previews->hasSprite($filePath),
+            404,
+            'Seek sprite image not found.'
+        );
+
+        return response()->file($previews->spriteImagePath($filePath), [
+            'Content-Type' => 'image/jpeg',
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
+    }
+
     protected function previewFrame(?string $filePath, Request $request, SeekPreviewService $previews): BinaryFileResponse
     {
         $validated = $request->validate(['t' => 'required|numeric|min:0']);

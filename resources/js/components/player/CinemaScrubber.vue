@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
+import {
+    computeSpriteTileStyle,
+    type SeekSpriteManifest,
+} from '@/lib/player/seekSprite';
 
 const props = defineProps<{
     currentTime: number;
@@ -10,6 +14,8 @@ const props = defineProps<{
     formatTime: (sec: number) => string;
     /** URL of a still frame near the given second, or null when previews are unavailable. */
     previewUrl?: (seconds: number) => string | null;
+    /** Single sprite sheet manifest when pre-built for this video. */
+    spriteManifest?: SeekSpriteManifest | null;
 }>();
 
 const emit = defineEmits<{
@@ -48,14 +54,35 @@ const percentFromClientX = (clientX: number): number => {
     return rect.width > 0 ? (x / rect.width) * 100 : 0;
 };
 
+const spriteLoaded = ref(false);
+watch(
+    () => props.spriteManifest?.image_url ?? null,
+    () => {
+        spriteLoaded.value = false;
+    },
+);
+
+const hasSprite = computed(
+    () =>
+        Boolean(props.spriteManifest?.ready) &&
+        spriteLoaded.value &&
+        (props.spriteManifest?.count ?? 0) > 0 &&
+        (props.spriteManifest?.columns ?? 0) > 0 &&
+        (props.spriteManifest?.rows ?? 0) > 0,
+);
+
+const spriteTileStyle = computed(() =>
+    computeSpriteTileStyle(props.spriteManifest, pointerTime.value),
+);
+
 // Preview frames are requested only after the pointer rests briefly, so sweeping
 // across the bar does not fire a burst of frame extractions on the server.
 const previewSrc = ref<string | null>(null);
 const previewLoaded = ref(false);
 let previewTimer: ReturnType<typeof setTimeout> | undefined;
-watch([pointerTime, showTooltip], ([time, visible]) => {
+watch([pointerTime, showTooltip, hasSprite], ([time, visible, usingSprite]) => {
     clearTimeout(previewTimer);
-    if (!visible || !props.previewUrl) {
+    if (!visible || usingSprite || !props.previewUrl) {
         return;
     }
 
@@ -148,7 +175,17 @@ onBeforeUnmount(() => clearTimeout(previewTimer));
         @pointercancel="onPointerCancel"
         @keydown="onKeyDown"
     >
-        <!-- Preview: frame (when available) and time at the pointer -->
+        <!-- Hidden sprite preloader (one HTTP request per video) -->
+        <img
+            v-if="spriteManifest?.ready && spriteManifest.image_url"
+            :src="spriteManifest.image_url"
+            alt=""
+            class="pointer-events-none absolute h-0 w-0 opacity-0"
+            @load="spriteLoaded = true"
+            @error="spriteLoaded = false"
+        />
+
+        <!-- Preview: sprite tile or single-frame fallback and time at the pointer -->
         <div
             v-if="showTooltip"
             class="pointer-events-none absolute bottom-8 flex -translate-x-1/2 flex-col items-center gap-1.5"
@@ -157,7 +194,13 @@ onBeforeUnmount(() => clearTimeout(previewTimer));
             }"
         >
             <div
-                v-if="previewSrc"
+                v-if="hasSprite && spriteTileStyle"
+                data-testid="seek-sprite-tile"
+                class="aspect-video w-36 overflow-hidden rounded-lg border border-white/20 bg-black/80 shadow-xl sm:w-40"
+                :style="spriteTileStyle"
+            />
+            <div
+                v-else-if="previewSrc"
                 class="aspect-video w-36 overflow-hidden rounded-lg border border-white/20 bg-black/80 shadow-xl sm:w-40"
             >
                 <img

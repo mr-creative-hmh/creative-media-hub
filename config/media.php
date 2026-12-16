@@ -65,4 +65,21 @@ return [
 
     'background_worker' => (bool) env('MEDIA_BACKGROUND_WORKER', true),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Post-scan heavy media pre-generation (opt-in)
+    |--------------------------------------------------------------------------
+    |
+    | Pre-generating seek previews or running silence/intro detection across thousands of files
+    | right after a library scan creates heavy background FFmpeg I/O on Windows. Seek sprites are
+    | built on demand for the item being watched unless bulk pre-generation is explicitly enabled.
+    |
+    */
+
+    'auto_generate_seek_previews' => (bool) env('MEDIA_AUTO_GENERATE_SEEK_PREVIEWS', false),
+
+    'auto_detect_segments' => (bool) env('MEDIA_AUTO_DETECT_SEGMENTS', false),
+
+    'seek_sprites_max_mb' => (int) env('MEDIA_SEEK_SPRITES_MAX_MB', 500),
+
 ];

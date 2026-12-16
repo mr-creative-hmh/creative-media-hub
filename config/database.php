@@ -45,9 +45,28 @@ return [
             'pragmas' => [
                 'journal_mode' => 'WAL',
                 'synchronous' => 'NORMAL',
+                'auto_vacuum' => 'INCREMENTAL',
                 'cache_size' => -64000,
                 'temp_store' => 'MEMORY',
                 'mmap_size' => 268435456,
+            ],
+        ],
+
+        'sqlite_cache' => [
+            'driver' => 'sqlite',
+            'database' => env('DB_CACHE_DATABASE', database_path('cache.sqlite')),
+            'prefix' => '',
+            'foreign_key_constraints' => false,
+            'busy_timeout' => 5000,
+            'journal_mode' => 'wal',
+            'synchronous' => 'normal',
+            'transaction_mode' => 'DEFERRED',
+            'pragmas' => [
+                'journal_mode' => 'WAL',
+                'synchronous' => 'NORMAL',
+                'auto_vacuum' => 'INCREMENTAL',
+                'cache_size' => -8000,
+                'temp_store' => 'MEMORY',
             ],
         ],
 

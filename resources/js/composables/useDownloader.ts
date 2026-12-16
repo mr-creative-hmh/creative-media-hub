@@ -254,10 +254,14 @@ export function useDownloader() {
         return `${mins}m ${secs}s`;
     };
 
+    const seedDownloads = (items: DownloadItem[]): void => {
+        downloads.value = withoutPendingDeletes(items);
+    };
+
     const fetchDownloads = async () => {
         try {
             const data = await api.get<DownloadItem[]>(listDownloadsRoute());
-            downloads.value = withoutPendingDeletes(data);
+            seedDownloads(data);
         } catch {}
     };
 
@@ -364,10 +368,12 @@ export function useDownloader() {
      * Singleton 1.2s worker (started by the persistent layout). It does no work while
      * the tab is hidden and catches up with a fresh list when the tab becomes visible.
      */
-    const startBackgroundWorker = () => {
+    const startBackgroundWorker = (options?: {
+        skipInitialFetch?: boolean;
+    }) => {
         if (isWorkerRunning.value || workerInterval !== null) return;
         isWorkerRunning.value = true;
-        if (!isPageHidden()) {
+        if (!options?.skipInitialFetch && !isPageHidden()) {
             void fetchDownloads();
         }
 
@@ -569,6 +575,7 @@ export function useDownloader() {
         getProgressPercent,
         getETA,
         fetchDownloads,
+        seedDownloads,
         inspectUrl,
         inspectTorrentFile,
         getSettings,
