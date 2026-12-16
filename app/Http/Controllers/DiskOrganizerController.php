@@ -13,6 +13,7 @@ use App\Services\Organizer\OrganizerLibraryAuditService;
 use App\Services\Organizer\OrganizerRunHistoryService;
 use App\Services\Organizer\OrganizerWatcherService;
 use App\Services\Organizer\PhysicalOrganizerService;
+use App\Services\Organizer\ZeroKeyGenreClassifierService;
 use App\Services\Scanner\OrganizedFilesScanService;
 use App\Services\Scanner\VirtualLibraryScannerService;
 use App\Support\ByteFormatter;
@@ -578,5 +579,241 @@ class DiskOrganizerController extends Controller
             'merged_count' => count($merged),
             'results' => $merged,
         ]);
+    }
+
+    public function identifyMedia(
+        Request $request,
+        TmdbProvider $tmdb,
+        OmdbProvider $omdb,
+        ZeroKeyGenreClassifierService $classifier
+    ): JsonResponse {
+        $validated = $request->validate([
+            'query' => 'required|string|min:1|max:200',
+            'type' => 'nullable|string|in:movie,series',
+            'year' => 'nullable|integer|min:1880|max:2100',
+        ]);
+
+        $query = trim((string) $validated['query']);
+        $type = $validated['type'] ?? 'movie';
+        $year = isset($validated['year']) ? (int) $validated['year'] : null;
+
+        /** @var list<array<string, mixed>> $results */
+        $results = [];
+
+        if ($tmdb->isConfigured()) {
+            $hits = $type === 'series'
+                ? $tmdb->searchSeries($query, $year)
+                : $tmdb->searchMovie($query, $year);
+
+            if ($hits === [] && $year !== null) {
+                $hits = $type === 'series'
+                    ? $tmdb->searchSeries($query, null)
+                    : $tmdb->searchMovie($query, null);
+            }
+
+            foreach (array_slice($hits, 0, 5) as $hit) {
+                $tmdbId = $hit['tmdb_id'] ?? ($hit['id'] ?? null);
+                $details = $tmdbId ? ($type === 'series' ? $tmdb->getSeriesDetails($tmdbId) : $tmdb->getMovieDetails($tmdbId)) : null;
+                $merged = is_array($details) ? $details : $hit;
+                $genres = is_array($merged['genres'] ?? null) ? $merged['genres'] : [];
+                $classification = $classifier->classify(
+                    (string) ($merged['title'] ?? $query),
+                    $merged['collection_name'] ?? null,
+                    $genres,
+                    [
+                        'original_language' => $merged['original_language'] ?? null,
+                        'origin_country' => $merged['origin_country'] ?? null,
+                        'original_title' => $merged['original_title'] ?? null,
+                        'metadata_source' => 'tmdb',
+                    ]
+                );
+
+                $results[] = [
+                    'provider' => 'TMDb',
+                    'media_type' => $type,
+                    'tmdb_id' => isset($merged['tmdb_id']) ? (int) $merged['tmdb_id'] : null,
+                    'imdb_id' => $merged['imdb_id'] ?? null,
+                    'title' => (string) ($merged['title'] ?? ''),
+                    'original_title' => $merged['original_title'] ?? null,
+                    'release_year' => $merged['release_year'] ?? null,
+                    'end_year' => $merged['end_year'] ?? null,
+                    'original_language' => $merged['original_language'] ?? null,
+                    'origin_country' => $merged['origin_country'] ?? null,
+                    'collection_name' => $merged['collection_name'] ?? null,
+                    'poster_path' => $merged['poster_path'] ?? null,
+                    'genres' => $genres,
+                    'recommended_genre' => $classification['primary'],
+                    'rating' => $merged['rating'] ?? null,
+                ];
+            }
+        }
+
+        if ($results === [] && $omdb->isConfigured()) {
+            $hits = $type === 'series'
+                ? $omdb->searchSeries($query, $year)
+                : $omdb->searchMovie($query, $year);
+
+            foreach (array_slice($hits, 0, 5) as $hit) {
+                $imdbId = $hit['imdb_id'] ?? null;
+                $details = $imdbId ? $omdb->getMovieDetails((string) $imdbId) : null;
+                $merged = is_array($details) ? $details : $hit;
+                $genres = is_array($merged['genres'] ?? null) ? $merged['genres'] : [];
+                $classification = $classifier->classify(
+                    (string) ($merged['title'] ?? $query),
+                    null,
+                    $genres,
+                    [
+                        'original_language' => $merged['original_language'] ?? null,
+                        'origin_country' => $merged['origin_country'] ?? null,
+                        'metadata_source' => 'omdb',
+                    ]
+                );
+
+                $results[] = [
+                    'provider' => 'OMDb',
+                    'media_type' => $type,
+                    'tmdb_id' => null,
+                    'imdb_id' => $imdbId,
+                    'title' => (string) ($merged['title'] ?? ''),
+                    'original_title' => null,
+                    'release_year' => $merged['release_year'] ?? null,
+                    'end_year' => $merged['end_year'] ?? null,
+                    'original_language' => $merged['original_language'] ?? null,
+                    'origin_country' => $merged['origin_country'] ?? null,
+                    'collection_name' => null,
+                    'poster_path' => $merged['poster_path'] ?? null,
+                    'genres' => $genres,
+                    'recommended_genre' => $classification['primary'],
+                    'rating' => $merged['rating'] ?? null,
+                ];
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'results' => $results,
+        ]);
+    }
+
+    public function pinCatalogMatch(Request $request, OfflineCatalogService $catalog): JsonResponse
+    {
+        $validated = $request->validate([
+            'media_type' => 'required|string|in:movie,series',
+            'title' => 'required|string|max:255',
+            'original_title' => 'nullable|string|max:255',
+            'release_year' => 'nullable|integer|min:1880|max:2100',
+            'end_year' => 'nullable|integer|min:1880|max:2100',
+            'primary_genre' => 'nullable|string|max:80',
+            'genres' => 'nullable|array',
+            'original_language' => 'nullable|string|max:10',
+            'origin_country' => 'nullable|string|max:10',
+            'tmdb_id' => 'nullable|integer|min:1',
+            'imdb_id' => 'nullable|string|max:32',
+            'collection_name' => 'nullable|string|max:255',
+            'filename_stem' => 'nullable|string|max:255',
+        ]);
+
+        /** @var list<string> $genres */
+        $genres = [];
+        if (! empty($validated['primary_genre'])) {
+            $genres[] = trim((string) $validated['primary_genre']);
+        }
+        foreach ($validated['genres'] ?? [] as $g) {
+            $gClean = trim((string) $g);
+            if ($gClean !== '' && ! in_array($gClean, $genres, true)) {
+                $genres[] = $gClean;
+            }
+        }
+
+        $aliases = [];
+        if (! empty($validated['filename_stem'])) {
+            $aliases[] = trim((string) $validated['filename_stem']);
+        }
+
+        $catalogId = $catalog->pinManualMatch([
+            'media_type' => $validated['media_type'] === 'series' ? 's' : 'm',
+            'title' => trim((string) $validated['title']),
+            'original_title' => $validated['original_title'] ?? null,
+            'release_year' => $validated['release_year'] ?? null,
+            'end_year' => $validated['end_year'] ?? null,
+            'original_language' => $validated['original_language'] ?? null,
+            'origin_country' => $validated['origin_country'] ?? null,
+            'tmdb_id' => $validated['tmdb_id'] ?? null,
+            'imdb_id' => $validated['imdb_id'] ?? null,
+            'collection_name' => $validated['collection_name'] ?? null,
+            'genres' => $genres,
+            'aliases' => $aliases,
+            'popularity' => 1000.0,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'catalog_id' => $catalogId,
+            'stats' => $catalog->getStats(),
+        ]);
+    }
+
+    public function getClassificationPreferences(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'preferences' => $this->readClassificationPreferences(),
+        ]);
+    }
+
+    public function updateClassificationPreferences(Request $request): JsonResponse
+    {
+        $allowedFallbacks = array_merge(ZeroKeyGenreClassifierService::GENRES, [ZeroKeyGenreClassifierService::FALLBACK_GENRE]);
+
+        $validated = $request->validate([
+            'default_fallback_genre' => 'nullable|string|in:'.implode(',', $allowedFallbacks),
+            'priority_arabic' => 'nullable|boolean',
+            'priority_indian' => 'nullable|boolean',
+            'priority_animation' => 'nullable|boolean',
+            'online_enrichment' => 'nullable|boolean',
+        ]);
+
+        if (isset($validated['default_fallback_genre'])) {
+            AppSetting::set('organizer_default_fallback_genre', $validated['default_fallback_genre']);
+        }
+        if (array_key_exists('priority_arabic', $validated)) {
+            AppSetting::set('organizer_priority_arabic', $validated['priority_arabic'] ? '1' : '0');
+        }
+        if (array_key_exists('priority_indian', $validated)) {
+            AppSetting::set('organizer_priority_indian', $validated['priority_indian'] ? '1' : '0');
+        }
+        if (array_key_exists('priority_animation', $validated)) {
+            AppSetting::set('organizer_priority_animation', $validated['priority_animation'] ? '1' : '0');
+        }
+        if (array_key_exists('online_enrichment', $validated)) {
+            AppSetting::set('organizer_online_enrichment', $validated['online_enrichment'] ? '1' : '0');
+        }
+
+        return response()->json([
+            'success' => true,
+            'preferences' => $this->readClassificationPreferences(),
+        ]);
+    }
+
+    /**
+     * @return array{
+     *     default_fallback_genre: string,
+     *     priority_arabic: bool,
+     *     priority_indian: bool,
+     *     priority_animation: bool,
+     *     online_enrichment: bool
+     * }
+     */
+    protected function readClassificationPreferences(): array
+    {
+        $toBool = static fn (mixed $v): bool => ! in_array($v, ['0', 0, false, 'false', 'off'], true);
+
+        return [
+            'default_fallback_genre' => (string) AppSetting::get('organizer_default_fallback_genre', ZeroKeyGenreClassifierService::FALLBACK_GENRE),
+            'priority_arabic' => $toBool(AppSetting::get('organizer_priority_arabic', '1')),
+            'priority_indian' => $toBool(AppSetting::get('organizer_priority_indian', '1')),
+            'priority_animation' => $toBool(AppSetting::get('organizer_priority_animation', '1')),
+            'online_enrichment' => $toBool(AppSetting::get('organizer_online_enrichment', '1')),
+        ];
     }
 }

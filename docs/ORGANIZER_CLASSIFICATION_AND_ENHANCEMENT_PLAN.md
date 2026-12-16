@@ -228,21 +228,21 @@ When a tracked series previously had 1 season in `TV Shows/Show Name (2024)/Seas
 
 ### Phase 4 — Organizer Studio UX Enhancements (Offline Catalog Card, Dry-Run Transparency, Inline Multi-Genre Picker & TMDb/OMDb Identify)
 
-- [ ] **4.1** Fix existing UI bugs:
+- [x] **4.1** Fix existing UI bugs:
     - Align `OrganizerDryRunStep.vue` status filter tabs with real backend statuses (`ready`, `collision_exists`, `identical`, `needs_review`).
     - Add `'Arabic'`, `'Indian'`, and `'Uncategorized'` to `commonGenres` in `OrganizerItemCorrectionModal.vue` and `OrganizerBatchCorrectionModal.vue`.
-- [ ] **4.2** Upgrade `OrganizerDryRunStep.vue`:
+- [x] **4.2** Upgrade `OrganizerDryRunStep.vue`:
     - Add **Genre Distribution Summary Bar** (clickable genre pills + highlighted **"Needs Review (N)"** quick filter).
     - Display **Classification Source & Confidence Badges** (`Manual/Pinned`, `Offline Catalog`, `TMDb`, `OMDb/IMDb`, `DB`, `Folder`, `Fallback`) with tooltip showing ordered genres & scores.
     - Add **Inline Multi-Genre Quick-Picker** on each row so switching between candidate genres (or `Uncategorized` → any canonical genre) recalculates the destination path immediately.
     - Add **Series Year-Range Folder Evolution Banner/Pill** showing `(2024) → (2024 - 2026)` and the count of existing old-season episodes/subtitles that will automatically relink.
-- [ ] **4.3** Add **"Identify via TMDb / OMDb"** live search inside `OrganizerItemCorrectionModal.vue` (backed by `GET /api/organizer/identify`, which automatically writes & pins `is_pinned = 1` + filename alias into `offline_catalog.sqlite`).
-- [ ] **4.4** Upgrade `OrganizerConfigStep.vue` & `OrganizerExecutionStep.vue`:
+- [x] **4.3** Add **"Identify via TMDb / OMDb"** live search inside `OrganizerItemCorrectionModal.vue` (backed by `GET /api/organizer/identify`, which automatically writes & pins `is_pinned = 1` + filename alias into `offline_catalog.sqlite`).
+- [x] **4.4** Upgrade `OrganizerConfigStep.vue` & `OrganizerExecutionStep.vue`:
     - Add **Offline Reference Catalog Card** (displays movies/series/pinned manual count, SQLite size in MB, API key status badges for TMDb & OMDb, last sync timestamps, and 1-click Sync triggers for IMDb Bulk / TMDb+OMDb Packs / Local Library Pinning).
     - Add **Classification Preferences** (Fallback Genre selector: `Uncategorized` / `Drama` / `Action`, Regional Priority toggles for `Arabic` / `Indian` / `Animation`, and Online Enrichment toggle for pure-offline runs).
     - Add **"Audit Library (Genres & Split Series)"** button on Step 1 and **Recent Runs & 1-Click Undo** card on Step 3.
     - Complete EN & AR (`en.json` / `ar.json`) translations and verify RTL/LTR + accessibility (`IconButtonLabelTest`).
-- [ ] **4.5** Run full CI suite (`pint`, `phpstan`, `npm run check`, `npm run types:check`, `php artisan test --compact`, `npm run build`), commit & push Phase 4.
+- [x] **4.5** Run full CI suite (`pint`, `phpstan`, `npm run check`, `npm run types:check`, `php artisan test --compact`, `npm run build`), commit & push Phase 4.
 
 ---
 

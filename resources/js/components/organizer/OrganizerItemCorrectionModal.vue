@@ -4,6 +4,8 @@ import { useI18n } from '@/i18n/useI18n';
 import BaseModal from '@/components/common/BaseModal.vue';
 import { Button } from '@/components/ui/button';
 import { DialogTitle } from '@/components/ui/dialog';
+import { api } from '@/lib/http';
+import { identify as identifyRoute } from '@/routes/api/organizer';
 import {
     X,
     Edit3,
@@ -15,7 +17,22 @@ import {
     Subtitles,
     ArrowRight,
     ChevronDown,
+    Search,
+    Sparkles,
 } from '@lucide/vue';
+
+export interface SeriesFolderMigration {
+    series_id?: number | null;
+    series_title: string;
+    old_folder: string;
+    new_folder: string;
+    old_label: string;
+    new_label: string;
+    new_end_year?: number | null;
+    affected_episodes_count: number;
+    affected_subtitles_count: number;
+    action: string;
+}
 
 export interface PlanItem {
     id: string;
@@ -26,6 +43,16 @@ export interface PlanItem {
     collection_name?: string | null;
     collection_id?: number | null;
     genre?: string | null;
+    genres?: string[];
+    genre_candidates?: Array<{ genre: string; score: number }>;
+    classification_source?: string;
+    classification_confidence?: 'high' | 'medium' | 'low';
+    needs_review?: boolean;
+    classification_reason?: string;
+    tmdb_id?: number | null;
+    imdb_id?: string | null;
+    poster_path?: string | null;
+    series_folder_migration?: SeriesFolderMigration | null;
     type: 'movie' | 'series';
     year?: string | number | null;
     season?: number | null;
@@ -44,6 +71,24 @@ export interface PlanItem {
     }>;
     is_manually_edited?: boolean;
     original_item?: PlanItem;
+}
+
+interface IdentifyResultHit {
+    provider: string;
+    media_type: 'movie' | 'series';
+    tmdb_id: number | null;
+    imdb_id: string | null;
+    title: string;
+    original_title: string | null;
+    release_year: number | null;
+    end_year: number | null;
+    original_language: string | null;
+    origin_country: string | null;
+    collection_name: string | null;
+    poster_path: string | null;
+    genres: string[];
+    recommended_genre: string;
+    rating: number | null;
 }
 
 const props = defineProps<{
@@ -80,9 +125,11 @@ const manualDestinationPath = ref('');
 
 // Popular genres dropdown suggestions
 const commonGenres = [
+    'Arabic',
+    'Indian',
+    'Animation',
     'Action',
     'Adventure',
-    'Animation',
     'Comedy',
     'Crime',
     'Documentary',
@@ -98,7 +145,62 @@ const commonGenres = [
     'Thriller',
     'War',
     'Western',
+    'Uncategorized',
 ];
+
+const identifyQuery = ref('');
+const isIdentifying = ref(false);
+const identifyResults = ref<IdentifyResultHit[]>([]);
+const identifyAttempted = ref(false);
+const selectedTmdbId = ref<number | null>(null);
+const selectedImdbId = ref<string | null>(null);
+const selectedGenresList = ref<string[]>([]);
+
+const runIdentifySearch = async () => {
+    const q = (identifyQuery.value || cleanTitle.value).trim();
+    if (!q) return;
+    isIdentifying.value = true;
+    identifyAttempted.value = true;
+    try {
+        const res = await api.get<{
+            success: boolean;
+            results: IdentifyResultHit[];
+        }>(
+            identifyRoute.url({
+                query: {
+                    query: q,
+                    type: type.value,
+                    year: year.value ? Number(year.value) : undefined,
+                },
+            }),
+        );
+        identifyResults.value = res.results ?? [];
+    } catch {
+        identifyResults.value = [];
+    } finally {
+        isIdentifying.value = false;
+    }
+};
+
+const applyIdentifyHit = (hit: IdentifyResultHit) => {
+    cleanTitle.value = hit.title || cleanTitle.value;
+    if (hit.release_year) {
+        year.value =
+            hit.end_year && hit.end_year > hit.release_year
+                ? `${hit.release_year} - ${hit.end_year}`
+                : String(hit.release_year);
+    }
+    if (hit.recommended_genre) {
+        genre.value = hit.recommended_genre;
+    }
+    if (hit.collection_name) {
+        collectionName.value = hit.collection_name;
+    }
+    selectedTmdbId.value = hit.tmdb_id;
+    selectedImdbId.value = hit.imdb_id;
+    selectedGenresList.value = hit.genres ?? [];
+    identifyResults.value = [];
+};
 
 const isGenreDropdownOpen = ref(false);
 
@@ -184,6 +286,12 @@ watch(
             genre.value = newItem.genre || '';
             resolution.value = newItem.resolution || '1080p';
             manualDestinationPath.value = newItem.destination_path || '';
+            identifyQuery.value = newItem.clean_title || '';
+            identifyResults.value = [];
+            identifyAttempted.value = false;
+            selectedTmdbId.value = newItem.tmdb_id ?? null;
+            selectedImdbId.value = newItem.imdb_id ?? null;
+            selectedGenresList.value = newItem.genres ?? [];
             customPathOverride.value =
                 !!newItem.is_manually_edited && !isPathGeneratedFromTemplate();
         }
@@ -349,6 +457,17 @@ function handleSave() {
             ? collectionName.value.trim()
             : null,
         genre: genre.value.trim() ? genre.value.trim() : null,
+        genres:
+            selectedGenresList.value.length > 0
+                ? selectedGenresList.value
+                : genre.value.trim()
+                  ? [genre.value.trim()]
+                  : [],
+        tmdb_id: selectedTmdbId.value,
+        imdb_id: selectedImdbId.value,
+        classification_source: 'pinned_manual',
+        classification_confidence: 'high',
+        needs_review: false,
         resolution: resolution.value.trim()
             ? resolution.value.trim()
             : props.item.resolution,
@@ -552,6 +671,96 @@ function handleReset() {
                         "
                     />
                 </div>
+            </div>
+
+            <!-- Identify via TMDb / OMDb Online Search -->
+            <div
+                class="cf-glass border-primary/25 bg-primary/5 space-y-2.5 rounded-2xl border p-3.5"
+            >
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                        <Sparkles class="text-primary size-3.5" />
+                        <span
+                            class="text-foreground text-xs font-bold tracking-wider uppercase"
+                        >
+                            {{ t('organizer.identify_via_tmdb_omdb') }}
+                        </span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="relative flex-1">
+                        <Search
+                            class="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2"
+                        />
+                        <input
+                            v-model="identifyQuery"
+                            type="text"
+                            @keydown.enter.prevent="runIdentifySearch"
+                            :placeholder="t('organizer.identify_placeholder')"
+                            class="cf-field w-full ps-8 pe-3 text-xs"
+                        />
+                    </div>
+                    <Button
+                        type="button"
+                        size="sm"
+                        :disabled="isIdentifying"
+                        @click="runIdentifySearch"
+                    >
+                        {{
+                            isIdentifying
+                                ? t('organizer.searching')
+                                : t('organizer.identify_btn')
+                        }}
+                    </Button>
+                </div>
+
+                <div
+                    v-if="identifyResults.length > 0"
+                    class="border-border/70 divide-border/50 max-h-44 divide-y overflow-y-auto rounded-xl border bg-black/20"
+                >
+                    <button
+                        v-for="hit in identifyResults"
+                        :key="`${hit.provider}-${hit.tmdb_id ?? hit.imdb_id ?? hit.title}`"
+                        type="button"
+                        @click="applyIdentifyHit(hit)"
+                        class="hover:bg-primary/15 flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-start text-xs transition"
+                    >
+                        <div class="min-w-0 flex-1">
+                            <div class="text-foreground truncate font-bold">
+                                {{ hit.title }}
+                                <span
+                                    v-if="hit.release_year"
+                                    class="text-muted-foreground font-mono"
+                                >
+                                    ({{ hit.release_year }})
+                                </span>
+                            </div>
+                            <div
+                                class="text-muted-foreground text-2xs truncate"
+                            >
+                                {{ hit.genres.join(', ') }}
+                            </div>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-1.5">
+                            <span
+                                class="border-primary/30 bg-primary/15 text-primary text-2xs rounded border px-1.5 py-0.5 font-bold"
+                            >
+                                {{ hit.recommended_genre }}
+                            </span>
+                            <span
+                                class="border-border text-muted-foreground text-2xs rounded border px-1.5 py-0.5 font-mono"
+                            >
+                                {{ hit.provider }}
+                            </span>
+                        </div>
+                    </button>
+                </div>
+                <p
+                    v-else-if="identifyAttempted && !isIdentifying"
+                    class="text-muted-foreground text-2xs"
+                >
+                    {{ t('organizer.no_identify_results') }}
+                </p>
             </div>
 
             <!-- Core Metadata Grid -->

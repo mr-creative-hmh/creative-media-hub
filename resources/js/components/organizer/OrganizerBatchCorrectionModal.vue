@@ -23,9 +23,11 @@ const { t } = useI18n();
 
 // Popular genres list
 const commonGenres = [
+    'Arabic',
+    'Indian',
+    'Animation',
     'Action',
     'Adventure',
-    'Animation',
     'Comedy',
     'Crime',
     'Documentary',
@@ -41,6 +43,7 @@ const commonGenres = [
     'Thriller',
     'War',
     'Western',
+    'Uncategorized',
 ];
 
 // Fields to selectively apply

@@ -240,6 +240,11 @@ export function useOrganizerExecution() {
         plan: unknown[],
         mode: 'move' | 'copy',
         cleanupEmptyFolders: boolean,
+        conflictStrategy:
+            | 'skip'
+            | 'overwrite'
+            | 'rename'
+            | 'keep_higher_quality' = 'rename',
     ): Promise<void> => {
         executionJob.reset();
         executionStatus.value = 'running';
@@ -254,6 +259,7 @@ export function useOrganizerExecution() {
                 plan,
                 mode,
                 cleanup_empty_folders: cleanupEmptyFolders,
+                conflict_strategy: conflictStrategy,
             });
             if (data.status) {
                 applyStatus(data.status);

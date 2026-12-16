@@ -1,12 +1,36 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
-import { Play, Pause, StopCircle, RefreshCw, LibraryBig } from '@lucide/vue';
+import { useToast } from '@/composables/useToast';
+import { api, isHttpError } from '@/lib/http';
+import { history as organizerHistoryRoute } from '@/routes/api/organizer';
+import { undo as undoRunRoute } from '@/routes/api/organizer/runs';
+import {
+    Play,
+    Pause,
+    StopCircle,
+    RefreshCw,
+    LibraryBig,
+    RotateCcw,
+    History,
+} from '@lucide/vue';
 import ActionButton from '@/components/common/ActionButton.vue';
 import { Button } from '@/components/ui/button';
 import OrganizerLogViewer, {
     type OrganizerLogItem,
 } from '@/components/organizer/OrganizerLogViewer.vue';
+
+interface RunHistorySummary {
+    run_id: string;
+    created_at: string;
+    mode: string;
+    conflict_strategy: string;
+    status: string;
+    undone_at: string | null;
+    items_count: number;
+    folder_migrations_count: number;
+    sample_titles: string[];
+}
 
 const props = defineProps<{
     status: 'idle' | 'running' | 'paused' | 'completed' | 'cancelled' | 'error';
@@ -32,10 +56,57 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const toast = useToast();
 
 const isCompleted = computed(() => props.status === 'completed');
 const isPaused = computed(() => props.status === 'paused');
 const isRunning = computed(() => props.status === 'running');
+
+const runHistory = ref<RunHistorySummary[]>([]);
+const undoingRunId = ref<string | null>(null);
+
+const loadRunHistory = async () => {
+    try {
+        const res = await api.get<{
+            success: boolean;
+            runs: RunHistorySummary[];
+        }>(organizerHistoryRoute());
+        runHistory.value = res.runs ?? [];
+    } catch {}
+};
+
+onMounted(() => {
+    void loadRunHistory();
+});
+
+watch(isCompleted, (done) => {
+    if (done) {
+        void loadRunHistory();
+    }
+});
+
+const handleUndoRun = async (runId: string) => {
+    undoingRunId.value = runId;
+    try {
+        const res = await api.post<{
+            success: boolean;
+            restored_files: number;
+            restored_subtitles: number;
+            restored_folders: number;
+        }>(undoRunRoute(runId));
+        toast.success(
+            t('organizer.undo_success_toast', {
+                files: res.restored_files,
+                folders: res.restored_folders,
+            }),
+        );
+        await loadRunHistory();
+    } catch (e) {
+        toast.error(isHttpError(e) ? e.message : t('organizer.undo_failed'));
+    } finally {
+        undoingRunId.value = null;
+    }
+};
 </script>
 
 <template>
@@ -199,5 +270,86 @@ const isRunning = computed(() => props.status === 'running');
 
         <!-- Real-Time Log Viewer -->
         <OrganizerLogViewer :logs="logs" />
+
+        <!-- Recent Runs & 1-Click Undo Journal -->
+        <div
+            v-if="runHistory.length > 0"
+            class="cf-glass border-border/80 space-y-4 rounded-3xl border p-6 backdrop-blur-xl"
+        >
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <History class="text-primary size-4" />
+                    <h3 class="text-foreground text-sm font-extrabold">
+                        {{ t('organizer.recent_runs_title') }}
+                    </h3>
+                </div>
+                <span class="text-muted-foreground text-xs">
+                    {{ t('organizer.recent_runs_desc') }}
+                </span>
+            </div>
+
+            <div class="divide-border/50 divide-y">
+                <div
+                    v-for="run in runHistory"
+                    :key="run.run_id"
+                    class="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
+                >
+                    <div class="min-w-0 space-y-0.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-foreground font-mono font-bold">
+                                {{ run.run_id }}
+                            </span>
+                            <span
+                                class="border-border/70 bg-muted/40 text-muted-foreground text-2xs rounded border px-1.5 py-0.5 font-bold uppercase"
+                            >
+                                {{ run.mode }} / {{ run.conflict_strategy }}
+                            </span>
+                            <span
+                                class="text-2xs rounded border px-1.5 py-0.5 font-bold"
+                                :class="
+                                    run.status === 'undone'
+                                        ? 'border-warning-500/30 bg-warning-500/15 text-warning-300'
+                                        : 'border-success-500/30 bg-success-500/15 text-success-300'
+                                "
+                            >
+                                {{
+                                    run.status === 'undone'
+                                        ? t('organizer.run_undone')
+                                        : t('organizer.run_completed')
+                                }}
+                            </span>
+                        </div>
+                        <div class="text-muted-foreground truncate">
+                            {{ run.items_count }} {{ t('common.files') }}
+                            <span v-if="run.folder_migrations_count > 0">
+                                &bull; {{ run.folder_migrations_count }}
+                                {{ t('organizer.folder_evolutions_label') }}
+                            </span>
+                            <span v-if="run.sample_titles.length > 0">
+                                &mdash; {{ run.sample_titles.join(', ') }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        :disabled="
+                            run.status === 'undone' ||
+                            undoingRunId === run.run_id
+                        "
+                        @click="handleUndoRun(run.run_id)"
+                    >
+                        <RotateCcw class="size-3.5" />
+                        {{
+                            run.status === 'undone'
+                                ? t('organizer.run_undone')
+                                : t('organizer.undo_run_btn')
+                        }}
+                    </Button>
+                </div>
+            </div>
+        </div>
     </div>
 </template>

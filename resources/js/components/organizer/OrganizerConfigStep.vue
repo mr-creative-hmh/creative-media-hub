@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import ActionButton from '@/components/common/ActionButton.vue';
+import OrganizerIntelligencePanel from '@/components/organizer/OrganizerIntelligencePanel.vue';
+import type { PlanItem } from '@/components/organizer/OrganizerItemCorrectionModal.vue';
 import { ref } from 'vue';
 import { useI18n } from '@/i18n/useI18n';
 import { Button } from '@/components/ui/button';
@@ -80,6 +82,7 @@ const emit = defineEmits<{
     (e: 'pause-plan'): void;
     (e: 'resume-plan'): void;
     (e: 'cancel-plan'): void;
+    (e: 'load-audit-plan', items: PlanItem[]): void;
 }>();
 
 const { t, isRTL } = useI18n();
@@ -471,6 +474,12 @@ const handleSelectStrategy = (strat: OrganizerStrategy) => {
                 </label>
             </div>
         </div>
+
+        <!-- Offline Catalog, Classification Preferences & Library Audit -->
+        <OrganizerIntelligencePanel
+            :target-root="targetRoot"
+            @load-audit-plan="emit('load-audit-plan', $event)"
+        />
 
         <!-- Inline Dry-Run Progress Panel -->
         <div

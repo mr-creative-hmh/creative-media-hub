@@ -17,6 +17,7 @@ const badge = computed(() => {
                 label: t('common.ready'),
                 class: 'border-success-500/30 bg-success-500/20 text-success-300',
             };
+        case 'collision_exists':
         case 'conflict':
             return {
                 icon: AlertTriangle,
@@ -29,6 +30,8 @@ const badge = computed(() => {
                 label: t('organizer.status_warning'),
                 class: 'border-orange-500/30 bg-orange-500/20 text-orange-300',
             };
+        case 'identical':
+        case 'skipped':
         default:
             return {
                 icon: XCircle,

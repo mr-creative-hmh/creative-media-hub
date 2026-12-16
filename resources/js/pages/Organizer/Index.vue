@@ -13,6 +13,7 @@ import { useOrganizerExecution } from '@/composables/useOrganizerExecution';
 import { useToast } from '@/composables/useToast';
 import { api } from '@/lib/http';
 import { status as planStatusRoute } from '@/routes/api/organizer/plan';
+import { pin as pinCatalogRoute } from '@/routes/api/organizer/offline-catalog';
 import { HardDrive, Check } from '@lucide/vue';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
 
@@ -235,15 +236,157 @@ const openEditModal = (item: PlanItem) => {
     showCorrectionModal.value = true;
 };
 
+const pinManualOverrideInCatalog = (item: PlanItem, primaryGenre: string) => {
+    const filenameStem = item.filename
+        ? item.filename.replace(/\.[^/.]+$/, '')
+        : undefined;
+    const yearNum =
+        typeof item.year === 'number'
+            ? item.year
+            : typeof item.year === 'string' && /^\d{4}/.test(item.year)
+              ? Number(item.year.slice(0, 4))
+              : undefined;
+
+    void api
+        .post(pinCatalogRoute(), {
+            media_type: item.type,
+            title: item.clean_title,
+            release_year: yearNum,
+            primary_genre: primaryGenre,
+            genres: item.genres ?? [primaryGenre],
+            collection_name: item.collection_name ?? undefined,
+            tmdb_id: item.tmdb_id ?? undefined,
+            imdb_id: item.imdb_id ?? undefined,
+            filename_stem: filenameStem,
+        })
+        .catch(() => {});
+};
+
 const handleApplyCorrection = (updatedItem: PlanItem) => {
     const idx = localPlanItems.value.findIndex(
         (i) => i.source_path === updatedItem.source_path,
     );
     if (idx !== -1) {
         localPlanItems.value[idx] = updatedItem;
+        if (updatedItem.genre) {
+            pinManualOverrideInCatalog(updatedItem, updatedItem.genre);
+        }
         toast.success(t('organizer.correction_applied'));
     }
     showCorrectionModal.value = false;
+};
+
+const rebuildDestinationForGenre = (
+    item: PlanItem,
+    newGenre: string,
+): string => {
+    const root = (targetRoot.value || 'H:/Entertainment')
+        .replace(/\\/g, '/')
+        .replace(/\/+$/, '');
+    const ext = item.filename.split('.').pop() || 'mkv';
+    const sanitize = (v: string) => v.replace(/[<>:"/\\|?*]/g, '').trim();
+    const sTitle = sanitize(item.clean_title || 'Unknown');
+    const sYear = item.year ? sanitize(String(item.year)) : '';
+    const sColl = item.collection_name ? sanitize(item.collection_name) : '';
+    const sGenre = sanitize(newGenre);
+    const sRes = sanitize(item.resolution || '1080p');
+    const typeDir = item.type === 'series' ? 'TV Shows' : 'Movies';
+
+    let path = (
+        item.type === 'series' ? seriesTemplate.value : movieTemplate.value
+    )
+        .replace(/{Type}/g, typeDir)
+        .replace(/{Title}/g, sTitle)
+        .replace(/{CleanResolution}/g, sRes)
+        .replace(/{Resolution}/g, sRes)
+        .replace(/{ext}/g, ext);
+
+    path = sColl
+        ? path.replace(/{Collection}/g, sColl)
+        : path
+              .replace(/\/Collections\/{Collection}/g, '')
+              .replace(/Collections\/{Collection}\//g, '')
+              .replace(/\/{Collection}/g, '')
+              .replace(/{Collection}\//g, '')
+              .replace(/{Collection}/g, '');
+
+    path = sGenre
+        ? path.replace(/{Genre}/g, sGenre)
+        : path
+              .replace(/\/{Genre}/g, '')
+              .replace(/{Genre}\//g, '')
+              .replace(/{Genre}/g, '');
+
+    path = sYear
+        ? path.replace(/{Year}/g, sYear)
+        : path
+              .replace(/\s*\({Year}\)/g, '')
+              .replace(/\({Year}\)/g, '')
+              .replace(/{Year}/g, '');
+
+    path = path
+        .replace(/\/+/g, '/')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/\[\s*\]/g, '')
+        .replace(/\(\s*\)/g, '')
+        .replace(/\s+\./g, '.');
+
+    return `${root}/${path}`.replace(/\/+/g, '/');
+};
+
+const handleQuickGenreChange = (item: PlanItem, newGenre: string) => {
+    const idx = localPlanItems.value.findIndex(
+        (i) => i.source_path === item.source_path,
+    );
+    if (idx === -1) return;
+
+    const current = localPlanItems.value[idx];
+    const original =
+        current.original_item || JSON.parse(JSON.stringify(current));
+    const newDest = rebuildDestinationForGenre(current, newGenre);
+    const destDir = newDest.substring(0, newDest.lastIndexOf('/'));
+    const fullName = newDest.substring(newDest.lastIndexOf('/') + 1);
+    const destBase =
+        fullName.substring(0, fullName.lastIndexOf('.')) || fullName;
+
+    const updatedSubs = (current.subtitles ?? []).map((sub) => {
+        const lang = sub.language || 'und';
+        const suffix = ['ar', 'en', 'fr', 'es', 'de'].includes(lang)
+            ? `.${lang}`
+            : '';
+        const subExt = sub.destination?.split('.').pop() || 'srt';
+        return {
+            ...sub,
+            destination: `${destDir}/${destBase}${suffix}.${subExt}`,
+        };
+    });
+
+    const updated: PlanItem = {
+        ...current,
+        original_item: original,
+        is_manually_edited: true,
+        genre: newGenre,
+        classification_source: 'pinned_manual',
+        classification_confidence: 'high',
+        needs_review: newGenre === 'Uncategorized',
+        destination_path: newDest,
+        subtitles: updatedSubs,
+        status: 'ready',
+        selected: true,
+    };
+
+    localPlanItems.value[idx] = updated;
+    if (newGenre !== 'Uncategorized') {
+        pinManualOverrideInCatalog(updated, newGenre);
+    }
+    toast.success(t('organizer.correction_applied'));
+};
+
+const handleLoadAuditPlan = (auditItems: PlanItem[]) => {
+    if (!auditItems || auditItems.length === 0) return;
+    localPlanItems.value = JSON.parse(JSON.stringify(auditItems));
+    step.value = 2;
 };
 
 const handleResetItem = (item: PlanItem) => {
@@ -296,6 +439,7 @@ const confirmAndExecutePlan = async () => {
         approvedItems.length > 0 ? approvedItems : localPlanItems.value,
         executeMode.value,
         cleanupEmptyFolders.value,
+        conflictStrategy.value,
     );
 };
 
@@ -411,6 +555,7 @@ const resetWorkflow = () => {
                 @pause-plan="pausePlanJob"
                 @resume-plan="resumePlanJob"
                 @cancel-plan="cancelPlanJob"
+                @load-audit-plan="handleLoadAuditPlan"
             />
 
             <!-- Step 2: Dry Run Review & Manual Corrections -->
@@ -422,6 +567,7 @@ const resetWorkflow = () => {
                 @edit-item="openEditModal"
                 @reset-item="handleResetItem"
                 @batch-edit="openBatchModal"
+                @quick-genre-change="handleQuickGenreChange"
             />
 
             <!-- Step 3: Execution Progress & Real-Time Logs -->

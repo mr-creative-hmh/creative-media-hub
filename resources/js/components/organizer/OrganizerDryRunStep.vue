@@ -15,8 +15,13 @@ import {
     ArrowRight,
     ArrowLeft,
     Play,
+    AlertCircle,
+    FolderSync,
 } from '@lucide/vue';
-import type { PlanItem } from '@/components/organizer/OrganizerItemCorrectionModal.vue';
+import type {
+    PlanItem,
+    SeriesFolderMigration,
+} from '@/components/organizer/OrganizerItemCorrectionModal.vue';
 
 const props = defineProps<{
     planItems: PlanItem[];
@@ -28,21 +33,107 @@ const emit = defineEmits<{
     (e: 'edit-item', item: PlanItem): void;
     (e: 'reset-item', item: PlanItem): void;
     (e: 'batch-edit', items: PlanItem[]): void;
+    (e: 'quick-genre-change', item: PlanItem, genre: string): void;
 }>();
 
 const { t, isRTL } = useI18n();
 
 const searchQuery = ref('');
-const statusFilter = ref<'all' | 'ready' | 'conflict' | 'warning' | 'skipped'>(
-    'all',
-);
+const statusFilter = ref<
+    'all' | 'ready' | 'collision_exists' | 'needs_review' | 'identical'
+>('all');
+const genreFilter = ref<string>('all');
 const selectedPaths = ref<Set<string>>(new Set());
 const currentPage = ref(1);
 const rowsPerPage = ref(15);
 
-watch([statusFilter, searchQuery, rowsPerPage], () => {
+const quickGenreOptions = [
+    'Arabic',
+    'Indian',
+    'Animation',
+    'Action',
+    'Adventure',
+    'Comedy',
+    'Crime',
+    'Documentary',
+    'Drama',
+    'Family',
+    'Fantasy',
+    'History',
+    'Horror',
+    'Music',
+    'Mystery',
+    'Romance',
+    'Science Fiction',
+    'Thriller',
+    'War',
+    'Western',
+    'Uncategorized',
+];
+
+watch([statusFilter, genreFilter, searchQuery, rowsPerPage], () => {
     currentPage.value = 1;
 });
+
+// Unique Series folder year-range evolutions present in this plan
+const seriesMigrations = computed<SeriesFolderMigration[]>(() => {
+    const map = new Map<string, SeriesFolderMigration>();
+    for (const item of props.planItems) {
+        if (item.series_folder_migration) {
+            const key = `${item.series_folder_migration.old_folder}->${item.series_folder_migration.new_folder}`;
+            if (!map.has(key)) {
+                map.set(key, item.series_folder_migration);
+            }
+        }
+    }
+    return Array.from(map.values());
+});
+
+// Genre distribution counts across all items
+const genreDistribution = computed(() => {
+    const counts = new Map<string, number>();
+    for (const item of props.planItems) {
+        if (item.type !== 'movie' && !item.genre) continue;
+        const g = item.genre || 'Uncategorized';
+        counts.set(g, (counts.get(g) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+        .map(([genre, count]) => ({ genre, count }))
+        .sort((a, b) => b.count - a.count);
+});
+
+const sourceBadgeInfo = (item: PlanItem) => {
+    const src = item.classification_source || '';
+    const conf = item.classification_confidence || 'medium';
+    const baseClass =
+        conf === 'high'
+            ? 'border-success-500/30 bg-success-500/15 text-success-300'
+            : conf === 'low'
+              ? 'border-warning-500/40 bg-warning-500/15 text-warning-300'
+              : 'border-primary/30 bg-primary/10 text-primary';
+
+    const labelMap: Record<string, string> = {
+        pinned_manual: t('organizer.src_pinned'),
+        offline_catalog: t('organizer.src_offline'),
+        tmdb: 'TMDb',
+        omdb: 'OMDb',
+        db: t('organizer.src_db'),
+        explicit: t('organizer.src_manual'),
+        folder_hint: t('organizer.src_folder'),
+        franchise: t('organizer.src_franchise'),
+        curated_map: t('organizer.src_offline'),
+        regional_arabic: t('organizer.src_regional'),
+        regional_indian: t('organizer.src_regional'),
+        curated_animation: t('organizer.src_offline'),
+        keyword: t('organizer.src_keyword'),
+        fallback: t('organizer.src_fallback'),
+    };
+
+    return {
+        label: labelMap[src] || src || 'Auto',
+        class: baseClass,
+    };
+};
 
 // Filtered and Searched Plan Items
 const filteredItems = computed(() => {
@@ -51,14 +142,30 @@ const filteredItems = computed(() => {
     if (statusFilter.value !== 'all') {
         items = items.filter((item) => {
             if (statusFilter.value === 'ready') return item.status === 'ready';
-            if (statusFilter.value === 'conflict')
-                return item.status === 'conflict';
-            if (statusFilter.value === 'warning')
-                return item.status === 'warning';
-            if (statusFilter.value === 'skipped')
-                return item.status === 'skipped';
+            if (statusFilter.value === 'collision_exists') {
+                return (
+                    item.status === 'collision_exists' ||
+                    item.status === 'conflict'
+                );
+            }
+            if (statusFilter.value === 'needs_review') {
+                return (
+                    !!item.needs_review ||
+                    item.genre === 'Uncategorized' ||
+                    item.classification_confidence === 'low'
+                );
+            }
+            if (statusFilter.value === 'identical') {
+                return item.status === 'identical' || item.status === 'skipped';
+            }
             return true;
         });
+    }
+
+    if (genreFilter.value !== 'all') {
+        items = items.filter(
+            (item) => (item.genre || 'Uncategorized') === genreFilter.value,
+        );
     }
 
     if (searchQuery.value.trim()) {
@@ -67,6 +174,7 @@ const filteredItems = computed(() => {
             return (
                 (item.clean_title &&
                     item.clean_title.toLowerCase().includes(q)) ||
+                (item.genre && item.genre.toLowerCase().includes(q)) ||
                 (item.source_path &&
                     item.source_path.toLowerCase().includes(q)) ||
                 (item.destination_path &&
@@ -78,19 +186,31 @@ const filteredItems = computed(() => {
     return items;
 });
 
-// Counts
+// Counts matching real backend statuses
 const totalCount = computed(() => props.planItems.length);
 const readyCount = computed(
     () => props.planItems.filter((i) => i.status === 'ready').length,
 );
-const conflictCount = computed(
-    () => props.planItems.filter((i) => i.status === 'conflict').length,
+const collisionCount = computed(
+    () =>
+        props.planItems.filter(
+            (i) => i.status === 'collision_exists' || i.status === 'conflict',
+        ).length,
 );
-const warningCount = computed(
-    () => props.planItems.filter((i) => i.status === 'warning').length,
+const needsReviewCount = computed(
+    () =>
+        props.planItems.filter(
+            (i) =>
+                !!i.needs_review ||
+                i.genre === 'Uncategorized' ||
+                i.classification_confidence === 'low',
+        ).length,
 );
-const skippedCount = computed(
-    () => props.planItems.filter((i) => i.status === 'skipped').length,
+const identicalCount = computed(
+    () =>
+        props.planItems.filter(
+            (i) => i.status === 'identical' || i.status === 'skipped',
+        ).length,
 );
 
 // Pagination
@@ -181,7 +301,7 @@ const handleBatchEdit = () => {
                     <div
                         class="text-warning-300 mt-1 text-xl font-black tabular-nums"
                     >
-                        {{ conflictCount }}
+                        {{ collisionCount }}
                     </div>
                 </div>
                 <div class="cf-glass border-border/70 rounded-2xl border p-4">
@@ -193,7 +313,7 @@ const handleBatchEdit = () => {
                     <div
                         class="text-muted-foreground mt-1 text-xl font-black tabular-nums"
                     >
-                        {{ skippedCount }}
+                        {{ identicalCount }}
                     </div>
                 </div>
             </div>
@@ -208,13 +328,92 @@ const handleBatchEdit = () => {
                 <Button
                     variant="gradient"
                     size="lg"
-                    :disabled="readyCount === 0"
+                    :disabled="readyCount === 0 && collisionCount === 0"
                     @click="emit('execute')"
                 >
                     <Play class="fill-current" />
                     {{ t('organizer.execute_plan_on_disk') }}
                 </Button>
             </div>
+        </div>
+
+        <!-- Series Year-Range Folder Evolution Banner -->
+        <div
+            v-if="seriesMigrations.length > 0"
+            class="border-primary/35 bg-primary/10 space-y-2 rounded-3xl border p-4"
+        >
+            <div class="flex items-center gap-2 text-xs font-extrabold">
+                <FolderSync class="text-primary size-4" />
+                <span class="text-foreground">
+                    {{
+                        t('organizer.series_evolution_banner_title', {
+                            count: seriesMigrations.length,
+                        })
+                    }}
+                </span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <div
+                    v-for="mig in seriesMigrations"
+                    :key="mig.old_folder"
+                    class="cf-glass border-border/80 flex items-center gap-2 rounded-xl border px-3 py-1.5 font-mono text-xs"
+                >
+                    <span class="text-muted-foreground">{{
+                        mig.old_label
+                    }}</span>
+                    <ArrowRight class="text-primary size-3.5" />
+                    <span class="text-primary font-bold">{{
+                        mig.new_label
+                    }}</span>
+                    <span class="text-muted-foreground text-2xs font-sans">
+                        ({{ mig.affected_episodes_count }} ep /
+                        {{ mig.affected_subtitles_count }} sub)
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Genre Distribution Summary Bar -->
+        <div
+            v-if="genreDistribution.length > 0"
+            class="cf-glass border-border/70 flex flex-wrap items-center gap-1.5 rounded-2xl border p-3"
+        >
+            <span
+                class="text-muted-foreground me-1 text-xs font-bold tracking-wider uppercase"
+            >
+                {{ t('organizer.genre_distribution') }}:
+            </span>
+            <button
+                type="button"
+                @click="genreFilter = 'all'"
+                class="cursor-pointer rounded-full border px-2.5 py-1 text-xs font-bold tabular-nums transition"
+                :class="
+                    genreFilter === 'all'
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border/70 text-muted-foreground hover:text-foreground'
+                "
+            >
+                {{ t('organizer.all') }}
+            </button>
+            <button
+                v-for="gItem in genreDistribution"
+                :key="gItem.genre"
+                type="button"
+                @click="
+                    genreFilter =
+                        genreFilter === gItem.genre ? 'all' : gItem.genre
+                "
+                class="cursor-pointer rounded-full border px-2.5 py-1 text-xs font-bold tabular-nums transition"
+                :class="
+                    genreFilter === gItem.genre
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : gItem.genre === 'Uncategorized'
+                          ? 'border-warning-500/40 bg-warning-500/15 text-warning-300'
+                          : 'border-border/70 bg-muted/30 text-muted-foreground hover:text-foreground'
+                "
+            >
+                {{ gItem.genre }} ({{ gItem.count }})
+            </button>
         </div>
 
         <!-- Filter & Search Toolbar -->
@@ -249,39 +448,42 @@ const handleBatchEdit = () => {
                 </button>
                 <button
                     type="button"
-                    @click="statusFilter = 'conflict'"
+                    @click="statusFilter = 'collision_exists'"
                     class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
-                        statusFilter === 'conflict'
+                        statusFilter === 'collision_exists'
                             ? 'border-warning-500 bg-warning-500 text-surface shadow-xs'
                             : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-warning-500/40'
                     "
                 >
-                    {{ t('organizer.conflicts') }} ({{ conflictCount }})
+                    {{ t('organizer.conflicts') }} ({{ collisionCount }})
                 </button>
                 <button
                     type="button"
-                    @click="statusFilter = 'warning'"
-                    class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
+                    @click="statusFilter = 'needs_review'"
+                    class="flex min-h-9 cursor-pointer items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
-                        statusFilter === 'warning'
+                        statusFilter === 'needs_review'
                             ? 'text-surface border-orange-500 bg-orange-500 shadow-xs'
-                            : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground hover:border-orange-500/40'
+                            : needsReviewCount > 0
+                              ? 'border-orange-500/40 bg-orange-500/15 text-orange-300 hover:bg-orange-500/25'
+                              : 'cf-glass border-border/80 text-muted-foreground hover:text-foreground'
                     "
                 >
-                    {{ t('organizer.warnings') }} ({{ warningCount }})
+                    <AlertCircle class="size-3.5" />
+                    {{ t('organizer.needs_review') }} ({{ needsReviewCount }})
                 </button>
                 <button
                     type="button"
-                    @click="statusFilter = 'skipped'"
+                    @click="statusFilter = 'identical'"
                     class="min-h-9 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap tabular-nums transition active:scale-95"
                     :class="
-                        statusFilter === 'skipped'
+                        statusFilter === 'identical'
                             ? 'border-primary bg-primary text-primary-foreground shadow-xs'
                             : 'cf-glass border-border/80 text-muted-foreground hover:border-primary/40 hover:text-foreground'
                     "
                 >
-                    {{ t('organizer.skipped') }} ({{ skippedCount }})
+                    {{ t('organizer.skipped') }} ({{ identicalCount }})
                 </button>
             </div>
 
@@ -398,9 +600,90 @@ const handleBatchEdit = () => {
                                 {{ item.source_path }}
                             </td>
 
-                            <!-- Detected Meta -->
-                            <td class="p-3 whitespace-nowrap">
-                                <OrganizerPlanItemMeta :item="item" />
+                            <!-- Detected Meta + Classification Source + Inline Multi-Genre Picker -->
+                            <td class="space-y-1.5 p-3">
+                                <div
+                                    class="flex flex-wrap items-center gap-1.5"
+                                >
+                                    <OrganizerPlanItemMeta :item="item" />
+                                    <span
+                                        v-if="item.classification_source"
+                                        class="text-2xs rounded border px-1.5 py-0.5 font-bold"
+                                        :class="sourceBadgeInfo(item).class"
+                                        :title="
+                                            item.classification_reason || ''
+                                        "
+                                    >
+                                        {{ sourceBadgeInfo(item).label }}
+                                    </span>
+                                    <span
+                                        v-if="item.series_folder_migration"
+                                        class="border-primary/35 bg-primary/15 text-primary text-2xs rounded border px-1.5 py-0.5 font-mono font-bold"
+                                    >
+                                        {{
+                                            item.series_folder_migration
+                                                .old_label
+                                        }}
+                                        &rarr;
+                                        {{
+                                            item.series_folder_migration
+                                                .new_label
+                                        }}
+                                    </span>
+                                </div>
+                                <div
+                                    v-if="item.type === 'movie'"
+                                    class="flex flex-wrap items-center gap-1"
+                                >
+                                    <select
+                                        :aria-label="
+                                            t('organizer.quick_genre_select')
+                                        "
+                                        :value="item.genre || 'Uncategorized'"
+                                        @change="
+                                            emit(
+                                                'quick-genre-change',
+                                                item,
+                                                (
+                                                    $event.target as HTMLSelectElement
+                                                ).value,
+                                            )
+                                        "
+                                        class="cf-field h-7 rounded-lg px-2 py-0.5 text-xs font-bold"
+                                    >
+                                        <option
+                                            v-for="gOpt in quickGenreOptions"
+                                            :key="gOpt"
+                                            :value="gOpt"
+                                        >
+                                            {{ gOpt }}
+                                        </option>
+                                    </select>
+                                    <button
+                                        v-for="cand in (
+                                            item.genre_candidates ?? []
+                                        )
+                                            .filter(
+                                                (c) => c.genre !== item.genre,
+                                            )
+                                            .slice(0, 3)"
+                                        :key="cand.genre"
+                                        type="button"
+                                        @click="
+                                            emit(
+                                                'quick-genre-change',
+                                                item,
+                                                cand.genre,
+                                            )
+                                        "
+                                        class="border-border/70 bg-muted/30 text-muted-foreground hover:border-primary/40 hover:text-primary text-2xs cursor-pointer rounded border px-1.5 py-0.5 font-semibold transition"
+                                        :title="
+                                            t('organizer.switch_to_alt_genre')
+                                        "
+                                    >
+                                        {{ cand.genre }}
+                                    </button>
+                                </div>
                             </td>
 
                             <!-- Destination Path Preview -->
