@@ -55,6 +55,9 @@ class RuntimeConfigurationTest extends TestCase
         $setupContent = File::get($setupPs1);
         $this->assertStringContainsString('extension=pdo_sqlite', $setupContent);
         $this->assertStringContainsString('extension=mbstring', $setupContent);
+        $this->assertStringContainsString('curl.cainfo', $setupContent);
+        $this->assertStringContainsString('openssl.cafile', $setupContent);
+        $this->assertStringContainsString('cacert.pem', $setupContent);
 
         $vbsContent = File::get($vbs);
         $this->assertStringContainsString('--app --silent', $vbsContent);

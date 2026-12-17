@@ -167,7 +167,11 @@ class SubtitleTranslatorService
             return '';
         }
 
-        $translatedCues = $this->translateCuesToArabic($cues, $onProgress);
+        $translatedCount = 0;
+        $translatedCues = $this->translateCuesToArabic($cues, $onProgress, $translatedCount);
+        if ($translatedCount === 0) {
+            return '';
+        }
 
         return $this->reconstructSrt($translatedCues);
     }
@@ -178,15 +182,22 @@ class SubtitleTranslatorService
      * @param  array<int, array{index: string|int, timeline: string, text: string}>  $cues
      * @return array<int, array{index: string|int, timeline: string, text: string}>
      */
-    public function translateCuesToArabic(array $cues, ?callable $onProgress = null): array
+    public function translateCuesToArabic(array $cues, ?callable $onProgress = null, ?int &$translatedCount = null): array
     {
         $totalCues = count($cues);
         $batchSize = 35;
         $chunks = array_chunk($cues, $batchSize, true);
         $result = $cues;
         $processedCount = 0;
+        $translatedCount = 0;
+        $consecutiveFailures = 0;
 
         foreach ($chunks as $chunk) {
+            if ($consecutiveFailures >= 3) {
+                Log::warning('Subtitle translation aborted after 3 consecutive endpoint failures (network/SSL unavailable).');
+                break;
+            }
+
             $taggedLines = [];
             foreach ($chunk as $idx => $cue) {
                 $rawText = $cue['text'];
@@ -209,6 +220,8 @@ class SubtitleTranslatorService
             $translatedBatch = $this->queryTranslationEndpoint($joined);
 
             if ($translatedBatch) {
+                $consecutiveFailures = 0;
+
                 // Parse out the indexed items [[[index]]]
                 preg_match_all('/\[\[\[(\d+)\]\]\]\s*(.*?)(?=\n\[\[\[\d+\]\]\]|$)/su', $translatedBatch, $matches, PREG_SET_ORDER);
 
@@ -219,6 +232,7 @@ class SubtitleTranslatorService
                     if (isset($result[$idx])) {
                         $result[$idx]['text'] = $transText;
                         $matchedIndices[] = $idx;
+                        $translatedCount++;
                     }
                 }
 
@@ -228,19 +242,34 @@ class SubtitleTranslatorService
                         $singleTrans = $this->translateSingleText($cue['text']);
                         if ($singleTrans && isset($result[$idx])) {
                             $result[$idx]['text'] = $singleTrans;
+                            $translatedCount++;
                         }
                     }
                 }
             } else {
-                // Batch failed: fallback to single translation for each cue in chunk
+                // Batch failed: probe the first non-empty cue before attempting the rest of the chunk
+                $chunkHadSuccess = false;
+                $probedFirst = false;
+
                 foreach ($chunk as $idx => $cue) {
-                    if (! empty(trim($cue['text']))) {
-                        $singleTrans = $this->translateSingleText($cue['text']);
-                        if ($singleTrans && isset($result[$idx])) {
-                            $result[$idx]['text'] = $singleTrans;
-                        }
+                    if (empty(trim($cue['text']))) {
+                        continue;
                     }
+
+                    $singleTrans = $this->translateSingleText($cue['text']);
+                    if ($singleTrans && isset($result[$idx])) {
+                        $result[$idx]['text'] = $singleTrans;
+                        $translatedCount++;
+                        $chunkHadSuccess = true;
+                    } elseif (! $probedFirst) {
+                        // First single-cue fallback also failed -> trip circuit breaker for this chunk
+                        break;
+                    }
+
+                    $probedFirst = true;
                 }
+
+                $consecutiveFailures = $chunkHadSuccess ? 0 : $consecutiveFailures + 1;
             }
 
             $processedCount += count($chunk);

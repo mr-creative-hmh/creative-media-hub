@@ -85,10 +85,24 @@ opcache.jit_buffer_size = 64M
 "@
 }
 
+$sslDir = Join-Path $binDir 'extras\ssl'
+$bundledCa = Join-Path $sslDir 'cacert.pem'
+if (-not (Test-Path -LiteralPath $bundledCa) -or (Get-Item -LiteralPath $bundledCa).Length -lt 100KB) {
+    New-Item -ItemType Directory -Force -Path $sslDir | Out-Null
+    $herdCa = Join-Path $env:USERPROFILE '.config\herd\config\php\cacert.pem'
+    if (Test-Path -LiteralPath $herdCa) {
+        Copy-Item -LiteralPath $herdCa -Destination $bundledCa -Force
+        Write-Host "  Copied CA bundle from Herd to $bundledCa" -ForegroundColor Gray
+    } else {
+        Write-Host "  Downloading Mozilla CA bundle (cacert.pem)..." -ForegroundColor Gray
+        Invoke-WebRequest -Uri 'https://curl.se/ca/cacert.pem' -OutFile $bundledCa -Headers @{ 'User-Agent' = 'CreativeMediaHub-Setup/1.0' }
+    }
+}
+
 $caLines = @()
 $caCandidates = @(
-    (Join-Path $binDir 'extras\ssl\cacert.pem'),
-    (Join-Path $env:USERPROFILE '.config\herd\bin\cacert.pem'),
+    $bundledCa,
+    (Join-Path $env:USERPROFILE '.config\herd\config\php\cacert.pem'),
     'C:\ProgramData\chocolatey\lib\curl\tools\curl-ca-bundle.crt'
 )
 $foundCa = $caCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
